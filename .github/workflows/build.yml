@@ -33,10 +33,9 @@ jobs:
         run: |
           git clone --depth 1 --branch v1.7.4 https://github.com/ggml-org/whisper.cpp app/src/main/cpp/whisper.cpp
           mkdir -p app/src/main/assets/sfx
-          shopt -s nullglob
-          for f in sfx/*.b64; do
-            base64 -d "$f" > "app/src/main/assets/sfx/$(basename "$f" .b64).ogg"
-          done
+          while IFS=: read -r nome dados; do
+            [ -n "$nome" ] && echo "$dados" | base64 -d > "app/src/main/assets/sfx/$nome.ogg"
+          done < sfx/sons.txt
           ls -l app/src/main/assets/sfx
 
       - name: Chave de assinatura

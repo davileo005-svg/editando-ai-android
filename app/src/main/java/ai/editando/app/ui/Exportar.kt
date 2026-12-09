@@ -53,6 +53,7 @@ import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.RgbAdjustment
+import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.SpeedChangeEffect
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
@@ -161,28 +162,61 @@ private fun tamanhoSaida(formato: String, base: Int): Pair<Int, Int> = when (for
     else -> base to base * 16 / 9
 }
 
+/** Saturação multiplicativa: cinza continua cinza (a do Media3 somava cor em tudo e deixava a parede roxa). */
+private class Saturacao(s: Float) : RgbMatrix {
+    private val m: FloatArray
+    init {
+        val r = 0.2126f * (1f - s)
+        val g = 0.7152f * (1f - s)
+        val b = 0.0722f * (1f - s)
+        m = floatArrayOf(
+            r + s, r, r, 0f,
+            g, g + s, g, 0f,
+            b, b, b + s, 0f,
+            0f, 0f, 0f, 1f,
+        )
+    }
+    override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean) = m
+}
+
 private fun efeitosDeCor(pr: Projeto): List<Effect> {
     val l = mutableListOf<Effect>()
     if (pr.corAuto) {
-        l += Contrast(0.04f)
-        l += HslAdjustment.Builder().adjustSaturation(3f).build()
+        l += Contrast(0.03f)
+        l += Saturacao(1.03f)
     }
     val i = pr.intensidadeFiltro / 100f
     when (pr.filtro) {
-        "vibrante" -> l += HslAdjustment.Builder().adjustSaturation(18f * i).build()
-        "pb" -> l += HslAdjustment.Builder().adjustSaturation(-100f * i).build()
+        "vibrante" -> l += Saturacao(1f + 0.22f * i)
+        "pb" -> l += Saturacao(1f - i)
         "cinema" -> {
-            l += HslAdjustment.Builder().adjustSaturation(-25f * i).build()
-            l += Contrast(0.07f * i)
-            l += RgbAdjustment.Builder().setRedScale(1f + 0.03f * i).setBlueScale(1f + 0.08f * i).build()
+            l += Saturacao(1f - 0.18f * i)
+            l += Contrast(0.06f * i)
+            l += RgbAdjustment.Builder().setRedScale(1f + 0.02f * i).setGreenScale(1f + 0.01f * i).setBlueScale(1f - 0.02f * i).build()
         }
         "quente" -> l += RgbAdjustment.Builder()
-            .setRedScale(1f + 0.08f * i).setGreenScale(1f + 0.02f * i).setBlueScale(1f - 0.07f * i).build()
+            .setRedScale(1f + 0.06f * i).setGreenScale(1f + 0.02f * i).setBlueScale(1f - 0.05f * i).build()
         "frio" -> l += RgbAdjustment.Builder()
-            .setRedScale(1f - 0.06f * i).setBlueScale(1f + 0.10f * i).build()
+            .setRedScale(1f - 0.04f * i).setGreenScale(1f + 0.01f * i).setBlueScale(1f + 0.06f * i).build()
     }
     return l
 }
+
+/** Só liga a conversão de HDR quando o vídeo é HDR de verdade (iPhone etc.). */
+private fun ehHdr(ctx: Context, uri: Uri): Boolean = try {
+    val ex = android.media.MediaExtractor()
+    try {
+        ex.setDataSource(ctx, uri, null)
+        (0 until ex.trackCount).any { k ->
+            val f = ex.getTrackFormat(k)
+            val mime = f.getString(android.media.MediaFormat.KEY_MIME) ?: ""
+            mime.startsWith("video/") && f.containsKey(android.media.MediaFormat.KEY_COLOR_TRANSFER) &&
+                f.getInteger(android.media.MediaFormat.KEY_COLOR_TRANSFER).let {
+                    it == android.media.MediaFormat.COLOR_TRANSFER_ST2084 || it == android.media.MediaFormat.COLOR_TRANSFER_HLG
+                }
+        }
+    } finally { ex.release() }
+} catch (e: Exception) { false }
 
 class Exportacao(private val ctx: Context) {
     // preparando, baixando, transcrevendo, exportando, salvando, pronto, erro
@@ -444,11 +478,10 @@ class Exportacao(private val ctx: Context) {
                 return e
             }
 
-            fun audio(): List<AudioProcessor> {
+            fun audio(durS: Double): List<AudioProcessor> {
                 val a = mutableListOf<AudioProcessor>()
-                if (pr.melhorarVoz || pr.reduzirRuido || pr.removerEco || p.ganho != 1f) {
-                    a += ProcessadorVoz(p.ganho, p.piso, pr.melhorarVoz, pr.reduzirRuido, pr.removerEco)
-                }
+                // Sempre passa pelo processador: ele faz o fade curtinho nos cortes (sem estalo).
+                a += ProcessadorVoz(p.ganho, p.piso, pr.melhorarVoz, pr.reduzirRuido, pr.removerEco, durS)
                 if (velocidade != 1f) a += SonicAudioProcessor().apply {
                     setSpeed(velocidade)
                     setPitch(1f)
@@ -471,14 +504,14 @@ class Exportacao(private val ctx: Context) {
                         )
                         .build()
                 }
-                EditedMediaItem.Builder(mi).setEffects(Effects(audio(), video())).build()
+                EditedMediaItem.Builder(mi).setEffects(Effects(audio(tr.fim - tr.inicio), video())).build()
             }
             val sequencias = mutableListOf(EditedMediaItemSequence(itens))
             p.sons?.let {
                 sequencias += EditedMediaItemSequence(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(it))).build())
             }
             val composicao = Composition.Builder(sequencias).apply {
-                if (pr.corAuto && !seguro && Build.VERSION.SDK_INT >= 29) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+                if (!seguro && Build.VERSION.SDK_INT >= 29 && ehHdr(ctx, p.uri)) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
             }.build()
 
             val mbps = when (prefs.texto("qualidade_video", "normal")) {

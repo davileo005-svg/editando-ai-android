@@ -140,7 +140,7 @@ class Desenhista(
             }
         }
         // Espaço entre palavras: maior nos estilos com contorno grosso, para não grudar.
-        val espaco = p.measureText(" ") + tam * (if (estilo == "viral" || estilo == "publicitario") 0.30f else 0.14f)
+        val espaco = p.measureText(" ") + tam * (if (estilo == "viral" || estilo == "publicitario") 0.09f else 0.04f)
         val larg = textos.map { p.measureText(it) }
         val maxLinha = w * 0.84f
         val linhas = mutableListOf(mutableListOf<Int>())
@@ -216,121 +216,117 @@ class Desenhista(
     }
 
     private fun desenharDestaque(c: Canvas, d: Destaque, passo: Int) {
-        val s = floatArrayOf(0.6f, 0.8f, 0.95f, 1f, 1f, 1f)[passo]
+        // Adesivo pequeno no canto de cima, alternando os lados: não tampa rosto nem legenda.
+        val s = floatArrayOf(0.6f, 1.08f, 0.97f, 1f, 1f, 1f)[passo]
         val alfa = (floatArrayOf(1f, 1f, 1f, 1f, 0.66f, 0.33f)[passo] * 255).toInt()
-        val cy = h * 0.36f + barra
         val cor = if (corDestaque == Color.WHITE) ROXO else corDestaque
-        c.save()
-        c.scale(s, s, w / 2f, cy)
-        when (d.tipo) {
-            "emoji" -> {
-                val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                    textSize = w * 0.22f
-                    textAlign = Paint.Align.CENTER
-                    alpha = alfa
-                }
-                c.drawText(d.texto, w / 2f, cy + w * 0.08f, p)
+        val direita = destaques.indexOf(d) % 2 == 0
+        if (d.tipo == "seta") {
+            val yLegenda = when (pr.posicaoLegenda) {
+                "cima" -> h * 0.22f + barra
+                "meio" -> h * 0.5f
+                "meio_baixo" -> h * 0.64f
+                else -> h * 0.76f - barra * 0.5f
             }
-            "seta" -> {
-                // Seta curta logo acima da legenda, apontando para ela.
-                val yLegenda = when (pr.posicaoLegenda) {
-                    "cima" -> h * 0.22f + barra
-                    "meio" -> h * 0.5f
-                    "meio_baixo" -> h * 0.64f
-                    else -> h * 0.76f - barra * 0.5f
-                }
-                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = cor
+                alpha = alfa
+                style = Paint.Style.STROKE
+                strokeWidth = w * 0.016f
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+                setShadowLayer(w * 0.01f, 0f, 0f, Color.argb(150, 0, 0, 0))
+            }
+            val x = if (direita) w * 0.80f else w * 0.20f
+            val y1 = yLegenda - w * 0.10f
+            val y0 = y1 - w * 0.08f
+            c.save()
+            c.scale(s, s, x, y1)
+            c.drawLine(x, y0, x, y1, p)
+            c.drawPath(Path().apply {
+                moveTo(x - w * 0.035f, y1 - w * 0.035f)
+                lineTo(x, y1)
+                lineTo(x + w * 0.035f, y1 - w * 0.035f)
+            }, p)
+            c.restore()
+            return
+        }
+        val emoji = d.tipo == "emoji"
+        val texto = if (emoji) d.texto else d.texto.uppercase()
+        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = w * when (d.tipo) { "emoji" -> 0.10f; "numero" -> 0.072f; else -> 0.056f }
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            textAlign = Paint.Align.LEFT
+        }
+        var largura = tp.measureText(texto)
+        if (largura > w * 0.40f) {
+            tp.textSize *= w * 0.40f / largura
+            largura = tp.measureText(texto)
+        }
+        val pad = if (emoji) 0f else tp.textSize * 0.42f
+        val margem = w * 0.06f
+        val cy = h * 0.17f + barra
+        val esq = if (direita) w - margem - largura - 2 * pad else margem
+        val ret = RectF(esq, cy - tp.textSize * 0.80f - pad * 0.5f, esq + largura + 2 * pad, cy + tp.textSize * 0.22f + pad * 0.5f)
+        val raio = tp.textSize * 0.28f
+        val claro = Color.red(cor) * 0.299 + Color.green(cor) * 0.587 + Color.blue(cor) * 0.114 > 160
+        c.save()
+        val giro = when {
+            emoji -> if (direita) 8f else -8f
+            pr.fundoGrafico == "inclinado" -> if (direita) 5f else -5f
+            else -> 0f
+        }
+        c.rotate(giro, ret.centerX(), ret.centerY())
+        c.scale(s, s, ret.centerX(), ret.centerY())
+        val tx = esq + pad
+        if (emoji) {
+            tp.alpha = alfa
+            c.drawText(texto, tx, cy, tp)
+            c.restore()
+            return
+        }
+        val fundo = Paint(Paint.ANTI_ALIAS_FLAG)
+        val sombra = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb((90 * alfa) / 255, 0, 0, 0) }
+        when (pr.fundoGrafico) {
+            "vidro" -> {
+                fundo.color = Color.argb((150 * alfa) / 255, 0, 0, 0)
+                c.drawRoundRect(ret, raio, raio, fundo)
+                c.drawRoundRect(ret, raio, raio, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = tp.textSize * 0.06f
                     color = cor
                     alpha = alfa
+                })
+                tp.color = Color.WHITE
+            }
+            "contorno" -> {
+                c.drawText(texto, tx, cy, TextPaint(tp).apply {
                     style = Paint.Style.STROKE
-                    strokeWidth = w * 0.022f
-                    strokeCap = Paint.Cap.ROUND
+                    strokeWidth = tp.textSize * 0.16f
                     strokeJoin = Paint.Join.ROUND
-                    setShadowLayer(w * 0.01f, 0f, 0f, Color.argb(150, 0, 0, 0))
-                }
-                val x = w / 2f
-                val y1 = yLegenda - w * 0.12f
-                val y0 = y1 - w * 0.12f
-                c.drawLine(x, y0, x, y1, p)
-                c.drawPath(Path().apply {
-                    moveTo(x - w * 0.05f, y1 - w * 0.05f)
-                    lineTo(x, y1)
-                    lineTo(x + w * 0.05f, y1 - w * 0.05f)
-                }, p)
+                    color = Color.BLACK
+                    alpha = alfa
+                })
+                tp.color = cor
+            }
+            "faixa" -> {
+                fundo.color = cor
+                fundo.alpha = alfa
+                c.drawRoundRect(RectF(tx, cy + tp.textSize * 0.10f, tx + largura, cy + tp.textSize * 0.22f), raio * 0.3f, raio * 0.3f, fundo)
+                tp.color = Color.WHITE
+                tp.setShadowLayer(tp.textSize * 0.10f, 0f, 0f, Color.argb(200, 0, 0, 0))
             }
             else -> {
-                val texto = d.texto.uppercase()
-                val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                    textSize = w * if (d.tipo == "numero") 0.14f else 0.10f
-                    typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-                    textAlign = Paint.Align.CENTER
-                }
-                var largura = tp.measureText(texto)
-                if (largura > w * 0.8f) {
-                    tp.textSize *= w * 0.8f / largura
-                    largura = tp.measureText(texto)
-                }
-                val pad = tp.textSize * 0.35f
-                val ret = RectF(
-                    w / 2f - largura / 2f - pad, cy - tp.textSize * 0.85f - pad * 0.6f,
-                    w / 2f + largura / 2f + pad, cy + tp.textSize * 0.2f + pad * 0.6f,
-                )
-                val raio = tp.textSize * 0.25f
-                val claro = Color.red(cor) * 0.299 + Color.green(cor) * 0.587 + Color.blue(cor) * 0.114 > 160
-                val fundo = Paint(Paint.ANTI_ALIAS_FLAG)
-                when (pr.fundoGrafico) {
-                    "inclinado" -> {
-                        c.rotate(-3f, w / 2f, cy)
-                        fundo.color = cor
-                        fundo.alpha = alfa
-                        c.drawRoundRect(ret, raio, raio, fundo)
-                        tp.color = if (claro) Color.BLACK else Color.WHITE
-                    }
-                    "vidro" -> {
-                        fundo.color = Color.argb(150, 0, 0, 0)
-                        fundo.alpha = (150 * alfa) / 255
-                        c.drawRoundRect(ret, raio, raio, fundo)
-                        val borda = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                            style = Paint.Style.STROKE
-                            strokeWidth = tp.textSize * 0.05f
-                            color = cor
-                            alpha = alfa
-                        }
-                        c.drawRoundRect(ret, raio, raio, borda)
-                        tp.color = Color.WHITE
-                    }
-                    "contorno" -> {
-                        val contorno = TextPaint(tp).apply {
-                            style = Paint.Style.STROKE
-                            strokeWidth = tp.textSize * 0.14f
-                            strokeJoin = Paint.Join.ROUND
-                            color = Color.BLACK
-                            alpha = alfa
-                        }
-                        c.drawText(texto, w / 2f, cy, contorno)
-                        tp.color = cor
-                    }
-                    "faixa" -> {
-                        fundo.color = cor
-                        fundo.alpha = alfa
-                        c.drawRoundRect(
-                            RectF(ret.left + pad * 0.5f, cy + tp.textSize * 0.12f, ret.right - pad * 0.5f, cy + tp.textSize * 0.24f),
-                            raio, raio, fundo,
-                        )
-                        tp.color = Color.WHITE
-                        tp.setShadowLayer(tp.textSize * 0.08f, 0f, 0f, Color.argb(200, 0, 0, 0))
-                    }
-                    else -> {
-                        fundo.color = cor
-                        fundo.alpha = alfa
-                        c.drawRoundRect(ret, raio, raio, fundo)
-                        tp.color = if (claro) Color.BLACK else Color.WHITE
-                    }
-                }
-                tp.alpha = alfa
-                c.drawText(texto, w / 2f, cy, tp)
+                val off = tp.textSize * 0.08f
+                c.drawRoundRect(RectF(ret.left + off, ret.top + off, ret.right + off, ret.bottom + off), raio, raio, sombra)
+                fundo.color = cor
+                fundo.alpha = alfa
+                c.drawRoundRect(ret, raio, raio, fundo)
+                tp.color = if (claro) Color.BLACK else Color.WHITE
             }
         }
+        tp.alpha = alfa
+        c.drawText(texto, tx, cy, tp)
         c.restore()
     }
 

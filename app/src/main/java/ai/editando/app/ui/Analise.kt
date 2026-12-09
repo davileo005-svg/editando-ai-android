@@ -39,12 +39,11 @@ object Analise {
     // Estas só saem quando estão soltas entre pausas ("é" e "tipo" também são palavras normais).
     private val SO_ISOLADAS = setOf("é", "eh", "ah", "tipo")
 
+    // Só palavras que carregam peso de verdade (nada de "hoje", "agora", "sempre"...).
     private val FORTES = setOf(
-        "dinheiro", "grátis", "gratis", "segredo", "nunca", "sempre", "melhor", "pior", "rápido", "rapido",
-        "agora", "hoje", "fácil", "facil", "simples", "erro", "erros", "verdade", "atenção", "importante",
-        "incrível", "incrivel", "milhão", "milhões", "mil", "resultado", "resultados", "dica", "dicas",
-        "cuidado", "proibido", "garantido", "primeiro", "último", "ultimo", "certeza", "venda", "vendas",
-        "lucro", "clientes", "cliente", "sucesso", "segredos", "ninguém", "todo", "todos",
+        "dinheiro", "grátis", "gratis", "segredo", "segredos", "erro", "erros", "atenção", "cuidado",
+        "proibido", "garantido", "lucro", "vendas", "faturamento", "milhão", "milhões", "resultado",
+        "resultados", "dica", "dicas", "sucesso", "clientes", "desconto", "promoção", "promocao",
     )
 
     private val EMOJIS = mapOf(
@@ -62,7 +61,8 @@ object Analise {
     fun forte(s: String): Boolean {
         val n = normal(s)
         // Só números e palavras realmente fortes (antes pegava qualquer palavra comprida).
-        return n.any { it.isDigit() } || n in FORTES
+        val digitos = n.count { it.isDigit() }
+        return (digitos >= 2 || (digitos >= 1 && ('%' in s || "r$" in n))) || n in FORTES
     }
 
     /** Decide o que sai do vídeo: pausas, "éé"/"hum" e repetições. */

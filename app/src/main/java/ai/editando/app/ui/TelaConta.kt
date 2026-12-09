@@ -1,0 +1,159 @@
+package ai.editando.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ai.editando.app.Licenca
+
+@Composable
+fun TelaConta(licenca: Licenca, aoSair: () -> Unit) {
+    val p = LocalPaleta.current
+    val contexto = LocalContext.current
+    var confirmarSaida by remember { mutableStateOf(false) }
+    val email = licenca.emailSalvo
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 24.dp),
+    ) {
+        Cabecalho("Minha conta")
+
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Spacer(Modifier.height(12.dp))
+            Cartao {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(p.roxo),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            email.take(1).uppercase(),
+                            color = Color.White,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(email, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Assinatura ativa",
+                            color = p.verde,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(p.verdeFundo)
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "A assinatura é gerenciada pela Hotmart. Para mudar de plano ou cancelar, " +
+                        "acesse Minhas compras no site da Hotmart.",
+                    color = p.textoSuave,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                )
+            }
+
+            TituloSecao("Contato e suporte")
+            Cartao {
+                Item(Icons.AutoMirrored.Outlined.Chat, "WhatsApp", "+55 61 99398-5303") {
+                    abrirLink(contexto, WHATSAPP_SUPORTE)
+                }
+                Divisor()
+                Item(Icons.Outlined.Email, "E-mail", "editando.ai.00@gmail.com") {
+                    abrirLink(contexto, EMAIL_SUPORTE)
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+            OutlinedButton(
+                onClick = { confirmarSaida = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Sair da conta", color = p.erroTexto)
+            }
+        }
+    }
+
+    if (confirmarSaida) {
+        AlertDialog(
+            onDismissRequest = { confirmarSaida = false },
+            title = { Text("Sair da conta?") },
+            text = { Text("Para entrar de novo, você vai precisar do e-mail e do código da compra.") },
+            confirmButton = {
+                TextButton(onClick = { confirmarSaida = false; aoSair() }) {
+                    Text("Sair", color = p.erroTexto)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarSaida = false }) { Text("Cancelar", color = p.roxoTexto) }
+            },
+            containerColor = p.superficie,
+            titleContentColor = p.texto,
+            textContentColor = p.textoSuave,
+        )
+    }
+}
+
+@Composable
+private fun Item(icone: ImageVector, titulo: String, detalhe: String, aoClicar: () -> Unit) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icone, contentDescription = null, tint = p.roxoTexto)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(titulo, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(detalhe, color = p.textoSuave, fontSize = 13.sp)
+        }
+        TextButton(onClick = aoClicar) { Text("Abrir", color = p.roxoTexto) }
+    }
+}

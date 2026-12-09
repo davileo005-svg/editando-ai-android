@@ -28,6 +28,17 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
+      # Reconhecimento de voz (Whisper) e efeitos sonoros do app.
+      - name: Whisper e efeitos sonoros
+        run: |
+          git clone --depth 1 --branch v1.7.4 https://github.com/ggml-org/whisper.cpp app/src/main/cpp/whisper.cpp
+          mkdir -p app/src/main/assets/sfx
+          shopt -s nullglob
+          for f in sfx/*.b64; do
+            base64 -d "$f" > "app/src/main/assets/sfx/$(basename "$f" .b64).ogg"
+          done
+          ls -l app/src/main/assets/sfx
+
       - name: Chave de assinatura
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}

@@ -143,6 +143,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var climaMusica by mutableStateOf("animada")
     var volumeMusica by mutableFloatStateOf(prefs.numero("volume_musica", 25f))
     var abaixarMusica by mutableStateOf(true)
+    var faixaMusica by mutableStateOf("auto")
 
     // Áudio
     var melhorarVoz by mutableStateOf(prefs.ligado("audio_voz", true))
@@ -497,7 +498,7 @@ private fun Previa(
 
         if (projeto.titulo) {
             Text(
-                projeto.textoTitulo.ifBlank { "Seu título aqui" }.uppercase(),
+                projeto.textoTitulo.ifBlank { "Título automático" }.uppercase(),
                 color = Color.White,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -601,7 +602,7 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
         Ferramenta.Titulos -> {
             LinhaSwitch("Título no início", "Aparece nos primeiros segundos para prender a atenção", pr.titulo) { pr.titulo = it }
             if (pr.titulo) {
-                CampoTexto(pr.textoTitulo, "Escreva o título do vídeo") { pr.textoTitulo = it }
+                CampoTexto(pr.textoTitulo, "Deixe vazio para usar o começo da fala") { pr.textoTitulo = it }
             }
             Divisor()
             LinhaSwitch("Chamada no final", "Ex.: \"Siga para mais dicas\"", pr.chamadaFinal) { pr.chamadaFinal = it }
@@ -637,18 +638,7 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
             }
         }
 
-        Ferramenta.Musica -> {
-            LinhaSwitch("Música de fundo", "Trilha sem direitos autorais", pr.musica) { pr.musica = it }
-            if (pr.musica) {
-                RotuloPainel("Clima")
-                Pilulas(
-                    listOf("animada" to "Animada", "calma" to "Calma", "epica" to "Épica", "lofi" to "Lo-fi", "motivacional" to "Motivacional"),
-                    pr.climaMusica,
-                ) { pr.climaMusica = it }
-                LinhaSlider("Volume da música", pr.volumeMusica, { pr.volumeMusica = it })
-                LinhaSwitch("Abaixar quando falar", "A música fica baixinha enquanto você fala", pr.abaixarMusica) { pr.abaixarMusica = it }
-            }
-        }
+        Ferramenta.Musica -> PainelMusica(pr)
 
         Ferramenta.Audio -> {
             LinhaSwitch("Melhorar voz", "Voz mais clara e presente", pr.melhorarVoz) { pr.melhorarVoz = it }

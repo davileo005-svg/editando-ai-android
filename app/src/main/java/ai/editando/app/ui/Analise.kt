@@ -61,7 +61,8 @@ object Analise {
     fun emojiPara(s: String) = EMOJIS[normal(s)]
     fun forte(s: String): Boolean {
         val n = normal(s)
-        return n.any { it.isDigit() } || n in FORTES || n.length >= 10
+        // Só números e palavras realmente fortes (antes pegava qualquer palavra comprida).
+        return n.any { it.isDigit() } || n in FORTES
     }
 
     /** Decide o que sai do vídeo: pausas, "éé"/"hum" e repetições. */

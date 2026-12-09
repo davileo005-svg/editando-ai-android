@@ -1,6 +1,8 @@
 package ai.editando.app.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +20,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -38,6 +44,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.editando.app.Licenca
+
+private val PERGUNTAS = listOf(
+    "Onde fica o código da compra?" to
+        "No e-mail de confirmação da Hotmart, começa com HP. Também aparece em Minhas compras, no site da Hotmart.",
+    "Meu vídeo vai para algum servidor?" to
+        "Não. A edição é feita no seu próprio celular e o vídeo fica só com você.",
+    "Como atualizo o app?" to
+        "Quando sair versão nova, aparece uma faixa roxa no topo. É só tocar e instalar por cima.",
+    "Posso usar no PC também?" to
+        "Sim. A mesma assinatura funciona no app de PC do Editando.ai, que também conecta com o Claude.",
+    "Como cancelo a assinatura?" to
+        "Pelo site da Hotmart, em Minhas compras. Você continua usando até o fim do período pago.",
+)
 
 @Composable
 fun TelaConta(licenca: Licenca, aoSair: () -> Unit) {
@@ -65,12 +84,7 @@ fun TelaConta(licenca: Licenca, aoSair: () -> Unit) {
                             .background(p.roxo),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            email.take(1).uppercase(),
-                            color = Color.White,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        Text(email.take(1).uppercase(), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
@@ -89,13 +103,9 @@ fun TelaConta(licenca: Licenca, aoSair: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Text(
-                    "A assinatura é gerenciada pela Hotmart. Para mudar de plano ou cancelar, " +
-                        "acesse Minhas compras no site da Hotmart.",
-                    color = p.textoSuave,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                )
+                Item(Icons.Outlined.ShoppingBag, "Gerenciar assinatura", "Mudar plano ou cancelar na Hotmart") {
+                    abrirLink(contexto, "https://consumer.hotmart.com/purchase")
+                }
             }
 
             TituloSecao("Contato e suporte")
@@ -106,6 +116,18 @@ fun TelaConta(licenca: Licenca, aoSair: () -> Unit) {
                 Divisor()
                 Item(Icons.Outlined.Email, "E-mail", "editando.ai.00@gmail.com") {
                     abrirLink(contexto, EMAIL_SUPORTE)
+                }
+                Divisor()
+                Item(Icons.Outlined.Public, "Redes sociais", "Instagram, TikTok e novidades") {
+                    abrirLink(contexto, "https://linktr.ee/editando.ai.00")
+                }
+            }
+
+            TituloSecao("Perguntas frequentes")
+            Cartao {
+                PERGUNTAS.forEachIndexed { i, (pergunta, resposta) ->
+                    if (i > 0) Divisor()
+                    Pergunta(pergunta, resposta)
                 }
             }
 
@@ -145,15 +167,55 @@ private fun Item(icone: ImageVector, titulo: String, detalhe: String, aoClicar: 
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .clip(RoundedCornerShape(10.dp))
+            .clickable { aoClicar() }
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icone, contentDescription = null, tint = p.roxoTexto)
+        Box(
+            Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(p.roxoClaro),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icone, contentDescription = null, tint = p.roxoTexto, modifier = Modifier.size(20.dp))
+        }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(titulo, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             Text(detalhe, color = p.textoSuave, fontSize = 13.sp)
         }
-        TextButton(onClick = aoClicar) { Text("Abrir", color = p.roxoTexto) }
+    }
+}
+
+@Composable
+private fun Pergunta(pergunta: String, resposta: String) {
+    val p = LocalPaleta.current
+    var aberta by remember { mutableStateOf(false) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .animateContentSize()
+            .clickable { aberta = !aberta }
+            .padding(vertical = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(pergunta, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Icon(
+                if (aberta) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                contentDescription = null,
+                tint = p.textoSuave,
+            )
+        }
+        if (aberta) {
+            Text(
+                resposta,
+                color = p.textoSuave,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
     }
 }

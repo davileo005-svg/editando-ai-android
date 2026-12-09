@@ -14,7 +14,7 @@ android {
         targetSdk = 35
         // Cada build do GitHub ganha um número novo (usado para avisar de atualização).
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.2.0"
+        versionName = "0.3.0"
     }
 
     // Chave oficial do app (guardada como segredo no GitHub). Toda atualização

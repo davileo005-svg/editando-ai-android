@@ -12,15 +12,30 @@ android {
         applicationId = "ai.editando.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // Cada build do GitHub ganha um número novo (usado para avisar de atualização).
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionName = "0.2.0"
+    }
+
+    // Chave oficial do app (guardada como segredo no GitHub). Toda atualização
+    // precisa ser assinada com a mesma chave, senão o Android não instala por cima.
+    val chave = System.getenv("KEYSTORE_FILE")
+    signingConfigs {
+        create("oficial") {
+            if (chave != null) {
+                storeFile = file(chave)
+                storePassword = System.getenv("KEYSTORE_PASS")
+                keyAlias = "editando"
+                keyPassword = System.getenv("KEYSTORE_PASS")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Por enquanto assinado com a chave de teste; a chave oficial entra antes da 1ª venda.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (chave != null) signingConfigs.getByName("oficial")
+            else signingConfigs.getByName("debug")
         }
     }
 

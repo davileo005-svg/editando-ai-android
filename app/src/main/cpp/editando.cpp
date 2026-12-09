@@ -37,7 +37,7 @@ Java_ai_editando_app_Whisper_cancelar(JNIEnv *, jobject) {
 // Devolve uma linha por palavra: inicio<TAB>fim<TAB>texto (tempos em centésimos de segundo).
 JNIEXPORT jbyteArray JNICALL
 Java_ai_editando_app_Whisper_transcrever(JNIEnv *env, jobject, jlong ptr, jfloatArray audio,
-                                         jstring idioma, jstring prompt, jint threads) {
+                                         jstring idioma, jstring prompt, jint threads, jboolean caprichar) {
     auto *ctx = reinterpret_cast<whisper_context *>(ptr);
     const char *lang = env->GetStringUTFChars(idioma, nullptr);
     const char *pr = env->GetStringUTFChars(prompt, nullptr);
@@ -47,7 +47,9 @@ Java_ai_editando_app_Whisper_transcrever(JNIEnv *env, jobject, jlong ptr, jfloat
     g_progresso.store(0);
     g_parar.store(false);
 
-    whisper_full_params wp = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
+    // "Corrigir automaticamente": busca mais cuidadosa (mais lenta, menos erros).
+    whisper_full_params wp = whisper_full_default_params(caprichar ? WHISPER_SAMPLING_BEAM_SEARCH : WHISPER_SAMPLING_GREEDY);
+    if (caprichar) wp.beam_search.beam_size = 4;
     wp.n_threads = threads;
     wp.language = lang;
     wp.translate = false;

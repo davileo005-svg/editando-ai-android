@@ -15,6 +15,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -65,18 +67,39 @@ object Musicas {
     private fun pasta(ctx: Context) = File(ctx.filesDir, "musicas").apply { mkdirs() }
     fun importada(ctx: Context) = File(pasta(ctx), "importada")
 
-    private fun baixar(ctx: Context, m: Musica): File {
-        val f = File(pasta(ctx), m.id)
-        if (f.exists() && f.length() > 10_000) return f
+    // Cópia das músicas no GitHub do app (mais confiável); o site original fica de reserva.
+    private const val ESPELHO = "https://github.com/davileo005-svg/editando-ai-android/releases/download/musicas/"
+
+    private fun baixarDe(url: String, f: File) {
         val tmp = File(f.path + ".part")
-        val c = URL(m.url).openConnection() as HttpURLConnection
+        val c = URL(url).openConnection() as HttpURLConnection
         c.instanceFollowRedirects = true
         c.connectTimeout = 15_000
         c.readTimeout = 30_000
-        c.setRequestProperty("User-Agent", "Editando.ai")
-        c.inputStream.use { i -> tmp.outputStream().use { i.copyTo(it) } }
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) Editando.ai")
+        try {
+            if (c.responseCode !in 200..299) throw java.io.IOException("erro " + c.responseCode)
+            c.inputStream.use { i -> tmp.outputStream().use { i.copyTo(it) } }
+        } finally {
+            c.disconnect()
+        }
         tmp.renameTo(f)
-        return f
+    }
+
+    fun baixar(ctx: Context, m: Musica): File {
+        val f = File(pasta(ctx), m.id)
+        if (f.exists() && f.length() > 10_000) return f
+        var erro: Exception? = null
+        for (u in listOf(ESPELHO + m.id, m.url)) {
+            try {
+                baixarDe(u, f)
+                if (f.length() > 10_000) return f
+                f.delete()
+            } catch (e: Exception) {
+                erro = e
+            }
+        }
+        throw erro ?: java.io.IOException("música indisponível")
     }
 
     /** Música escolhida (ou sorteada sem repetir a última) já baixada no aparelho. */
@@ -94,10 +117,10 @@ object Musicas {
         return baixar(ctx, m)
     }
 
-    fun fonteParaOuvir(ctx: Context, pr: Projeto, lista: List<Musica>): String? = when (pr.faixaMusica) {
-        "importada" -> importada(ctx).takeIf { it.exists() }?.absolutePath
-        "auto" -> lista.firstOrNull { it.clima == pr.climaMusica }?.url
-        else -> lista.firstOrNull { it.id == pr.faixaMusica }?.url
+    fun arquivoParaOuvir(ctx: Context, pr: Projeto, lista: List<Musica>): File? = when (pr.faixaMusica) {
+        "importada" -> importada(ctx).takeIf { it.exists() }
+        "auto" -> lista.firstOrNull { it.clima == pr.climaMusica }?.let { baixar(ctx, it) }
+        else -> lista.firstOrNull { it.id == pr.faixaMusica }?.let { baixar(ctx, it) }
     }
 }
 
@@ -146,24 +169,47 @@ fun PainelMusica(pr: Projeto) {
         pr.faixaMusica = it
         parar()
     }
+    val escopo = rememberCoroutineScope()
+    var aviso by remember { mutableStateOf("") }
+    val carregando = "Carregando a música..."
     Row {
         TextButton(onClick = {
-            if (tocador != null) parar() else {
-                val fonte = Musicas.fonteParaOuvir(ctx, pr, catalogo) ?: return@TextButton
-                try {
-                    tocador = MediaPlayer().apply {
-                        setDataSource(fonte)
-                        setOnPreparedListener { it.start() }
-                        setOnCompletionListener { parar() }
-                        prepareAsync()
+            if (tocador != null || aviso == carregando) {
+                parar()
+                aviso = ""
+            } else {
+                aviso = carregando
+                escopo.launch {
+                    val arq = withContext(Dispatchers.IO) {
+                        try {
+                            Musicas.arquivoParaOuvir(ctx, pr, catalogo)
+                        } catch (_: Exception) {
+                            null
+                        }
                     }
-                } catch (_: Exception) {
-                    parar()
+                    if (aviso != carregando) return@launch
+                    if (arq == null) {
+                        aviso = "Não deu para carregar a música. Confira a internet."
+                        return@launch
+                    }
+                    try {
+                        tocador = MediaPlayer().apply {
+                            setDataSource(arq.absolutePath)
+                            setOnCompletionListener { parar() }
+                            prepare()
+                            start()
+                        }
+                        aviso = ""
+                    } catch (_: Exception) {
+                        parar()
+                        aviso = "Não deu para tocar esta música."
+                    }
                 }
             }
-        }) { Text(if (tocador != null) "Parar" else "Ouvir", color = p.roxoTexto) }
+        }) { Text(if (tocador != null) "Parar" else if (aviso == carregando) "Cancelar" else "Ouvir", color = p.roxoTexto) }
         TextButton(onClick = { importar.launch("audio/*") }) { Text("Importar do celular", color = p.roxoTexto) }
     }
+    if (aviso.isNotEmpty()) Text(aviso, color = p.textoSuave, fontSize = 13.sp)
     LinhaSlider("Volume da música", pr.volumeMusica, { pr.volumeMusica = it })
     LinhaSwitch("Abaixar quando falar", "A música fica baixinha enquanto você fala", pr.abaixarMusica) { pr.abaixarMusica = it }
 }

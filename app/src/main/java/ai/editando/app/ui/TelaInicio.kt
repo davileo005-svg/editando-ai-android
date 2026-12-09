@@ -199,16 +199,7 @@ fun TelaInicio(
 
         // Recentes
         Secao("Recentes")
-        Cartao(Modifier.padding(horizontal = 16.dp), aoClicar = aoVerHistorico) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = p.roxoTexto)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Nenhum vídeo ainda", color = p.texto, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Text("Seus vídeos editados ficam aqui.", color = p.textoSuave, fontSize = 13.sp)
-                }
-            }
-        }
+        RecentesInicio(aoVerHistorico)
 
         // Ajuda
         Spacer(Modifier.height(12.dp))

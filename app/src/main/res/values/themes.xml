@@ -1,9 +1,8 @@
 <resources>
     <style name="Theme.Editando" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/fundo</item>
-        <item name="android:statusBarColor">@color/fundo</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/roxo</item>
     </style>
     <color name="fundo">#F5F4FB</color>
-    <color name="roxo">#7C4DFF</color>
+    <color name="roxo">#6F3FF5</color>
+    <color name="fundo_icone">#0E0C16</color>
 </resources>

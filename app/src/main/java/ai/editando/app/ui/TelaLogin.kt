@@ -1,9 +1,6 @@
 package ai.editando.app.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,22 +36,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.editando.app.Licenca
+import ai.editando.app.Preferencias
 import kotlinx.coroutines.launch
 
 @Composable
-fun TelaLogin(licenca: Licenca, aoEntrar: () -> Unit) {
+fun TelaLogin(licenca: Licenca, prefs: Preferencias, aoEntrar: () -> Unit) {
+    val p = LocalPaleta.current
     val contexto = LocalContext.current
     val foco = LocalFocusManager.current
     val escopo = rememberCoroutineScope()
@@ -66,7 +65,7 @@ fun TelaLogin(licenca: Licenca, aoEntrar: () -> Unit) {
     var erro by remember { mutableStateOf<String?>(null) }
 
     fun entrar() {
-        if (carregando) return
+        if (carregando || email.isBlank() || codigo.isBlank()) return
         foco.clearFocus()
         erro = null
         carregando = true
@@ -84,8 +83,8 @@ fun TelaLogin(licenca: Licenca, aoEntrar: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Cores.Fundo)
-            .statusBarsPadding()
+            .background(Brush.verticalGradient(listOf(RoxoMarca1, RoxoMarca2)))
+            .systemBarsPadding()
             .imePadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -94,163 +93,169 @@ fun TelaLogin(licenca: Licenca, aoEntrar: () -> Unit) {
                 .widthIn(max = 440.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 40.dp),
+                .padding(horizontal = 20.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Marca()
-
-            Spacer(Modifier.height(36.dp))
-
+            Logo(76.dp)
+            Spacer(Modifier.height(14.dp))
             Text(
-                "Entrar",
-                color = Cores.Texto,
+                "Editando.ai",
+                color = Color.White,
                 fontSize = 26.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
-                "Use o e-mail da sua compra na Hotmart e o código da compra.",
-                color = Cores.TextoSuave,
+                "Seus vídeos editados direto no celular",
+                color = Color.White.copy(alpha = 0.82f),
                 fontSize = 15.sp,
-                lineHeight = 21.sp,
+                textAlign = TextAlign.Center,
             )
 
             Spacer(Modifier.height(28.dp))
 
-            Rotulo("E-mail")
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it; erro = null },
-                singleLine = true,
-                placeholder = { Text("seuemail@gmail.com") },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Next,
-                ),
-                keyboardActions = KeyboardActions(onNext = { focoCodigo.requestFocus() }),
-                shape = RoundedCornerShape(12.dp),
-                colors = coresCampo(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(Modifier.height(18.dp))
-
-            Rotulo("Código da compra")
-            OutlinedTextField(
-                value = codigo,
-                onValueChange = { codigo = it; erro = null },
-                singleLine = true,
-                placeholder = { Text("HP1234567890") },
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Characters,
-                    keyboardType = KeyboardType.Ascii,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(onDone = { entrar() }),
-                shape = RoundedCornerShape(12.dp),
-                colors = coresCampo(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focoCodigo),
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Começa com HP. Está no e-mail de confirmação da Hotmart.",
-                color = Cores.TextoSuave,
-                fontSize = 13.sp,
-            )
-
-            erro?.let {
-                Spacer(Modifier.height(18.dp))
-                Text(
-                    it,
-                    color = Cores.ErroTexto,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Cores.ErroFundo, RoundedCornerShape(10.dp))
-                        .padding(14.dp),
-                )
-            }
-
-            Spacer(Modifier.height(26.dp))
-
-            Button(
-                onClick = { entrar() },
-                enabled = !carregando && email.isNotBlank() && codigo.isNotBlank(),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Cores.Roxo,
-                    contentColor = Cores.Branco,
-                    disabledContainerColor = Cores.Borda,
-                    disabledContentColor = Cores.TextoSuave,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp),
-            ) {
-                if (carregando) {
-                    CircularProgressIndicator(
-                        color = Cores.Branco,
-                        strokeWidth = 2.5.dp,
-                        modifier = Modifier.size(22.dp),
-                    )
-                } else {
-                    Text("Entrar", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-
-            Spacer(Modifier.height(30.dp))
-
+            // Cartão do formulário (segue o tema claro/escuro)
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .border(1.dp, Cores.Borda, RoundedCornerShape(12.dp))
-                    .background(Cores.Branco, RoundedCornerShape(12.dp))
-                    .padding(16.dp),
+                    .background(p.superficie, RoundedCornerShape(22.dp))
+                    .padding(horizontal = 20.dp, vertical = 24.dp),
             ) {
-                Text(
-                    "Precisa de ajuda?",
-                    color = Cores.Texto,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                )
+                Text("Entrar", color = p.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Fale com o suporte do Editando.ai.",
-                    color = Cores.TextoSuave,
+                    "Use o e-mail e o código da sua compra na Hotmart.",
+                    color = p.textoSuave,
                     fontSize = 14.sp,
+                    lineHeight = 20.sp,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = {
-                        abrir(contexto, "https://wa.me/5561993985303")
-                    }) { Text("WhatsApp", color = Cores.RoxoEscuro) }
-                    TextButton(onClick = {
-                        abrir(contexto, "mailto:editando.ai.00@gmail.com")
-                    }) { Text("E-mail", color = Cores.RoxoEscuro) }
+
+                Spacer(Modifier.height(20.dp))
+                Rotulo("E-mail")
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it; erro = null },
+                    singleLine = true,
+                    placeholder = { Text("seuemail@gmail.com") },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Next,
+                    ),
+                    keyboardActions = KeyboardActions(onNext = { focoCodigo.requestFocus() }),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = coresCampo(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Spacer(Modifier.height(16.dp))
+                Rotulo("Código da compra")
+                OutlinedTextField(
+                    value = codigo,
+                    onValueChange = { codigo = it; erro = null },
+                    singleLine = true,
+                    placeholder = { Text("HP1234567890") },
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Characters,
+                        keyboardType = KeyboardType.Ascii,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { entrar() }),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = coresCampo(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focoCodigo),
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Começa com HP. Está no e-mail de confirmação da Hotmart.",
+                    color = p.textoSuave,
+                    fontSize = 13.sp,
+                )
+
+                erro?.let {
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        it,
+                        color = p.erroTexto,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(p.erroFundo, RoundedCornerShape(10.dp))
+                            .padding(14.dp),
+                    )
+                }
+
+                Spacer(Modifier.height(22.dp))
+                Button(
+                    onClick = { entrar() },
+                    enabled = !carregando && email.isNotBlank() && codigo.isNotBlank(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = p.roxo,
+                        contentColor = Color.White,
+                        disabledContainerColor = p.borda,
+                        disabledContentColor = p.textoSuave,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                ) {
+                    if (carregando) {
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            strokeWidth = 2.5.dp,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    } else {
+                        Text("Entrar", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Precisa de ajuda?", color = p.textoSuave, fontSize = 14.sp)
+                    TextButton(onClick = { abrirLink(contexto, WHATSAPP_SUPORTE) }) {
+                        Text("Falar no WhatsApp", color = p.roxoTexto, fontSize = 14.sp)
+                    }
                 }
             }
+
+            Spacer(Modifier.height(28.dp))
+
+            // Versão clara ou escura
+            Text(
+                "Aparência",
+                color = Color.White.copy(alpha = 0.82f),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+            )
+            Spacer(Modifier.height(8.dp))
+            Segmentos(
+                opcoes = listOf("claro" to "Claro", "escuro" to "Escuro"),
+                selecionada = if (p.escuro) "escuro" else "claro",
+                aoEscolher = { prefs.mudarTema(it) },
+                corFundo = Color.White.copy(alpha = 0.16f),
+                corSelecionada = Color.White,
+                corTexto = Color.White,
+                corTextoSelecionado = RoxoMarca2,
+                modifier = Modifier.widthIn(max = 260.dp).fillMaxWidth(),
+            )
         }
     }
 }
 
 @Composable
-fun Marca() {
-    Text(
-        buildAnnotatedString {
-            withStyle(SpanStyle(color = Cores.Texto)) { append("Editando") }
-            withStyle(SpanStyle(color = Cores.Roxo)) { append(".ai") }
-        },
-        fontSize = 22.sp,
-        fontWeight = FontWeight.ExtraBold,
-    )
-}
-
-@Composable
 private fun Rotulo(texto: String) {
+    val p = LocalPaleta.current
     Text(
         texto,
-        color = Cores.Texto,
+        color = p.texto,
         fontSize = 14.sp,
         fontWeight = FontWeight.Medium,
         modifier = Modifier.padding(bottom = 6.dp),
@@ -258,21 +263,17 @@ private fun Rotulo(texto: String) {
 }
 
 @Composable
-private fun coresCampo() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = Cores.Roxo,
-    unfocusedBorderColor = Cores.BordaCampo,
-    focusedContainerColor = Cores.Branco,
-    unfocusedContainerColor = Cores.Branco,
-    cursorColor = Cores.Roxo,
-    focusedTextColor = Cores.Texto,
-    unfocusedTextColor = Cores.Texto,
-    focusedPlaceholderColor = Cores.TextoSuave.copy(alpha = 0.6f),
-    unfocusedPlaceholderColor = Cores.TextoSuave.copy(alpha = 0.6f),
-)
-
-private fun abrir(contexto: android.content.Context, url: String) {
-    try {
-        contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    } catch (_: Exception) {
-    }
+private fun coresCampo(): androidx.compose.material3.TextFieldColors {
+    val p = LocalPaleta.current
+    return OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = p.roxo,
+        unfocusedBorderColor = p.bordaCampo,
+        focusedContainerColor = p.superficie,
+        unfocusedContainerColor = p.superficie,
+        cursorColor = p.roxo,
+        focusedTextColor = p.texto,
+        unfocusedTextColor = p.texto,
+        focusedPlaceholderColor = p.textoSuave.copy(alpha = 0.6f),
+        unfocusedPlaceholderColor = p.textoSuave.copy(alpha = 0.6f),
+    )
 }

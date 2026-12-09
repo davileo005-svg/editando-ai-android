@@ -130,6 +130,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var graficoPalavra by mutableStateOf(true)
     var graficoSetas by mutableStateOf(false)
     var graficoEmojis by mutableStateOf(false)
+    var fundoGrafico by mutableStateOf("reto")
 
     // Efeitos sonoros
     var sfx by mutableStateOf(true)
@@ -633,8 +634,13 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
                 Divisor()
                 LinhaSwitch("Números e listas", "\"3 dicas\", \"R$ 50\", porcentagens", pr.graficoNumeros) { pr.graficoNumeros = it }
                 LinhaSwitch("Palavra em destaque", "A palavra principal aparece grande na tela", pr.graficoPalavra) { pr.graficoPalavra = it }
-                LinhaSwitch("Setas e marcações", null, pr.graficoSetas) { pr.graficoSetas = it }
+                LinhaSwitch("Seta apontando a legenda", null, pr.graficoSetas) { pr.graficoSetas = it }
                 LinhaSwitch("Emojis grandes", null, pr.graficoEmojis) { pr.graficoEmojis = it }
+                RotuloPainel("Fundo do gráfico")
+                Pilulas(
+                    listOf("reto" to "Cartão", "inclinado" to "Cartão inclinado", "vidro" to "Vidro escuro", "contorno" to "Sem fundo", "faixa" to "Sublinhado"),
+                    pr.fundoGrafico,
+                ) { pr.fundoGrafico = it }
             }
         }
 

@@ -373,7 +373,11 @@ class Exportacao(private val ctx: Context) {
     private fun montar(pr: Projeto, prefs: Preferencias, p: Preparo) {
         try {
             val velocidade = pr.velocidade.toFloatOrNull() ?: 1f
-            val base = if (prefs.texto("resolucao", "1080") == "720") 720 else 1080
+            val base = when (prefs.texto("resolucao", "1080")) {
+                "720" -> 720
+                "1440" -> 1440
+                else -> 1080
+            }
             val (ow, oh) = tamanhoSaida(pr.formato, base)
             val desenhista = Desenhista(pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo)
             val zoom = criarZoom(pr, p.frases, p.destaques)
@@ -444,7 +448,7 @@ class Exportacao(private val ctx: Context) {
                 "alta", "maxima" -> 16
                 "leve", "baixa" -> 6
                 else -> 10
-            } * (if (base == 720) 6 else 10) / 10
+            } * (when (base) { 720 -> 6; 1440 -> 16; else -> 10 }) / 10
             val saida = File(ctx.cacheDir, "export_" + System.currentTimeMillis() + ".mp4")
 
             val t = Transformer.Builder(ctx)

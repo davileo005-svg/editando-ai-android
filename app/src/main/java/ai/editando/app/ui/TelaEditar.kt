@@ -104,7 +104,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
 
     // Legendas
     var legendas by mutableStateOf(true)
-    var posicaoLegenda by mutableStateOf(prefs.texto("leg_posicao", "baixo"))
+    var posicaoLegenda by mutableStateOf(prefs.texto("leg_posicao", "meio_baixo"))
     var tamanhoLegenda by mutableStateOf(prefs.texto("leg_tamanho", "m"))
     var corDestaque by mutableStateOf("padrao")
     var caixaAlta by mutableStateOf(true)
@@ -576,7 +576,7 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
             Divisor()
             LinhaSegmentos(
                 "Posição", null,
-                listOf("cima" to "Em cima", "meio" to "Meio", "baixo" to "Embaixo"),
+                listOf("cima" to "Em cima", "meio" to "Meio", "meio_baixo" to "Meio-baixo", "baixo" to "Embaixo"),
                 pr.posicaoLegenda,
             ) { pr.posicaoLegenda = it }
             LinhaSegmentos(

@@ -345,11 +345,9 @@ class Mixagem(val taxa: Int, duracaoS: Double) {
         bb.put("RIFF".toByteArray()).putInt(36 + total * 2).put("WAVEfmt ".toByteArray())
         bb.putInt(16).putShort(1).putShort(1).putInt(taxa).putInt(taxa * 2).putShort(2).putShort(16)
         bb.put("data".toByteArray()).putInt(total * 2)
-        for (v in dados) {
-            val a = abs(v)
-            val y = if (a > 0.9f) sign(v) * (0.9f + 0.1f * tanh((a - 0.9f) / 0.1f)) else v
-            bb.putShort((y * 32767f).toInt().coerceIn(-32767, 32767).toShort())
-        }
+        // Limitador que olha à frente: nada passa de 0,9 e nada distorce.
+        VozDsp.limitar(dados, taxa, 0.9f)
+        for (v in dados) bb.putShort((v * 32767f).toInt().coerceIn(-32767, 32767).toShort())
         f.writeBytes(bb.array())
     }
 }

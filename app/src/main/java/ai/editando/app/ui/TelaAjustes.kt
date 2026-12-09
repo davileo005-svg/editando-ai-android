@@ -106,8 +106,8 @@ fun TelaAjustes(prefs: Preferencias) {
                 ) { prefs.mudar("qualidade", it) }
                 LinhaSegmentos(
                     "Posição", null,
-                    listOf("cima" to "Em cima", "meio" to "Meio", "baixo" to "Embaixo"),
-                    prefs.texto("leg_posicao", "baixo"),
+                    listOf("cima" to "Em cima", "meio" to "Meio", "meio_baixo" to "Meio-baixo", "baixo" to "Embaixo"),
+                    prefs.texto("leg_posicao", "meio_baixo"),
                 ) { prefs.mudar("leg_posicao", it) }
                 LinhaSegmentos(
                     "Tamanho", null,

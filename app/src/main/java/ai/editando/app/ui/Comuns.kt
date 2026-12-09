@@ -7,6 +7,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -118,5 +120,131 @@ fun abrirLink(contexto: Context, url: String) {
     try {
         contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     } catch (_: Exception) {
+    }
+}
+
+// ------------------------------------------------------------ linhas de ajuste
+
+@Composable
+fun LinhaSwitch(
+    titulo: String,
+    descricao: String?,
+    ligado: Boolean,
+    aoMudar: (Boolean) -> Unit,
+) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { aoMudar(!ligado) }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(titulo, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            if (descricao != null) {
+                Text(descricao, color = p.textoSuave, fontSize = 13.sp, lineHeight = 18.sp)
+            }
+        }
+        androidx.compose.material3.Switch(
+            checked = ligado,
+            onCheckedChange = aoMudar,
+            colors = androidx.compose.material3.SwitchDefaults.colors(
+                checkedTrackColor = p.roxo,
+                checkedThumbColor = Color.White,
+                uncheckedTrackColor = p.borda,
+                uncheckedThumbColor = p.bordaCampo,
+                uncheckedBorderColor = p.bordaCampo,
+            ),
+        )
+    }
+}
+
+/** Título + escolha entre poucas opções (ex.: 720p / 1080p). */
+@Composable
+fun LinhaSegmentos(
+    titulo: String,
+    descricao: String? = null,
+    opcoes: List<Pair<String, String>>,
+    selecionada: String,
+    aoEscolher: (String) -> Unit,
+) {
+    val p = LocalPaleta.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(titulo, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        if (descricao != null) {
+            Text(descricao, color = p.textoSuave, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 8.dp))
+        Segmentos(
+            opcoes = opcoes,
+            selecionada = selecionada,
+            aoEscolher = aoEscolher,
+            corFundo = p.fundo,
+            corSelecionada = p.roxo,
+            corTexto = p.textoSuave,
+            corTextoSelecionado = Color.White,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+fun LinhaSlider(
+    titulo: String,
+    valor: Float,
+    aoMudar: (Float) -> Unit,
+    faixa: ClosedFloatingPointRange<Float> = 0f..100f,
+    sufixo: String = "%",
+) {
+    val p = LocalPaleta.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(titulo, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text("${valor.toInt()}$sufixo", color = p.textoSuave, fontSize = 14.sp)
+        }
+        androidx.compose.material3.Slider(
+            value = valor,
+            onValueChange = aoMudar,
+            valueRange = faixa,
+            colors = androidx.compose.material3.SliderDefaults.colors(
+                thumbColor = p.roxo,
+                activeTrackColor = p.roxo,
+                inactiveTrackColor = p.borda,
+            ),
+        )
+    }
+}
+
+/** Fileira de "pílulas" para escolher uma opção (filtros, tamanhos...). */
+@Composable
+fun Pilulas(
+    opcoes: List<Pair<String, String>>,
+    selecionada: String,
+    aoEscolher: (String) -> Unit,
+) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        opcoes.forEach { (valor, rotulo) ->
+            val ativo = valor == selecionada
+            Text(
+                rotulo,
+                color = if (ativo) Color.White else p.texto,
+                fontSize = 14.sp,
+                fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Medium,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (ativo) p.roxo else p.fundo)
+                    .border(1.dp, if (ativo) p.roxo else p.borda, RoundedCornerShape(50))
+                    .clickable { aoEscolher(valor) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+        }
     }
 }

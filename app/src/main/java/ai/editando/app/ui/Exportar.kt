@@ -72,7 +72,11 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 // ------------------------------------------------------------------ histórico
 
@@ -242,7 +246,54 @@ private class Textos(pr: Projeto, private val w: Int, private val h: Int, privat
     }
 }
 
+/** Cria um áudio do tamanho do vídeo com whoosh no título e whoosh + ding na chamada final. */
+private fun gerarSons(ctx: Context, duracaoUs: Long, titulo: Boolean, chamada: Boolean, volume: Float): File? {
+    val naChamada = chamada && duracaoUs > 4_000_000L
+    if (!titulo && !naChamada) return null
+    val taxa = 44100
+    val total = (duracaoUs / 1_000_000.0 * taxa).toInt().coerceAtLeast(taxa)
+    val som = DoubleArray(total)
+    val rnd = java.util.Random(7)
+    fun whoosh(inicio: Int) {
+        val n = (taxa * 0.55).toInt()
+        var lp = 0.0
+        for (k in 0 until n) {
+            val i = inicio + k
+            if (i < 0 || i >= total) continue
+            val t = k.toDouble() / n
+            val corte = 0.015 + 0.3 * t
+            lp += corte * (rnd.nextGaussian() - lp)
+            val env = sin(PI * t).let { it * it }
+            som[i] += lp / sqrt(corte) * env * 0.35
+        }
+    }
+    fun ding(inicio: Int) {
+        val n = (taxa * 0.6).toInt()
+        for (k in 0 until n) {
+            val i = inicio + k
+            if (i >= total) break
+            val t = k.toDouble() / taxa
+            som[i] += (sin(2 * PI * 880 * t) + 0.5 * sin(2 * PI * 1320 * t)) * exp(-7 * t) * 0.3
+        }
+    }
+    if (titulo) whoosh(0)
+    if (naChamada) {
+        val i = ((duracaoUs - 3_000_000L) / 1_000_000.0 * taxa).toInt()
+        whoosh(i - (taxa * 0.3).toInt())
+        ding(i)
+    }
+    val arq = File(ctx.cacheDir, "sons.wav")
+    val bb = java.nio.ByteBuffer.allocate(44 + total * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    bb.put("RIFF".toByteArray()).putInt(36 + total * 2).put("WAVEfmt ".toByteArray())
+    bb.putInt(16).putShort(1).putShort(1).putInt(taxa).putInt(taxa * 2).putShort(2).putShort(16)
+    bb.put("data".toByteArray()).putInt(total * 2)
+    for (v in som) bb.putShort((v * volume * 32767).coerceIn(-32767.0, 32767.0).toInt().toShort())
+    arq.writeBytes(bb.array())
+    return arq
+}
+
 class Exportacao(private val ctx: Context) {
+    private var semSom = false
     var estado by mutableStateOf("preparando") // preparando, exportando, salvando, pronto, erro
     var progresso by mutableFloatStateOf(0f)
     var erro by mutableStateOf("")
@@ -319,7 +370,14 @@ class Exportacao(private val ctx: Context) {
         val item = EditedMediaItem.Builder(MediaItem.fromUri(uri))
             .setEffects(Effects(audio, efeitos))
             .build()
-        val composicao = Composition.Builder(EditedMediaItemSequence(item)).apply {
+        val sons = if (!pr.sfx || semSom) null else try {
+            gerarSons(ctx, duracaoSaidaUs, pr.titulo && pr.textoTitulo.isNotBlank(), pr.chamadaFinal && pr.textoChamada.isNotBlank(), pr.volumeSfx / 100f)
+        } catch (_: Exception) {
+            null
+        }
+        val sequencias = mutableListOf(EditedMediaItemSequence(item))
+        if (sons != null) sequencias += EditedMediaItemSequence(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(sons))).build())
+        val composicao = Composition.Builder(sequencias).apply {
             if (pr.corAuto && Build.VERSION.SDK_INT >= 29) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
         }.build()
 
@@ -348,6 +406,14 @@ class Exportacao(private val ctx: Context) {
                 }
 
                 override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                    saida.delete()
+                    if (sons != null && !semSom) {
+                        // O aparelho não conseguiu misturar o efeito sonoro: exporta de novo sem ele.
+                        semSom = true
+                        handler.removeCallbacks(acompanhar)
+                        handler.post { iniciar(pr, video, prefs) }
+                        return
+                    }
                     estado = "erro"
                     erro = exportException.message ?: "erro desconhecido"
                     saida.delete()

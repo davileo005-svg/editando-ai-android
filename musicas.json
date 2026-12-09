@@ -1,0 +1,22 @@
+[
+  {"id":"awake","nome":"Awake","clima":"animada","url":"https://opengameart.org/sites/default/files/awake10_megaWall.mp3"},
+  {"id":"happy-adventure","nome":"Happy Adventure","clima":"animada","url":"https://opengameart.org/sites/default/files/happy_adveture.mp3"},
+  {"id":"bossa","nome":"Bossa 8-bit","clima":"animada","url":"https://opengameart.org/sites/default/files/8bit%20Bossa.mp3"},
+  {"id":"synthwave-421k","nome":"Calm Relax","clima":"calma","url":"https://opengameart.org/sites/default/files/007_Synthwave_421k.mp3"},
+  {"id":"november-snow","nome":"November Snow","clima":"calma","url":"https://opengameart.org/sites/default/files/155%20November_snow-33_tape_leveled.mp3"},
+  {"id":"apple-cider","nome":"Apple Cider","clima":"calma","url":"https://opengameart.org/sites/default/files/apple_cider.ogg"},
+  {"id":"synthwave-15k","nome":"Calm Ambient","clima":"calma","url":"https://opengameart.org/sites/default/files/002_Synthwave_15k.mp3"},
+  {"id":"hypnotic-chill","nome":"Hypnotic Chill","clima":"calma","url":"https://opengameart.org/sites/default/files/2010_June_HypnoticChill_17.mp3"},
+  {"id":"the-rush","nome":"The Rush","clima":"epica","url":"https://opengameart.org/sites/default/files/The%20Rush_2.mp3"},
+  {"id":"battle-a","nome":"Battle Theme","clima":"epica","url":"https://opengameart.org/sites/default/files/battleThemeA.mp3"},
+  {"id":"cyberpunk-sonata","nome":"Cyberpunk Sonata","clima":"epica","url":"https://opengameart.org/sites/default/files/Cyberpunk%20Moonlight%20Sonata_0.mp3"},
+  {"id":"brave-journey","nome":"Brave Journey","clima":"epica","url":"https://opengameart.org/sites/default/files/brave_journey.mp3"},
+  {"id":"chill-lofi","nome":"Chill Lofi","clima":"lofi","url":"https://opengameart.org/sites/default/files/ChillLofiR_0.mp3"},
+  {"id":"lofi-hiphop","nome":"Lofi Hip Hop","clima":"lofi","url":"https://opengameart.org/sites/default/files/lofihiphop.ogg"},
+  {"id":"shinsei","nome":"Shinsei","clima":"lofi","url":"https://opengameart.org/sites/default/files/cda98e895139.mp3"},
+  {"id":"midnight-cruiser","nome":"Midnight Cruiser","clima":"lofi","url":"https://opengameart.org/sites/default/files/midnight_cruiser_0.mp3"},
+  {"id":"since-2am","nome":"Since 2 A.M.","clima":"lofi","url":"https://opengameart.org/sites/default/files/since_2_a.m_0.mp3"},
+  {"id":"wake-up","nome":"Motivation to Wake Up","clima":"motivacional","url":"https://opengameart.org/sites/default/files/motivation_to_wake_up_0.mp3"},
+  {"id":"motivating","nome":"Motivating Ambience","clima":"motivacional","url":"https://opengameart.org/sites/default/files/motivating_ambience_0.mp3"},
+  {"id":"journey-continues","nome":"The Journey Continues","clima":"motivacional","url":"https://opengameart.org/sites/default/files/the_journey_continues_0.mp3"}
+]

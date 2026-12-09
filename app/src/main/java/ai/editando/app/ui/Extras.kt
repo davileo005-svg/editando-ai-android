@@ -101,12 +101,14 @@ fun avisarNovidade(ctx: Context, prefs: Preferencias, numero: Long, nome: String
             nm.createNotificationChannel(NotificationChannel("novidades", "Novidades do app", NotificationManager.IMPORTANCE_DEFAULT))
         }
         val abrir = PendingIntent.getActivity(
-            ctx, 1, Intent(Intent.ACTION_VIEW, Uri.parse(Atualizacao.LINK_APK)), PendingIntent.FLAG_IMMUTABLE,
+            ctx, 1,
+            ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: Intent(Intent.ACTION_VIEW, Uri.parse(Atualizacao.LINK_APK)),
+            PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(ctx, "novidades")
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("Nova versão do Editando.ai")
-            .setContentText(nome + " chegou com novidades. Toque para atualizar.")
+            .setContentText(nome + " chegou com novidades. Abra o app e toque na faixa roxa.")
             .setContentIntent(abrir)
             .setAutoCancel(true)
             .build()

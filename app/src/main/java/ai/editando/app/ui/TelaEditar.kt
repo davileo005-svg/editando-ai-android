@@ -145,6 +145,10 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var abaixarMusica by mutableStateOf(true)
     var faixaMusica by mutableStateOf("auto")
 
+    // Fala reconhecida (prévia real). A exportação reaproveita.
+    var palavras by mutableStateOf<List<ai.editando.app.Whisper.Palavra>?>(null)
+    var videoTranscrito by mutableStateOf<String?>(null)
+
     // Áudio
     var melhorarVoz by mutableStateOf(prefs.ligado("audio_voz", true))
     var reduzirRuido by mutableStateOf(prefs.ligado("audio_ruido", true))
@@ -282,13 +286,18 @@ fun TelaEditar(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Previa(
-                    projeto = projeto,
-                    miniatura = miniatura,
-                    temVideo = video != null,
-                    duracao = duracao,
-                    aoEscolher = { abrirGaleria() },
-                )
+                val atualPrevia = video
+                if (atualPrevia != null && projeto.videoTranscrito == atualPrevia && projeto.palavras != null) {
+                    PreviaAoVivo(projeto, atualPrevia)
+                } else {
+                    Previa(
+                        projeto = projeto,
+                        miniatura = miniatura,
+                        temVideo = video != null,
+                        duracao = duracao,
+                        aoEscolher = { abrirGaleria() },
+                    )
+                }
             }
 
             if (video != null) {
@@ -301,6 +310,8 @@ fun TelaEditar(
                     Text("Trocar vídeo", color = p.roxoTexto)
                 }
             }
+
+            video?.let { BotaoPreviaReal(projeto, prefs, it) }
 
             // Estilos
             Row(

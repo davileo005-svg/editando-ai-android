@@ -164,22 +164,22 @@ private fun tamanhoSaida(formato: String, base: Int): Pair<Int, Int> = when (for
 private fun efeitosDeCor(pr: Projeto): List<Effect> {
     val l = mutableListOf<Effect>()
     if (pr.corAuto) {
-        l += Contrast(0.08f)
-        l += HslAdjustment.Builder().adjustSaturation(8f).build()
+        l += Contrast(0.04f)
+        l += HslAdjustment.Builder().adjustSaturation(3f).build()
     }
     val i = pr.intensidadeFiltro / 100f
     when (pr.filtro) {
-        "vibrante" -> l += HslAdjustment.Builder().adjustSaturation(45f * i).build()
+        "vibrante" -> l += HslAdjustment.Builder().adjustSaturation(18f * i).build()
         "pb" -> l += HslAdjustment.Builder().adjustSaturation(-100f * i).build()
         "cinema" -> {
             l += HslAdjustment.Builder().adjustSaturation(-25f * i).build()
-            l += Contrast(0.12f * i)
+            l += Contrast(0.07f * i)
             l += RgbAdjustment.Builder().setRedScale(1f + 0.03f * i).setBlueScale(1f + 0.08f * i).build()
         }
         "quente" -> l += RgbAdjustment.Builder()
-            .setRedScale(1f + 0.14f * i).setGreenScale(1f + 0.04f * i).setBlueScale(1f - 0.12f * i).build()
+            .setRedScale(1f + 0.08f * i).setGreenScale(1f + 0.02f * i).setBlueScale(1f - 0.07f * i).build()
         "frio" -> l += RgbAdjustment.Builder()
-            .setRedScale(1f - 0.10f * i).setBlueScale(1f + 0.16f * i).build()
+            .setRedScale(1f - 0.06f * i).setBlueScale(1f + 0.10f * i).build()
     }
     return l
 }
@@ -197,6 +197,31 @@ class Exportacao(private val ctx: Context) {
     private val handler = Handler(Looper.getMainLooper())
     @Volatile private var cancelado = false
     private var iniciado = false
+
+    // Vigia: se a exportação ficar parada, tenta de novo em modo compatível (sem desfoque e sem HDR).
+    private var seguro = false
+    private var ultimoProgresso = -1f
+    private var ultimoAvanco = 0L
+    private var preparoAtual: Preparo? = null
+    private var projetoAtual: Projeto? = null
+    private var prefsAtual: Preferencias? = null
+
+    private fun travou() {
+        val p = preparoAtual ?: return
+        val pr = projetoAtual ?: return
+        val prefs = prefsAtual ?: return
+        try {
+            transformer?.cancel()
+        } catch (_: Exception) {
+        }
+        if (!seguro) {
+            seguro = true
+            montar(pr, prefs, p)
+            etapa = "Exportando em modo compatível"
+        } else {
+            falhar("a exportação travou neste aparelho. Tente de novo ou use um vídeo mais leve.")
+        }
+    }
 
     private class Preparo(
         val uri: Uri,
@@ -219,6 +244,13 @@ class Exportacao(private val ctx: Context) {
                 "exportando" -> transformer?.let { t ->
                     val ph = ProgressHolder()
                     if (t.getProgress(ph) == Transformer.PROGRESS_STATE_AVAILABLE) progresso = ph.progress / 100f
+                    val agora = android.os.SystemClock.elapsedRealtime()
+                    if (progresso > ultimoProgresso + 0.001f) {
+                        ultimoProgresso = progresso
+                        ultimoAvanco = agora
+                    } else if (agora - ultimoAvanco > 75_000) {
+                        travou()
+                    }
                 }
                 "transcrevendo" -> progresso = Whisper.progresso() / 100f
             }
@@ -371,6 +403,11 @@ class Exportacao(private val ctx: Context) {
     }
 
     private fun montar(pr: Projeto, prefs: Preferencias, p: Preparo) {
+        preparoAtual = p
+        projetoAtual = pr
+        prefsAtual = prefs
+        ultimoProgresso = -1f
+        ultimoAvanco = android.os.SystemClock.elapsedRealtime()
         try {
             val velocidade = pr.velocidade.toFloatOrNull() ?: 1f
             val base = when (prefs.texto("resolucao", "1080")) {
@@ -392,7 +429,7 @@ class Exportacao(private val ctx: Context) {
                 when {
                     abs(aOrigem - aSaida) < 0.02f ->
                         e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
-                    pr.fundoFormato == "preto" ->
+                    pr.fundoFormato == "preto" || seguro ->
                         e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT)
                     else -> {
                         // Fundo desfocado: o vídeo esticado e borrado atrás, o original inteiro na frente.
@@ -441,7 +478,7 @@ class Exportacao(private val ctx: Context) {
                 sequencias += EditedMediaItemSequence(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(it))).build())
             }
             val composicao = Composition.Builder(sequencias).apply {
-                if (pr.corAuto && Build.VERSION.SDK_INT >= 29) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+                if (pr.corAuto && !seguro && Build.VERSION.SDK_INT >= 29) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
             }.build()
 
             val mbps = when (prefs.texto("qualidade_video", "normal")) {

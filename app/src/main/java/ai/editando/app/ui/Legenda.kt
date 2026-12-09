@@ -95,8 +95,8 @@ class Desenhista(
         c.drawBitmap(base, 0f, 0f, null)
         if (di >= 0 && !tit && !cha) desenharDestaque(c, destaques[di], passo)
         if (fi >= 0) desenharFrase(c, frases[fi], wi)
-        if (tit) caixa(c, titulo.uppercase(), h * 0.13f + barra, Color.argb(150, 0, 0, 0), w * 0.064f)
-        if (cha) caixa(c, pr.textoChamada, h * 0.40f, ROXO, w * 0.062f)
+        if (tit) caixa(c, titulo.uppercase(), h * 0.085f + barra, Color.argb(160, 0, 0, 0), w * 0.056f)
+        if (cha) caixa(c, pr.textoChamada, h * 0.085f + barra, ROXO, w * 0.056f)
         return bmp
     }
 
@@ -139,7 +139,8 @@ class Desenhista(
                 else -> Typeface.create("sans-serif-black", Typeface.BOLD)
             }
         }
-        val espaco = p.measureText(" ")
+        // Espaço entre palavras: maior nos estilos com contorno grosso, para não grudar.
+        val espaco = p.measureText(" ") + tam * (if (estilo == "viral" || estilo == "publicitario") 0.30f else 0.14f)
         val larg = textos.map { p.measureText(it) }
         val maxLinha = w * 0.84f
         val linhas = mutableListOf(mutableListOf<Int>())
@@ -217,7 +218,8 @@ class Desenhista(
     private fun desenharDestaque(c: Canvas, d: Destaque, passo: Int) {
         val s = floatArrayOf(0.6f, 0.8f, 0.95f, 1f, 1f, 1f)[passo]
         val alfa = (floatArrayOf(1f, 1f, 1f, 1f, 0.66f, 0.33f)[passo] * 255).toInt()
-        val cy = h * 0.40f
+        val cy = h * 0.36f + barra
+        val cor = if (corDestaque == Color.WHITE) ROXO else corDestaque
         c.save()
         c.scale(s, s, w / 2f, cy)
         when (d.tipo) {
@@ -230,57 +232,102 @@ class Desenhista(
                 c.drawText(d.texto, w / 2f, cy + w * 0.08f, p)
             }
             "seta" -> {
-                val cor = if (corDestaque == Color.WHITE) ROXO else corDestaque
+                // Seta curta logo acima da legenda, apontando para ela.
+                val yLegenda = when (pr.posicaoLegenda) {
+                    "cima" -> h * 0.22f + barra
+                    "meio" -> h * 0.5f
+                    "meio_baixo" -> h * 0.64f
+                    else -> h * 0.76f - barra * 0.5f
+                }
                 val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = cor
                     alpha = alfa
                     style = Paint.Style.STROKE
-                    strokeWidth = w * 0.028f
+                    strokeWidth = w * 0.022f
                     strokeCap = Paint.Cap.ROUND
+                    strokeJoin = Paint.Join.ROUND
+                    setShadowLayer(w * 0.01f, 0f, 0f, Color.argb(150, 0, 0, 0))
                 }
                 val x = w / 2f
-                val y0 = cy - w * 0.02f
-                val y1 = cy + w * 0.16f
+                val y1 = yLegenda - w * 0.12f
+                val y0 = y1 - w * 0.12f
                 c.drawLine(x, y0, x, y1, p)
-                val ponta = Path().apply {
-                    moveTo(x - w * 0.07f, y1 - w * 0.07f)
+                c.drawPath(Path().apply {
+                    moveTo(x - w * 0.05f, y1 - w * 0.05f)
                     lineTo(x, y1)
-                    lineTo(x + w * 0.07f, y1 - w * 0.07f)
-                }
-                c.drawPath(ponta, p)
-                val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                    textSize = w * 0.075f
-                    typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-                    textAlign = Paint.Align.CENTER
-                    color = Color.WHITE
-                    alpha = alfa
-                    setShadowLayer(w * 0.012f, 0f, 0f, Color.argb(200, 0, 0, 0))
-                }
-                c.drawText(d.texto.uppercase(), x, y0 - w * 0.04f, tp)
+                    lineTo(x + w * 0.05f, y1 - w * 0.05f)
+                }, p)
             }
             else -> {
-                val fundo = if (corDestaque == Color.WHITE) ROXO else corDestaque
-                val claro = Color.red(fundo) * 0.299 + Color.green(fundo) * 0.587 + Color.blue(fundo) * 0.114 > 160
+                val texto = d.texto.uppercase()
                 val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                    textSize = w * if (d.tipo == "numero") 0.15f else 0.11f
+                    textSize = w * if (d.tipo == "numero") 0.14f else 0.10f
                     typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
                     textAlign = Paint.Align.CENTER
-                    color = if (claro) Color.BLACK else Color.WHITE
-                    alpha = alfa
                 }
-                val texto = d.texto.uppercase()
                 var largura = tp.measureText(texto)
                 if (largura > w * 0.8f) {
                     tp.textSize *= w * 0.8f / largura
                     largura = tp.measureText(texto)
                 }
                 val pad = tp.textSize * 0.35f
-                c.rotate(-3f, w / 2f, cy)
-                c.drawRoundRect(
-                    RectF(w / 2f - largura / 2f - pad, cy - tp.textSize * 0.85f - pad * 0.6f, w / 2f + largura / 2f + pad, cy + tp.textSize * 0.2f + pad * 0.6f),
-                    tp.textSize * 0.25f, tp.textSize * 0.25f,
-                    Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fundo; alpha = alfa },
+                val ret = RectF(
+                    w / 2f - largura / 2f - pad, cy - tp.textSize * 0.85f - pad * 0.6f,
+                    w / 2f + largura / 2f + pad, cy + tp.textSize * 0.2f + pad * 0.6f,
                 )
+                val raio = tp.textSize * 0.25f
+                val claro = Color.red(cor) * 0.299 + Color.green(cor) * 0.587 + Color.blue(cor) * 0.114 > 160
+                val fundo = Paint(Paint.ANTI_ALIAS_FLAG)
+                when (pr.fundoGrafico) {
+                    "inclinado" -> {
+                        c.rotate(-3f, w / 2f, cy)
+                        fundo.color = cor
+                        fundo.alpha = alfa
+                        c.drawRoundRect(ret, raio, raio, fundo)
+                        tp.color = if (claro) Color.BLACK else Color.WHITE
+                    }
+                    "vidro" -> {
+                        fundo.color = Color.argb(150, 0, 0, 0)
+                        fundo.alpha = (150 * alfa) / 255
+                        c.drawRoundRect(ret, raio, raio, fundo)
+                        val borda = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            style = Paint.Style.STROKE
+                            strokeWidth = tp.textSize * 0.05f
+                            color = cor
+                            alpha = alfa
+                        }
+                        c.drawRoundRect(ret, raio, raio, borda)
+                        tp.color = Color.WHITE
+                    }
+                    "contorno" -> {
+                        val contorno = TextPaint(tp).apply {
+                            style = Paint.Style.STROKE
+                            strokeWidth = tp.textSize * 0.14f
+                            strokeJoin = Paint.Join.ROUND
+                            color = Color.BLACK
+                            alpha = alfa
+                        }
+                        c.drawText(texto, w / 2f, cy, contorno)
+                        tp.color = cor
+                    }
+                    "faixa" -> {
+                        fundo.color = cor
+                        fundo.alpha = alfa
+                        c.drawRoundRect(
+                            RectF(ret.left + pad * 0.5f, cy + tp.textSize * 0.12f, ret.right - pad * 0.5f, cy + tp.textSize * 0.24f),
+                            raio, raio, fundo,
+                        )
+                        tp.color = Color.WHITE
+                        tp.setShadowLayer(tp.textSize * 0.08f, 0f, 0f, Color.argb(200, 0, 0, 0))
+                    }
+                    else -> {
+                        fundo.color = cor
+                        fundo.alpha = alfa
+                        c.drawRoundRect(ret, raio, raio, fundo)
+                        tp.color = if (claro) Color.BLACK else Color.WHITE
+                    }
+                }
+                tp.alpha = alfa
                 c.drawText(texto, w / 2f, cy, tp)
             }
         }
@@ -314,24 +361,43 @@ class CamadaVideo(private val d: Desenhista) : BitmapOverlay() {
     override fun getBitmap(presentationTimeUs: Long): Bitmap = d.quadro(presentationTimeUs)
 }
 
-/** Zoom no ritmo da fala (troca o enquadramento a cada frase) e tremida nos destaques. */
+/**
+ * Zoom em alguns momentos, não em toda frase: aproxima suavemente no começo de uma frase,
+ * segura uns 2,5 segundos, volta, e espera pelo menos 4 segundos até o próximo.
+ */
 fun criarZoom(pr: Projeto, frases: List<Frase>, destaques: List<Destaque>): MatrixTransformation? {
     if (!pr.zoom) return null
-    val nivel = when (pr.intensidadeZoom) { "suave" -> 1.06f; "forte" -> 1.2f; else -> 1.12f }
-    val trocas = frases.map { it.inicio }.toDoubleArray()
-    val tremer = if (pr.tremida) destaques.map { it.inicio }.toDoubleArray() else DoubleArray(0)
+    val nivel = when (pr.intensidadeZoom) { "suave" -> 1.06f; "forte" -> 1.18f; else -> 1.11f }
     val cinema = pr.estilo == "cinematografico"
+    val inicios = mutableListOf<Double>()
+    val fins = mutableListOf<Double>()
+    var livreEm = 1.5
+    for (f in frases) {
+        if (f.inicio >= livreEm) {
+            inicios += f.inicio
+            fins += f.inicio + 2.6
+            livreEm = f.inicio + 2.6 + 4.0
+        }
+    }
+    val tremer = if (pr.tremida) destaques.map { it.inicio }.toDoubleArray() else DoubleArray(0)
     return MatrixTransformation { tempoUs ->
         val t = tempoUs / 1_000_000.0
         var z = if (cinema) {
-            1f + (nivel - 1f) * ((t % 10.0) / 10.0).toFloat()
+            1f + (nivel - 1f) * ((t % 12.0) / 12.0).toFloat()
         } else {
-            var k = -1
-            for (i in trocas.indices) if (trocas[i] <= t) k = i else break
-            val alvo = if (k >= 0 && k % 2 == 1) nivel else 1f
-            val antes = if (k >= 1 && (k - 1) % 2 == 1) nivel else 1f
-            val dt = if (k >= 0) (t - trocas[k]).toFloat() else 1f
-            antes + (alvo - antes) * (dt / 0.12f).coerceIn(0f, 1f)
+            var v = 1f
+            for (i in inicios.indices) {
+                if (t < inicios[i]) break
+                if (t <= fins[i] + 0.35) {
+                    val e = when {
+                        t < inicios[i] + 0.35 -> (t - inicios[i]) / 0.35
+                        t > fins[i] -> 1.0 - (t - fins[i]) / 0.35
+                        else -> 1.0
+                    }.coerceIn(0.0, 1.0)
+                    v = 1f + (nivel - 1f) * (e * e * (3 - 2 * e)).toFloat()
+                }
+            }
+            v
         }
         val m = Matrix()
         var tremor = -1.0
@@ -339,7 +405,7 @@ fun criarZoom(pr: Projeto, frases: List<Frase>, destaques: List<Destaque>): Matr
         if (tremor >= 0) {
             z = maxOf(z, 1.05f)
             val dt = t - tremor
-            val amp = 0.014 * (1.0 - dt / 0.3)
+            val amp = 0.012 * (1.0 - dt / 0.3)
             m.postScale(z, z)
             m.postTranslate((sin(dt * 90) * amp).toFloat(), (cos(dt * 70) * amp).toFloat())
         } else {

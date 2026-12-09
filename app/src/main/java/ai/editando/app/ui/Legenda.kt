@@ -158,6 +158,7 @@ class Desenhista(
         val centroY = when (pr.posicaoLegenda) {
             "cima" -> h * 0.22f + barra
             "meio" -> h * 0.5f
+            "meio_baixo" -> h * 0.64f
             else -> h * 0.76f - barra * 0.5f
         }
         val topo = centroY - alturaLinha * linhas.size / 2f

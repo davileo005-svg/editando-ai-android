@@ -399,25 +399,9 @@ fun TelaEditar(
         }
     }
 
-    if (exportar) {
-        AlertDialog(
-            onDismissRequest = { exportar = false },
-            confirmButton = {
-                TextButton(onClick = { exportar = false }) { Text("Entendi", color = p.roxoTexto) }
-            },
-            title = { Text("Pronto para exportar") },
-            text = {
-                Text(
-                    "Estilo ${estiloPorId(projeto.estilo).nome}, formato ${projeto.formato}, " +
-                        "velocidade ${projeto.velocidade.replace('.', ',')}x.\n\n" +
-                        "Esta versão de teste é para aprovar as telas e as opções. " +
-                        "A edição de verdade entra na próxima versão.",
-                )
-            },
-            containerColor = p.superficie,
-            titleContentColor = p.texto,
-            textContentColor = p.textoSuave,
-        )
+    val atual = video
+    if (exportar && atual != null) {
+        DialogoExportar(prefs, projeto, atual) { exportar = false }
     }
 }
 
@@ -513,7 +497,7 @@ private fun Previa(
 
         if (projeto.titulo) {
             Text(
-                projeto.textoTitulo.ifBlank { "Título automático" }.uppercase(),
+                projeto.textoTitulo.ifBlank { "Seu título aqui" }.uppercase(),
                 color = Color.White,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -617,7 +601,7 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
         Ferramenta.Titulos -> {
             LinhaSwitch("Título no início", "Aparece nos primeiros segundos para prender a atenção", pr.titulo) { pr.titulo = it }
             if (pr.titulo) {
-                CampoTexto(pr.textoTitulo, "Deixe vazio para criar automático") { pr.textoTitulo = it }
+                CampoTexto(pr.textoTitulo, "Escreva o título do vídeo") { pr.textoTitulo = it }
             }
             Divisor()
             LinhaSwitch("Chamada no final", "Ex.: \"Siga para mais dicas\"", pr.chamadaFinal) { pr.chamadaFinal = it }

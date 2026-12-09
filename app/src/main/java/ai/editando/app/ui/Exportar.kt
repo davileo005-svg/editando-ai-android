@@ -70,6 +70,8 @@ import ai.editando.app.Audio
 import ai.editando.app.Mixagem
 import ai.editando.app.Preferencias
 import ai.editando.app.ProcessadorVoz
+import ai.editando.app.VozDsp
+import ai.editando.app.CorDsp
 import ai.editando.app.R
 import ai.editando.app.Whisper
 import com.google.common.collect.ImmutableList
@@ -179,15 +181,17 @@ private class Saturacao(s: Float) : RgbMatrix {
     override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean) = m
 }
 
-private fun efeitosDeCor(pr: Projeto): List<Effect> {
+private fun efeitosDeCor(pr: Projeto, balanco: FloatArray?): List<Effect> {
     val l = mutableListOf<Effect>()
     if (pr.corAuto) {
+        // Tira o tom que a luz deu ao vídeo (ex.: lilás de LED) antes de qualquer filtro.
+        if (balanco != null) l += RgbAdjustment.Builder().setRedScale(balanco[0]).setGreenScale(balanco[1]).setBlueScale(balanco[2]).build()
         l += Contrast(0.03f)
         l += Saturacao(1.03f)
     }
     val i = pr.intensidadeFiltro / 100f
     when (pr.filtro) {
-        "vibrante" -> l += Saturacao(1f + 0.22f * i)
+        "vibrante" -> l += Saturacao(1f + 0.15f * i)
         "pb" -> l += Saturacao(1f - i)
         "cinema" -> {
             l += Saturacao(1f - 0.18f * i)
@@ -268,8 +272,10 @@ class Exportacao(private val ctx: Context) {
         val ganho: Float,
         val piso: Float,
         val sons: File?,
+        val balanco: FloatArray?,
+        val vozNaFaixa: Boolean,
     ) {
-        fun semSons() = Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, null)
+        fun semSons() = Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, null, balanco, false)
     }
 
     private val acompanhar = object : Runnable {
@@ -365,20 +371,63 @@ class Exportacao(private val ctx: Context) {
         }
         val ganho = if (pr.nivelarVolume && audio.isNotEmpty()) Audio.ganhoNivelar(audio, 16000) else 1f
         val piso = if (audio.isNotEmpty()) Audio.pisoRuido(audio, 16000) else 0.005f
+        mudar("Tratando o áudio")
+        var vozNaFaixa = false
         val sons = try {
-            montarSons(pr, plano, frases, destaques, titulo)
-        } catch (_: Exception) {
+            montarSons(pr, plano, frases, destaques, titulo, uri, ganho, piso, velocidade) { vozNaFaixa = it }
+        } catch (_: Throwable) {
+            vozNaFaixa = false
             null
         }
-        return Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, sons)
+        val balanco = if (pr.corAuto) medirBalanco(uri, duracaoMs) else null
+        return Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, sons, balanco, vozNaFaixa && sons != null)
     }
 
     /** Efeitos sonoros e música numa faixa só, do tamanho do vídeo final. */
-    private fun montarSons(pr: Projeto, plano: Plano, frases: List<Frase>, destaques: List<Destaque>, titulo: String): File? {
-        if (!pr.sfx && !pr.musica) return null
+    /** Olha 5 quadros do vídeo e mede o tom da luz para o balanço de branco. */
+    private fun medirBalanco(uri: Uri, duracaoMs: Long): FloatArray? = try {
+        val r = MediaMetadataRetriever()
+        try {
+            r.setDataSource(ctx, uri)
+            val todos = ArrayList<Int>()
+            for (k in 1..5) {
+                val t = duracaoMs * 1000L * k / 6
+                val q = r.getFrameAtTime(t, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: continue
+                val p = android.graphics.Bitmap.createScaledBitmap(q, 64, (64f * q.height / q.width).toInt().coerceAtLeast(16), true)
+                val px = IntArray(p.width * p.height)
+                p.getPixels(px, 0, p.width, 0, 0, p.width, p.height)
+                px.forEach { todos += it }
+                if (p !== q) p.recycle()
+                q.recycle()
+            }
+            if (todos.isEmpty()) null else CorDsp.balanco(todos.toIntArray())
+        } finally {
+            r.release()
+        }
+    } catch (_: Throwable) {
+        null
+    }
+
+    /** Voz, efeitos sonoros e música numa faixa só, já cortada e acelerada, do tamanho do vídeo final. */
+    private fun montarSons(
+        pr: Projeto, plano: Plano, frases: List<Frase>, destaques: List<Destaque>, titulo: String,
+        uri: Uri, ganho: Float, piso: Float, velocidade: Float, temVoz: (Boolean) -> Unit,
+    ): File? {
         val taxa = 44100
         val dur = plano.duracaoSaida
         val mix = Mixagem(taxa, dur)
+        // A voz é tratada aqui, amostra por amostra: transição suave nos cortes, limpeza,
+        // aceleração sem mudar o tom e limitador no final (sem fritar, sem estalar).
+        val bruto = try { Audio.deUri(ctx, uri, taxa) } catch (_: Exception) { FloatArray(0) }
+        if (bruto.size > taxa / 10) {
+            val tr = plano.trechos
+            val voz = VozDsp.juntar(
+                bruto, taxa, DoubleArray(tr.size) { tr[it].inicio }, DoubleArray(tr.size) { tr[it].fim },
+            )
+            VozDsp.processar(voz, taxa, ganho, piso, pr.melhorarVoz, pr.reduzirRuido, pr.removerEco)
+            mix.somar(VozDsp.esticar(voz, taxa, velocidade), 0.0, 1f)
+            temVoz(true)
+        }
         if (pr.sfx) {
             val vol = pr.volumeSfx / 100f * 0.9f
             val cache = HashMap<String, FloatArray>()
@@ -473,13 +522,14 @@ class Exportacao(private val ctx: Context) {
                     }
                 }
                 if (zoom != null) e += zoom
-                e += efeitosDeCor(pr)
+                e += efeitosDeCor(pr, p.balanco)
                 e += OverlayEffect(ImmutableList.of<TextureOverlay>(CamadaVideo(desenhista)))
                 return e
             }
 
             fun audio(durS: Double): List<AudioProcessor> {
                 val a = mutableListOf<AudioProcessor>()
+                if (p.vozNaFaixa) return a
                 // Sempre passa pelo processador: ele faz o fade curtinho nos cortes (sem estalo).
                 a += ProcessadorVoz(p.ganho, p.piso, pr.melhorarVoz, pr.reduzirRuido, pr.removerEco, durS)
                 if (velocidade != 1f) a += SonicAudioProcessor().apply {
@@ -504,7 +554,7 @@ class Exportacao(private val ctx: Context) {
                         )
                         .build()
                 }
-                EditedMediaItem.Builder(mi).setEffects(Effects(audio(tr.fim - tr.inicio), video())).build()
+                EditedMediaItem.Builder(mi).setRemoveAudio(p.vozNaFaixa).setEffects(Effects(audio(tr.fim - tr.inicio), video())).build()
             }
             val sequencias = mutableListOf(EditedMediaItemSequence(itens))
             p.sons?.let {

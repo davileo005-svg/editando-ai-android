@@ -9,13 +9,7 @@ set(WHISPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(WHISPER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(WHISPER_BUILD_SERVER OFF CACHE BOOL "" FORCE)
 
-if(ANDROID_ABI STREQUAL "x86_64")
-    # Emulador no PC: usa as instruções rápidas do processador.
-    set(GGML_AVX ON CACHE BOOL "" FORCE)
-    set(GGML_AVX2 ON CACHE BOOL "" FORCE)
-    set(GGML_FMA ON CACHE BOOL "" FORCE)
-    set(GGML_F16C ON CACHE BOOL "" FORCE)
-endif()
+# Sem instruções especiais de processador: funciona em qualquer aparelho e emulador.
 
 # O código do Whisper é baixado pelo GitHub Actions antes de compilar.
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/whisper.cpp whisper_build)

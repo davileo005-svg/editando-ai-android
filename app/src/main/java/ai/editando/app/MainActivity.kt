@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import ai.editando.app.ui.Abertura
+import ai.editando.app.ui.AvisoErroAnterior
 import ai.editando.app.ui.AppPrincipal
 import ai.editando.app.ui.LocalPaleta
 import ai.editando.app.ui.TelaLogin
@@ -20,6 +21,7 @@ import ai.editando.app.ui.TemaEditando
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        Erros.instalar(applicationContext)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val licenca = Licenca(applicationContext)
@@ -62,6 +64,8 @@ class MainActivity : ComponentActivity() {
                     })
                     else -> TelaLogin(licenca, prefs, aoEntrar = { logado = true })
                 }
+                // Se o app fechou sozinho da última vez, oferece mandar o relatório ao suporte.
+                if (!abertura) AvisoErroAnterior()
             }
         }
     }

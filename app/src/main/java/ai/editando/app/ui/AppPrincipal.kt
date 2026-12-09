@@ -63,7 +63,12 @@ fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
     var criando by remember { mutableStateOf<Criacao?>(null) }
     var novaVersao by remember { mutableStateOf<Atualizacao.Info?>(null) }
 
-    LaunchedEffect(Unit) { novaVersao = Atualizacao.procurar(contexto) }
+    PedirNotificacoes(prefs)
+    LaunchedEffect(Unit) {
+        agendarNovidades(contexto.applicationContext, prefs.ligado("notif_novidades", true))
+        novaVersao = Atualizacao.procurar(contexto)
+        novaVersao?.let { avisarNovidade(contexto, prefs, it.numero, it.nome) }
+    }
 
     criando?.let { c ->
         TelaEditar(

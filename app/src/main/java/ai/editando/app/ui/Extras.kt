@@ -345,7 +345,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         projeto.caixaAlta, projeto.emojis, projeto.palavrasChave, projeto.tirarMuletas, projeto.tirarRepeticoes,
         projeto.titulo, projeto.textoTitulo, projeto.chamadaFinal, projeto.textoChamada, projeto.graficos,
         projeto.frequenciaGraficos, projeto.graficoNumeros, projeto.graficoPalavra, projeto.graficoSetas,
-        projeto.graficoEmojis, projeto.marca, projeto.textoMarca, projeto.posicaoMarca, projeto.zoom,
+        projeto.graficoEmojis, projeto.fundoGrafico, projeto.marca, projeto.textoMarca, projeto.posicaoMarca, projeto.zoom,
         projeto.intensidadeZoom, projeto.tremida,
     )
     val montagem = remember(chave, palavras) {

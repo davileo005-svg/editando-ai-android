@@ -89,23 +89,7 @@ fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
     ) {
         Box(Modifier.statusBarsPadding())
 
-        novaVersao?.let {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(p.roxo)
-                    .clickable { abrirLink(contexto, Atualizacao.LINK_APK) }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "Nova versão disponível. Toque para atualizar.",
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
+        if (novaVersao != null) BannerAtualizacao()
 
         Box(Modifier.weight(1f)) {
             when (aba) {

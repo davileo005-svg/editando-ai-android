@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import ai.editando.app.ui.Abertura
 import ai.editando.app.ui.AppPrincipal
 import ai.editando.app.ui.LocalPaleta
 import ai.editando.app.ui.TelaLogin
@@ -23,20 +24,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val licenca = Licenca(applicationContext)
         val prefs = Preferencias(applicationContext)
+        val primeiraAbertura = savedInstanceState == null
 
         setContent {
             TemaEditando(prefs.tema) {
+                var abertura by remember { mutableStateOf(primeiraAbertura) }
                 // Abre direto se já entrou neste aparelho e a licença foi confirmada há pouco.
                 var logado by remember {
                     mutableStateOf(licenca.temSessao && licenca.dentroDoPrazoOffline)
                 }
 
-                // Ícones da barra de status: claros no login (fundo roxo) e no tema escuro.
+                // Ícones da barra de status: claros na abertura, no login (fundo roxo) e no tema escuro.
                 val escuro = LocalPaleta.current.escuro
                 val view = LocalView.current
                 SideEffect {
                     val controle = WindowCompat.getInsetsController(window, view)
-                    val iconesEscuros = logado && !escuro
+                    val iconesEscuros = logado && !escuro && !abertura
                     controle.isAppearanceLightStatusBars = iconesEscuros
                     controle.isAppearanceLightNavigationBars = iconesEscuros
                 }
@@ -51,13 +54,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                if (logado) {
-                    AppPrincipal(licenca, prefs, aoSair = {
+                when {
+                    abertura -> Abertura { abertura = false }
+                    logado -> AppPrincipal(licenca, prefs, aoSair = {
                         licenca.sair()
                         logado = false
                     })
-                } else {
-                    TelaLogin(licenca, prefs, aoEntrar = { logado = true })
+                    else -> TelaLogin(licenca, prefs, aoEntrar = { logado = true })
                 }
             }
         }

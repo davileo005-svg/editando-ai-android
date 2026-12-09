@@ -1,14 +1,14 @@
 package ai.editando.app.ui
 
+import android.Manifest
 import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
+import android.content.pm.PackageManager
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
@@ -16,10 +16,9 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
-import android.text.Layout
-import android.text.StaticLayout
-import android.text.TextPaint
 import android.view.WindowManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,20 +39,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
-import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.Contrast
+import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.GaussianBlurWithFrameOverlaid
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.RgbAdjustment
 import androidx.media3.effect.SpeedChangeEffect
+import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
@@ -64,7 +65,12 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
+import ai.editando.app.Audio
+import ai.editando.app.Mixagem
 import ai.editando.app.Preferencias
+import ai.editando.app.ProcessadorVoz
+import ai.editando.app.R
+import ai.editando.app.Whisper
 import com.google.common.collect.ImmutableList
 import org.json.JSONArray
 import org.json.JSONObject
@@ -72,11 +78,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 // ------------------------------------------------------------------ histórico
 
@@ -182,145 +184,76 @@ private fun efeitosDeCor(pr: Projeto): List<Effect> {
     return l
 }
 
-/** Título, chamada final, marca d'água e barras de cinema desenhados por cima do vídeo. */
-private class Textos(pr: Projeto, private val w: Int, private val h: Int, private val duracaoUs: Long) : BitmapOverlay() {
-    private val base: Bitmap
-    private val comTitulo: Bitmap?
-    private val comChamada: Bitmap?
-
-    init {
-        base = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val c = Canvas(base)
-        if (pr.estilo == "cinematografico") {
-            val preto = Paint().apply { color = android.graphics.Color.BLACK }
-            val barra = h * 0.08f
-            c.drawRect(0f, 0f, w.toFloat(), barra, preto)
-            c.drawRect(0f, h - barra, w.toFloat(), h.toFloat(), preto)
-        }
-        if (pr.marca && pr.textoMarca.isNotBlank()) {
-            val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = android.graphics.Color.argb(200, 255, 255, 255)
-                textSize = w * 0.036f
-                typeface = Typeface.DEFAULT_BOLD
-                setShadowLayer(w * 0.006f, 0f, 0f, android.graphics.Color.argb(160, 0, 0, 0))
-                textAlign = Paint.Align.RIGHT
-            }
-            val margem = w * 0.045f
-            val y = if (pr.posicaoMarca == "cima") margem + tp.textSize + (if (pr.estilo == "cinematografico") h * 0.08f else 0f)
-            else h - margem - (if (pr.estilo == "cinematografico") h * 0.08f else 0f)
-            c.drawText(pr.textoMarca, w - margem, y, tp)
-        }
-        comTitulo = if (pr.titulo && pr.textoTitulo.isNotBlank())
-            caixa(pr.textoTitulo.uppercase(), h * 0.14f, android.graphics.Color.argb(120, 0, 0, 0)) else null
-        comChamada = if (pr.chamadaFinal && pr.textoChamada.isNotBlank())
-            caixa(pr.textoChamada, h * 0.42f, android.graphics.Color.rgb(0x6F, 0x3F, 0xF5)) else null
-    }
-
-    private fun caixa(texto: String, topo: Float, fundo: Int): Bitmap {
-        val b = base.copy(Bitmap.Config.ARGB_8888, true)
-        val c = Canvas(b)
-        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.WHITE
-            textSize = w * 0.062f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val largura = (w * 0.80f).toInt()
-        val layout = StaticLayout.Builder.obtain(texto, 0, texto.length, tp, largura)
-            .setAlignment(Layout.Alignment.ALIGN_CENTER)
-            .setMaxLines(3)
-            .build()
-        val pad = w * 0.035f
-        val ret = RectF(w * 0.10f - pad, topo - pad, w * 0.90f + pad, topo + layout.height + pad)
-        c.drawRoundRect(ret, w * 0.03f, w * 0.03f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fundo })
-        c.save()
-        c.translate(w * 0.10f, topo)
-        layout.draw(c)
-        c.restore()
-        return b
-    }
-
-    override fun getBitmap(presentationTimeUs: Long): Bitmap {
-        if (comTitulo != null && presentationTimeUs < 3_000_000L) return comTitulo
-        if (comChamada != null && duracaoUs > 4_000_000L && presentationTimeUs > duracaoUs - 3_000_000L) return comChamada
-        return base
-    }
-}
-
-/** Cria um áudio do tamanho do vídeo com whoosh no título e whoosh + ding na chamada final. */
-private fun gerarSons(ctx: Context, duracaoUs: Long, titulo: Boolean, chamada: Boolean, volume: Float): File? {
-    val naChamada = chamada && duracaoUs > 4_000_000L
-    if (!titulo && !naChamada) return null
-    val taxa = 44100
-    val total = (duracaoUs / 1_000_000.0 * taxa).toInt().coerceAtLeast(taxa)
-    val som = DoubleArray(total)
-    val rnd = java.util.Random(7)
-    fun whoosh(inicio: Int) {
-        val n = (taxa * 0.55).toInt()
-        var lp = 0.0
-        for (k in 0 until n) {
-            val i = inicio + k
-            if (i < 0 || i >= total) continue
-            val t = k.toDouble() / n
-            val corte = 0.015 + 0.3 * t
-            lp += corte * (rnd.nextGaussian() - lp)
-            val env = sin(PI * t).let { it * it }
-            som[i] += lp / sqrt(corte) * env * 0.35
-        }
-    }
-    fun ding(inicio: Int) {
-        val n = (taxa * 0.6).toInt()
-        for (k in 0 until n) {
-            val i = inicio + k
-            if (i >= total) break
-            val t = k.toDouble() / taxa
-            som[i] += (sin(2 * PI * 880 * t) + 0.5 * sin(2 * PI * 1320 * t)) * exp(-7 * t) * 0.3
-        }
-    }
-    if (titulo) whoosh(0)
-    if (naChamada) {
-        val i = ((duracaoUs - 3_000_000L) / 1_000_000.0 * taxa).toInt()
-        whoosh(i - (taxa * 0.3).toInt())
-        ding(i)
-    }
-    val arq = File(ctx.cacheDir, "sons.wav")
-    val bb = java.nio.ByteBuffer.allocate(44 + total * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-    bb.put("RIFF".toByteArray()).putInt(36 + total * 2).put("WAVEfmt ".toByteArray())
-    bb.putInt(16).putShort(1).putShort(1).putInt(taxa).putInt(taxa * 2).putShort(2).putShort(16)
-    bb.put("data".toByteArray()).putInt(total * 2)
-    for (v in som) bb.putShort((v * volume * 32767).coerceIn(-32767.0, 32767.0).toInt().toShort())
-    arq.writeBytes(bb.array())
-    return arq
-}
-
 class Exportacao(private val ctx: Context) {
-    private var semSom = false
-    var estado by mutableStateOf("preparando") // preparando, exportando, salvando, pronto, erro
+    // preparando, baixando, transcrevendo, exportando, salvando, pronto, erro
+    var estado by mutableStateOf("preparando")
+    var etapa by mutableStateOf("Preparando")
     var progresso by mutableFloatStateOf(0f)
     var erro by mutableStateOf("")
     var resultado by mutableStateOf<VideoSalvo?>(null)
+    val trabalhando get() = estado != "pronto" && estado != "erro"
 
     private var transformer: Transformer? = null
     private val handler = Handler(Looper.getMainLooper())
+    @Volatile private var cancelado = false
+    private var iniciado = false
+
+    private class Preparo(
+        val uri: Uri,
+        val largura: Int,
+        val altura: Int,
+        val plano: Plano,
+        val frases: List<Frase>,
+        val destaques: List<Destaque>,
+        val titulo: String,
+        val ganho: Float,
+        val piso: Float,
+        val sons: File?,
+    ) {
+        fun semSons() = Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, null)
+    }
 
     private val acompanhar = object : Runnable {
         override fun run() {
-            val t = transformer ?: return
-            val ph = ProgressHolder()
-            if (t.getProgress(ph) == Transformer.PROGRESS_STATE_AVAILABLE) progresso = ph.progress / 100f
-            if (estado == "exportando") handler.postDelayed(this, 300)
+            when (estado) {
+                "exportando" -> transformer?.let { t ->
+                    val ph = ProgressHolder()
+                    if (t.getProgress(ph) == Transformer.PROGRESS_STATE_AVAILABLE) progresso = ph.progress / 100f
+                }
+                "transcrevendo" -> progresso = Whisper.progresso() / 100f
+            }
+            if (trabalhando) handler.postDelayed(this, 300)
         }
+    }
+
+    private fun mudar(texto: String, novo: String = "preparando", p: Float = 0f) {
+        handler.post {
+            etapa = texto
+            estado = novo
+            progresso = p
+        }
+    }
+
+    private fun falhar(motivo: String) {
+        estado = "erro"
+        erro = motivo
     }
 
     fun iniciar(pr: Projeto, video: String, prefs: Preferencias) {
-        try {
-            comecar(pr, video, prefs)
-        } catch (e: Exception) {
-            estado = "erro"
-            erro = e.message ?: e.javaClass.simpleName
-        }
+        if (iniciado) return
+        iniciado = true
+        handler.post(acompanhar)
+        Thread {
+            try {
+                val p = preparar(pr, video, prefs)
+                if (!cancelado) handler.post { montar(pr, prefs, p) }
+            } catch (e: Throwable) {
+                if (!cancelado) handler.post { falhar(e.message ?: e.javaClass.simpleName) }
+            }
+        }.start()
     }
 
-    private fun comecar(pr: Projeto, video: String, prefs: Preferencias) {
+    private fun preparar(pr: Projeto, video: String, prefs: Preferencias): Preparo {
         val uri = Uri.parse(video)
         var largura = 1080
         var altura = 1920
@@ -336,98 +269,222 @@ class Exportacao(private val ctx: Context) {
         } finally {
             r.release()
         }
-
         val velocidade = pr.velocidade.toFloatOrNull() ?: 1f
-        val base = if (prefs.texto("resolucao", "1080") == "720") 720 else 1080
-        val (ow, oh) = tamanhoSaida(pr.formato, base)
+        val usaTexto = pr.legendas || pr.cortarPausas || pr.tirarMuletas || pr.tirarRepeticoes || pr.zoom ||
+            pr.graficos || (pr.titulo && pr.textoTitulo.isBlank()) || (pr.sfx && (pr.sfxTransicoes || pr.sfxCliques))
+        val usaAudio = usaTexto || pr.nivelarVolume || pr.reduzirRuido || pr.removerEco || (pr.musica && pr.abaixarMusica)
 
-        val efeitos = mutableListOf<Effect>()
-        if (velocidade != 1f) efeitos += SpeedChangeEffect(velocidade)
-        val aOrigem = largura.toFloat() / altura
-        val aSaida = ow.toFloat() / oh
-        when {
-            abs(aOrigem - aSaida) < 0.02f ->
-                efeitos += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
-            pr.fundoFormato == "preto" ->
-                efeitos += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT)
-            else -> {
-                // Fundo desfocado: o vídeo esticado e borrado atrás, o original inteiro na frente.
-                efeitos += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_STRETCH_TO_FIT)
-                efeitos += if (aOrigem > aSaida) GaussianBlurWithFrameOverlaid(25f, 1f, aSaida / aOrigem)
-                else GaussianBlurWithFrameOverlaid(25f, aOrigem / aSaida, 1f)
-            }
+        mudar("Lendo o áudio do vídeo")
+        val audio = if (usaAudio) Audio.deUri(ctx, uri, 16000) else FloatArray(0)
+        var palavras = emptyList<Whisper.Palavra>()
+        if (usaTexto && audio.size > 8000) {
+            palavras = Whisper.transcreverPalavras(
+                ctx, audio, prefs.texto("idioma", "pt"), prefs.texto("qualidade", "rapida") != "rapida",
+                aoBaixar = { mudar("Baixando o reconhecimento de voz (só na primeira vez)", "baixando", it) },
+                aoComecar = { mudar("Reconhecendo a fala", "transcrevendo") },
+            )
         }
-        efeitos += efeitosDeCor(pr)
-        val duracaoSaidaUs = (duracaoMs * 1000 / velocidade).toLong()
-        efeitos += OverlayEffect(ImmutableList.of<androidx.media3.effect.TextureOverlay>(Textos(pr, ow, oh, duracaoSaidaUs)))
+        if (cancelado) throw InterruptedException("cancelado")
 
-        val audio = mutableListOf<AudioProcessor>()
-        if (velocidade != 1f) audio += SonicAudioProcessor().apply {
-            setSpeed(velocidade)
-            setPitch(1f)
+        mudar("Montando cortes, legendas e efeitos")
+        val (plano, mantidas) = Analise.planejar(palavras, duracaoMs / 1000.0, pr, velocidade)
+        val frases = Analise.frases(mantidas, plano, pr.estilo)
+        val destaques = Analise.destaques(frases, pr)
+        val titulo = if (!pr.titulo) "" else pr.textoTitulo.ifBlank {
+            mantidas.take(6).joinToString(" ") { it.texto.trim() }.trimEnd('.', ',', '!', '?')
         }
-
-        val item = EditedMediaItem.Builder(MediaItem.fromUri(uri))
-            .setEffects(Effects(audio, efeitos))
-            .build()
-        val sons = if (!pr.sfx || semSom) null else try {
-            gerarSons(ctx, duracaoSaidaUs, pr.titulo && pr.textoTitulo.isNotBlank(), pr.chamadaFinal && pr.textoChamada.isNotBlank(), pr.volumeSfx / 100f)
+        val ganho = if (pr.nivelarVolume && audio.isNotEmpty()) Audio.ganhoNivelar(audio, 16000) else 1f
+        val piso = if (audio.isNotEmpty()) Audio.pisoRuido(audio, 16000) else 0.005f
+        val sons = try {
+            montarSons(pr, plano, frases, destaques, titulo)
         } catch (_: Exception) {
             null
         }
-        val sequencias = mutableListOf(EditedMediaItemSequence(item))
-        if (sons != null) sequencias += EditedMediaItemSequence(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(sons))).build())
-        val composicao = Composition.Builder(sequencias).apply {
-            if (pr.corAuto && Build.VERSION.SDK_INT >= 29) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
-        }.build()
-
-        val mbps = when (prefs.texto("qualidade_video", "normal")) {
-            "alta", "maxima" -> 16
-            "leve", "baixa" -> 6
-            else -> 10
-        } * (if (base == 720) 6 else 10) / 10
-        val saida = File(ctx.cacheDir, "export_${System.currentTimeMillis()}.mp4")
-
-        val t = Transformer.Builder(ctx)
-            .setVideoMimeType(MimeTypes.VIDEO_H264)
-            .setAudioMimeType(MimeTypes.AUDIO_AAC)
-            .setEncoderFactory(
-                DefaultEncoderFactory.Builder(ctx)
-                    .setRequestedVideoEncoderSettings(
-                        VideoEncoderSettings.Builder().setBitrate(mbps * 1_000_000).build(),
-                    )
-                    .build(),
-            )
-            .addListener(object : Transformer.Listener {
-                override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                    estado = "salvando"
-                    progresso = 1f
-                    Thread { guardar(saida, pr, duracaoSaidaUs / 1000, prefs.ligado("salvar_galeria", true)) }.start()
-                }
-
-                override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
-                    saida.delete()
-                    if (sons != null && !semSom) {
-                        // O aparelho não conseguiu misturar o efeito sonoro: exporta de novo sem ele.
-                        semSom = true
-                        handler.removeCallbacks(acompanhar)
-                        handler.post { iniciar(pr, video, prefs) }
-                        return
-                    }
-                    estado = "erro"
-                    erro = exportException.message ?: "erro desconhecido"
-                    saida.delete()
-                }
-            })
-            .build()
-        transformer = t
-        estado = "exportando"
-        t.start(composicao, saida.absolutePath)
-        handler.post(acompanhar)
+        return Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, sons)
     }
 
-    private fun guardar(arq: File, pr: Projeto, duracaoMs: Long, galeria: Boolean) {
+    /** Efeitos sonoros e música numa faixa só, do tamanho do vídeo final. */
+    private fun montarSons(pr: Projeto, plano: Plano, frases: List<Frase>, destaques: List<Destaque>, titulo: String): File? {
+        if (!pr.sfx && !pr.musica) return null
+        val taxa = 44100
+        val dur = plano.duracaoSaida
+        val mix = Mixagem(taxa, dur)
+        if (pr.sfx) {
+            val vol = pr.volumeSfx / 100f * 0.9f
+            val cache = HashMap<String, FloatArray>()
+            fun som(n: String) = cache.getOrPut(n) {
+                try {
+                    Audio.deAsset(ctx, "sfx/" + n + ".ogg", taxa)
+                } catch (_: Exception) {
+                    FloatArray(0)
+                }
+            }
+            if (titulo.isNotBlank()) {
+                mix.somar(som("swoosh1"), 0.0, vol)
+                mix.somar(som("digitar"), 0.15, vol * 0.7f)
+            }
+            if (pr.chamadaFinal && pr.textoChamada.isNotBlank() && dur > 4) {
+                mix.somar(som("riser"), dur - 3.8, vol * 0.6f)
+                mix.somar(som("ding1"), dur - 3.0, vol)
+            }
+            if (pr.sfxTransicoes) {
+                val sons = listOf("whoosh1", "swoosh2", "whoosh2", "swoosh1")
+                var ultimo = -10.0
+                var k = 0
+                for (i in 1 until frases.size) {
+                    val t = frases[i].inicio
+                    if (i % 2 == 0 && t - ultimo >= 2.5 && t > 3.2) {
+                        mix.somar(som(sons[k % sons.size]), maxOf(0.0, t - 0.12), vol * 0.55f)
+                        ultimo = t
+                        k++
+                    }
+                }
+            }
+            if (pr.sfxImpacto) for (d in destaques) mix.somar(som("impacto"), d.inicio, vol * 0.6f)
+            if (pr.sfxCliques) {
+                var ultimo = -10.0
+                for (f in frases) for (p in f.palavras) {
+                    if (p.forte && p.inicio - ultimo > 1.5) {
+                        mix.somar(som("clique"), p.inicio, vol * 0.6f)
+                        ultimo = p.inicio
+                    }
+                }
+            }
+        }
+        if (pr.musica) {
+            mudar("Baixando a música")
+            val arq = Musicas.obter(ctx, pr)
+            if (arq != null) {
+                mudar("Preparando a música")
+                val m = Audio.deArquivo(arq, taxa)
+                mix.musica(m, pr.volumeMusica / 100f * 0.6f, frases.map { it.inicio to it.fim }, pr.abaixarMusica)
+            }
+        }
+        if (!mix.usado) return null
+        val f = File(ctx.cacheDir, "sons.wav")
+        mix.salvarWav(f)
+        return f
+    }
+
+    private fun montar(pr: Projeto, prefs: Preferencias, p: Preparo) {
         try {
+            val velocidade = pr.velocidade.toFloatOrNull() ?: 1f
+            val base = if (prefs.texto("resolucao", "1080") == "720") 720 else 1080
+            val (ow, oh) = tamanhoSaida(pr.formato, base)
+            val desenhista = Desenhista(pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo)
+            val zoom = criarZoom(pr, p.frases, p.destaques)
+            val fps = prefs.texto("fps", "30").toFloatOrNull()
+            val aOrigem = p.largura.toFloat() / p.altura
+            val aSaida = ow.toFloat() / oh
+
+            fun video(): List<Effect> {
+                val e = mutableListOf<Effect>()
+                if (velocidade != 1f) e += SpeedChangeEffect(velocidade)
+                if (fps != null && fps < 50f) e += FrameDropEffect.createDefaultFrameDropEffect(fps)
+                when {
+                    abs(aOrigem - aSaida) < 0.02f ->
+                        e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+                    pr.fundoFormato == "preto" ->
+                        e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT)
+                    else -> {
+                        // Fundo desfocado: o vídeo esticado e borrado atrás, o original inteiro na frente.
+                        e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_STRETCH_TO_FIT)
+                        e += if (aOrigem > aSaida) GaussianBlurWithFrameOverlaid(25f, 1f, aSaida / aOrigem)
+                        else GaussianBlurWithFrameOverlaid(25f, aOrigem / aSaida, 1f)
+                    }
+                }
+                if (zoom != null) e += zoom
+                e += efeitosDeCor(pr)
+                e += OverlayEffect(ImmutableList.of<TextureOverlay>(CamadaVideo(desenhista)))
+                return e
+            }
+
+            fun audio(): List<AudioProcessor> {
+                val a = mutableListOf<AudioProcessor>()
+                if (pr.melhorarVoz || pr.reduzirRuido || pr.removerEco || p.ganho != 1f) {
+                    a += ProcessadorVoz(p.ganho, p.piso, pr.melhorarVoz, pr.reduzirRuido, pr.removerEco)
+                }
+                if (velocidade != 1f) a += SonicAudioProcessor().apply {
+                    setSpeed(velocidade)
+                    setPitch(1f)
+                }
+                return a
+            }
+
+            val trechos = p.plano.trechos
+            val itens = trechos.map { tr ->
+                val mi = if (trechos.size == 1 && tr.inicio < 0.05) {
+                    MediaItem.fromUri(p.uri)
+                } else {
+                    MediaItem.Builder()
+                        .setUri(p.uri)
+                        .setClippingConfiguration(
+                            MediaItem.ClippingConfiguration.Builder()
+                                .setStartPositionMs((tr.inicio * 1000).toLong())
+                                .setEndPositionMs((tr.fim * 1000).toLong())
+                                .build(),
+                        )
+                        .build()
+                }
+                EditedMediaItem.Builder(mi).setEffects(Effects(audio(), video())).build()
+            }
+            val sequencias = mutableListOf(EditedMediaItemSequence(itens))
+            p.sons?.let {
+                sequencias += EditedMediaItemSequence(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(it))).build())
+            }
+            val composicao = Composition.Builder(sequencias).apply {
+                if (pr.corAuto && Build.VERSION.SDK_INT >= 29) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+            }.build()
+
+            val mbps = when (prefs.texto("qualidade_video", "normal")) {
+                "alta", "maxima" -> 16
+                "leve", "baixa" -> 6
+                else -> 10
+            } * (if (base == 720) 6 else 10) / 10
+            val saida = File(ctx.cacheDir, "export_" + System.currentTimeMillis() + ".mp4")
+
+            val t = Transformer.Builder(ctx)
+                .setVideoMimeType(MimeTypes.VIDEO_H264)
+                .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                .setEncoderFactory(
+                    DefaultEncoderFactory.Builder(ctx)
+                        .setRequestedVideoEncoderSettings(
+                            VideoEncoderSettings.Builder().setBitrate(mbps * 1_000_000).build(),
+                        )
+                        .build(),
+                )
+                .addListener(object : Transformer.Listener {
+                    override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                        estado = "salvando"
+                        etapa = "Salvando"
+                        progresso = 1f
+                        Thread { guardar(saida, pr, (p.plano.duracaoSaida * 1000).toLong(), prefs) }.start()
+                    }
+
+                    override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                        saida.delete()
+                        if (p.sons != null && !cancelado) {
+                            // O aparelho não conseguiu misturar os sons: exporta de novo sem eles.
+                            montar(pr, prefs, p.semSons())
+                            return
+                        }
+                        falhar(exportException.message ?: "erro desconhecido")
+                    }
+                })
+                .build()
+            transformer = t
+            etapa = "Exportando o vídeo"
+            estado = "exportando"
+            progresso = 0f
+            t.start(composicao, saida.absolutePath)
+        } catch (e: Exception) {
+            falhar(e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    private fun guardar(arq: File, pr: Projeto, duracaoMs: Long, prefs: Preferencias) {
+        try {
+            val galeria = prefs.ligado("salvar_galeria", true)
             val nome = "Editando.ai " + SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(Date()) + ".mp4"
             val uri: Uri = if (galeria && Build.VERSION.SDK_INT >= 29) {
                 val cr = ctx.contentResolver
@@ -453,20 +510,49 @@ class Exportacao(private val ctx: Context) {
             arq.delete()
             val salvo = VideoSalvo(uri.toString(), nome.removeSuffix(".mp4"), System.currentTimeMillis(), duracaoMs, pr.formato, pr.estilo)
             Historico.adicionar(ctx, salvo)
+            avisar(prefs)
             handler.post {
                 resultado = salvo
                 estado = "pronto"
             }
         } catch (e: Exception) {
-            handler.post {
-                estado = "erro"
-                erro = e.message ?: "não foi possível salvar"
+            handler.post { falhar(e.message ?: "não foi possível salvar") }
+        }
+    }
+
+    /** Notificação de vídeo pronto (se a pessoa deixou ligado nos Ajustes). */
+    private fun avisar(prefs: Preferencias) {
+        try {
+            if (!prefs.ligado("notif_pronto", true)) return
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) return
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            if (Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(NotificationChannel("pronto", "Vídeo pronto", NotificationManager.IMPORTANCE_DEFAULT))
             }
+            val abrir = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let {
+                PendingIntent.getActivity(ctx, 0, it, PendingIntent.FLAG_IMMUTABLE)
+            }
+            val n = NotificationCompat.Builder(ctx, "pronto")
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle("Seu vídeo está pronto")
+                .setContentText("Ele está na galeria e no Histórico do Editando.ai.")
+                .setContentIntent(abrir)
+                .setAutoCancel(true)
+                .build()
+            nm.notify(1, n)
+        } catch (_: Exception) {
         }
     }
 
     fun cancelar() {
+        cancelado = true
         handler.removeCallbacks(acompanhar)
+        try {
+            Whisper.cancelar()
+        } catch (_: Throwable) {
+        }
         try {
             transformer?.cancel()
         } catch (_: Exception) {
@@ -481,28 +567,36 @@ fun DialogoExportar(prefs: Preferencias, projeto: Projeto, video: String, aoFech
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     val exp = remember { Exportacao(ctx.applicationContext) }
+    val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        exp.iniciar(projeto, video, prefs)
+    }
 
-    LaunchedEffect(Unit) { exp.iniciar(projeto, video, prefs) }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 && prefs.ligado("notif_pronto", true) &&
+            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pedir.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            exp.iniciar(projeto, video, prefs)
+        }
+    }
     DisposableEffect(Unit) {
         val janela = (ctx as? Activity)?.window
         janela?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
             janela?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            if (exp.estado == "exportando") exp.cancelar()
+            if (exp.trabalhando) exp.cancelar()
         }
     }
 
-    val trabalhando = exp.estado == "preparando" || exp.estado == "exportando" || exp.estado == "salvando"
-
     AlertDialog(
-        onDismissRequest = { if (!trabalhando) aoFechar() },
+        onDismissRequest = { if (!exp.trabalhando) aoFechar() },
         title = {
             Text(
                 when (exp.estado) {
                     "pronto" -> "Vídeo pronto!"
                     "erro" -> "Não deu para exportar"
-                    "salvando" -> "Salvando..."
-                    else -> "Exportando vídeo"
+                    else -> "Editando seu vídeo"
                 },
             )
         },
@@ -513,16 +607,24 @@ fun DialogoExportar(prefs: Preferencias, projeto: Projeto, video: String, aoFech
                         if (prefs.ligado("salvar_galeria", true)) "Salvo na galeria, na pasta Editando.ai, e no Histórico."
                         else "Salvo no Histórico do app.",
                     )
-                    "erro" -> Text("Motivo: ${exp.erro}\n\nTente de novo ou fale com o suporte no WhatsApp.")
+                    "erro" -> Text("Motivo: " + exp.erro + "\n\nTente de novo ou fale com o suporte no WhatsApp.")
                     else -> {
-                        LinearProgressIndicator(
-                            progress = { exp.progresso },
-                            color = p.roxo,
-                            trackColor = p.borda,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Text("${(exp.progresso * 100).toInt()}%  •  Deixe o app aberto até terminar.")
+                        Text(exp.etapa)
+                        Spacer(Modifier.height(12.dp))
+                        if (exp.estado == "baixando" || exp.estado == "transcrevendo" || exp.estado == "exportando") {
+                            LinearProgressIndicator(
+                                progress = { exp.progresso },
+                                color = p.roxo,
+                                trackColor = p.borda,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text((exp.progresso * 100).toInt().toString() + "%")
+                        } else {
+                            LinearProgressIndicator(color = p.roxo, trackColor = p.borda, modifier = Modifier.fillMaxWidth())
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text("Deixe o app aberto até terminar.")
                     }
                 }
             }
@@ -537,9 +639,9 @@ fun DialogoExportar(prefs: Preferencias, projeto: Projeto, video: String, aoFech
             }
         },
         dismissButton = {
-            if (exp.estado == "exportando") {
+            if (exp.trabalhando) {
                 TextButton(onClick = { exp.cancelar(); aoFechar() }) { Text("Cancelar", color = p.textoSuave) }
-            } else if (!trabalhando) {
+            } else {
                 TextButton(onClick = aoFechar) { Text("Fechar", color = p.textoSuave) }
             }
         },

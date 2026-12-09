@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
@@ -30,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -41,20 +45,37 @@ import ai.editando.app.Licenca
 import ai.editando.app.Preferencias
 
 private enum class Aba(val rotulo: String, val icone: ImageVector) {
-    Editar("Editar", Icons.Outlined.Movie),
+    Inicio("Início", Icons.Outlined.Home),
     Historico("Histórico", Icons.Outlined.History),
+    Criar("Criar", Icons.Outlined.Add),
     Ajustes("Ajustes", Icons.Outlined.Settings),
     Conta("Conta", Icons.Outlined.Person),
 }
+
+/** Editor aberto (estilo e ferramenta com que ele começa). */
+private data class Criacao(val estilo: String, val ferramenta: Ferramenta?)
 
 @Composable
 fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
     val p = LocalPaleta.current
     val contexto = LocalContext.current
-    var aba by rememberSaveable { mutableStateOf(Aba.Editar) }
+    var aba by rememberSaveable { mutableStateOf(Aba.Inicio) }
+    var criando by remember { mutableStateOf<Criacao?>(null) }
     var novaVersao by remember { mutableStateOf<Atualizacao.Info?>(null) }
 
     LaunchedEffect(Unit) { novaVersao = Atualizacao.procurar(contexto) }
+
+    criando?.let { c ->
+        TelaEditar(
+            prefs = prefs,
+            estiloInicial = c.estilo,
+            ferramentaInicial = c.ferramenta,
+            aoVoltar = { criando = null },
+        )
+        return
+    }
+
+    val abrirEditor: (String, Ferramenta?) -> Unit = { estilo, f -> criando = Criacao(estilo, f) }
 
     Column(
         Modifier
@@ -83,8 +104,12 @@ fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
 
         Box(Modifier.weight(1f)) {
             when (aba) {
-                Aba.Editar -> TelaEditar(prefs)
-                Aba.Historico -> TelaHistorico(aoNovoVideo = { aba = Aba.Editar })
+                Aba.Inicio, Aba.Criar -> TelaInicio(
+                    email = licenca.emailSalvo,
+                    aoCriar = abrirEditor,
+                    aoVerHistorico = { aba = Aba.Historico },
+                )
+                Aba.Historico -> TelaHistorico(aoNovoVideo = { abrirEditor(prefs.texto("estilo_padrao", "viral"), null) })
                 Aba.Ajustes -> TelaAjustes(prefs)
                 Aba.Conta -> TelaConta(licenca, aoSair)
             }
@@ -92,25 +117,48 @@ fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
 
         NavigationBar(containerColor = p.superficie, tonalElevation = 0.dp) {
             Aba.entries.forEach { item ->
-                NavigationBarItem(
-                    selected = aba == item,
-                    onClick = { aba = item },
-                    icon = { Icon(item.icone, contentDescription = item.rotulo) },
-                    label = { Text(item.rotulo, fontSize = 12.sp) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = p.roxoTexto,
-                        selectedTextColor = p.roxoTexto,
-                        indicatorColor = p.roxoClaro,
-                        unselectedIconColor = p.textoSuave,
-                        unselectedTextColor = p.textoSuave,
-                    ),
-                )
+                if (item == Aba.Criar) {
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = { abrirEditor(prefs.texto("estilo_padrao", "viral"), null) },
+                        icon = {
+                            Box(
+                                Modifier
+                                    .size(width = 52.dp, height = 36.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(p.roxo),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(item.icone, contentDescription = item.rotulo, tint = Color.White)
+                            }
+                        },
+                        label = { Text(item.rotulo, fontSize = 12.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = Color.Transparent,
+                            unselectedTextColor = p.roxoTexto,
+                        ),
+                    )
+                } else {
+                    NavigationBarItem(
+                        selected = aba == item,
+                        onClick = { aba = item },
+                        icon = { Icon(item.icone, contentDescription = item.rotulo) },
+                        label = { Text(item.rotulo, fontSize = 12.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = p.roxoTexto,
+                            selectedTextColor = p.roxoTexto,
+                            indicatorColor = p.roxoClaro,
+                            unselectedIconColor = p.textoSuave,
+                            unselectedTextColor = p.textoSuave,
+                        ),
+                    )
+                }
             }
         }
     }
 }
 
-/** Cabeçalho padrão de cada aba. */
+/** Cabeçalho padrão das abas. */
 @Composable
 fun Cabecalho(titulo: String, subtitulo: String? = null) {
     val p = LocalPaleta.current

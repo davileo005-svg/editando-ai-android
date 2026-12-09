@@ -1,39 +1,40 @@
 package ai.editando.app
 
 import android.content.Context
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateMapOf
 
-/** Ajustes do app guardados no aparelho. Os valores são "estado": a tela muda sozinha. */
+/**
+ * Ajustes do app guardados no aparelho. Os valores ficam num mapa "observável":
+ * quando um ajuste muda, as telas que usam ele se atualizam sozinhas.
+ */
 class Preferencias(context: Context) {
     private val prefs = context.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
+    private val valores = mutableStateMapOf<String, Any>()
+
+    init {
+        prefs.all.forEach { (chave, valor) -> if (valor != null) valores[chave] = valor }
+    }
+
+    fun texto(chave: String, padrao: String): String = valores[chave] as? String ?: padrao
+    fun ligado(chave: String, padrao: Boolean): Boolean = valores[chave] as? Boolean ?: padrao
+    fun numero(chave: String, padrao: Float): Float = valores[chave] as? Float ?: padrao
+
+    fun mudar(chave: String, valor: String) {
+        valores[chave] = valor
+        prefs.edit().putString(chave, valor).apply()
+    }
+
+    fun mudar(chave: String, valor: Boolean) {
+        valores[chave] = valor
+        prefs.edit().putBoolean(chave, valor).apply()
+    }
+
+    fun mudar(chave: String, valor: Float) {
+        valores[chave] = valor
+        prefs.edit().putFloat(chave, valor).apply()
+    }
 
     /** "auto", "claro" ou "escuro" */
-    var tema by mutableStateOf(prefs.getString("tema", "auto") ?: "auto")
-        private set
-
-    /** "rapida" (Whisper leve, ~60 MB) ou "precisa" (Whisper médio, ~190 MB) */
-    var qualidadeLegenda by mutableStateOf(prefs.getString("qualidade", "rapida") ?: "rapida")
-        private set
-
-    /** 0..100 */
-    var volumeEfeitos by mutableFloatStateOf(prefs.getFloat("volume_sfx", 80f))
-        private set
-
-    fun mudarTema(valor: String) {
-        tema = valor
-        prefs.edit().putString("tema", valor).apply()
-    }
-
-    fun mudarQualidade(valor: String) {
-        qualidadeLegenda = valor
-        prefs.edit().putString("qualidade", valor).apply()
-    }
-
-    fun mudarVolume(valor: Float) {
-        volumeEfeitos = valor
-        prefs.edit().putFloat("volume_sfx", valor).apply()
-    }
+    val tema: String get() = texto("tema", "auto")
+    fun mudarTema(valor: String) = mudar("tema", valor)
 }

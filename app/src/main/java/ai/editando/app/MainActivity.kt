@@ -3,25 +3,42 @@ package ai.editando.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import ai.editando.app.ui.TelaInicio
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import ai.editando.app.ui.AppPrincipal
+import ai.editando.app.ui.LocalPaleta
 import ai.editando.app.ui.TelaLogin
 import ai.editando.app.ui.TemaEditando
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val licenca = Licenca(applicationContext)
+        val prefs = Preferencias(applicationContext)
 
         setContent {
-            TemaEditando {
+            TemaEditando(prefs.tema) {
                 // Abre direto se já entrou neste aparelho e a licença foi confirmada há pouco.
                 var logado by remember {
                     mutableStateOf(licenca.temSessao && licenca.dentroDoPrazoOffline)
+                }
+
+                // Ícones da barra de status: claros no login (fundo roxo) e no tema escuro.
+                val escuro = LocalPaleta.current.escuro
+                val view = LocalView.current
+                SideEffect {
+                    val controle = WindowCompat.getInsetsController(window, view)
+                    val iconesEscuros = logado && !escuro
+                    controle.isAppearanceLightStatusBars = iconesEscuros
+                    controle.isAppearanceLightNavigationBars = iconesEscuros
                 }
 
                 // Ao abrir, confere de novo no servidor (assinatura cancelada sai do app).
@@ -35,12 +52,12 @@ class MainActivity : ComponentActivity() {
                 }
 
                 if (logado) {
-                    TelaInicio(email = licenca.emailSalvo, aoSair = {
+                    AppPrincipal(licenca, prefs, aoSair = {
                         licenca.sair()
                         logado = false
                     })
                 } else {
-                    TelaLogin(licenca = licenca, aoEntrar = { logado = true })
+                    TelaLogin(licenca, prefs, aoEntrar = { logado = true })
                 }
             }
         }

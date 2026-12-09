@@ -14,7 +14,7 @@ object Whisper {
 
     private external fun carregar(caminho: String): Long
     private external fun liberar(ctx: Long)
-    private external fun transcrever(ctx: Long, audio: FloatArray, idioma: String, prompt: String, threads: Int): ByteArray
+    private external fun transcrever(ctx: Long, audio: FloatArray, idioma: String, prompt: String, threads: Int, caprichar: Boolean): ByteArray
     external fun progresso(): Int
     external fun cancelar()
 
@@ -64,6 +64,34 @@ object Whisper {
         return destino
     }
 
+    // Trocas comuns de escrita informal (o Whisper às vezes escreve assim).
+    private val TROCAS = mapOf(
+        "vc" to "você", "vcs" to "vocês", "voce" to "você", "voces" to "vocês", "tb" to "também", "tbm" to "também",
+        "tambem" to "também", "pq" to "porque", "hj" to "hoje", "blz" to "beleza", "msm" to "mesmo", "td" to "tudo",
+        "nao" to "não", "entao" to "então", "porem" to "porém", "alem" to "além", "ate" to "até", "ja" to "já",
+        "voce's" to "vocês", "tá bom" to "tá bom", "ok" to "ok", "aí" to "aí", "ai" to "aí", "vamo" to "vamos",
+    )
+
+    /** Corrige palavras escritas errado, maiúsculas no começo das frases e pontuação repetida. */
+    private fun corrigirTexto(lista: List<Palavra>): List<Palavra> {
+        val molde = Regex("^([^\\p{L}\\p{N}]*)([\\p{L}\\p{N}']+)(.*)$")
+        var maiuscula = true
+        return lista.map { p ->
+            var t = p.texto.trim()
+            val m = molde.find(t)
+            if (m != null) {
+                val (antes, palavra, depois) = m.destructured
+                var nova = TROCAS[palavra.lowercase()]?.let { r ->
+                    if (palavra[0].isUpperCase()) r.replaceFirstChar { it.uppercase() } else r
+                } ?: palavra
+                if (maiuscula) nova = nova.replaceFirstChar { it.uppercase() }
+                t = antes + nova + depois.replace(Regex("([.!?,])\\1+"), "$1")
+            }
+            maiuscula = t.endsWith(".") || t.endsWith("!") || t.endsWith("?")
+            p.copy(texto = t)
+        }
+    }
+
     fun transcreverPalavras(
         ctx: Context,
         audio16k: FloatArray,
@@ -71,6 +99,7 @@ object Whisper {
         preciso: Boolean,
         aoBaixar: (Float) -> Unit,
         aoComecar: () -> Unit,
+        corrigir: Boolean = false,
     ): List<Palavra> {
         val modelo = baixarModelo(ctx, preciso, aoBaixar)
         aoComecar()
@@ -86,7 +115,7 @@ object Whisper {
                 "es" -> "Hola, ¿qué tal? Hoy te voy a mostrar algo muy importante."
                 else -> ""
             }
-            val bytes = transcrever(c, audio16k, idioma, prompt, threads)
+            val bytes = transcrever(c, audio16k, idioma, prompt, threads, corrigir)
             return String(bytes, Charsets.UTF_8).lineSequence().mapNotNull { linha ->
                 val p = linha.split('\t')
                 if (p.size < 3) return@mapNotNull null
@@ -95,7 +124,7 @@ object Whisper {
                 val ini = (p[0].toLongOrNull() ?: return@mapNotNull null) / 100.0
                 val fim = (p[1].toLongOrNull() ?: return@mapNotNull null) / 100.0
                 Palavra(t, ini, maxOf(fim, ini + 0.05))
-            }.toList()
+            }.toList().let { if (corrigir) corrigirTexto(it) else it }
         } finally {
             liberar(c)
         }

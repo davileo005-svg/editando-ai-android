@@ -3,10 +3,10 @@ package ai.editando.app.ui
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,31 +17,49 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material.icons.outlined.AspectRatio
+import androidx.compose.material.icons.outlined.AutoGraph
+import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.ClosedCaption
+import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Title
+import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,53 +68,143 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.editando.app.Preferencias
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** O que cada estilo liga por padrão (igual ao PADROES do pipeline.py do PC). */
-data class Estilo(
-    val id: String,
-    val nome: String,
-    val descricao: String,
-    val cor: Color,
-    val pausas: Boolean,
-    val acelerar: Boolean,
-    val zoom: Boolean,
-    val sfx: Boolean,
-)
+/** Ferramentas do editor (as abas de baixo, estilo CapCut). */
+enum class Ferramenta(val rotulo: String, val icone: ImageVector) {
+    Legendas("Legendas", Icons.Outlined.ClosedCaption),
+    Cortes("Cortes", Icons.Outlined.ContentCut),
+    Titulos("Títulos", Icons.Outlined.Title),
+    Graficos("Gráficos", Icons.Outlined.AutoGraph),
+    Efeitos("Efeitos", Icons.Outlined.GraphicEq),
+    Musica("Música", Icons.Outlined.MusicNote),
+    Audio("Áudio", Icons.Outlined.Mic),
+    Cor("Cor", Icons.Outlined.Palette),
+    Zoom("Zoom", Icons.Outlined.ZoomIn),
+    Velocidade("Velocidade", Icons.Outlined.Speed),
+    Formato("Formato", Icons.Outlined.AspectRatio),
+    Marca("Marca", Icons.Outlined.Badge),
+}
 
-val ESTILOS = listOf(
-    Estilo("viral", "Viral", "Legenda palavra por palavra, cortes secos e efeitos", CorEstilo.Viral, true, true, true, true),
-    Estilo("cinematografico", "Cinematográfico", "Ritmo calmo, zoom suave e barras de cinema", CorEstilo.Cinematografico, false, false, true, false),
-    Estilo("podcast", "Podcast", "Frase inteira em caixa, voz limpa e nivelada", CorEstilo.Podcast, true, false, true, false),
-    Estilo("publicitario", "Publicitário", "Palavras de oferta em destaque e efeitos", CorEstilo.Publicitario, true, false, true, true),
-    Estilo("clean", "Clean", "Discreto, sem efeitos, entrada e saída suaves", CorEstilo.Clean, true, false, false, false),
-)
+/** Tudo o que o usuário escolhe para o vídeo. */
+class Projeto(prefs: Preferencias, estiloInicial: String) {
+    var estilo by mutableStateOf(estiloInicial)
+
+    // Legendas
+    var legendas by mutableStateOf(true)
+    var posicaoLegenda by mutableStateOf(prefs.texto("leg_posicao", "baixo"))
+    var tamanhoLegenda by mutableStateOf(prefs.texto("leg_tamanho", "m"))
+    var corDestaque by mutableStateOf("padrao")
+    var caixaAlta by mutableStateOf(true)
+    var emojis by mutableStateOf(false)
+    var palavrasChave by mutableStateOf(true)
+
+    // Cortes
+    var cortarPausas by mutableStateOf(true)
+    var tirarMuletas by mutableStateOf(true)
+    var tirarRepeticoes by mutableStateOf(true)
+    var intensidadeCortes by mutableStateOf("normal")
+
+    // Títulos
+    var titulo by mutableStateOf(false)
+    var textoTitulo by mutableStateOf("")
+    var chamadaFinal by mutableStateOf(false)
+    var textoChamada by mutableStateOf("Siga para mais dicas")
+
+    // Gráficos
+    var graficos by mutableStateOf(false)
+    var frequenciaGraficos by mutableStateOf("medio")
+    var graficoNumeros by mutableStateOf(true)
+    var graficoPalavra by mutableStateOf(true)
+    var graficoSetas by mutableStateOf(false)
+    var graficoEmojis by mutableStateOf(false)
+
+    // Efeitos sonoros
+    var sfx by mutableStateOf(true)
+    var volumeSfx by mutableFloatStateOf(prefs.numero("volume_sfx", 80f))
+    var sfxTransicoes by mutableStateOf(true)
+    var sfxCliques by mutableStateOf(false)
+    var sfxImpacto by mutableStateOf(true)
+
+    // Música
+    var musica by mutableStateOf(false)
+    var climaMusica by mutableStateOf("animada")
+    var volumeMusica by mutableFloatStateOf(prefs.numero("volume_musica", 25f))
+    var abaixarMusica by mutableStateOf(true)
+
+    // Áudio
+    var melhorarVoz by mutableStateOf(prefs.ligado("audio_voz", true))
+    var reduzirRuido by mutableStateOf(prefs.ligado("audio_ruido", true))
+    var nivelarVolume by mutableStateOf(prefs.ligado("audio_nivelar", true))
+    var removerEco by mutableStateOf(false)
+
+    // Cor
+    var corAuto by mutableStateOf(prefs.ligado("cor_auto", true))
+    var filtro by mutableStateOf("natural")
+    var intensidadeFiltro by mutableFloatStateOf(60f)
+
+    // Zoom
+    var zoom by mutableStateOf(true)
+    var intensidadeZoom by mutableStateOf("medio")
+    var tremida by mutableStateOf(false)
+
+    // Velocidade e formato
+    var velocidade by mutableStateOf("1.0")
+    var formato by mutableStateOf(prefs.texto("formato", "9:16"))
+    var fundoFormato by mutableStateOf("desfocado")
+
+    // Marca d'água
+    var marca by mutableStateOf(prefs.ligado("marca_ligada", false))
+    var textoMarca by mutableStateOf(prefs.texto("marca_texto", ""))
+    var posicaoMarca by mutableStateOf("baixo")
+
+    /** Aplica os padrões do estilo escolhido (igual ao app de PC). */
+    fun aplicarEstilo(e: Estilo) {
+        estilo = e.id
+        cortarPausas = e.pausas
+        velocidade = if (e.acelerar) "1.2" else "1.0"
+        zoom = e.zoom
+        sfx = e.sfx
+        titulo = e.titulo
+        filtro = e.filtro
+        caixaAlta = e.id == "viral" || e.id == "publicitario"
+    }
+
+    init {
+        aplicarEstilo(estiloPorId(estiloInicial))
+    }
+}
 
 @Composable
-fun TelaEditar(prefs: Preferencias) {
+fun TelaEditar(
+    prefs: Preferencias,
+    estiloInicial: String,
+    ferramentaInicial: Ferramenta?,
+    aoVoltar: () -> Unit,
+) {
     val p = LocalPaleta.current
     val contexto = LocalContext.current
+    val projeto = remember { Projeto(prefs, estiloInicial) }
 
     var video by rememberSaveable { mutableStateOf<String?>(null) }
     var miniatura by remember { mutableStateOf<Bitmap?>(null) }
     var duracao by remember { mutableStateOf("") }
+    var ferramenta by remember { mutableStateOf(ferramentaInicial ?: Ferramenta.Legendas) }
+    var exportar by remember { mutableStateOf(false) }
 
-    var estiloId by rememberSaveable { mutableStateOf("viral") }
-    val estilo = ESTILOS.first { it.id == estiloId }
-    var legendas by rememberSaveable { mutableStateOf(true) }
-    var pausas by rememberSaveable { mutableStateOf(estilo.pausas) }
-    var acelerar by rememberSaveable { mutableStateOf(estilo.acelerar) }
-    var zoom by rememberSaveable { mutableStateOf(estilo.zoom) }
-    var sfx by rememberSaveable { mutableStateOf(estilo.sfx) }
-    var aviso by remember { mutableStateOf(false) }
+    BackHandler { aoVoltar() }
 
     val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) video = uri.toString()
@@ -126,156 +234,184 @@ fun TelaEditar(prefs: Preferencias) {
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 24.dp),
+            .background(p.fundo)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
     ) {
-        Cabecalho("Novo vídeo", "Escolha o vídeo, o estilo e toque em Editar.")
-
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            TituloSecao("1. Vídeo")
-            if (video == null) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(p.roxoClaro)
-                        .border(1.5.dp, p.roxo.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
-                        .clickable { abrirGaleria() }
-                        .padding(vertical = 34.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        Icons.Outlined.AddCircleOutline,
-                        contentDescription = null,
-                        tint = p.roxoTexto,
-                        modifier = Modifier.size(40.dp),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text("Escolher vídeo da galeria", color = p.roxoTexto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(4.dp))
-                    Text("Vertical ou horizontal, até 10 minutos", color = p.textoSuave, fontSize = 13.sp)
-                }
-            } else {
-                Cartao {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier
-                                .size(width = 64.dp, height = 96.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color.Black),
-                        ) {
-                            miniatura?.let {
-                                Image(
-                                    it.asImageBitmap(),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Vídeo escolhido", color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                            if (duracao.isNotEmpty()) {
-                                Text("Duração: $duracao", color = p.textoSuave, fontSize = 14.sp)
-                            }
-                        }
-                        TextButton(onClick = { abrirGaleria() }) {
-                            Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = p.roxoTexto)
-                            Spacer(Modifier.width(4.dp))
-                            Text("Trocar", color = p.roxoTexto)
-                        }
-                    }
-                }
-            }
-
-            TituloSecao("2. Estilo")
-        }
-
+        // Barra de cima
         Row(
             Modifier
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            ESTILOS.forEach { e ->
-                val ativo = e.id == estiloId
-                Column(
-                    Modifier
-                        .width(150.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (ativo) e.cor.copy(alpha = if (p.escuro) 0.22f else 0.12f) else p.superficie)
-                        .border(
-                            BorderStroke(if (ativo) 2.dp else 1.dp, if (ativo) e.cor else p.borda),
-                            RoundedCornerShape(16.dp),
-                        )
-                        .clickable {
-                            estiloId = e.id
-                            pausas = e.pausas; acelerar = e.acelerar; zoom = e.zoom; sfx = e.sfx
-                        }
-                        .padding(14.dp),
-                ) {
-                    Box(
-                        Modifier
-                            .size(12.dp)
-                            .clip(CircleShape)
-                            .background(e.cor),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(e.nome, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    Text(e.descricao, color = p.textoSuave, fontSize = 12.sp, lineHeight = 16.sp, minLines = 3)
-                }
+            IconButton(onClick = aoVoltar) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar", tint = p.texto)
             }
-        }
-
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            TituloSecao("3. Opções")
-            Cartao {
-                Opcao("Legendas animadas", "Palavra por palavra, no visual do estilo", legendas) { legendas = it }
-                Divisor()
-                Opcao("Cortar pausas", "Tira silêncios e \"éé...\"", pausas) { pausas = it }
-                Divisor()
-                Opcao("Acelerar 1,2x", "Deixa a fala mais dinâmica", acelerar) { acelerar = it }
-                Divisor()
-                Opcao("Zoom e enquadramento", "Troca o enquadramento no ritmo da fala", zoom) { zoom = it }
-                Divisor()
-                Opcao("Efeitos sonoros", "Whoosh e swish nas transições", sfx) { sfx = it }
-            }
-
-            Spacer(Modifier.height(22.dp))
+            Text(
+                "Novo projeto",
+                color = p.texto,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
             Button(
-                onClick = { aviso = true },
+                onClick = { exportar = true },
                 enabled = video != null,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = p.roxo,
                     contentColor = Color.White,
                     disabledContainerColor = p.borda,
                     disabledContentColor = p.textoSuave,
                 ),
-                modifier = Modifier
+                modifier = Modifier.padding(end = 8.dp),
+            ) { Text("Exportar", fontWeight = FontWeight.SemiBold) }
+        }
+
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            // Prévia
+            Box(
+                Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    if (video == null) "Escolha um vídeo para editar" else "Editar vídeo",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                Previa(
+                    projeto = projeto,
+                    miniatura = miniatura,
+                    temVideo = video != null,
+                    duracao = duracao,
+                    aoEscolher = { abrirGaleria() },
                 )
+            }
+
+            if (video != null) {
+                TextButton(
+                    onClick = { abrirGaleria() },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) {
+                    Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = p.roxoTexto)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Trocar vídeo", color = p.roxoTexto)
+                }
+            }
+
+            // Estilos
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ESTILOS.forEach { e ->
+                    val ativo = e.id == projeto.estilo
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (ativo) e.cor else p.superficie)
+                            .border(1.dp, if (ativo) e.cor else p.borda, RoundedCornerShape(50))
+                            .clickable { projeto.aplicarEstilo(e) }
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(if (ativo) Color.White else e.cor),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            e.nome,
+                            color = if (ativo) Color.White else p.texto,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+
+            // Painel da ferramenta escolhida
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(p.superficie)
+                    .border(1.dp, p.borda, RoundedCornerShape(18.dp))
+                    .padding(16.dp),
+            ) {
+                Text(ferramenta.rotulo, color = p.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                PainelFerramenta(ferramenta, projeto)
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+
+        // Barra de ferramentas (fixa embaixo)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(p.superficie)
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+        ) {
+            Ferramenta.entries.forEach { f ->
+                val ativo = f == ferramenta
+                Column(
+                    Modifier
+                        .width(70.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { ferramenta = f }
+                        .padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (ativo) p.roxo else p.fundo),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            f.icone,
+                            contentDescription = null,
+                            tint = if (ativo) Color.White else p.texto,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        f.rotulo,
+                        color = if (ativo) p.roxoTexto else p.textoSuave,
+                        fontSize = 11.sp,
+                        fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
 
-    if (aviso) {
+    if (exportar) {
         AlertDialog(
-            onDismissRequest = { aviso = false },
-            confirmButton = { TextButton(onClick = { aviso = false }) { Text("Entendi", color = p.roxoTexto) } },
-            title = { Text("Versão de teste das telas") },
+            onDismissRequest = { exportar = false },
+            confirmButton = {
+                TextButton(onClick = { exportar = false }) { Text("Entendi", color = p.roxoTexto) }
+            },
+            title = { Text("Pronto para exportar") },
             text = {
                 Text(
-                    "Esta versão é para aprovar as telas. A edição de verdade " +
-                        "(legendas, cortes, 1,2x e efeitos) entra na próxima versão de teste.",
+                    "Estilo ${estiloPorId(projeto.estilo).nome}, formato ${projeto.formato}, " +
+                        "velocidade ${projeto.velocidade.replace('.', ',')}x.\n\n" +
+                        "Esta versão de teste é para aprovar as telas e as opções. " +
+                        "A edição de verdade entra na próxima versão.",
                 )
             },
             containerColor = p.superficie,
@@ -285,35 +421,369 @@ fun TelaEditar(prefs: Preferencias) {
     }
 }
 
-@Composable
-private fun Opcao(titulo: String, descricao: String, ligado: Boolean, aoMudar: (Boolean) -> Unit) {
-    val p = LocalPaleta.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { aoMudar(!ligado) }
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(titulo, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Text(descricao, color = p.textoSuave, fontSize = 13.sp)
+// ------------------------------------------------------------------ prévia
+
+private fun proporcao(formato: String): Float = when (formato) {
+    "1:1" -> 1f
+    "4:5" -> 4f / 5f
+    "16:9" -> 16f / 9f
+    else -> 9f / 16f
+}
+
+private fun filtroCor(filtro: String, intensidade: Float): ColorFilter? {
+    val i = intensidade / 100f
+    val m = ColorMatrix()
+    when (filtro) {
+        "pb" -> m.setToSaturation(1f - i)
+        "vibrante" -> m.setToSaturation(1f + 0.6f * i)
+        "cinema" -> {
+            m.setToSaturation(1f - 0.25f * i)
+            m.timesAssign(ColorMatrix(floatArrayOf(
+                1f, 0f, 0f, 0f, 6f * i,
+                0f, 1f, 0f, 0f, 2f * i,
+                0f, 0f, 1f, 0f, 14f * i,
+                0f, 0f, 0f, 1f, 0f,
+            )))
         }
-        Switch(
-            checked = ligado,
-            onCheckedChange = aoMudar,
-            colors = SwitchDefaults.colors(
-                checkedTrackColor = p.roxo,
-                checkedThumbColor = Color.White,
-                uncheckedTrackColor = p.borda,
-                uncheckedThumbColor = p.bordaCampo,
-                uncheckedBorderColor = p.bordaCampo,
-            ),
-        )
+        "quente" -> m.timesAssign(ColorMatrix(floatArrayOf(
+            1f, 0f, 0f, 0f, 22f * i,
+            0f, 1f, 0f, 0f, 8f * i,
+            0f, 0f, 1f, 0f, -14f * i,
+            0f, 0f, 0f, 1f, 0f,
+        )))
+        "frio" -> m.timesAssign(ColorMatrix(floatArrayOf(
+            1f, 0f, 0f, 0f, -12f * i,
+            0f, 1f, 0f, 0f, 2f * i,
+            0f, 0f, 1f, 0f, 24f * i,
+            0f, 0f, 0f, 1f, 0f,
+        )))
+        else -> return null
+    }
+    return ColorFilter.colorMatrix(m)
+}
+
+@Composable
+private fun Previa(
+    projeto: Projeto,
+    miniatura: Bitmap?,
+    temVideo: Boolean,
+    duracao: String,
+    aoEscolher: () -> Unit,
+) {
+    val p = LocalPaleta.current
+    val prop = proporcao(projeto.formato)
+    val largura = if (prop < 1f) Modifier.heightIn(max = 340.dp) else Modifier.fillMaxWidth()
+
+    Box(
+        Modifier
+            .then(largura)
+            .aspectRatio(prop)
+            .clip(RoundedCornerShape(18.dp))
+            .background(FundoExemplo)
+            .clickable(enabled = !temVideo) { aoEscolher() },
+    ) {
+        if (miniatura != null) {
+            Image(
+                miniatura.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                colorFilter = filtroCor(projeto.filtro, projeto.intensidadeFiltro),
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        if (!temVideo) {
+            Column(
+                Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    Icons.Outlined.AddCircleOutline,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(44.dp),
+                )
+                Spacer(Modifier.height(8.dp))
+                Text("Escolher vídeo", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("da galeria", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
+            }
+        }
+
+        if (projeto.estilo == "cinematografico") BarrasCinema(1f)
+
+        if (projeto.titulo) {
+            Text(
+                projeto.textoTitulo.ifBlank { "Título automático" }.uppercase(),
+                color = Color.White,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 26.dp, start = 14.dp, end = 14.dp)
+                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+            )
+        }
+
+        if (projeto.legendas && temVideo) {
+            AmostraLegenda(projeto.estilo, escala = 0.95f, posicao = projeto.posicaoLegenda)
+        }
+
+        if (projeto.marca && projeto.textoMarca.isNotBlank()) {
+            Text(
+                projeto.textoMarca,
+                color = Color.White.copy(alpha = 0.75f),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .align(if (projeto.posicaoMarca == "cima") Alignment.TopEnd else Alignment.BottomEnd)
+                    .padding(10.dp),
+            )
+        }
+
+        if (temVideo && duracao.isNotEmpty()) {
+            Text(
+                duracao,
+                color = Color.White,
+                fontSize = 11.sp,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(10.dp)
+                    .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(50))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+        if (projeto.velocidade != "1.0") {
+            Text(
+                "${projeto.velocidade.replace('.', ',')}x",
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .background(p.roxo, RoundedCornerShape(50))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+    }
+}
+
+// ----------------------------------------------------------------- painéis
+
+@Composable
+private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
+    when (f) {
+        Ferramenta.Legendas -> {
+            LinhaSwitch("Legendas animadas", "Palavra por palavra, sincronizadas com a fala", pr.legendas) { pr.legendas = it }
+            Divisor()
+            LinhaSegmentos(
+                "Posição", null,
+                listOf("cima" to "Em cima", "meio" to "Meio", "baixo" to "Embaixo"),
+                pr.posicaoLegenda,
+            ) { pr.posicaoLegenda = it }
+            LinhaSegmentos(
+                "Tamanho", null,
+                listOf("p" to "Pequena", "m" to "Média", "g" to "Grande"),
+                pr.tamanhoLegenda,
+            ) { pr.tamanhoLegenda = it }
+            RotuloPainel("Cor do destaque")
+            Pilulas(
+                listOf(
+                    "padrao" to "Do estilo", "amarelo" to "Amarelo", "laranja" to "Laranja",
+                    "verde" to "Verde", "rosa" to "Rosa", "roxo" to "Roxo", "branco" to "Branco",
+                ),
+                pr.corDestaque,
+            ) { pr.corDestaque = it }
+            Divisor()
+            LinhaSwitch("Letras maiúsculas", null, pr.caixaAlta) { pr.caixaAlta = it }
+            LinhaSwitch("Palavras-chave em destaque", "Números, preços e palavras fortes ganham cor", pr.palavrasChave) { pr.palavrasChave = it }
+            LinhaSwitch("Emojis automáticos", "Coloca um emoji nas frases mais fortes", pr.emojis) { pr.emojis = it }
+        }
+
+        Ferramenta.Cortes -> {
+            LinhaSwitch("Cortar pausas", "Tira os silêncios e deixa o ritmo rápido", pr.cortarPausas) { pr.cortarPausas = it }
+            Divisor()
+            LinhaSwitch("Tirar \"éé\", \"hum\" e \"tipo\"", "Remove as palavras de enrolação", pr.tirarMuletas) { pr.tirarMuletas = it }
+            LinhaSwitch("Tirar repetições", "Remove gaguejadas como \"eu eu\"", pr.tirarRepeticoes) { pr.tirarRepeticoes = it }
+            LinhaSegmentos(
+                "Intensidade dos cortes", null,
+                listOf("leve" to "Leve", "normal" to "Normal", "forte" to "Forte"),
+                pr.intensidadeCortes,
+            ) { pr.intensidadeCortes = it }
+        }
+
+        Ferramenta.Titulos -> {
+            LinhaSwitch("Título no início", "Aparece nos primeiros segundos para prender a atenção", pr.titulo) { pr.titulo = it }
+            if (pr.titulo) {
+                CampoTexto(pr.textoTitulo, "Deixe vazio para criar automático") { pr.textoTitulo = it }
+            }
+            Divisor()
+            LinhaSwitch("Chamada no final", "Ex.: \"Siga para mais dicas\"", pr.chamadaFinal) { pr.chamadaFinal = it }
+            if (pr.chamadaFinal) {
+                CampoTexto(pr.textoChamada, "Texto da chamada") { pr.textoChamada = it }
+            }
+        }
+
+        Ferramenta.Graficos -> {
+            LinhaSwitch("Gráficos animados", "Elementos que entram no meio do vídeo para prender a atenção", pr.graficos) { pr.graficos = it }
+            if (pr.graficos) {
+                LinhaSegmentos(
+                    "Quantidade", null,
+                    listOf("pouco" to "Pouco", "medio" to "Médio", "muito" to "Muito"),
+                    pr.frequenciaGraficos,
+                ) { pr.frequenciaGraficos = it }
+                Divisor()
+                LinhaSwitch("Números e listas", "\"3 dicas\", \"R$ 50\", porcentagens", pr.graficoNumeros) { pr.graficoNumeros = it }
+                LinhaSwitch("Palavra em destaque", "A palavra principal aparece grande na tela", pr.graficoPalavra) { pr.graficoPalavra = it }
+                LinhaSwitch("Setas e marcações", null, pr.graficoSetas) { pr.graficoSetas = it }
+                LinhaSwitch("Emojis grandes", null, pr.graficoEmojis) { pr.graficoEmojis = it }
+            }
+        }
+
+        Ferramenta.Efeitos -> {
+            LinhaSwitch("Efeitos sonoros", "Sons nas transições e nos momentos fortes", pr.sfx) { pr.sfx = it }
+            if (pr.sfx) {
+                LinhaSlider("Volume dos efeitos", pr.volumeSfx, { pr.volumeSfx = it })
+                Divisor()
+                LinhaSwitch("Transições (whoosh)", null, pr.sfxTransicoes) { pr.sfxTransicoes = it }
+                LinhaSwitch("Impacto nos destaques", null, pr.sfxImpacto) { pr.sfxImpacto = it }
+                LinhaSwitch("Clique nas palavras", null, pr.sfxCliques) { pr.sfxCliques = it }
+            }
+        }
+
+        Ferramenta.Musica -> {
+            LinhaSwitch("Música de fundo", "Trilha sem direitos autorais", pr.musica) { pr.musica = it }
+            if (pr.musica) {
+                RotuloPainel("Clima")
+                Pilulas(
+                    listOf("animada" to "Animada", "calma" to "Calma", "epica" to "Épica", "lofi" to "Lo-fi", "motivacional" to "Motivacional"),
+                    pr.climaMusica,
+                ) { pr.climaMusica = it }
+                LinhaSlider("Volume da música", pr.volumeMusica, { pr.volumeMusica = it })
+                LinhaSwitch("Abaixar quando falar", "A música fica baixinha enquanto você fala", pr.abaixarMusica) { pr.abaixarMusica = it }
+            }
+        }
+
+        Ferramenta.Audio -> {
+            LinhaSwitch("Melhorar voz", "Voz mais clara e presente", pr.melhorarVoz) { pr.melhorarVoz = it }
+            Divisor()
+            LinhaSwitch("Reduzir ruído", "Tira chiado, ventilador e barulho de fundo", pr.reduzirRuido) { pr.reduzirRuido = it }
+            LinhaSwitch("Nivelar volume", "Volume igual ao das redes sociais", pr.nivelarVolume) { pr.nivelarVolume = it }
+            LinhaSwitch("Remover eco", "Para gravações em lugar vazio", pr.removerEco) { pr.removerEco = it }
+        }
+
+        Ferramenta.Cor -> {
+            LinhaSwitch("Correção automática", "Arruma brilho, contraste e vídeo de iPhone (HDR)", pr.corAuto) { pr.corAuto = it }
+            Divisor()
+            RotuloPainel("Filtro")
+            Pilulas(
+                listOf(
+                    "natural" to "Natural", "vibrante" to "Vibrante", "cinema" to "Cinema",
+                    "quente" to "Quente", "frio" to "Frio", "pb" to "Preto e branco",
+                ),
+                pr.filtro,
+            ) { pr.filtro = it }
+            if (pr.filtro != "natural") {
+                LinhaSlider("Intensidade", pr.intensidadeFiltro, { pr.intensidadeFiltro = it })
+            }
+        }
+
+        Ferramenta.Zoom -> {
+            LinhaSwitch("Zoom dinâmico", "Troca o enquadramento no ritmo da fala", pr.zoom) { pr.zoom = it }
+            if (pr.zoom) {
+                LinhaSegmentos(
+                    "Intensidade", null,
+                    listOf("suave" to "Suave", "medio" to "Médio", "forte" to "Forte"),
+                    pr.intensidadeZoom,
+                ) { pr.intensidadeZoom = it }
+                LinhaSwitch("Tremida nos destaques", "Um leve tremor nos momentos fortes", pr.tremida) { pr.tremida = it }
+            }
+        }
+
+        Ferramenta.Velocidade -> {
+            RotuloPainel("Velocidade do vídeo")
+            Pilulas(
+                listOf("1.0" to "1x", "1.1" to "1,1x", "1.2" to "1,2x", "1.3" to "1,3x", "1.5" to "1,5x"),
+                pr.velocidade,
+            ) { pr.velocidade = it }
+            Text(
+                "1,2x deixa a fala mais dinâmica sem ficar estranha.",
+                color = LocalPaleta.current.textoSuave,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+
+        Ferramenta.Formato -> {
+            RotuloPainel("Formato")
+            Pilulas(
+                listOf("9:16" to "9:16 Reels/TikTok", "1:1" to "1:1 Feed", "4:5" to "4:5 Retrato", "16:9" to "16:9 YouTube"),
+                pr.formato,
+            ) { pr.formato = it }
+            LinhaSegmentos(
+                "Preencher sobras com", null,
+                listOf("desfocado" to "Fundo desfocado", "preto" to "Preto"),
+                pr.fundoFormato,
+            ) { pr.fundoFormato = it }
+        }
+
+        Ferramenta.Marca -> {
+            LinhaSwitch("Marca d'água", "Seu @ no canto do vídeo", pr.marca) { pr.marca = it }
+            if (pr.marca) {
+                CampoTexto(pr.textoMarca, "@seuperfil") { pr.textoMarca = it }
+                LinhaSegmentos(
+                    "Posição", null,
+                    listOf("cima" to "Em cima", "baixo" to "Embaixo"),
+                    pr.posicaoMarca,
+                ) { pr.posicaoMarca = it }
+            }
+        }
     }
 }
 
 @Composable
+private fun RotuloPainel(texto: String) {
+    Text(
+        texto,
+        color = LocalPaleta.current.texto,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+}
+
+@Composable
+fun CampoTexto(valor: String, dica: String, aoMudar: (String) -> Unit) {
+    val p = LocalPaleta.current
+    OutlinedTextField(
+        value = valor,
+        onValueChange = aoMudar,
+        singleLine = true,
+        placeholder = { Text(dica) },
+        shape = RoundedCornerShape(12.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = p.roxo,
+            unfocusedBorderColor = p.bordaCampo,
+            focusedContainerColor = p.superficie,
+            unfocusedContainerColor = p.superficie,
+            cursorColor = p.roxo,
+            focusedTextColor = p.texto,
+            unfocusedTextColor = p.texto,
+            focusedPlaceholderColor = p.textoSuave.copy(alpha = 0.6f),
+            unfocusedPlaceholderColor = p.textoSuave.copy(alpha = 0.6f),
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+    )
+}
+
+@Composable
 fun Divisor() {
-    HorizontalDivider(color = LocalPaleta.current.borda, modifier = Modifier.padding(vertical = 4.dp))
+    androidx.compose.material3.HorizontalDivider(
+        color = LocalPaleta.current.borda,
+        modifier = Modifier.padding(vertical = 4.dp),
+    )
 }

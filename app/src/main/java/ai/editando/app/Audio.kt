@@ -153,7 +153,7 @@ object Audio {
         val fala = rms(a, taxa).filter { it > maxOf(piso * 3f, 0.01f) }.sorted()
         if (fala.size < 10) return 1f
         val nivel = fala[(fala.size * 0.7).toInt()]
-        return (0.12f / nivel).coerceIn(0.7f, 4f)
+        return (0.10f / nivel).coerceIn(0.7f, 2.6f)
     }
 }
 
@@ -203,12 +203,15 @@ class Biquad(
  * nas pausas, reduz a cauda de eco, nivela o volume e evita estourar.
  */
 class ProcessadorVoz(
-    private val ganho: Float,
+    ganhoPedido: Float,
     private val piso: Float,
     private val melhorar: Boolean,
     private val reduzir: Boolean,
     private val eco: Boolean,
+    private val duracaoS: Double = 0.0,
 ) : BaseAudioProcessor() {
+    // Ganho moderado: o resto quem segura é o limitador, sem distorcer.
+    private val ganho = ganhoPedido.coerceIn(0.7f, 2.6f)
     private var canais = 1
     private var taxa = 44100
     private var hp = arrayOf<Biquad>()
@@ -216,6 +219,9 @@ class ProcessadorVoz(
     private var quadro = FloatArray(1)
     private var env = 0f
     private var g = 1f
+    private var lim = 1f
+    private var feitos = 0L
+    private var total = 0L
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) {
@@ -223,10 +229,18 @@ class ProcessadorVoz(
         }
         canais = inputAudioFormat.channelCount
         taxa = inputAudioFormat.sampleRate
-        hp = Array(canais) { Biquad.passaAlta(taxa.toDouble(), 85.0) }
-        pk = Array(canais) { Biquad.pico(taxa.toDouble(), 3000.0, 0.9, 3.5) }
+        hp = Array(canais) { Biquad.passaAlta(taxa.toDouble(), 80.0) }
+        pk = Array(canais) { Biquad.pico(taxa.toDouble(), 3000.0, 0.9, 2.5) }
         quadro = FloatArray(canais)
+        total = (duracaoS * taxa).toLong()
         return inputAudioFormat
+    }
+
+    override fun onFlush() {
+        feitos = 0L
+        env = 0f
+        g = 1f
+        lim = 1f
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
@@ -235,12 +249,15 @@ class ProcessadorVoz(
         if (bytes == 0) return
         val saida = replaceOutputBuffer(bytes)
         val ataque = 1f - exp(-1.0 / (0.004 * taxa)).toFloat()
-        val solta = 1f - exp(-1.0 / ((if (eco) 0.05 else 0.12) * taxa)).toFloat()
-        val abre = 1f - exp(-1.0 / (0.01 * taxa)).toFloat()
-        val fecha = 1f - exp(-1.0 / ((if (eco) 0.04 else 0.15) * taxa)).toFloat()
-        val limiar = (piso * if (eco) 4f else 2.5f).coerceIn(0.003f, 0.08f)
-        val minimo = if (eco) 0.1f else 0.25f
+        val solta = 1f - exp(-1.0 / ((if (eco) 0.06 else 0.12) * taxa)).toFloat()
+        val abre = 1f - exp(-1.0 / (0.008 * taxa)).toFloat()
+        val fecha = 1f - exp(-1.0 / ((if (eco) 0.08 else 0.20) * taxa)).toFloat()
+        val voltaLim = 1f - exp(-1.0 / (0.15 * taxa)).toFloat()
+        val limiar = (piso * if (eco) 3f else 2f).coerceIn(0.003f, 0.06f)
+        val minimo = if (eco) 0.2f else 0.4f
         val filtrar = melhorar || reduzir
+        val fade = (0.012 * taxa).toLong().coerceAtLeast(1)
+        val teto = 0.89f
         while (entrada.remaining() >= 2 * canais) {
             var pico = 0f
             for (c in 0 until canais) {
@@ -257,10 +274,21 @@ class ProcessadorVoz(
                 (r * r).coerceAtLeast(minimo)
             } else 1f
             g += (alvo - g) * (if (alvo > g) abre else fecha)
+            // Limitador de pico: abaixa o volume em vez de "achatar" a onda (que fritava o som).
+            val nivel = pico * g * ganho
+            val precisa = if (nivel > teto) teto / nivel else 1f
+            lim = if (precisa < lim) precisa else lim + (1f - lim) * voltaLim
+            // Fade curtinho na entrada e na saída de cada trecho: some o estalo dos cortes.
+            var f = 1f
+            if (feitos < fade) f = feitos.toFloat() / fade
+            if (total > 0) {
+                val resta = total - feitos
+                if (resta < fade) f = minOf(f, (resta.coerceAtLeast(0L)).toFloat() / fade)
+            }
+            feitos++
+            val k = g * ganho * lim * f
             for (c in 0 until canais) {
-                var y = quadro[c] * g * ganho
-                val a = abs(y)
-                if (a > 0.85f) y = sign(y) * (0.85f + 0.15f * tanh((a - 0.85f) / 0.15f))
+                val y = (quadro[c] * k).coerceIn(-1f, 1f)
                 saida.putShort((y * 32767f).toInt().coerceIn(-32768, 32767).toShort())
             }
         }

@@ -277,11 +277,15 @@ class Exportacao(private val ctx: Context) {
         mudar("Lendo o áudio do vídeo")
         val audio = if (usaAudio) Audio.deUri(ctx, uri, 16000) else FloatArray(0)
         var palavras = emptyList<Whisper.Palavra>()
-        if (usaTexto && audio.size > 8000) {
+        val jaReconhecido = pr.palavras
+        if (usaTexto && pr.videoTranscrito == video && jaReconhecido != null) {
+            palavras = jaReconhecido
+        } else if (usaTexto && audio.size > 8000) {
             palavras = Whisper.transcreverPalavras(
                 ctx, audio, prefs.texto("idioma", "pt"), prefs.texto("qualidade", "rapida") != "rapida",
                 aoBaixar = { mudar("Baixando o reconhecimento de voz (só na primeira vez)", "baixando", it) },
                 aoComecar = { mudar("Reconhecendo a fala", "transcrevendo") },
+                corrigir = prefs.ligado("leg_corrigir", true),
             )
         }
         if (cancelado) throw InterruptedException("cancelado")

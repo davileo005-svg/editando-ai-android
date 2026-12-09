@@ -65,9 +65,10 @@ fun BoxScope.AmostraLegenda(estiloId: String, escala: Float = 1f, posicao: Strin
     val alinhamento = when (posicao) {
         "cima" -> Alignment.TopCenter
         "meio" -> Alignment.Center
+        "meio_baixo" -> androidx.compose.ui.BiasAlignment(0f, 0.3f)
         else -> Alignment.BottomCenter
     }
-    val margem = (if (posicao == "meio") 0 else 18).dp * escala
+    val margem = (if (posicao == "meio" || posicao == "meio_baixo") 0 else 18).dp * escala
     val sombra = Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 2f * escala), 6f * escala)
     fun tam(v: Int): TextUnit = (v * escala).sp
 

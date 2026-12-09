@@ -19,7 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Public
@@ -120,6 +122,17 @@ fun TelaConta(licenca: Licenca, aoSair: () -> Unit) {
                 Divisor()
                 Item(Icons.Outlined.Public, "Redes sociais", "Instagram, TikTok e novidades") {
                     abrirLink(contexto, "https://linktr.ee/editando.ai.00")
+                }
+                Divisor()
+                Item(Icons.Outlined.Build, "Relatar um problema", "Manda os dados do aparelho pelo WhatsApp") {
+                    ai.editando.app.Erros.enviarWhatsApp(
+                        contexto,
+                        ai.editando.app.Erros.montar(contexto, "Relato do cliente", "O que aconteceu: "),
+                    )
+                }
+                Divisor()
+                Item(Icons.Outlined.Lock, "Política de privacidade", "Quais dados usamos e por quê") {
+                    abrirLink(contexto, "https://davileo005-svg.github.io/editando-ai/privacidade.html")
                 }
             }
 

@@ -228,6 +228,8 @@ class Exportacao(private val ctx: Context) {
     var etapa by mutableStateOf("Preparando")
     var progresso by mutableFloatStateOf(0f)
     var erro by mutableStateOf("")
+    var relatorio by mutableStateOf("")
+    private var resumo = ""
     var resultado by mutableStateOf<VideoSalvo?>(null)
     val trabalhando get() = estado != "pronto" && estado != "erro"
 
@@ -306,21 +308,27 @@ class Exportacao(private val ctx: Context) {
         }
     }
 
-    private fun falhar(motivo: String) {
+    private fun falhar(motivo: String, e: Throwable? = null) {
         estado = "erro"
         erro = motivo
+        relatorio = try {
+            ai.editando.app.Erros.registrar(ctx, "Falha ao exportar", "Motivo: $motivo\n$resumo", e)
+        } catch (_: Throwable) {
+            motivo
+        }
     }
 
     fun iniciar(pr: Projeto, video: String, prefs: Preferencias) {
         if (iniciado) return
         iniciado = true
+        resumo = "Estilo: ${pr.estilo} · Filtro: ${pr.filtro} · Música: ${pr.musica} · Efeitos: ${pr.sfx} · Gráficos: ${pr.graficos}"
         handler.post(acompanhar)
         Thread {
             try {
                 val p = preparar(pr, video, prefs)
                 if (!cancelado) handler.post { montar(pr, prefs, p) }
             } catch (e: Throwable) {
-                if (!cancelado) handler.post { falhar(e.message ?: e.javaClass.simpleName) }
+                if (!cancelado) handler.post { falhar(e.message ?: e.javaClass.simpleName, e) }
             }
         }.start()
     }
@@ -596,7 +604,7 @@ class Exportacao(private val ctx: Context) {
                             montar(pr, prefs, p.semSons())
                             return
                         }
-                        falhar(exportException.message ?: "erro desconhecido")
+                        falhar(exportException.message ?: "erro desconhecido", exportException)
                     }
                 })
                 .build()
@@ -606,7 +614,7 @@ class Exportacao(private val ctx: Context) {
             progresso = 0f
             t.start(composicao, saida.absolutePath)
         } catch (e: Exception) {
-            falhar(e.message ?: e.javaClass.simpleName)
+            falhar(e.message ?: e.javaClass.simpleName, e)
         }
     }
 
@@ -644,7 +652,7 @@ class Exportacao(private val ctx: Context) {
                 estado = "pronto"
             }
         } catch (e: Exception) {
-            handler.post { falhar(e.message ?: "não foi possível salvar") }
+            handler.post { falhar(e.message ?: "não foi possível salvar", e) }
         }
     }
 
@@ -735,7 +743,7 @@ fun DialogoExportar(prefs: Preferencias, projeto: Projeto, video: String, aoFech
                         if (prefs.ligado("salvar_galeria", true)) "Salvo na galeria, na pasta Editando.ai, e no Histórico."
                         else "Salvo no Histórico do app.",
                     )
-                    "erro" -> Text("Motivo: " + exp.erro + "\n\nTente de novo ou fale com o suporte no WhatsApp.")
+                    "erro" -> Text("Motivo: " + exp.erro + "\n\nTente de novo. Se continuar, mande o relatório para o suporte: ele mostra o que aconteceu, sem o seu vídeo.")
                     else -> {
                         Text(exp.etapa)
                         Spacer(Modifier.height(12.dp))
@@ -759,6 +767,12 @@ fun DialogoExportar(prefs: Preferencias, projeto: Projeto, video: String, aoFech
         },
         confirmButton = {
             val salvo = exp.resultado
+            if (exp.estado == "erro" && exp.relatorio.isNotBlank()) {
+                Row {
+                    TextButton(onClick = { ai.editando.app.Erros.enviarWhatsApp(ctx, exp.relatorio) }) { Text("WhatsApp", color = p.roxoTexto) }
+                    TextButton(onClick = { ai.editando.app.Erros.enviarEmail(ctx, exp.relatorio) }) { Text("E-mail", color = p.roxoTexto) }
+                }
+            }
             if (exp.estado == "pronto" && salvo != null) {
                 Row {
                     TextButton(onClick = { compartilharVideo(ctx, salvo.uri) }) { Text("Compartilhar", color = p.roxoTexto) }

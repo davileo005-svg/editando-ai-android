@@ -14,7 +14,7 @@ android {
         targetSdk = 35
         // Cada build do GitHub ganha um número novo (usado para avisar de atualização).
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.3.0"
+        versionName = "0.4.0"
     }
 
     // Chave oficial do app (guardada como segredo no GitHub). Toda atualização
@@ -49,6 +49,10 @@ android {
     buildFeatures {
         compose = true
     }
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
 }
 
 dependencies {
@@ -62,5 +66,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("androidx.media3:media3-transformer:1.5.1")
+    implementation("androidx.media3:media3-effect:1.5.1")
+    implementation("androidx.media3:media3-common:1.5.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

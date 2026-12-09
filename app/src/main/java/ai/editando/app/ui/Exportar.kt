@@ -308,7 +308,7 @@ class Exportacao(private val ctx: Context) {
         }
         efeitos += efeitosDeCor(pr)
         val duracaoSaidaUs = (duracaoMs * 1000 / velocidade).toLong()
-        efeitos += OverlayEffect(ImmutableList.of(Textos(pr, ow, oh, duracaoSaidaUs)))
+        efeitos += OverlayEffect(ImmutableList.of<androidx.media3.effect.TextureOverlay>(Textos(pr, ow, oh, duracaoSaidaUs)))
 
         val audio = mutableListOf<AudioProcessor>()
         if (velocidade != 1f) audio += SonicAudioProcessor().apply {

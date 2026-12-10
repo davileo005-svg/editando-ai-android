@@ -22,7 +22,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -50,6 +54,7 @@ fun TelaInicio(
     email: String,
     aoCriar: (estilo: String, ferramenta: Ferramenta?) -> Unit,
     aoVerHistorico: () -> Unit,
+    aoAbrirKit: (Kit) -> Unit,
 ) {
     val p = LocalPaleta.current
     val contexto = LocalContext.current
@@ -141,6 +146,17 @@ fun TelaInicio(
             }
         }
 
+        // Kit do Criador
+        Secao("Kit do Criador", "Ferramentas que funcionam no seu celular, sem internet")
+        Column(
+            Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            CartaoKit(Icons.Outlined.SwapHoriz, "Conversor", "Vídeo em MP3, vídeo mais leve para o WhatsApp e GIF.") { aoAbrirKit(Kit.Conversor) }
+            CartaoKit(Icons.Outlined.GraphicEq, "Separar voz e música", "Tire a voz de uma música ou a música de fundo do seu vídeo.") { aoAbrirKit(Kit.Separador) }
+            CartaoKit(Icons.Outlined.Bolt, "Nota do Gancho", "Veja se os 3 primeiros segundos prendem e receba ganchos prontos.") { aoAbrirKit(Kit.Gancho) }
+        }
+
         // Ferramentas
         Secao("Ferramentas")
         Column(
@@ -213,6 +229,44 @@ fun TelaInicio(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CartaoKit(icone: androidx.compose.ui.graphics.vector.ImageVector, titulo: String, descricao: String, aoClicar: () -> Unit) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(p.superficie)
+            .border(1.dp, p.borda, RoundedCornerShape(16.dp))
+            .clickable { aoClicar() }
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)).background(p.roxo),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icone, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(titulo, color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "NOVO",
+                    color = p.roxoTexto,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(p.roxoClaro).padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
+            Text(descricao, color = p.textoSuave, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = p.textoSuave)
     }
 }
 

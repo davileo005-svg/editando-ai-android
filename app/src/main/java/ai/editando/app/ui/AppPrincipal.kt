@@ -52,6 +52,9 @@ private enum class Aba(val rotulo: String, val icone: ImageVector) {
     Conta("Conta", Icons.Outlined.Person),
 }
 
+/** Ferramentas do Kit do Criador (abrem em tela cheia). */
+enum class Kit { Conversor, Separador, Gancho }
+
 /** Editor aberto (estilo e ferramenta com que ele começa). */
 private data class Criacao(val estilo: String, val ferramenta: Ferramenta?)
 
@@ -61,6 +64,7 @@ fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
     val contexto = LocalContext.current
     var aba by rememberSaveable { mutableStateOf(Aba.Inicio) }
     var criando by remember { mutableStateOf<Criacao?>(null) }
+    var kit by remember { mutableStateOf<Kit?>(null) }
     var novaVersao by remember { mutableStateOf<Atualizacao.Info?>(null) }
 
     PedirNotificacoes(prefs)
@@ -77,6 +81,15 @@ fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
             ferramentaInicial = c.ferramenta,
             aoVoltar = { criando = null },
         )
+        return
+    }
+
+    kit?.let { k ->
+        when (k) {
+            Kit.Conversor -> TelaConversor(aoVoltar = { kit = null })
+            Kit.Separador -> TelaSeparador(aoVoltar = { kit = null })
+            Kit.Gancho -> TelaGancho(prefs, aoVoltar = { kit = null })
+        }
         return
     }
 
@@ -97,6 +110,7 @@ fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
                     email = licenca.emailSalvo,
                     aoCriar = abrirEditor,
                     aoVerHistorico = { aba = Aba.Historico },
+                    aoAbrirKit = { kit = it },
                 )
                 Aba.Historico -> TelaHistorico(aoNovoVideo = { abrirEditor(prefs.texto("estilo_padrao", "viral"), null) })
                 Aba.Ajustes -> TelaAjustes(prefs)

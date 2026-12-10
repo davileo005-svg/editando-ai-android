@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
                     controle.isAppearanceLightNavigationBars = iconesEscuros
                 }
 
-                // Ao abrir, confere de novo no servidor (assinatura cancelada sai do app).
+                // Ao abrir, confere de novo no servidor (compra reembolsada sai do app).
                 LaunchedEffect(Unit) {
                     if (logado) {
                         val r = licenca.reverificar()

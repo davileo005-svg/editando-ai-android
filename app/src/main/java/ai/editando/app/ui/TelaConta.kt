@@ -55,9 +55,9 @@ private val PERGUNTAS = listOf(
     "Como atualizo o app?" to
         "Quando sair versão nova, aparece uma faixa roxa no topo. É só tocar e instalar por cima.",
     "Posso usar no PC também?" to
-        "Sim. A mesma assinatura funciona no app de PC do Editando.ai, que também conecta com o Claude.",
-    "Como cancelo a assinatura?" to
-        "Pelo site da Hotmart, em Minhas compras. Você continua usando até o fim do período pago.",
+        "Sim. A mesma compra libera o app de PC do Editando.ai, que também conecta com o Claude.",
+    "Vou ter que pagar de novo?" to
+        "Não. O Editando.ai é pagamento único: você pagou uma vez e usa para sempre, com as atualizações incluídas.",
 )
 
 @Composable
@@ -93,7 +93,7 @@ fun TelaConta(licenca: Licenca, aoSair: () -> Unit) {
                         Text(email, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "Assinatura ativa",
+                            "Acesso vitalício",
                             color = p.verde,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -105,7 +105,7 @@ fun TelaConta(licenca: Licenca, aoSair: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Item(Icons.Outlined.ShoppingBag, "Gerenciar assinatura", "Mudar plano ou cancelar na Hotmart") {
+                Item(Icons.Outlined.ShoppingBag, "Minha compra", "Ver a compra e o recibo na Hotmart") {
                     abrirLink(contexto, "https://consumer.hotmart.com/purchase")
                 }
             }

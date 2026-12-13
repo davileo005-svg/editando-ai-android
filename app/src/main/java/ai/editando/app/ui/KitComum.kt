@@ -56,6 +56,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -87,6 +88,8 @@ class Tarefa {
     var detalhe by mutableStateOf("")
     var progresso by mutableFloatStateOf(0f)
     var erro by mutableStateOf("")
+    /** Quando a tarefa começou (para mostrar o tempo passando, mesmo antes do primeiro %). */
+    var inicio by mutableLongStateOf(0L)
     @Volatile var cancelado = false
         private set
     private val handler = Handler(Looper.getMainLooper())
@@ -101,6 +104,7 @@ class Tarefa {
         cancelado = false
         estado = "trabalhando"
         etapa = "Preparando"; detalhe = ""; progresso = 0f; erro = ""
+        inicio = System.currentTimeMillis()
         Thread {
             try {
                 trabalho()
@@ -316,16 +320,34 @@ fun CartaoProgresso(t: Tarefa) {
     Cartao(Modifier.padding(top = 12.dp)) {
         Text(t.etapa, color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(10.dp))
-        LinearProgressIndicator(
-            progress = { t.progresso },
-            color = p.roxo,
-            trackColor = p.borda,
-            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
-        )
+        // Relógio: atualiza a cada segundo, para a pessoa ver que o app está trabalhando.
+        var agora by remember { mutableLongStateOf(System.currentTimeMillis()) }
+        LaunchedEffect(t.inicio) {
+            while (true) { agora = System.currentTimeMillis(); delay(1000) }
+        }
+        val segundos = ((agora - t.inicio) / 1000).coerceAtLeast(0)
+        val tempo = "%d:%02d".format(segundos / 60, segundos % 60)
+        val porcento = (t.progresso * 100).toInt()
+        if (porcento < 1) {
+            // Ainda sem porcentagem: barra animada (não fica parada em 0%).
+            LinearProgressIndicator(
+                color = p.roxo,
+                trackColor = p.borda,
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
+            )
+        } else {
+            LinearProgressIndicator(
+                progress = { t.progresso },
+                color = p.roxo,
+                trackColor = p.borda,
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
+            )
+        }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                (t.progresso * 100).toInt().toString() + "%" + if (t.detalhe.isNotEmpty()) " · " + t.detalhe else "",
+                (if (porcento < 1) "Trabalhando…" else "$porcento%") + " · " + tempo +
+                    if (t.detalhe.isNotEmpty()) " · " + t.detalhe else "",
                 color = p.textoSuave, fontSize = 13.sp, modifier = Modifier.weight(1f),
             )
             TextButton(onClick = { t.cancelar() }) { Text("Cancelar", color = p.erroTexto) }

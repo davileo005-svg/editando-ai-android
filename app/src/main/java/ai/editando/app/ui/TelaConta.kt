@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -47,6 +48,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.editando.app.Licenca
 
+private const val CREDITOS = """O Editando.ai usa estes programas abertos. Obrigado aos autores!
+
+• Separador de voz: modelo UVR-MDX-NET Inst HQ 3, do Ultimate Vocal Remover (Anjok07, aufr33 e equipe do UVR), arquitetura MDX-Net (KUIELab). Licença MIT. github.com/Anjok07/ultimatevocalremovergui
+
+• Reconhecimento de fala: whisper.cpp (Georgi Gerganov) e modelos Whisper (OpenAI). Licença MIT.
+
+• MP3: LAME 3.100 (The LAME Project). Licença LGPL 2. Usado como biblioteca separada (libmp3lame.so), que pode ser trocada. Código-fonte: lame.sourceforge.io
+
+• ONNX Runtime (Microsoft). Licença MIT.
+
+• Leitura de texto e de rosto: ML Kit (Google).
+
+• Android Jetpack, Media3 e Compose (Google). Licença Apache 2.0."""
+
 private val PERGUNTAS = listOf(
     "Onde fica o código da compra?" to
         "No e-mail de confirmação da Hotmart, começa com HP. Também aparece em Minhas compras, no site da Hotmart.",
@@ -65,6 +80,7 @@ fun TelaConta(licenca: Licenca, aoSair: () -> Unit) {
     val p = LocalPaleta.current
     val contexto = LocalContext.current
     var confirmarSaida by remember { mutableStateOf(false) }
+    var creditos by remember { mutableStateOf(false) }
     val email = licenca.emailSalvo
 
     Column(
@@ -134,6 +150,8 @@ fun TelaConta(licenca: Licenca, aoSair: () -> Unit) {
                 Item(Icons.Outlined.Lock, "Política de privacidade", "Quais dados usamos e por quê") {
                     abrirLink(contexto, "https://davileo005-svg.github.io/editando-ai/privacidade.html")
                 }
+                Divisor()
+                Item(Icons.Outlined.Info, "Créditos e licenças", "Programas abertos usados no app") { creditos = true }
             }
 
             TituloSecao("Perguntas frequentes")
@@ -152,6 +170,24 @@ fun TelaConta(licenca: Licenca, aoSair: () -> Unit) {
                 Text("Sair da conta", color = p.erroTexto)
             }
         }
+    }
+
+    if (creditos) {
+        AlertDialog(
+            onDismissRequest = { creditos = false },
+            title = { Text("Créditos e licenças") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(CREDITOS, fontSize = 13.sp, lineHeight = 18.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { creditos = false }) { Text("Fechar", color = p.roxoTexto) }
+            },
+            containerColor = p.superficie,
+            titleContentColor = p.texto,
+            textContentColor = p.textoSuave,
+        )
     }
 
     if (confirmarSaida) {

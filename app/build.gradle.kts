@@ -14,10 +14,13 @@ android {
         targetSdk = 35
         // Cada build do GitHub ganha um número novo (usado para avisar de atualização).
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.9.5"
+        versionName = "0.10.0"
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            // Versão oficial (ramo main): só celulares de verdade (ARM) -> APK bem menor.
+            // Versões de teste também levam x86_64, para rodar no emulador do PC.
+            abiFilters += if (System.getenv("GITHUB_REF_NAME") == "main") listOf("arm64-v8a", "armeabi-v7a")
+            else listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
         externalNativeBuild {
             cmake {
@@ -91,5 +94,9 @@ dependencies {
     implementation("androidx.media3:media3-effect:1.5.1")
     implementation("androidx.media3:media3-common:1.5.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+    // Kit do Criador: separador de voz (ONNX Runtime) e leitura de texto/rosto (ML Kit, funciona sem internet)
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.mlkit:face-detection:16.1.7")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

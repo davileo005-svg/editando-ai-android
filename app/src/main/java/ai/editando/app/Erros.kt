@@ -126,8 +126,10 @@ object Erros {
             val visto = p.getLong(K_VISTO, System.currentTimeMillis())
             val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
             val s = am.getHistoricalProcessExitReasons(ctx.packageName, 0, 5)
-                .firstOrNull { it.timestamp > visto && motivo(it.reason) != null } ?: return null
-            var detalhe = "Motivo do Android: ${motivo(s.reason)}\n${s.description ?: ""}"
+                .firstOrNull { it.timestamp > visto && motivo(it.reason) != null && !fechamentoNormal(it) } ?: return null
+            var detalhe = "Motivo do Android: ${motivo(s.reason)}\n" +
+                "O app estava: ${if (s.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE) "aberto na tela" else "trabalhando em segundo plano"}\n" +
+                "Memória usada pelo app: ${s.pss / 1024} MB\n${s.description ?: ""}"
             if (s.reason == ApplicationExitInfo.REASON_ANR) {
                 val trace = try {
                     s.traceInputStream?.bufferedReader()?.use { r -> r.lineSequence().take(60).joinToString("\n") }
@@ -139,6 +141,14 @@ object Erros {
             null
         }
     }
+
+    /**
+     * Quando o app está fechado ou minimizado, o Android pode encerrá-lo para liberar memória
+     * para outros apps. Isso é normal (não é erro do app) e não deve virar relatório.
+     */
+    private fun fechamentoNormal(s: ApplicationExitInfo): Boolean =
+        s.reason == ApplicationExitInfo.REASON_LOW_MEMORY &&
+            s.importance > ActivityManager.RunningAppProcessInfo.IMPORTANCE_PERCEPTIBLE
 
     private fun motivo(r: Int): String? = when (r) {
         ApplicationExitInfo.REASON_CRASH_NATIVE -> "erro no motor de legenda ou de vídeo (nativo)"

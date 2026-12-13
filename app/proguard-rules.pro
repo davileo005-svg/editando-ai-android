@@ -10,3 +10,9 @@
 # Relatórios de erro mais legíveis
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# ONNX Runtime (separador de voz): o código nativo procura as classes Java pelo nome.
+-keep class ai.onnxruntime.** { *; }
+
+# Kit do Criador: codificador de MP3 (JNI)
+-keep class ai.editando.app.kit.Mp3 { *; }

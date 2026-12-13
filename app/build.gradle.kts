@@ -14,7 +14,7 @@ android {
         targetSdk = 35
         // Cada build do GitHub ganha um número novo (usado para avisar de atualização).
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.9.4"
+        versionName = "0.10.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -49,7 +49,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             signingConfig = if (chave != null) signingConfigs.getByName("oficial")
             else signingConfigs.getByName("debug")
         }
@@ -64,6 +69,12 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    // Bibliotecas nativas comprimidas dentro do APK (download menor).
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
     lint {
         checkReleaseBuilds = false
@@ -86,5 +97,9 @@ dependencies {
     implementation("androidx.media3:media3-effect:1.5.1")
     implementation("androidx.media3:media3-common:1.5.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+    // Kit do Criador: separador de voz (ONNX Runtime) e leitura de texto/rosto (ML Kit, funciona sem internet)
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.mlkit:face-detection:16.1.7")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

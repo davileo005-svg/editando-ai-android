@@ -2,7 +2,7 @@ name: Gerar APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, seguranca, kit-criador]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +10,7 @@ permissions:
 
 # Se subir vários arquivos seguidos, só a última versão é montada.
 concurrency:
-  group: apk
+  group: apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -38,6 +38,12 @@ jobs:
           done < sfx/sons.txt
           ls -l app/src/main/assets/sfx
 
+      # Codificador de MP3 (LAME 3.100, LGPL), compilado como biblioteca separada.
+      - name: LAME (MP3)
+        run: |
+          git clone https://github.com/lameproject/lame.git app/src/main/cpp/lame
+          git -C app/src/main/cpp/lame checkout 1f5cc9487284d5950343aa5d4f70de433468070a
+
       - name: Chave de assinatura
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
@@ -64,6 +70,7 @@ jobs:
 
       # Cópia das músicas de fundo (o app baixa daqui, mais confiável que o site original).
       - name: Baixar músicas
+        if: github.ref == 'refs/heads/main'
         run: |
           mkdir -p musicas_dl
           python3 - <<'FIM'
@@ -80,6 +87,7 @@ jobs:
           ls -l musicas_dl
 
       - uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
         with:
           tag_name: musicas
           name: Músicas de fundo
@@ -89,8 +97,20 @@ jobs:
       # Publica o APK num link fixo:
       # https://github.com/davileo005-svg/editando-ai-android/releases/latest/download/Editando.ai.apk
       - uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
         with:
           tag_name: v${{ steps.versao.outputs.v }}-teste${{ github.run_number }}
           name: Editando.ai ${{ steps.versao.outputs.v }} (teste ${{ github.run_number }})
           files: Editando.ai.apk
           make_latest: true
+
+      # Versão de TESTE (outros ramos): fica como "pré-lançamento".
+      # Os clientes não recebem: o aviso de atualização do app só olha a versão oficial (latest).
+      - uses: softprops/action-gh-release@v2
+        if: github.ref != 'refs/heads/main'
+        with:
+          tag_name: previa-${{ github.ref_name }}-${{ github.run_number }}
+          name: PRÉVIA ${{ steps.versao.outputs.v }} (${{ github.ref_name }}, teste ${{ github.run_number }})
+          files: Editando.ai.apk
+          prerelease: true
+          make_latest: false

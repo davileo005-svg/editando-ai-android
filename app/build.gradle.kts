@@ -17,7 +17,10 @@ android {
         versionName = "0.10.0"
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            // Versão oficial (ramo main): só celulares de verdade (ARM) -> APK bem menor.
+            // Versões de teste também levam x86_64, para rodar no emulador do PC.
+            abiFilters += if (System.getenv("GITHUB_REF_NAME") == "main") listOf("arm64-v8a", "armeabi-v7a")
+            else listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
         externalNativeBuild {
             cmake {

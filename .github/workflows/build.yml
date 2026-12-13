@@ -2,7 +2,7 @@ name: Gerar APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, seguranca]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +10,7 @@ permissions:
 
 # Se subir vários arquivos seguidos, só a última versão é montada.
 concurrency:
-  group: apk
+  group: apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -64,6 +64,7 @@ jobs:
 
       # Cópia das músicas de fundo (o app baixa daqui, mais confiável que o site original).
       - name: Baixar músicas
+        if: github.ref == 'refs/heads/main'
         run: |
           mkdir -p musicas_dl
           python3 - <<'FIM'
@@ -80,6 +81,7 @@ jobs:
           ls -l musicas_dl
 
       - uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
         with:
           tag_name: musicas
           name: Músicas de fundo
@@ -89,6 +91,7 @@ jobs:
       # Publica o APK num link fixo:
       # https://github.com/davileo005-svg/editando-ai-android/releases/latest/download/Editando.ai.apk
       - uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
         with:
           tag_name: v${{ steps.versao.outputs.v }}-teste${{ github.run_number }}
           name: Editando.ai ${{ steps.versao.outputs.v }} (teste ${{ github.run_number }})

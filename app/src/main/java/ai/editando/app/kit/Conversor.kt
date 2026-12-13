@@ -41,7 +41,7 @@ object Conversor {
         if (!info.temAudio) throw IllegalStateException("esse arquivo não tem áudio")
         if (formato == "original") {
             val f = File(pasta, "audio.m4a")
-            if (Midia.extrairAacSemPerda(ctx, uri, f, cancelado)) return f to "audio/mp4"
+            if (Midia.extrairAacSemPerda(ctx, uri, f, cancelado, aoProgresso)) return f to "audio/mp4"
             // O áudio não é AAC: grava em AAC de alta qualidade.
             return audio(ctx, uri, info, "m4a", 256, pasta, aoProgresso, cancelado)
         }
@@ -194,14 +194,25 @@ object Conversor {
         val r = MediaMetadataRetriever()
         try {
             r.setDataSource(ctx, uri)
+            // Tamanho do vídeo (já girado) para pedir as imagens no tamanho final do GIF.
+            val rot = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            val vw0 = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+            val vh0 = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+            val (vw, vh) = if (rot == 90 || rot == 270) vh0 to vw0 else vw0 to vh0
             val total = (duracaoS * fps).roundToInt().coerceAtLeast(2)
+            aoProgresso(0.01f)
             var enc: GifEncoder? = null
             arq.outputStream().buffered(1 shl 16).use { out ->
                 var w = largura; var h = 0
                 for (i in 0 until total) {
                     if (cancelado()) throw CanceladoException()
                     val t = ((inicioS + i.toDouble() / fps) * 1_000_000).toLong()
-                    val b = r.getFrameAtTime(t, MediaMetadataRetriever.OPTION_CLOSEST) ?: continue
+                    val b = (if (Build.VERSION.SDK_INT >= 27 && vw > 0 && vh > 0) {
+                        val lw = minOf(largura, vw)
+                        r.getScaledFrameAtTime(t, MediaMetadataRetriever.OPTION_CLOSEST, lw, (vh.toLong() * lw / vw).toInt().coerceAtLeast(2))
+                    } else {
+                        r.getFrameAtTime(t, MediaMetadataRetriever.OPTION_CLOSEST)
+                    }) ?: continue
                     if (h == 0) {
                         w = minOf(largura, b.width)
                         h = (b.height.toLong() * w / b.width).toInt().coerceAtLeast(2)

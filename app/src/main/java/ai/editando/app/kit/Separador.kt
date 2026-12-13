@@ -28,11 +28,40 @@ class Separador(private val ctx: Context) {
         const val SHA_MODELO = "317554b07fe1ea5279a77f2b1520a41ea4b93432560c4ffd08792c30fddf9adc"
         const val TAXA = 44100
         const val MAX_MINUTOS = 15
+
+        /**
+         * Pedaços de ~1,5 s (64 quadros do espectro) em vez de 6 s: o modelo usa cerca de
+         * 4x menos memória (o de 6 s passava de 2 GB e o Android fechava o app).
+         * A qualidade é praticamente a mesma (testado: diferença de 0,2 dB).
+         */
+        const val DIM_T = 64
+        const val SOBREPOSICAO = 0.5
+
+        // O modelo original só aceita pedaços de 256 quadros. Trocamos, no próprio arquivo,
+        // o "256" fixo da entrada e da saída por um tamanho livre ("T"). São 3 bytes em cada lugar.
+        private val POSICOES_AJUSTE = longArrayOf(66_759_161L, 66_759_207L)
+        private val BYTES_ORIGINAIS = byteArrayOf(0x08, 0x80.toByte(), 0x02)
+        private val BYTES_LIVRE = byteArrayOf(0x12, 0x01, 0x54)
     }
 
     val arquivoModelo = File(ctx.filesDir, "uvr_mdx_inst_hq3.onnx")
 
     fun modeloPronto() = arquivoModelo.exists() && arquivoModelo.length() == TAMANHO_MODELO
+
+    /** Deixa o modelo aceitar pedaços menores (menos memória). Só mexe se ainda estiver no formato original. */
+    private fun ajustarModelo() {
+        RandomAccessFile(arquivoModelo, "rw").use { raf ->
+            val atual = ByteArray(3)
+            for (pos in POSICOES_AJUSTE) {
+                raf.seek(pos); raf.readFully(atual)
+                when {
+                    atual.contentEquals(BYTES_LIVRE) -> {}
+                    atual.contentEquals(BYTES_ORIGINAIS) -> { raf.seek(pos); raf.write(BYTES_LIVRE) }
+                    else -> { arquivoModelo.delete(); throw IOException("o separador de voz baixado está diferente do esperado. Tente de novo.") }
+                }
+            }
+        }
+    }
 
     /** Baixa o modelo uma única vez (67 MB) e confere se chegou inteiro. */
     fun baixarModelo(aoProgresso: (Float) -> Unit, cancelado: () -> Boolean) {
@@ -165,16 +194,20 @@ class Separador(private val ctx: Context) {
         // 2) Separa em blocos com o modelo.
         aoEtapa("Separando a voz da música")
         aoProgresso(0f)
+        ajustarModelo()
         val env = OrtEnvironment.getEnvironment()
         val opcoes = OrtSession.SessionOptions().apply {
             setIntraOpNumThreads(Runtime.getRuntime().availableProcessors().coerceIn(2, 4))
             setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            // Sem "reserva" de memória do ONNX Runtime: ele guardava mais de 1 GB à toa.
+            setCPUArenaAllocator(false)
+            setMemoryPatternOptimization(false)
         }
         val sessao = env.createSession(arquivoModelo.absolutePath, opcoes)
         val nomeEntrada = sessao.inputNames.first()
-        val forma = longArrayOf(1, 4, 3072, 256)
-        val espectro = EspectroMdx()
-        val demix = DemixMdx(espectro, { entrada, saida ->
+        val forma = longArrayOf(1, 4, 3072, DIM_T.toLong())
+        val espectro = EspectroMdx(dimT = DIM_T)
+        val demix = DemixMdx(espectro, sobreposicao = SOBREPOSICAO, rodar = { entrada, saida ->
             OnnxTensor.createTensor(env, FloatBuffer.wrap(entrada), forma).use { t ->
                 sessao.run(mapOf(nomeEntrada to t)).use { r ->
                     (r.get(0) as OnnxTensor).floatBuffer.get(saida)

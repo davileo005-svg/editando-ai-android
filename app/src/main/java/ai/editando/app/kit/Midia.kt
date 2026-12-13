@@ -196,7 +196,7 @@ object Midia {
     }
 
     /** Copia o áudio AAC do vídeo para um .m4a sem mexer em nada (qualidade 100% original). */
-    fun extrairAacSemPerda(ctx: Context, uri: Uri, saida: File, cancelado: () -> Boolean): Boolean {
+    fun extrairAacSemPerda(ctx: Context, uri: Uri, saida: File, cancelado: () -> Boolean, aoProgresso: (Float) -> Unit = {}): Boolean {
         val ex = MediaExtractor()
         var muxer: MediaMuxer? = null
         try {
@@ -209,6 +209,7 @@ object Midia {
             val m = MediaMuxer(saida.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             muxer = m
             val t = m.addTrack(formato)
+            val duracao = if (formato.containsKey(MediaFormat.KEY_DURATION)) formato.getLong(MediaFormat.KEY_DURATION) else 0L
             m.start()
             val buf = ByteBuffer.allocate(maxOf(256 * 1024, if (formato.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) formato.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE) else 0))
             val info = MediaCodec.BufferInfo()
@@ -218,9 +219,11 @@ object Midia {
                 if (n < 0) break
                 info.set(0, n, ex.sampleTime, if (ex.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0)
                 m.writeSampleData(t, buf, info)
+                if (duracao > 0) aoProgresso((ex.sampleTime.toFloat() / duracao).coerceIn(0f, 1f))
                 ex.advance()
             }
             m.stop()
+            aoProgresso(1f)
             return true
         } finally {
             try { muxer?.release() } catch (_: Exception) {}

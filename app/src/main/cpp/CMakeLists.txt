@@ -20,3 +20,19 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/whisper.cpp whisper_build)
 add_library(editando SHARED editando.cpp)
 target_link_libraries(editando whisper log)
 target_link_options(editando PRIVATE "-Wl,-z,max-page-size=16384")
+
+# ---- MP3 (LAME 3.100, LGPL) ----
+# O código do LAME é baixado pelo GitHub Actions antes de compilar (pasta lame/).
+# Fica numa biblioteca separada (libmp3lame.so), ligada dinamicamente, como pede a LGPL.
+set(LAME_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lame)
+file(GLOB LAME_SRC ${LAME_DIR}/libmp3lame/*.c)
+add_library(mp3lame SHARED ${LAME_SRC})
+target_include_directories(mp3lame PUBLIC ${LAME_DIR}/include PRIVATE ${LAME_DIR}/libmp3lame)
+target_compile_definitions(mp3lame PRIVATE STDC_HEADERS=1 HAVE_STDINT_H=1 HAVE_LIMITS_H=1 ieee754_float32_t=float)
+target_compile_options(mp3lame PRIVATE -O2 -w)
+target_link_libraries(mp3lame m)
+target_link_options(mp3lame PRIVATE "-Wl,-z,max-page-size=16384")
+
+add_library(editandomp3 SHARED mp3.cpp)
+target_link_libraries(editandomp3 mp3lame)
+target_link_options(editandomp3 PRIVATE "-Wl,-z,max-page-size=16384")

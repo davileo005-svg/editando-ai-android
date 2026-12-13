@@ -1,0 +1,228 @@
+package ai.editando.app.kit
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.effect.Presentation
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.DefaultEncoderFactory
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.Effects
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.ProgressHolder
+import androidx.media3.transformer.Transformer
+import androidx.media3.transformer.VideoEncoderSettings
+import java.io.File
+import kotlin.math.roundToInt
+
+/** Converte áudio (MP3, WAV, M4A), comprime vídeo e faz GIF. Tudo no celular. */
+object Conversor {
+
+    /** Converte o áudio de um vídeo ou arquivo de áudio. formato: mp3, wav, m4a, original */
+    fun audio(
+        ctx: Context,
+        uri: Uri,
+        info: InfoMidia,
+        formato: String,
+        kbps: Int,
+        pasta: File,
+        aoProgresso: (Float) -> Unit,
+        cancelado: () -> Boolean,
+    ): Pair<File, String> {
+        if (!info.temAudio) throw IllegalStateException("esse arquivo não tem áudio")
+        if (formato == "original") {
+            val f = File(pasta, "audio.m4a")
+            if (Midia.extrairAacSemPerda(ctx, uri, f, cancelado)) return f to "audio/mp4"
+            // O áudio não é AAC: grava em AAC de alta qualidade.
+            return audio(ctx, uri, info, "m4a", 256, pasta, aoProgresso, cancelado)
+        }
+        val (arq, mime) = when (formato) {
+            "wav" -> File(pasta, "audio.wav") to "audio/wav"
+            "m4a" -> File(pasta, "audio.m4a") to "audio/mp4"
+            else -> File(pasta, "audio.mp3") to "audio/mpeg"
+        }
+        var saida: SaidaAudio? = null
+        try {
+            Midia.decodificar(ctx, uri, aoProgresso, cancelado) { e, d, n, taxa ->
+                val s = saida ?: when (formato) {
+                    "wav" -> SaidaWav(arq, taxa)
+                    "m4a" -> SaidaAac(arq, taxa, kbps)
+                    else -> SaidaMp3(arq, taxa, kbps)
+                }.also { saida = it }
+                s.escrever(e, d, n)
+            }
+            (saida ?: throw IllegalStateException("não foi possível ler o áudio desse arquivo")).fechar()
+        } catch (e: Exception) {
+            saida?.descartar()
+            throw e
+        }
+        return arq to mime
+    }
+
+    // ------------------------------------------------------------ vídeo
+
+    data class PlanoVideo(val largura: Int, val altura: Int, val kbpsVideo: Int, val kbpsAudio: Int, val estimativaBytes: Long, val aviso: String?)
+
+    /** Decide resolução e qualidade. preset: whatsapp, redes, ou tamanho (alvoMb). */
+    fun planejar(info: InfoMidia, preset: String, alvoMb: Int): PlanoVideo {
+        val dur = info.duracaoS.coerceAtLeast(1.0)
+        val audio = 128
+        var aviso: String? = null
+        val (curtoAlvo, kbps) = when (preset) {
+            "whatsapp" -> 720 to 2200
+            "redes" -> 1080 to 8000
+            else -> {
+                val total = alvoMb * 8.0 * 1024 * 1024 * 0.95 / dur / 1000 // kbps
+                val v = (total - audio).roundToInt()
+                if (v < 250) aviso = "O vídeo é longo para caber em $alvoMb MB: a imagem vai ficar com qualidade baixa."
+                val vv = v.coerceAtLeast(250)
+                (when { vv >= 3500 -> 1080; vv >= 1200 -> 720; else -> 480 }) to vv
+            }
+        }
+        val w0 = info.larguraTela.coerceAtLeast(2)
+        val h0 = info.alturaTela.coerceAtLeast(2)
+        val curto = minOf(w0, h0)
+        val alvo = minOf(curtoAlvo, curto) // nunca aumenta
+        val escala = alvo.toDouble() / curto
+        var w = (w0 * escala).roundToInt(); var h = (h0 * escala).roundToInt()
+        w -= w % 2; h -= h % 2
+        // Não passa da qualidade original
+        val kbpsFinal = minOf(kbps, estimarKbpsOriginal(info).takeIf { it > 0 } ?: kbps)
+        val est = ((kbpsFinal + audio) * 1000.0 / 8 * dur).toLong()
+        return PlanoVideo(w, h, kbpsFinal, audio, est, aviso)
+    }
+
+    private fun estimarKbpsOriginal(info: InfoMidia): Int =
+        if (info.tamanhoBytes > 0 && info.duracaoS > 0) (info.tamanhoBytes * 8 / info.duracaoS / 1000 * 0.95).toInt() else 0
+
+    /** Compressão de vídeo com o Media3 (precisa ser chamada na thread principal). */
+    class Compressao(private val ctx: Context) {
+        private var transformer: Transformer? = null
+        private val handler = Handler(Looper.getMainLooper())
+        private var aoProgresso: (Float) -> Unit = {}
+        private var ativo = false
+
+        private val vigia = object : Runnable {
+            override fun run() {
+                val t = transformer ?: return
+                val ph = ProgressHolder()
+                if (t.getProgress(ph) == Transformer.PROGRESS_STATE_AVAILABLE) aoProgresso(ph.progress / 100f)
+                if (ativo) handler.postDelayed(this, 300)
+            }
+        }
+
+        fun iniciar(uri: Uri, plano: PlanoVideo, saida: File, aoProgresso: (Float) -> Unit, aoFim: (Exception?) -> Unit) {
+            this.aoProgresso = aoProgresso
+            val item = EditedMediaItem.Builder(MediaItem.fromUri(uri))
+                .setEffects(Effects(listOf(), listOf(Presentation.createForWidthAndHeight(plano.largura, plano.altura, Presentation.LAYOUT_SCALE_TO_FIT))))
+                .build()
+            val comp = Composition.Builder(EditedMediaItemSequence(item)).apply {
+                if (Build.VERSION.SDK_INT >= 29 && ehHdr(ctx, uri)) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+            }.build()
+            val t = Transformer.Builder(ctx)
+                .setVideoMimeType(MimeTypes.VIDEO_H264)
+                .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                .setEncoderFactory(
+                    DefaultEncoderFactory.Builder(ctx)
+                        .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(plano.kbpsVideo * 1000).build())
+                        .build(),
+                )
+                .addListener(object : Transformer.Listener {
+                    override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                        ativo = false
+                        aoFim(null)
+                    }
+
+                    override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                        ativo = false
+                        saida.delete()
+                        aoFim(exportException)
+                    }
+                })
+                .build()
+            transformer = t
+            ativo = true
+            t.start(comp, saida.absolutePath)
+            handler.post(vigia)
+        }
+
+        fun cancelar() {
+            ativo = false
+            try { transformer?.cancel() } catch (_: Exception) {}
+        }
+    }
+
+    private fun ehHdr(ctx: Context, uri: Uri): Boolean = try {
+        val ex = android.media.MediaExtractor()
+        try {
+            ex.setDataSource(ctx, uri, null)
+            (0 until ex.trackCount).any { k ->
+                val f = ex.getTrackFormat(k)
+                val mime = f.getString(MediaFormat.KEY_MIME) ?: ""
+                mime.startsWith("video/") && f.containsKey(MediaFormat.KEY_COLOR_TRANSFER) &&
+                    f.getInteger(MediaFormat.KEY_COLOR_TRANSFER).let {
+                        it == MediaFormat.COLOR_TRANSFER_ST2084 || it == MediaFormat.COLOR_TRANSFER_HLG
+                    }
+            }
+        } finally { ex.release() }
+    } catch (_: Exception) { false }
+
+    // ------------------------------------------------------------ GIF
+
+    /** Faz um GIF de um trecho do vídeo. largura: 320 ou 480; fps 10–15. */
+    fun gif(
+        ctx: Context,
+        uri: Uri,
+        inicioS: Double,
+        duracaoS: Double,
+        largura: Int,
+        fps: Int,
+        pasta: File,
+        aoProgresso: (Float) -> Unit,
+        cancelado: () -> Boolean,
+    ): File {
+        val arq = File(pasta, "animacao.gif")
+        val r = MediaMetadataRetriever()
+        try {
+            r.setDataSource(ctx, uri)
+            val total = (duracaoS * fps).roundToInt().coerceAtLeast(2)
+            var enc: GifEncoder? = null
+            arq.outputStream().buffered(1 shl 16).use { out ->
+                var w = largura; var h = 0
+                for (i in 0 until total) {
+                    if (cancelado()) throw CanceladoException()
+                    val t = ((inicioS + i.toDouble() / fps) * 1_000_000).toLong()
+                    val b = r.getFrameAtTime(t, MediaMetadataRetriever.OPTION_CLOSEST) ?: continue
+                    if (h == 0) {
+                        w = minOf(largura, b.width)
+                        h = (b.height.toLong() * w / b.width).toInt().coerceAtLeast(2)
+                    }
+                    val s = if (b.width == w && b.height == h) b else Bitmap.createScaledBitmap(b, w, h, true)
+                    val px = IntArray(w * h)
+                    s.getPixels(px, 0, w, 0, 0, w, h)
+                    if (s !== b) s.recycle()
+                    b.recycle()
+                    val e = enc ?: GifEncoder(out, w, h, (100.0 / fps).roundToInt()).also { enc = it }
+                    e.quadro(px)
+                    aoProgresso((i + 1).toFloat() / total)
+                }
+                (enc ?: throw IllegalStateException("não foi possível ler as imagens desse trecho")).terminar()
+            }
+        } catch (e: Exception) {
+            arq.delete()
+            throw e
+        } finally {
+            r.release()
+        }
+        return arq
+    }
+}

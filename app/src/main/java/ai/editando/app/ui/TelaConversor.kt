@@ -14,14 +14,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.Gif
 import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,8 +55,8 @@ fun TelaConversor(aoVoltar: () -> Unit) {
     var kbps by remember { mutableStateOf("320") }
     var preset by remember { mutableStateOf("whatsapp") }   // whatsapp, redes, tamanho
     var alvoMb by remember { mutableStateOf("16") }
-    var gifInicio by remember { mutableFloatStateOf(0f) }
-    var gifDuracao by remember { mutableStateOf("3") }
+    var gifInicio by remember { mutableStateOf(0.0) }
+    var gifFim by remember { mutableStateOf(3.0) }
     var gifTamanho by remember { mutableStateOf("480") }
     var pronto by remember { mutableStateOf<ArquivoSalvo?>(null) }
     var tituloPronto by remember { mutableStateOf("") }
@@ -83,6 +80,8 @@ fun TelaConversor(aoVoltar: () -> Unit) {
             return@LaunchedEffect
         }
         info = i
+        gifInicio = 0.0
+        gifFim = minOf(3.0, i.duracaoS).coerceAtLeast(0.5)
         acao = if (i.temAudio) "audio" else "video"
         formato = "mp3"
         if (i.temVideo) miniatura = withContext(Dispatchers.IO) {
@@ -194,15 +193,13 @@ fun TelaConversor(aoVoltar: () -> Unit) {
                     if (i.tamanhoBytes in 1..plano.estimativaBytes) Aviso("Esse vídeo já é leve. Diminuir mais pode piorar a imagem sem ganhar muito espaço.")
                 }
                 else -> {
-                    val maxInicio = (i.duracaoS - 1.0).coerceAtLeast(0.0).toFloat()
-                    Text("Começa em " + tempoTexto(gifInicio.toDouble()), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                    Slider(
-                        value = gifInicio.coerceAtMost(maxInicio),
-                        onValueChange = { if (!tarefa.trabalhando) gifInicio = it },
-                        valueRange = 0f..maxOf(maxInicio, 0.01f),
-                        colors = SliderDefaults.colors(thumbColor = p.roxo, activeTrackColor = p.roxo, inactiveTrackColor = p.borda),
-                    )
-                    LinhaSegmentos("Duração", null, listOf("2" to "2 s", "3" to "3 s", "5" to "5 s"), gifDuracao) { if (!tarefa.trabalhando) gifDuracao = it }
+                    val u = uri
+                    if (u != null && i.duracaoS >= 0.6) {
+                        EscolherTrecho(
+                            uri = u, duracaoS = i.duracaoS, inicio = gifInicio, fim = gifFim,
+                            maximoS = 10.0, habilitado = !tarefa.trabalhando,
+                        ) { a, b -> gifInicio = a; gifFim = b }
+                    }
                     LinhaSegmentos("Tamanho", "Pequeno é melhor para mandar em conversa.", listOf("320" to "Pequeno", "480" to "Médio"), gifTamanho) { if (!tarefa.trabalhando) gifTamanho = it }
                 }
             }
@@ -228,7 +225,7 @@ fun TelaConversor(aoVoltar: () -> Unit) {
                         })
                         "gif" -> tarefa.rodar({
                             tarefa.etapa("Fazendo o GIF")
-                            val arq = Conversor.gif(ctx, u, gifInicio.toDouble(), gifDuracao.toDouble(), gifTamanho.toInt(), 12, pasta, { tarefa.progresso(it) }, { tarefa.cancelado })
+                            val arq = Conversor.gif(ctx, u, gifInicio, (gifFim - gifInicio).coerceAtLeast(0.5), gifTamanho.toInt(), 12, pasta, { tarefa.progresso(it) }, { tarefa.cancelado })
                             tarefa.etapa("Salvando")
                             pronto = Galeria.salvar(ctx, arq, Galeria.nomeBase("GIF") + ".gif", TipoArquivo.Imagem, "image/gif")
                             tituloPronto = "GIF pronto"

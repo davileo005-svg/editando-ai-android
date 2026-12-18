@@ -276,8 +276,9 @@ class Exportacao(private val ctx: Context) {
         val sons: File?,
         val balanco: FloatArray?,
         val vozNaFaixa: Boolean,
+        val rosto: TrilhaRosto? = null,
     ) {
-        fun semSons() = Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, null, balanco, false)
+        fun semSons() = Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, null, balanco, false, rosto)
     }
 
     private val acompanhar = object : Runnable {
@@ -372,7 +373,7 @@ class Exportacao(private val ctx: Context) {
 
         mudar("Montando cortes, legendas e efeitos")
         val (plano, mantidas) = Analise.planejar(palavras, duracaoMs / 1000.0, pr, velocidade)
-        val frases = Analise.frases(mantidas, plano, pr.estilo)
+        val frases = Analise.frases(mantidas, plano, estiloDasFrases(pr))
         val destaques = Analise.destaques(frases, pr)
         val cenas = Motion.roteiro(frases, pr, plano.duracaoSaida)
         val titulo = if (!pr.titulo) "" else pr.textoTitulo.ifBlank {
@@ -389,7 +390,17 @@ class Exportacao(private val ctx: Context) {
             null
         }
         val balanco = if (pr.corAuto) medirBalanco(uri, duracaoMs) else null
-        return Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, sons, balanco, vozNaFaixa && sons != null)
+        // Câmera que segue o rosto (zoom no rosto e reenquadramento do vídeo deitado)
+        val rosto = if (pr.seguirRosto && (pr.zoom || pr.fundoFormato == "rosto")) {
+            try {
+                mudar("Encontrando o seu rosto no vídeo", "preparando", 0f)
+                Rosto.rastrear(ctx, uri, duracaoMs, plano, { progresso = it }, { cancelado })
+            } catch (_: Throwable) {
+                null
+            }
+        } else null
+        if (cancelado) throw InterruptedException("cancelado")
+        return Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, sons, balanco, vozNaFaixa && sons != null, rosto)
     }
 
     /** Efeitos sonoros e música numa faixa só, do tamanho do vídeo final. */
@@ -531,10 +542,14 @@ class Exportacao(private val ctx: Context) {
             val (ow, oh) = tamanhoSaida(pr.formato, base)
             val cenas = Motion.roteiro(p.frases, pr, p.plano.duracaoSaida)
             val desenhista = Desenhista(pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo, cenas)
-            val zoom = criarZoom(pr, p.frases, p.destaques)
             val fps = prefs.texto("fps", "30").toFloatOrNull()
             val aOrigem = p.largura.toFloat() / p.altura
             val aSaida = ow.toFloat() / oh
+            // Reenquadrar seguindo o rosto: corta as sobras e arrasta a imagem junto com a pessoa.
+            val seguir = p.rosto != null && pr.fundoFormato == "rosto" && !seguro && abs(aOrigem - aSaida) >= 0.02f
+            val fx = if (seguir) minOf(1f, aSaida / aOrigem) else 1f
+            val fy = if (seguir) minOf(1f, aOrigem / aSaida) else 1f
+            val zoom = criarZoom(pr, p.frases, p.destaques, if (pr.seguirRosto) p.rosto else null, fx, fy)
 
             fun video(): List<Effect> {
                 val e = mutableListOf<Effect>()
@@ -543,6 +558,10 @@ class Exportacao(private val ctx: Context) {
                 when {
                     abs(aOrigem - aSaida) < 0.02f ->
                         e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+                    seguir && p.rosto != null -> {
+                        e += Rosto.enquadramento(p.rosto, fx, fy)
+                        e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+                    }
                     pr.fundoFormato == "preto" || seguro ->
                         e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT)
                     else -> {

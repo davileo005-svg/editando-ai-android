@@ -1,0 +1,8 @@
+Fontes usadas no visual do Editando.ai (todas sob a SIL Open Font License 1.1, uso comercial permitido):
+
+- Bricolage Grotesque - Copyright 2022 The Bricolage Grotesque Project Authors
+- Manrope - Copyright 2018 The Manrope Project Authors
+- Instrument Serif - Copyright 2022 The Instrument Serif Project Authors
+
+Texto da licença: https://openfontlicense.org
+Os arquivos foram reduzidos aos caracteres do português (subset), o que a licença permite.

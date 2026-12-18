@@ -39,6 +39,9 @@ import androidx.compose.material.icons.outlined.AutoGraph
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MusicNote
@@ -126,6 +129,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
 
     // Motion graphics a partir da fala
     var motion by mutableStateOf(true)
+    var cenasRemovidas by mutableStateOf(setOf<String>())
     var frequenciaMotion by mutableStateOf("medio")
     var fundoMotion by mutableStateOf("claro")
 
@@ -216,15 +220,25 @@ fun TelaEditar(
     var duracao by remember { mutableStateOf("") }
     var ferramenta by remember { mutableStateOf(ferramentaInicial ?: Ferramenta.Legendas) }
     var exportar by remember { mutableStateOf(false) }
+    var revisar by remember { mutableStateOf(false) }
+    var escolhendo by remember { mutableStateOf(false) }
 
     BackHandler { aoVoltar() }
 
     val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) video = uri.toString()
     }
-    fun abrirGaleria() = escolher.launch(
-        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
-    )
+    // "Arquivos do celular": só mostra o que está no aparelho (não tenta baixar da nuvem do Google Fotos).
+    val escolherArquivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                contexto.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+            }
+            video = uri.toString()
+        }
+    }
+    fun abrirGaleria() { escolhendo = true }
 
     LaunchedEffect(video) {
         val atual = video ?: return@LaunchedEffect
@@ -242,6 +256,13 @@ fun TelaEditar(
                 r.release()
             }
         }
+    }
+
+    // Arrumar a edição (legenda e animações): ocupa a tela toda no lugar do editor
+    val videoRevisar = video
+    if (revisar && videoRevisar != null) {
+        RevisarEdicao(projeto, videoRevisar) { revisar = false }
+        return
     }
 
     Column(
@@ -309,13 +330,22 @@ fun TelaEditar(
             }
 
             if (video != null) {
-                TextButton(
-                    onClick = { abrirGaleria() },
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                Row(
+                    Modifier.align(Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = p.roxoTexto)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Trocar vídeo", color = p.roxoTexto)
+                    TextButton(onClick = { abrirGaleria() }) {
+                        Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = p.roxoTexto)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Trocar vídeo", color = p.roxoTexto)
+                    }
+                    if (projeto.palavras != null && projeto.videoTranscrito == video) {
+                        TextButton(onClick = { revisar = true }) {
+                            Icon(Icons.Outlined.Edit, contentDescription = null, tint = p.roxoTexto)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Arrumar a edição", color = p.roxoTexto, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             }
 
@@ -421,7 +451,44 @@ fun TelaEditar(
 
     val atual = video
     if (exportar && atual != null) {
-        DialogoExportar(prefs, projeto, atual) { exportar = false }
+        DialogoExportar(
+            prefs, projeto, atual,
+            aoArrumar = {
+                exportar = false
+                revisar = true
+            },
+        ) { exportar = false }
+    }
+
+    // Escolher o vídeo: galeria (Google Fotos) ou arquivos que estão no celular
+    if (escolhendo) {
+        AlertDialog(
+            onDismissRequest = { escolhendo = false },
+            title = { Text("Escolher vídeo") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OpcaoEscolha(Icons.Outlined.VideoLibrary, "Galeria", "Seus vídeos e o Google Fotos") {
+                        escolhendo = false
+                        escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+                    }
+                    OpcaoEscolha(Icons.Outlined.FolderOpen, "Arquivos do celular", "Mais rápido: só o que já está no aparelho") {
+                        escolhendo = false
+                        escolherArquivo.launch(arrayOf("video/*"))
+                    }
+                    Text(
+                        "Se a galeria ficar em \"Preparando a mídia\" e der erro, o vídeo está só na nuvem do Google Fotos. " +
+                            "Abra ele no Google Fotos, toque em ⋮ e em Baixar. Depois escolha por \"Arquivos do celular\".",
+                        color = p.textoSuave,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                    )
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { escolhendo = false }) { Text("Cancelar", color = p.textoSuave) } },
+            containerColor = p.superficie,
+            titleContentColor = p.texto,
+        )
     }
 }
 
@@ -829,4 +896,26 @@ fun Divisor() {
         color = LocalPaleta.current.borda,
         modifier = Modifier.padding(vertical = 4.dp),
     )
+}
+
+
+@Composable
+private fun OpcaoEscolha(icone: ImageVector, titulo: String, detalhe: String, aoClicar: () -> Unit) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(p.superficie2)
+            .clickable { aoClicar() }
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icone, contentDescription = null, tint = p.roxoTexto, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(titulo, color = p.texto, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(detalhe, color = p.textoSuave, fontSize = 13.sp)
+        }
+    }
 }

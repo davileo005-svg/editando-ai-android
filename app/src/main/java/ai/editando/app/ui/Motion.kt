@@ -46,6 +46,8 @@ data class Cena(
     val icone: String = "",
     val esquerda: String = "",
     val direita: String = "",
+    /** Identifica a cena para a pessoa poder tirar ela em "Arrumar a edição". */
+    val id: String = "",
 ) {
     /** Cenas que cobrem o vídeo inteiro (a legenda some enquanto elas estão na tela). */
     val telaCheia: Boolean get() = tipo == "cartao" || tipo == "impacto"
@@ -143,7 +145,7 @@ object Motion {
     }
 
     /** Monta a lista de cenas do vídeo, sem amontoar: espera um tempo entre uma e outra. */
-    fun roteiro(pedacos: List<Frase>, pr: Projeto, duracao: Double): List<Cena> {
+    fun roteiro(pedacos: List<Frase>, pr: Projeto, duracao: Double, comRemovidas: Boolean = false): List<Cena> {
         if (!pr.motion || pedacos.isEmpty()) return emptyList()
         val frases = sentencas(pedacos)
         val espaco = when (pr.frequenciaMotion) { "pouco" -> 9.0; "muito" -> 3.5; else -> 5.5 }
@@ -163,7 +165,8 @@ object Motion {
             // Variedade: evita repetir um tipo usado nas 2 últimas cenas quando dá.
             val recentes = out.takeLast(2).map { it.tipo }
             val escolha = candidatas.firstOrNull { it.tipo !in recentes } ?: candidatas.first()
-            out += escolha
+            // Tirada pela pessoa: o lugar fica vazio (não entra outra animação no lugar).
+            if (comRemovidas || escolha.id !in pr.cenasRemovidas) out += escolha
             if (escolha.telaCheia) ultimaCheia = escolha.inicio
             livreEm = escolha.fim + espaco
         }
@@ -173,7 +176,10 @@ object Motion {
     private fun duracaoParcial(inicio: Double, f: Frase) =
         max(inicio + 1.8, min(inicio + 2.4, f.fim + 0.2))
 
-    private fun candidatas(f: Frase, proxima: Frase?): List<Cena> {
+    private fun candidatas(f: Frase, proxima: Frase?): List<Cena> =
+        montarCandidatas(f, proxima).map { it.copy(id = it.tipo + "@" + Math.round(it.inicio * 10)) }
+
+    private fun montarCandidatas(f: Frase, proxima: Frase?): List<Cena> {
         val ps = f.palavras
         val ns = ps.map { n(it.texto) }
         val out = mutableListOf<Cena>()

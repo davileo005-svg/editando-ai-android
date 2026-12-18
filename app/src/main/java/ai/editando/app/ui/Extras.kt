@@ -346,7 +346,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         projeto.titulo, projeto.textoTitulo, projeto.chamadaFinal, projeto.textoChamada, projeto.graficos,
         projeto.frequenciaGraficos, projeto.graficoNumeros, projeto.graficoPalavra, projeto.graficoSetas,
         projeto.graficoEmojis, projeto.fundoGrafico, projeto.marca, projeto.textoMarca, projeto.posicaoMarca, projeto.zoom,
-        projeto.intensidadeZoom, projeto.tremida,
+        projeto.intensidadeZoom, projeto.tremida, projeto.motion, projeto.frequenciaMotion, projeto.fundoMotion,
     )
     val montagem = remember(chave, palavras) {
         val (_, mantidas) = Analise.planejar(palavras, duracao, projeto, 1f)
@@ -356,7 +356,8 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         val titulo = if (!projeto.titulo) "" else projeto.textoTitulo.ifBlank {
             mantidas.take(6).joinToString(" ") { it.texto.trim() }.trimEnd('.', ',', '!', '?')
         }
-        Desenhista(projeto, w, h, inteiro.duracaoSaida, frases, destaques, titulo) to criarZoom(projeto, frases, destaques)
+        val cenas = Motion.roteiro(frases, projeto, inteiro.duracaoSaida)
+        Desenhista(projeto, w, h, inteiro.duracaoSaida, frases, destaques, titulo, cenas) to criarZoom(projeto, frases, destaques)
     }
     var camada by remember { mutableStateOf<Bitmap?>(null) }
     var zoom by remember { mutableFloatStateOf(1f) }

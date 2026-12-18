@@ -322,7 +322,8 @@ class Exportacao(private val ctx: Context) {
     fun iniciar(pr: Projeto, video: String, prefs: Preferencias) {
         if (iniciado) return
         iniciado = true
-        resumo = "Estilo: ${pr.estilo} · Filtro: ${pr.filtro} · Música: ${pr.musica} · Efeitos: ${pr.sfx} · Gráficos: ${pr.graficos}"
+        resumo = "Estilo: ${pr.estilo} · Filtro: ${pr.filtro} · Música: ${pr.musica} · Efeitos: ${pr.sfx} · Gráficos: ${pr.graficos}" +
+            " · Motion: ${pr.motion} · Legenda: ${pr.visualLegenda} · Rosto: ${pr.seguirRosto}/${pr.fundoFormato}"
         handler.post(acompanhar)
         Thread {
             try {
@@ -541,7 +542,7 @@ class Exportacao(private val ctx: Context) {
             }
             val (ow, oh) = tamanhoSaida(pr.formato, base)
             val cenas = Motion.roteiro(p.frases, pr, p.plano.duracaoSaida)
-            val desenhista = Desenhista(pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo, cenas)
+            val desenhista = Desenhista(pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo, cenas, leve = seguro)
             val fps = prefs.texto("fps", "30").toFloatOrNull()
             val aOrigem = p.largura.toFloat() / p.altura
             val aSaida = ow.toFloat() / oh
@@ -622,6 +623,9 @@ class Exportacao(private val ctx: Context) {
             val saida = File(ctx.cacheDir, "export_" + System.currentTimeMillis() + ".mp4")
 
             val t = Transformer.Builder(ctx)
+                // Celular mais fraco pode demorar entre um quadro e outro com as animações:
+                // o vigia do próprio app (75 s parado) cuida dos travamentos de verdade.
+                .setMaxDelayBetweenMuxerSamplesMs(60_000L)
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
                 .setEncoderFactory(
@@ -641,6 +645,14 @@ class Exportacao(private val ctx: Context) {
 
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                         saida.delete()
+                        if (!seguro && !cancelado) {
+                            // 1ª tentativa falhou: exporta de novo em modo compatível
+                            // (animações mais leves, sem corte seguindo o rosto, sem desfoque e sem HDR).
+                            seguro = true
+                            etapa = "Exportando em modo compatível"
+                            montar(pr, prefs, p)
+                            return
+                        }
                         if (p.sons != null && !cancelado) {
                             // O aparelho não conseguiu misturar os sons: exporta de novo sem eles.
                             montar(pr, prefs, p.semSons())

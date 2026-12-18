@@ -351,7 +351,7 @@ class Exportacao(private val ctx: Context) {
         }
         val velocidade = pr.velocidade.toFloatOrNull() ?: 1f
         val usaTexto = pr.legendas || pr.cortarPausas || pr.tirarMuletas || pr.tirarRepeticoes || pr.zoom ||
-            pr.graficos || (pr.titulo && pr.textoTitulo.isBlank()) || (pr.sfx && (pr.sfxTransicoes || pr.sfxCliques))
+            pr.graficos || pr.motion || (pr.titulo && pr.textoTitulo.isBlank()) || (pr.sfx && (pr.sfxTransicoes || pr.sfxCliques))
         val usaAudio = usaTexto || pr.nivelarVolume || pr.reduzirRuido || pr.removerEco || (pr.musica && pr.abaixarMusica)
 
         mudar("Lendo o áudio do vídeo")
@@ -374,6 +374,7 @@ class Exportacao(private val ctx: Context) {
         val (plano, mantidas) = Analise.planejar(palavras, duracaoMs / 1000.0, pr, velocidade)
         val frases = Analise.frases(mantidas, plano, pr.estilo)
         val destaques = Analise.destaques(frases, pr)
+        val cenas = Motion.roteiro(frases, pr, plano.duracaoSaida)
         val titulo = if (!pr.titulo) "" else pr.textoTitulo.ifBlank {
             mantidas.take(6).joinToString(" ") { it.texto.trim() }.trimEnd('.', ',', '!', '?')
         }
@@ -382,7 +383,7 @@ class Exportacao(private val ctx: Context) {
         mudar("Tratando o áudio")
         var vozNaFaixa = false
         val sons = try {
-            montarSons(pr, plano, frases, destaques, titulo, uri, ganho, piso, velocidade) { vozNaFaixa = it }
+            montarSons(pr, plano, frases, destaques, titulo, uri, ganho, piso, velocidade, cenas) { vozNaFaixa = it }
         } catch (_: Throwable) {
             vozNaFaixa = false
             null
@@ -419,7 +420,7 @@ class Exportacao(private val ctx: Context) {
     /** Voz, efeitos sonoros e música numa faixa só, já cortada e acelerada, do tamanho do vídeo final. */
     private fun montarSons(
         pr: Projeto, plano: Plano, frases: List<Frase>, destaques: List<Destaque>, titulo: String,
-        uri: Uri, ganho: Float, piso: Float, velocidade: Float, temVoz: (Boolean) -> Unit,
+        uri: Uri, ganho: Float, piso: Float, velocidade: Float, cenas: List<Cena>, temVoz: (Boolean) -> Unit,
     ): File? {
         val taxa = 44100
         val dur = plano.duracaoSaida
@@ -468,6 +469,27 @@ class Exportacao(private val ctx: Context) {
                 }
             }
             if (pr.sfxImpacto) for (d in destaques) mix.somar(som("impacto"), d.inicio, vol * 0.6f)
+            // Sons das animações da fala
+            for (m in cenas) {
+                val t0 = maxOf(0.0, m.inicio - 0.06)
+                when (m.tipo) {
+                    "numero" -> {
+                        mix.somar(som("digitar"), t0, vol * 0.5f)
+                        mix.somar(som("ding1"), m.inicio + 0.8, vol * 0.6f)
+                    }
+                    "comparacao" -> {
+                        mix.somar(som("impacto"), t0, vol * 0.5f)
+                        mix.somar(som("impacto"), m.inicio + 0.45, vol * 0.5f)
+                    }
+                    "dinheiro" -> {
+                        mix.somar(som("swoosh1"), t0, vol * 0.55f)
+                        mix.somar(som("ding1"), m.inicio + 0.3, vol * 0.5f)
+                    }
+                    "impacto" -> mix.somar(som("impacto"), t0, vol * 0.7f)
+                    "cartao" -> mix.somar(som("swoosh2"), t0, vol * 0.55f)
+                    else -> mix.somar(som("whoosh1"), t0, vol * 0.5f)
+                }
+            }
             if (pr.sfxCliques) {
                 var ultimo = -10.0
                 for (f in frases) for (p in f.palavras) {
@@ -507,7 +529,8 @@ class Exportacao(private val ctx: Context) {
                 else -> 1080
             }
             val (ow, oh) = tamanhoSaida(pr.formato, base)
-            val desenhista = Desenhista(pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo)
+            val cenas = Motion.roteiro(p.frases, pr, p.plano.duracaoSaida)
+            val desenhista = Desenhista(pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo, cenas)
             val zoom = criarZoom(pr, p.frases, p.destaques)
             val fps = prefs.texto("fps", "30").toFloatOrNull()
             val aOrigem = p.largura.toFloat() / p.altura

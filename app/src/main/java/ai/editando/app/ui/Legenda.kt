@@ -31,6 +31,7 @@ class Desenhista(
     private val frases: List<Frase>,
     private val destaques: List<Destaque>,
     private val titulo: String,
+    private val cenas: List<Cena> = emptyList(),
 ) {
     private val estilo = pr.estilo
     private val corEstilo = estiloPorId(estilo).cor.toArgb()
@@ -52,6 +53,10 @@ class Desenhista(
     )
     private var qual = 0
     private var chave = ""
+    private val motion = DesenhoMotion(
+        w, h, pr.fundoMotion != "escuro",
+        if (pr.posicaoLegenda == "cima") h * 0.50f else h * 0.06f + barra,
+    )
 
     private fun criarBase(): Bitmap {
         val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -85,7 +90,12 @@ class Desenhista(
         val wi = if (fi >= 0) frases[fi].palavras.indexOfLast { it.inicio <= t + 0.02 } else -1
         val di = destaques.indexOfLast { t >= it.inicio && t < it.inicio + 1.1 }
         val passo = if (di >= 0) passoAnimacao(t - destaques[di].inicio) else 0
-        val nova = "$tit|$cha|$fi|$wi|$di|$passo"
+        // Motion: durante uma cena o quadro muda sempre (animação fluida, 30 por segundo).
+        val ci = cenas.indexOfFirst { t >= it.inicio && t < it.fim }
+        val cena = if (ci >= 0) cenas[ci] else null
+        val cheia = cena?.telaCheia == true
+        val quadroMotion = if (cena != null) "m$ci:${(t * 30).toLong()}" else ""
+        val nova = "$tit|$cha|$fi|$wi|$di|$passo|$quadroMotion"
         if (nova == chave) return telas[qual]
         chave = nova
         qual = 1 - qual
@@ -93,8 +103,14 @@ class Desenhista(
         bmp.eraseColor(Color.TRANSPARENT)
         val c = Canvas(bmp)
         c.drawBitmap(base, 0f, 0f, null)
-        if (di >= 0 && !tit && !cha) desenharDestaque(c, destaques[di], passo)
-        if (fi >= 0) desenharFrase(c, frases[fi], wi)
+        if (di >= 0 && !tit && !cha && cena == null) desenharDestaque(c, destaques[di], passo)
+        if (cena != null) {
+            try {
+                motion.desenhar(c, cena, t)
+            } catch (_: Throwable) {
+            }
+        }
+        if (fi >= 0 && !cheia) desenharFrase(c, frases[fi], wi)
         if (tit) caixa(c, titulo.uppercase(), h * 0.085f + barra, Color.argb(160, 0, 0, 0), w * 0.056f)
         if (cha) caixa(c, pr.textoChamada, h * 0.085f + barra, ROXO, w * 0.056f)
         return bmp

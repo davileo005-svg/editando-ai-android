@@ -40,6 +40,7 @@ class Desenhista(
     private val destaques: List<Destaque>,
     private val titulo: String,
     private val cenas: List<Cena> = emptyList(),
+    private val leve: Boolean = false,
 ) {
     private val estilo = pr.estilo
     private val corEstilo = estiloPorId(estilo).cor.toArgb()
@@ -103,7 +104,9 @@ class Desenhista(
         val ci = cenas.indexOfFirst { t >= it.inicio && t < it.fim }
         val cena = if (ci >= 0) cenas[ci] else null
         val cheia = cena?.telaCheia == true
-        val quadroMotion = if (cena != null) "m$ci:${(t * 30).toLong()}" else ""
+        // Redesenha as animações a 20 quadros por segundo (10 no modo compatível): fica fluido
+        // e pesa bem menos para o celular do que redesenhar a tela inteira a cada quadro.
+        val quadroMotion = if (cena != null) "m$ci:${(t * (if (leve) 10 else 20)).toLong()}" else ""
         // "Uma palavra por vez": a palavra entra com um pulo (4 passos em 0,12 s).
         popPasso = if (pr.visualLegenda == "palavra" && fi >= 0 && wi >= 0) {
             ((t - frases[fi].palavras[wi].inicio) / 0.04).toInt().coerceIn(0, 3)

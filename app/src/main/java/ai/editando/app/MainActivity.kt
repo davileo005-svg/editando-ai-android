@@ -70,6 +70,9 @@ class MainActivity : ComponentActivity() {
                     controle.isAppearanceLightNavigationBars = iconesEscuros
                 }
 
+                // Fontes do visual novo: baixa uma vez só (se ainda não tiver) e as telas trocam sozinhas.
+                LaunchedEffect(Unit) { Fontes.baixar(applicationContext) }
+
                 // Ao abrir, confere de novo no servidor (compra reembolsada sai do app).
                 LaunchedEffect(Unit) {
                     if (logado) {

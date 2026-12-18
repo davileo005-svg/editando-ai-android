@@ -346,12 +346,12 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         projeto.titulo, projeto.textoTitulo, projeto.chamadaFinal, projeto.textoChamada, projeto.graficos,
         projeto.frequenciaGraficos, projeto.graficoNumeros, projeto.graficoPalavra, projeto.graficoSetas,
         projeto.graficoEmojis, projeto.fundoGrafico, projeto.marca, projeto.textoMarca, projeto.posicaoMarca, projeto.zoom,
-        projeto.intensidadeZoom, projeto.tremida, projeto.motion, projeto.frequenciaMotion, projeto.fundoMotion,
+        projeto.intensidadeZoom, projeto.tremida, projeto.motion, projeto.frequenciaMotion, projeto.fundoMotion, projeto.visualLegenda,
     )
     val montagem = remember(chave, palavras) {
         val (_, mantidas) = Analise.planejar(palavras, duracao, projeto, 1f)
         val inteiro = Plano(listOf(Trecho(0.0, maxOf(duracao, 1.0))), 1f)
-        val frases = Analise.frases(mantidas, inteiro, projeto.estilo)
+        val frases = Analise.frases(mantidas, inteiro, estiloDasFrases(projeto))
         val destaques = Analise.destaques(frases, projeto)
         val titulo = if (!projeto.titulo) "" else projeto.textoTitulo.ifBlank {
             mantidas.take(6).joinToString(" ") { it.texto.trim() }.trimEnd('.', ',', '!', '?')

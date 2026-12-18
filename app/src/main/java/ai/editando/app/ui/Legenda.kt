@@ -18,6 +18,14 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private const val ROXO = 0xFF6F3FF5.toInt()
+private const val LIMAO_LEG = 0xFFD7FF3A.toInt()
+
+/** Os visuais "palavra" e "revista" pedem frases de outro tamanho do que o estilo. */
+fun estiloDasFrases(pr: Projeto): String = when (pr.visualLegenda) {
+    "revista" -> "clean"
+    "palavra" -> "viral"
+    else -> pr.estilo
+}
 
 /**
  * Desenha tudo o que vai por cima do vídeo: legenda animada, gráficos, título,
@@ -53,6 +61,7 @@ class Desenhista(
     )
     private var qual = 0
     private var chave = ""
+    private var popPasso = 3
     private val motion = DesenhoMotion(
         w, h, pr.fundoMotion != "escuro",
         if (pr.posicaoLegenda == "cima") h * 0.50f else h * 0.06f + barra,
@@ -95,7 +104,11 @@ class Desenhista(
         val cena = if (ci >= 0) cenas[ci] else null
         val cheia = cena?.telaCheia == true
         val quadroMotion = if (cena != null) "m$ci:${(t * 30).toLong()}" else ""
-        val nova = "$tit|$cha|$fi|$wi|$di|$passo|$quadroMotion"
+        // "Uma palavra por vez": a palavra entra com um pulo (4 passos em 0,12 s).
+        popPasso = if (pr.visualLegenda == "palavra" && fi >= 0 && wi >= 0) {
+            ((t - frases[fi].palavras[wi].inicio) / 0.04).toInt().coerceIn(0, 3)
+        } else 3
+        val nova = "$tit|$cha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso"
         if (nova == chave) return telas[qual]
         chave = nova
         qual = 1 - qual
@@ -132,7 +145,149 @@ class Desenhista(
         else -> 3
     }
 
+    private fun centroLegenda(): Float = when (pr.posicaoLegenda) {
+        "cima" -> h * 0.22f + barra
+        "meio" -> h * 0.5f
+        "meio_baixo" -> h * 0.64f
+        else -> h * 0.76f - barra * 0.5f
+    }
+
+    private fun corChave(): Int = if (pr.corDestaque == "padrao") LIMAO_LEG else corDestaque
+
+    /** Visual "Uma palavra por vez": só a palavra falada, enorme, com um pulo ao entrar. */
+    private fun desenharPalavraSolo(c: Canvas, f: Frase, atual: Int) {
+        val i = if (atual in f.palavras.indices) atual else f.palavras.lastIndex
+        val pw = f.palavras[i]
+        var txt = pw.texto.trim().trim(',', '.', ';', ':')
+        if (pr.caixaAlta) txt = txt.uppercase()
+        if (txt.isEmpty()) return
+        val escala = when (pr.tamanhoLegenda) { "p" -> 0.8f; "g" -> 1.25f; else -> 1f }
+        val chave = pr.palavrasChave && pw.forte
+        val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = TiposMotion.titulo()
+            textSize = w * 0.125f * escala * (if (chave) 1.2f else 1f)
+            textAlign = Paint.Align.CENTER
+        }
+        val larg = p.measureText(txt)
+        if (larg > w * 0.88f) p.textSize = p.textSize * w * 0.88f / larg
+        val y = centroLegenda() + p.textSize * 0.35f
+        val pulo = floatArrayOf(1.28f, 1.12f, 1.03f, 1f)[popPasso]
+        c.save()
+        c.scale(pulo, pulo, w / 2f, y - p.textSize * 0.35f)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = p.textSize * 0.15f
+        p.strokeJoin = Paint.Join.ROUND
+        p.color = Color.BLACK
+        c.drawText(txt, w / 2f, y, p)
+        p.style = Paint.Style.FILL
+        p.color = if (chave) corChave() else Color.WHITE
+        c.drawText(txt, w / 2f, y, p)
+        c.restore()
+    }
+
+    /**
+     * Visual "Revista": as palavras comuns em itálico fino e a palavra principal enorme
+     * e colorida, em linhas separadas (igual às legendas que estão em alta).
+     */
+    private fun desenharRevista(c: Canvas, f: Frase, atual: Int) {
+        val ps = f.palavras
+        if (ps.isEmpty()) return
+        val limpas = ps.map { it.texto.trim().trim(',', '.', ';', ':', '!', '?') }
+        val iChave = ps.indexOfFirst { it.forte }.takeIf { it >= 0 }
+            ?: limpas.indices.maxByOrNull { limpas[it].count { ch -> ch.isLetterOrDigit() } } ?: 0
+        val escala = when (pr.tamanhoLegenda) { "p" -> 0.8f; "g" -> 1.25f; else -> 1f }
+        val serifa = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = TiposMotion.serifa()
+            textSize = w * 0.074f * escala
+            textAlign = Paint.Align.CENTER
+            color = Color.WHITE
+            setShadowLayer(w * 0.012f, 0f, w * 0.003f, Color.argb(190, 0, 0, 0))
+        }
+        val grande = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = TiposMotion.titulo()
+            textSize = w * 0.15f * escala
+            textAlign = Paint.Align.CENTER
+            color = corChave()
+            setShadowLayer(w * 0.016f, 0f, w * 0.004f, Color.argb(170, 0, 0, 0))
+        }
+        val visivel = { k: Int -> atual < 0 || k <= atual }
+        val antes = (0 until iChave).filter(visivel).joinToString(" ") { limpas[it].lowercase() }
+        val depois = (iChave + 1 until ps.size).filter(visivel).joinToString(" ") { limpas[it].lowercase() }
+        var chaveTxt = limpas[iChave]
+        chaveTxt = if (pr.caixaAlta) chaveTxt.uppercase() else chaveTxt.lowercase()
+        val lg = grande.measureText(chaveTxt)
+        if (lg > w * 0.88f) grande.textSize = grande.textSize * w * 0.88f / lg
+        for (tp in listOf(serifa)) {
+            val maior = maxOf(tp.measureText(antes), tp.measureText(depois))
+            if (maior > w * 0.86f) tp.textSize = tp.textSize * w * 0.86f / maior
+        }
+        val hs = serifa.textSize * 1.18f
+        val hg = grande.textSize * 0.95f
+        val total = (if (antes.isNotEmpty()) hs else 0f) + hg + (if (depois.isNotEmpty()) hs else 0f)
+        var y = centroLegenda() - total / 2f
+        if (antes.isNotEmpty()) {
+            y += hs
+            c.drawText(antes, w / 2f, y - serifa.textSize * 0.2f, serifa)
+        }
+        y += hg
+        if (visivel(iChave)) c.drawText(chaveTxt, w / 2f, y - grande.textSize * 0.12f, grande)
+        if (depois.isNotEmpty()) {
+            y += hs
+            c.drawText(depois, w / 2f, y - serifa.textSize * 0.15f, serifa)
+        }
+    }
+
+    /** Visual "Caixa na palavra": a palavra falada ganha uma caixa colorida atrás. */
+    private fun desenharCaixa(c: Canvas, f: Frase, atual: Int) {
+        val escala = when (pr.tamanhoLegenda) { "p" -> 0.8f; "g" -> 1.25f; else -> 1f }
+        val tam = w * 0.068f * escala
+        val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = TiposMotion.titulo()
+            textSize = tam
+        }
+        val textos = f.palavras.map { val s = it.texto.trim(); if (pr.caixaAlta) s.uppercase() else s }
+        val esp = p.measureText(" ") + tam * 0.12f
+        val larg = textos.map { p.measureText(it) }
+        val linhas = mutableListOf(mutableListOf<Int>())
+        var lw = 0f
+        for (i in textos.indices) {
+            val soma = larg[i] + if (linhas.last().isEmpty()) 0f else esp
+            if (lw + soma > w * 0.84f && linhas.last().isNotEmpty()) { linhas += mutableListOf(i); lw = larg[i] } else { linhas.last() += i; lw += soma }
+        }
+        val alt = tam * 1.3f
+        var y = centroLegenda() - alt * linhas.size / 2f + tam * 0.95f
+        val cor = corChave()
+        val claro = Color.red(cor) * 0.299 + Color.green(cor) * 0.587 + Color.blue(cor) * 0.114 > 160
+        for (linha in linhas) {
+            val lwl = linha.sumOf { larg[it].toDouble() }.toFloat() + esp * (linha.size - 1)
+            var x = (w - lwl) / 2f
+            for (i in linha) {
+                val ativo = i == atual
+                if (ativo) {
+                    val pad = tam * 0.16f
+                    c.drawRoundRect(
+                        RectF(x - pad, y - tam * 0.9f, x + larg[i] + pad, y + tam * 0.24f),
+                        tam * 0.2f, tam * 0.2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = cor },
+                    )
+                    p.clearShadowLayer()
+                    p.color = if (claro) Color.BLACK else Color.WHITE
+                } else {
+                    p.setShadowLayer(tam * 0.14f, 0f, tam * 0.04f, Color.argb(210, 0, 0, 0))
+                    p.color = Color.WHITE
+                }
+                c.drawText(textos[i], x, y, p)
+                x += larg[i] + esp
+            }
+            y += alt
+        }
+    }
+
     private fun desenharFrase(c: Canvas, f: Frase, atual: Int) {
+        when (pr.visualLegenda) {
+            "palavra" -> { desenharPalavraSolo(c, f, atual); return }
+            "revista" -> { desenharRevista(c, f, atual); return }
+            "caixa" -> { desenharCaixa(c, f, atual); return }
+        }
         val escala = when (pr.tamanhoLegenda) { "p" -> 0.8f; "g" -> 1.25f; else -> 1f }
         val tam = w * escala * when (estilo) {
             "viral" -> 0.078f
@@ -377,7 +532,14 @@ class CamadaVideo(private val d: Desenhista) : BitmapOverlay() {
  * Zoom em alguns momentos, não em toda frase: aproxima suavemente no começo de uma frase,
  * segura uns 2,5 segundos, volta, e espera pelo menos 4 segundos até o próximo.
  */
-fun criarZoom(pr: Projeto, frases: List<Frase>, destaques: List<Destaque>): MatrixTransformation? {
+fun criarZoom(
+    pr: Projeto,
+    frases: List<Frase>,
+    destaques: List<Destaque>,
+    rosto: TrilhaRosto? = null,
+    fx: Float = 1f,
+    fy: Float = 1f,
+): MatrixTransformation? {
     if (!pr.zoom) return null
     val nivel = when (pr.intensidadeZoom) { "suave" -> 1.06f; "forte" -> 1.18f; else -> 1.11f }
     val cinema = pr.estilo == "cinematografico"
@@ -414,14 +576,17 @@ fun criarZoom(pr: Projeto, frases: List<Frase>, destaques: List<Destaque>): Matr
         val m = Matrix()
         var tremor = -1.0
         for (d in tremer) if (t >= d && t < d + 0.3) tremor = d
+        if (tremor >= 0) z = maxOf(z, 1.05f)
+        m.postScale(z, z)
+        // Câmera que segue o rosto: o zoom fecha em cima do rosto, não no meio da tela.
+        if (rosto != null && z > 1.0001f) {
+            val p = Rosto.pontoSaida(rosto.em(t), fx, fy)
+            m.postTranslate(p[0] * (1f - z), p[1] * (1f - z))
+        }
         if (tremor >= 0) {
-            z = maxOf(z, 1.05f)
             val dt = t - tremor
             val amp = 0.012 * (1.0 - dt / 0.3)
-            m.postScale(z, z)
             m.postTranslate((sin(dt * 90) * amp).toFloat(), (cos(dt * 70) * amp).toFloat())
-        } else {
-            m.postScale(z, z)
         }
         m
     }

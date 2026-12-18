@@ -19,7 +19,11 @@ import android.provider.MediaStore
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +41,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationCompat
@@ -369,6 +377,12 @@ class Exportacao(private val ctx: Context) {
                 aoComecar = { mudar("Reconhecendo a fala", "transcrevendo") },
                 corrigir = prefs.ligado("leg_corrigir", true),
             )
+            // Guarda no projeto: "Arrumar a edição" e a próxima exportação usam sem reconhecer de novo.
+            val reconhecidas = palavras
+            if (reconhecidas.isNotEmpty()) handler.post {
+                pr.palavras = reconhecidas
+                pr.videoTranscrito = video
+            }
         }
         if (cancelado) throw InterruptedException("cancelado")
 
@@ -753,7 +767,13 @@ class Exportacao(private val ctx: Context) {
 // ------------------------------------------------------------------ tela
 
 @Composable
-fun DialogoExportar(prefs: Preferencias, projeto: Projeto, video: String, aoFechar: () -> Unit) {
+fun DialogoExportar(
+    prefs: Preferencias,
+    projeto: Projeto,
+    video: String,
+    aoArrumar: () -> Unit = {},
+    aoFechar: () -> Unit,
+) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     val exp = remember { Exportacao(ctx.applicationContext) }
@@ -793,10 +813,31 @@ fun DialogoExportar(prefs: Preferencias, projeto: Projeto, video: String, aoFech
         text = {
             Column(Modifier.fillMaxWidth()) {
                 when (exp.estado) {
-                    "pronto" -> Text(
-                        if (prefs.ligado("salvar_galeria", true)) "Salvo na galeria, na pasta Editando.ai, e no Histórico."
-                        else "Salvo no Histórico do app.",
-                    )
+                    "pronto" -> Column {
+                        Text(
+                            if (prefs.ligado("salvar_galeria", true)) "Salvo na galeria, na pasta Editando.ai, e no Histórico."
+                            else "Salvo no Histórico do app.",
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            "Alguma palavra saiu errada ou não gostou de uma animação?",
+                            color = p.texto,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Arrumar a edição",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(p.roxo)
+                                .clickable { aoArrumar() }
+                                .padding(vertical = 13.dp),
+                        )
+                    }
                     "erro" -> Text("Motivo: " + exp.erro + "\n\nTente de novo. Se continuar, mande o relatório para o suporte: ele mostra o que aconteceu, sem o seu vídeo.")
                     else -> {
                         Text(exp.etapa)

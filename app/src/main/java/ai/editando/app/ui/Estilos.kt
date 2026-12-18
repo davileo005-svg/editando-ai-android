@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.geometry.Offset
@@ -54,7 +55,7 @@ val ESTILOS = listOf(
 fun estiloPorId(id: String) = ESTILOS.firstOrNull { it.id == id } ?: ESTILOS.first()
 
 /** Fundo de exemplo (quando ainda não tem vídeo escolhido). */
-val FundoExemplo = Brush.verticalGradient(listOf(Color(0xFF2B2440), Color(0xFF14121F)))
+val FundoExemplo = Brush.verticalGradient(listOf(Color(0xFF2A2633), Color(0xFF121118)))
 
 /**
  * Amostra da legenda de cada estilo, desenhada por cima da prévia.
@@ -157,9 +158,10 @@ fun CartaoEstilo(estilo: Estilo, ativo: Boolean, modifier: Modifier = Modifier) 
             Modifier
                 .fillMaxWidth()
                 .height(190.dp)
-                .background(FundoExemplo, RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(18.dp))
+                .background(FundoExemplo, RoundedCornerShape(18.dp))
                 .then(
-                    if (ativo) Modifier.border(2.5.dp, estilo.cor, RoundedCornerShape(16.dp))
+                    if (ativo) Modifier.border(2.5.dp, estilo.cor, RoundedCornerShape(18.dp))
                     else Modifier
                 ),
         ) {

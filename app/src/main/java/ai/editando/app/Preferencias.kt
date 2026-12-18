@@ -35,6 +35,6 @@ class Preferencias(context: Context) {
     }
 
     /** "auto", "claro" ou "escuro" */
-    val tema: String get() = texto("tema", "auto")
+    val tema: String get() = texto("tema", "escuro")
     fun mudarTema(valor: String) = mudar("tema", valor)
 }

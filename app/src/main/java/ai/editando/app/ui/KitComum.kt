@@ -152,7 +152,7 @@ fun TelaFerramenta(
             IconButton(onClick = aoVoltar) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar", tint = p.texto)
             }
-            Text(titulo, color = p.texto, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(titulo, color = p.texto, fontSize = 22.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp)
         }
         Column(
             Modifier
@@ -253,9 +253,9 @@ fun OpcaoGrande(titulo: String, descricao: String, selecionada: Boolean, icone: 
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(if (selecionada) p.roxoClaro else p.superficie)
-            .border(if (selecionada) 2.dp else 1.dp, if (selecionada) p.roxo else p.borda, RoundedCornerShape(14.dp))
+            .border(1.5.dp, if (selecionada) p.roxo else p.borda, RoundedCornerShape(18.dp))
             .clickable(enabled = habilitada) { aoClicar() }
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -273,10 +273,11 @@ fun OpcaoGrande(titulo: String, descricao: String, selecionada: Boolean, icone: 
             Modifier
                 .size(22.dp)
                 .clip(CircleShape)
-                .border(2.dp, if (selecionada) p.roxo else p.bordaCampo, CircleShape),
+                .background(if (selecionada) p.destaque else Color.Transparent)
+                .border(1.5.dp, if (selecionada) p.destaque else p.bordaCampo, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (selecionada) Box(Modifier.size(12.dp).clip(CircleShape).background(p.roxo))
+            if (selecionada) Box(Modifier.size(8.dp).clip(CircleShape).background(p.sobreDestaque))
         }
     }
 }
@@ -287,9 +288,12 @@ fun BotaoPrincipal(texto: String, habilitado: Boolean = true, aoClicar: () -> Un
     Button(
         onClick = aoClicar,
         enabled = habilitado,
-        shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = p.roxo, contentColor = Color.White),
-        modifier = Modifier.fillMaxWidth().padding(top = 18.dp).height(54.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = p.roxo, contentColor = Color.White,
+            disabledContainerColor = p.superficie2, disabledContentColor = p.textoSuave,
+        ),
+        modifier = Modifier.fillMaxWidth().padding(top = 18.dp).height(56.dp),
     ) {
         Text(texto, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
@@ -477,5 +481,5 @@ fun ManterTelaLigada() {
 @Composable
 fun TituloKit(texto: String) {
     val p = LocalPaleta.current
-    Text(texto, color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp))
+    Text(texto, color = p.texto, fontSize = 17.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 10.dp))
 }

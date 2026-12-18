@@ -60,7 +60,9 @@ private const val CREDITOS = """O Editando.ai usa estes programas abertos. Obrig
 
 • Leitura de texto e de rosto: ML Kit (Google).
 
-• Android Jetpack, Media3 e Compose (Google). Licença Apache 2.0."""
+• Android Jetpack, Media3 e Compose (Google). Licença Apache 2.0.
+
+• Fontes Manrope (The Manrope Project Authors) e Bricolage Grotesque (AteliER Triay). SIL Open Font License 1.1."""
 
 private val PERGUNTAS = listOf(
     "Onde fica o código da compra?" to

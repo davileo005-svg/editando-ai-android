@@ -46,6 +46,19 @@ fun TelaAjustes(prefs: Preferencias) {
         Cabecalho("Ajustes", "Os padrões de cada vídeo novo. Dá para mudar em cada projeto.")
 
         Column(Modifier.padding(horizontal = 16.dp)) {
+            TituloSecao("Seu perfil")
+            Cartao {
+                CampoTexto(prefs.texto("perfil_nome", ""), "Como a gente te chama") {
+                    if (it.length <= 24) prefs.mudar("perfil_nome", it)
+                }
+                Divisor()
+                LinhaSegmentos(
+                    "Meta de vídeos por semana", "Aparece no início do app.",
+                    listOf("2" to "2", "3" to "3", "5" to "5", "7" to "Todo dia"),
+                    prefs.numero("meta_semana", 3f).toInt().toString(),
+                ) { prefs.mudar("meta_semana", it.toFloat()) }
+            }
+
             TituloSecao("Aparência")
             Cartao {
                 LinhaSegmentos(

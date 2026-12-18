@@ -1,28 +1,38 @@
 package ai.editando.app.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -47,24 +58,26 @@ import ai.editando.app.Preferencias
 private enum class Aba(val rotulo: String, val icone: ImageVector) {
     Inicio("Início", Icons.Outlined.Home),
     Historico("Histórico", Icons.Outlined.History),
-    Criar("Criar", Icons.Outlined.Add),
-    Ajustes("Ajustes", Icons.Outlined.Settings),
+    Ajustes("Ajustes", Icons.Outlined.Tune),
     Conta("Conta", Icons.Outlined.Person),
 }
 
 /** Ferramentas do Kit do Criador (abrem em tela cheia). */
 enum class Kit { Conversor, Separador, Gancho }
 
-/** Editor aberto (estilo e ferramenta com que ele começa). */
-private data class Criacao(val estilo: String, val ferramenta: Ferramenta?)
+/** O que está aberto em tela cheia por cima das abas. */
+private sealed interface Aberto {
+    data object Nada : Aberto
+    data class Editor(val estilo: String, val ferramenta: Ferramenta?) : Aberto
+    data class DoKit(val kit: Kit) : Aberto
+}
 
 @Composable
 fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
     val p = LocalPaleta.current
     val contexto = LocalContext.current
     var aba by rememberSaveable { mutableStateOf(Aba.Inicio) }
-    var criando by remember { mutableStateOf<Criacao?>(null) }
-    var kit by remember { mutableStateOf<Kit?>(null) }
+    var aberto by remember { mutableStateOf<Aberto>(Aberto.Nada) }
     var novaVersao by remember { mutableStateOf<Atualizacao.Info?>(null) }
 
     PedirNotificacoes(prefs)
@@ -74,90 +87,142 @@ fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
         novaVersao?.let { avisarNovidade(contexto, prefs, it.numero, it.nome) }
     }
 
-    criando?.let { c ->
-        TelaEditar(
-            prefs = prefs,
-            estiloInicial = c.estilo,
-            ferramentaInicial = c.ferramenta,
-            aoVoltar = { criando = null },
-        )
-        return
-    }
+    val estiloPadrao = prefs.texto("estilo_padrao", "viral")
+    val abrirEditor: (String, Ferramenta?) -> Unit = { estilo, f -> aberto = Aberto.Editor(estilo, f) }
+    val fechar = { aberto = Aberto.Nada }
 
-    kit?.let { k ->
-        when (k) {
-            Kit.Conversor -> TelaConversor(aoVoltar = { kit = null })
-            Kit.Separador -> TelaSeparador(aoVoltar = { kit = null })
-            Kit.Gancho -> TelaGancho(prefs, aoVoltar = { kit = null })
+    // Telas cheias (editor e kit) sobem por cima das abas.
+    AnimatedContent(
+        targetState = aberto,
+        transitionSpec = {
+            if (targetState != Aberto.Nada) {
+                (slideInVertically(tween(380)) { it / 6 } + fadeIn(tween(300)))
+                    .togetherWith(fadeOut(tween(200)))
+            } else {
+                fadeIn(tween(260)).togetherWith(slideOutVertically(tween(300)) { it / 6 } + fadeOut(tween(240)))
+            }
+        },
+        label = "aberto",
+    ) { a ->
+        when (a) {
+            is Aberto.Editor -> TelaEditar(
+                prefs = prefs,
+                estiloInicial = a.estilo,
+                ferramentaInicial = a.ferramenta,
+                aoVoltar = fechar,
+            )
+            is Aberto.DoKit -> when (a.kit) {
+                Kit.Conversor -> TelaConversor(aoVoltar = fechar)
+                Kit.Separador -> TelaSeparador(aoVoltar = fechar)
+                Kit.Gancho -> TelaGancho(prefs, aoVoltar = fechar)
+            }
+            Aberto.Nada -> Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(p.fundo),
+            ) {
+                Box(Modifier.statusBarsPadding())
+                if (novaVersao != null) BannerAtualizacao()
+
+                AnimatedContent(
+                    targetState = aba,
+                    transitionSpec = { fadeIn(tween(220)).togetherWith(fadeOut(tween(160))) },
+                    modifier = Modifier.weight(1f),
+                    label = "aba",
+                ) { atual ->
+                    when (atual) {
+                        Aba.Inicio -> TelaInicio(
+                            prefs = prefs,
+                            email = licenca.emailSalvo,
+                            aoCriar = abrirEditor,
+                            aoVerHistorico = { aba = Aba.Historico },
+                            aoAbrirKit = { aberto = Aberto.DoKit(it) },
+                            aoAbrirConta = { aba = Aba.Conta },
+                        )
+                        Aba.Historico -> TelaHistorico(aoNovoVideo = { abrirEditor(estiloPadrao, null) })
+                        Aba.Ajustes -> TelaAjustes(prefs)
+                        Aba.Conta -> TelaConta(licenca, aoSair)
+                    }
+                }
+
+                BarraInferior(
+                    aba = aba,
+                    aoEscolher = { aba = it },
+                    aoCriar = { abrirEditor(estiloPadrao, null) },
+                )
+            }
         }
-        return
     }
+}
 
-    val abrirEditor: (String, Ferramenta?) -> Unit = { estilo, f -> criando = Criacao(estilo, f) }
+/** Barra de baixo: 4 abas e o botão de criar no meio, maior. */
+@Composable
+private fun BarraInferior(aba: Aba, aoEscolher: (Aba) -> Unit, aoCriar: () -> Unit) {
+    val p = LocalPaleta.current
+    Column(Modifier.background(p.fundo)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(p.borda))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceAround,
+        ) {
+            ItemBarra(Aba.Inicio, aba == Aba.Inicio) { aoEscolher(Aba.Inicio) }
+            ItemBarra(Aba.Historico, aba == Aba.Historico) { aoEscolher(Aba.Historico) }
+            // Criar
+            Box(
+                Modifier
+                    .size(54.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(p.roxo)
+                    .toque { aoCriar() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Outlined.Add, contentDescription = "Criar vídeo", tint = Color.White, modifier = Modifier.size(28.dp))
+            }
+            ItemBarra(Aba.Ajustes, aba == Aba.Ajustes) { aoEscolher(Aba.Ajustes) }
+            ItemBarra(Aba.Conta, aba == Aba.Conta) { aoEscolher(Aba.Conta) }
+        }
+    }
+}
 
+@Composable
+private fun ItemBarra(item: Aba, ativo: Boolean, aoClicar: () -> Unit) {
+    val p = LocalPaleta.current
+    val v by animateFloatAsState(if (ativo) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 400f), label = "aba")
     Column(
         Modifier
-            .fillMaxSize()
-            .background(p.fundo),
+            .width(64.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .toque { aoClicar() }
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.statusBarsPadding())
-
-        if (novaVersao != null) BannerAtualizacao()
-
-        Box(Modifier.weight(1f)) {
-            when (aba) {
-                Aba.Inicio, Aba.Criar -> TelaInicio(
-                    email = licenca.emailSalvo,
-                    aoCriar = abrirEditor,
-                    aoVerHistorico = { aba = Aba.Historico },
-                    aoAbrirKit = { kit = it },
-                )
-                Aba.Historico -> TelaHistorico(aoNovoVideo = { abrirEditor(prefs.texto("estilo_padrao", "viral"), null) })
-                Aba.Ajustes -> TelaAjustes(prefs)
-                Aba.Conta -> TelaConta(licenca, aoSair)
-            }
-        }
-
-        NavigationBar(containerColor = p.superficie, tonalElevation = 0.dp) {
-            Aba.entries.forEach { item ->
-                if (item == Aba.Criar) {
-                    NavigationBarItem(
-                        selected = false,
-                        onClick = { abrirEditor(prefs.texto("estilo_padrao", "viral"), null) },
-                        icon = {
-                            Box(
-                                Modifier
-                                    .size(width = 52.dp, height = 36.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(p.roxo),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(item.icone, contentDescription = item.rotulo, tint = Color.White)
-                            }
-                        },
-                        label = { Text(item.rotulo, fontSize = 12.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = Color.Transparent,
-                            unselectedTextColor = p.roxoTexto,
-                        ),
-                    )
-                } else {
-                    NavigationBarItem(
-                        selected = aba == item,
-                        onClick = { aba = item },
-                        icon = { Icon(item.icone, contentDescription = item.rotulo) },
-                        label = { Text(item.rotulo, fontSize = 12.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = p.roxoTexto,
-                            selectedTextColor = p.roxoTexto,
-                            indicatorColor = p.roxoClaro,
-                            unselectedIconColor = p.textoSuave,
-                            unselectedTextColor = p.textoSuave,
-                        ),
-                    )
-                }
-            }
-        }
+        Icon(
+            item.icone,
+            contentDescription = item.rotulo,
+            tint = if (ativo) p.texto else p.textoSuave,
+            modifier = Modifier
+                .size(24.dp)
+                .graphicsLayer { val s = 1f + 0.08f * v; scaleX = s; scaleY = s },
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            item.rotulo,
+            fontSize = 11.sp,
+            color = if (ativo) p.texto else p.textoSuave,
+            fontWeight = if (ativo) FontWeight.Bold else FontWeight.Medium,
+        )
+        Spacer(Modifier.height(4.dp))
+        // pontinho limão embaixo da aba ativa
+        Box(
+            Modifier
+                .size(width = (16f * v).dp, height = 3.dp)
+                .clip(CircleShape)
+                .background(p.destaque),
+        )
     }
 }
 
@@ -165,18 +230,23 @@ fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
 @Composable
 fun Cabecalho(titulo: String, subtitulo: String? = null) {
     val p = LocalPaleta.current
-    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Logo(30.dp)
-            Spacer(Modifier.width(10.dp))
-            Text(titulo, color = p.texto, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
+    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp)) {
+        Text(
+            titulo,
+            color = p.texto,
+            fontSize = 30.sp,
+            fontFamily = FonteTitulo,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = (-0.6).sp,
+            modifier = Modifier.entrada(0, 20f),
+        )
         if (subtitulo != null) {
             Text(
                 subtitulo,
                 color = p.textoSuave,
                 fontSize = 14.sp,
-                modifier = Modifier.padding(top = 6.dp),
+                lineHeight = 20.sp,
+                modifier = Modifier.padding(top = 4.dp).entrada(60, 20f),
             )
         }
     }

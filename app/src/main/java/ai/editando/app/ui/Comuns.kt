@@ -55,9 +55,10 @@ fun Cartao(
     val p = LocalPaleta.current
     var m = modifier
         .fillMaxWidth()
-        .clip(RoundedCornerShape(16.dp))
+        .clip(RoundedCornerShape(20.dp))
         .background(p.superficie)
-        .border(1.dp, p.borda, RoundedCornerShape(16.dp))
+    // no claro uma borda fina separa o cartão do fundo; no escuro a cor já separa
+    if (!p.escuro) m = m.border(1.dp, p.borda, RoundedCornerShape(20.dp))
     if (aoClicar != null) m = m.clickable { aoClicar() }
     Column(m.padding(16.dp), content = conteudo)
 }
@@ -89,7 +90,7 @@ fun Segmentos(
 ) {
     Row(
         modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(corFundo)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -99,7 +100,7 @@ fun Segmentos(
             Box(
                 Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(9.dp))
+                    .clip(RoundedCornerShape(11.dp))
                     .background(if (ativo) corSelecionada else Color.Transparent)
                     .clickable { aoEscolher(valor) }
                     .padding(vertical = 10.dp),

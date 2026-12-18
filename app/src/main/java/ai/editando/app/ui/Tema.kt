@@ -2,14 +2,27 @@ package ai.editando.app.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import android.content.Context
+import android.util.Base64
+import java.io.File
 
-/** Mesmas paletas do app de PC (tema.py). */
+/**
+ * Visual 2.0 do Editando.ai: fundo quase preto, roxo da logo como cor principal
+ * e um verde-limão só para destaques (palavra ativa da legenda, metas, selos).
+ * Os nomes dos campos continuam os mesmos para todas as telas antigas herdarem o visual novo.
+ */
 data class Paleta(
     val escuro: Boolean,
     val fundo: Color,
@@ -25,45 +38,58 @@ data class Paleta(
     val verdeFundo: Color,
     val erroFundo: Color,
     val erroTexto: Color,
+    /** Superfície um pouco mais alta (cartões dentro de cartões, campos). */
+    val superficie2: Color,
+    /** Verde-limão de destaque e o texto que vai em cima dele. */
+    val destaque: Color,
+    val sobreDestaque: Color,
 )
 
 val PaletaClara = Paleta(
     escuro = false,
-    fundo = Color(0xFFF5F4FB),
+    fundo = Color(0xFFF6F5F2),
     superficie = Color(0xFFFFFFFF),
-    borda = Color(0xFFE9E6F4),
-    bordaCampo = Color(0xFF8D87A8),
-    texto = Color(0xFF1D1A2F),
-    textoSuave = Color(0xFF5F5B76),
-    roxo = Color(0xFF7C4DFF),
-    roxoTexto = Color(0xFF5B2FE0),
-    roxoClaro = Color(0xFFEFE9FF),
+    borda = Color(0xFFE8E6EC),
+    bordaCampo = Color(0xFF9B97A8),
+    texto = Color(0xFF121117),
+    textoSuave = Color(0xFF66636F),
+    roxo = Color(0xFF6D4AFF),
+    roxoTexto = Color(0xFF5232E6),
+    roxoClaro = Color(0xFFEFEBFF),
     verde = Color(0xFF0E6B33),
-    verdeFundo = Color(0xFFE5F7EC),
+    verdeFundo = Color(0xFFE4F6EA),
     erroFundo = Color(0xFFFDECEC),
     erroTexto = Color(0xFFB3262B),
+    superficie2 = Color(0xFFF1F0EC),
+    destaque = Color(0xFFC6F135),
+    sobreDestaque = Color(0xFF121117),
 )
 
 val PaletaEscura = Paleta(
     escuro = true,
-    fundo = Color(0xFF14121F),
-    superficie = Color(0xFF1E1B2E),
-    borda = Color(0xFF2F2A47),
-    bordaCampo = Color(0xFF7F79A3),
-    texto = Color(0xFFF1EFFA),
-    textoSuave = Color(0xFFB9B4D1),
-    roxo = Color(0xFF7C4DFF),
-    roxoTexto = Color(0xFFC9B8FF),
-    roxoClaro = Color(0xFF2A2250),
+    fundo = Color(0xFF0B0A0F),
+    superficie = Color(0xFF15141B),
+    borda = Color(0xFF25232E),
+    bordaCampo = Color(0xFF4B4858),
+    texto = Color(0xFFF4F2F8),
+    textoSuave = Color(0xFF9A96A8),
+    roxo = Color(0xFF7B5CFF),
+    roxoTexto = Color(0xFFB8A6FF),
+    roxoClaro = Color(0xFF1E1933),
     verde = Color(0xFF86EFAC),
-    verdeFundo = Color(0xFF1B3A2A),
-    erroFundo = Color(0xFF3A1F25),
+    verdeFundo = Color(0xFF16301F),
+    erroFundo = Color(0xFF34191E),
     erroTexto = Color(0xFFFCA5A5),
+    superficie2 = Color(0xFF1D1C25),
+    destaque = Color(0xFFD4FF3A),
+    sobreDestaque = Color(0xFF0B0A0F),
 )
 
-/** Roxo do fundo da tela de login. */
-val RoxoMarca1 = Color(0xFF6F3FF5)
-val RoxoMarca2 = Color(0xFF4B22C9)
+/** Cores fixas da marca (abertura, login e boas-vindas são sempre escuros). */
+val PretoMarca = Color(0xFF0B0A0F)
+val RoxoMarca1 = Color(0xFF7B5CFF)
+val RoxoMarca2 = Color(0xFF4B2FD6)
+val LimaoMarca = Color(0xFFD4FF3A)
 
 /** Cor de cada estilo (igual ao app de PC). */
 object CorEstilo {
@@ -74,7 +100,74 @@ object CorEstilo {
     val Clean = Color(0xFF64748B)
 }
 
-val LocalPaleta = staticCompositionLocalOf { PaletaClara }
+/**
+ * Fontes do visual novo: Bricolage Grotesque (títulos) e Manrope (resto), licença OFL.
+ * Ficam em assets/fontes como texto (base64) e são gravadas como .ttf no aparelho
+ * na primeira abertura. Se algo der errado, o app usa a fonte padrão do Android.
+ */
+var FonteTitulo: FontFamily = FontFamily.Default
+    private set
+var FonteTexto: FontFamily = FontFamily.Default
+    private set
+
+object Fontes {
+    private var carregado = false
+
+    fun carregar(ctx: Context) {
+        if (carregado) return
+        carregado = true
+        val pasta = File(ctx.filesDir, "fontes").apply { mkdirs() }
+        fun arquivo(nome: String): File? = try {
+            val f = File(pasta, "$nome.ttf")
+            if (!f.exists() || f.length() == 0L) {
+                val texto = ctx.assets.open("fontes/$nome.b64").bufferedReader().use { it.readText() }
+                f.writeBytes(Base64.decode(texto, Base64.DEFAULT))
+            }
+            f
+        } catch (_: Exception) {
+            null
+        }
+        @OptIn(ExperimentalTextApi::class)
+        fun fonte(nome: String, peso: FontWeight): Font? = arquivo(nome)?.let {
+            try { Font(it, peso) } catch (_: Exception) { null }
+        }
+
+        val titulo = listOfNotNull(fonte("bricolage_800_v1", FontWeight.ExtraBold))
+        if (titulo.isNotEmpty()) FonteTitulo = FontFamily(titulo)
+        val texto = listOfNotNull(
+            fonte("manrope_400_v1", FontWeight.Normal),
+            fonte("manrope_500_v1", FontWeight.Medium),
+            fonte("manrope_700_v1", FontWeight.Bold),
+            fonte("manrope_800_v1", FontWeight.ExtraBold),
+        )
+        if (texto.isNotEmpty()) FonteTexto = FontFamily(texto)
+    }
+}
+
+private fun tipografia(): Typography {
+    val base = Typography()
+    fun TextStyle.t() = copy(fontFamily = FonteTexto)
+    fun TextStyle.d() = copy(fontFamily = FonteTitulo)
+    return Typography(
+        displayLarge = base.displayLarge.d(),
+        displayMedium = base.displayMedium.d(),
+        displaySmall = base.displaySmall.d(),
+        headlineLarge = base.headlineLarge.d(),
+        headlineMedium = base.headlineMedium.d(),
+        headlineSmall = base.headlineSmall.d(),
+        titleLarge = base.titleLarge.t(),
+        titleMedium = base.titleMedium.t(),
+        titleSmall = base.titleSmall.t(),
+        bodyLarge = base.bodyLarge.t(),
+        bodyMedium = base.bodyMedium.t(),
+        bodySmall = base.bodySmall.t(),
+        labelLarge = base.labelLarge.t(),
+        labelMedium = base.labelMedium.t(),
+        labelSmall = base.labelSmall.t(),
+    )
+}
+
+val LocalPaleta = staticCompositionLocalOf { PaletaEscura }
 
 @Composable
 fun usarEscuro(modo: String): Boolean = when (modo) {
@@ -83,23 +176,32 @@ fun usarEscuro(modo: String): Boolean = when (modo) {
     else -> isSystemInDarkTheme()
 }
 
+/** Aplica uma paleta (usado também para forçar o escuro no login e nas boas-vindas). */
 @Composable
-fun TemaEditando(modo: String, conteudo: @Composable () -> Unit) {
-    val p = if (usarEscuro(modo)) PaletaEscura else PaletaClara
+fun ComPaleta(p: Paleta, conteudo: @Composable () -> Unit) {
     val esquema = if (p.escuro) {
         darkColorScheme(
             primary = p.roxo, onPrimary = Color.White, background = p.fundo,
             surface = p.superficie, onBackground = p.texto, onSurface = p.texto,
             surfaceVariant = p.roxoClaro, onSurfaceVariant = p.textoSuave, error = p.erroTexto,
+            surfaceContainer = p.superficie, surfaceContainerHigh = p.superficie2,
+            outline = p.bordaCampo, outlineVariant = p.borda,
         )
     } else {
         lightColorScheme(
             primary = p.roxo, onPrimary = Color.White, background = p.fundo,
             surface = p.superficie, onBackground = p.texto, onSurface = p.texto,
             surfaceVariant = p.roxoClaro, onSurfaceVariant = p.textoSuave, error = p.erroTexto,
+            surfaceContainer = p.superficie, surfaceContainerHigh = p.superficie2,
+            outline = p.bordaCampo, outlineVariant = p.borda,
         )
     }
     CompositionLocalProvider(LocalPaleta provides p) {
-        MaterialTheme(colorScheme = esquema, content = conteudo)
+        MaterialTheme(colorScheme = esquema, typography = tipografia(), content = conteudo)
     }
+}
+
+@Composable
+fun TemaEditando(modo: String, conteudo: @Composable () -> Unit) {
+    ComPaleta(if (usarEscuro(modo)) PaletaEscura else PaletaClara, conteudo)
 }

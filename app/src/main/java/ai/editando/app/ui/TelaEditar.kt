@@ -110,6 +110,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var caixaAlta by mutableStateOf(true)
     var emojis by mutableStateOf(false)
     var palavrasChave by mutableStateOf(true)
+    var visualLegenda by mutableStateOf(prefs.texto("leg_visual", "padrao"))
 
     // Cortes
     var cortarPausas by mutableStateOf(true)
@@ -170,6 +171,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var zoom by mutableStateOf(true)
     var intensidadeZoom by mutableStateOf("medio")
     var tremida by mutableStateOf(false)
+    var seguirRosto by mutableStateOf(true)
 
     // Velocidade e formato
     var velocidade by mutableStateOf("1.0")
@@ -579,6 +581,16 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
     when (f) {
         Ferramenta.Legendas -> {
             LinhaSwitch("Legendas animadas", "Palavra por palavra, sincronizadas com a fala", pr.legendas) { pr.legendas = it }
+            RotuloPainel("Visual da legenda")
+            Pilulas(
+                listOf(
+                    "padrao" to "Do estilo",
+                    "palavra" to "Uma palavra por vez",
+                    "revista" to "Revista (itálico + destaque)",
+                    "caixa" to "Caixa na palavra",
+                ),
+                pr.visualLegenda,
+            ) { pr.visualLegenda = it }
             Divisor()
             LinhaSegmentos(
                 "Posição", null,
@@ -706,6 +718,11 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
 
         Ferramenta.Zoom -> {
             LinhaSwitch("Zoom dinâmico", "Troca o enquadramento no ritmo da fala", pr.zoom) { pr.zoom = it }
+            LinhaSwitch(
+                "Câmera segue o rosto",
+                "O zoom fecha no seu rosto e acompanha quando você se mexe (vale no vídeo exportado)",
+                pr.seguirRosto,
+            ) { pr.seguirRosto = it }
             if (pr.zoom) {
                 LinhaSegmentos(
                     "Intensidade", null,
@@ -736,11 +753,23 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
                 listOf("9:16" to "9:16 Reels/TikTok", "1:1" to "1:1 Feed", "4:5" to "4:5 Retrato", "16:9" to "16:9 YouTube"),
                 pr.formato,
             ) { pr.formato = it }
-            LinhaSegmentos(
-                "Preencher sobras com", null,
-                listOf("desfocado" to "Fundo desfocado", "preto" to "Preto"),
+            RotuloPainel("Quando o vídeo não for do mesmo formato")
+            Pilulas(
+                listOf(
+                    "desfocado" to "Fundo desfocado",
+                    "preto" to "Fundo preto",
+                    "rosto" to "Cortar e seguir o rosto",
+                ),
                 pr.fundoFormato,
             ) { pr.fundoFormato = it }
+            if (pr.fundoFormato == "rosto") {
+                Text(
+                    "Ótimo para vídeo deitado virar Reels: a imagem preenche a tela e acompanha você.",
+                    color = LocalPaleta.current.textoSuave,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
 
         Ferramenta.Marca -> {

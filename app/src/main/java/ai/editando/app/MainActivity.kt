@@ -70,6 +70,9 @@ class MainActivity : ComponentActivity() {
                     controle.isAppearanceLightNavigationBars = iconesEscuros
                 }
 
+                // Fontes do visual novo: baixa uma vez só (se ainda não tiver) e as telas trocam sozinhas.
+                LaunchedEffect(Unit) { Fontes.baixar(applicationContext) }
+
                 // Ao abrir, confere de novo no servidor (compra reembolsada sai do app).
                 LaunchedEffect(Unit) {
                     if (logado) {
@@ -90,7 +93,10 @@ class MainActivity : ComponentActivity() {
                         label = "tela",
                     ) { t ->
                         when (t) {
-                            "abertura" -> Abertura { abertura = false }
+                            "abertura" -> Abertura(curta = prefs.ligado("abertura_vista", false)) {
+                                prefs.mudar("abertura_vista", true)
+                                abertura = false
+                            }
                             "login" -> TelaLogin(licenca, prefs, aoEntrar = { logado = true })
                             "boas_vindas" -> TelaBoasVindas(prefs, licenca.emailSalvo) {
                                 prefs.mudar("boas_vindas_ok", true)

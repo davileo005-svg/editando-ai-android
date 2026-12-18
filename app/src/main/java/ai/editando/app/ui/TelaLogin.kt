@@ -1,5 +1,9 @@
 package ai.editando.app.ui
 
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -139,7 +143,13 @@ private fun ConteudoLogin(licenca: Licenca, aoEntrar: () -> Unit) {
 
             Spacer(Modifier.height(26.dp))
             Text(
-                "Grave.\nA gente edita.",
+                buildAnnotatedString {
+                    withStyle(SpanStyle(fontFamily = FonteSerifa, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Normal, letterSpacing = 0.sp)) {
+                        append("Grave.")
+                    }
+                    append("\nA gente ")
+                    withStyle(SpanStyle(color = p.destaque)) { append("edita.") }
+                },
                 color = p.texto,
                 fontSize = 38.sp,
                 lineHeight = 40.sp,

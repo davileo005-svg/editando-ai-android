@@ -14,8 +14,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
 import android.content.Context
-import android.util.Base64
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 import java.io.File
 
 /**
@@ -101,46 +108,86 @@ object CorEstilo {
 }
 
 /**
- * Fontes do visual novo: Bricolage Grotesque (títulos) e Manrope (resto), licença OFL.
- * Ficam em assets/fontes como texto (base64) e são gravadas como .ttf no aparelho
- * na primeira abertura. Se algo der errado, o app usa a fonte padrão do Android.
+ * Fontes do visual novo (todas com licença OFL, gratuitas para uso comercial):
+ * Bricolage Grotesque (títulos), Manrope (resto) e Instrument Serif itálico
+ * (o "toque de revista" das frases, igual às legendas que estão em alta).
+ *
+ * Na primeira abertura o app baixa os .ttf (uns 700 KB, uma vez só) e guarda no aparelho.
+ * Enquanto não baixou, usa a fonte padrão do Android; quando termina, as telas trocam sozinhas.
  */
-var FonteTitulo: FontFamily = FontFamily.Default
+var FonteTitulo: FontFamily by mutableStateOf(FontFamily.Default)
     private set
-var FonteTexto: FontFamily = FontFamily.Default
+var FonteTexto: FontFamily by mutableStateOf(FontFamily.Default)
+    private set
+var FonteSerifa: FontFamily by mutableStateOf(FontFamily.Serif)
     private set
 
 object Fontes {
-    private var carregado = false
+    private const val CDN = "https://cdn.jsdelivr.net/npm/@expo-google-fonts"
 
+    /** nome no aparelho -> caminho no pacote (versões fixas, nunca mudam). */
+    private val ARQUIVOS = mapOf(
+        "bricolage_700" to "bricolage-grotesque@0.4.2/700Bold/BricolageGrotesque_700Bold.ttf",
+        "bricolage_800" to "bricolage-grotesque@0.4.2/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf",
+        "manrope_400" to "manrope@0.4.3/400Regular/Manrope_400Regular.ttf",
+        "manrope_500" to "manrope@0.4.3/500Medium/Manrope_500Medium.ttf",
+        "manrope_600" to "manrope@0.4.3/600SemiBold/Manrope_600SemiBold.ttf",
+        "manrope_700" to "manrope@0.4.3/700Bold/Manrope_700Bold.ttf",
+        "manrope_800" to "manrope@0.4.3/800ExtraBold/Manrope_800ExtraBold.ttf",
+        "instrument_italic" to "instrument-serif@0.4.1/400Regular_Italic/InstrumentSerif_400Regular_Italic.ttf",
+    )
+
+    private fun pasta(ctx: Context) = File(ctx.filesDir, "fontes_v2").apply { mkdirs() }
+
+    /** Usa as fontes que já estão no aparelho (rápido, chamado ao abrir o app). */
+    @OptIn(ExperimentalTextApi::class)
     fun carregar(ctx: Context) {
-        if (carregado) return
-        carregado = true
-        val pasta = File(ctx.filesDir, "fontes").apply { mkdirs() }
-        fun arquivo(nome: String): File? = try {
-            val f = File(pasta, "$nome.ttf")
-            if (!f.exists() || f.length() == 0L) {
-                val texto = ctx.assets.open("fontes/$nome.b64").bufferedReader().use { it.readText() }
-                f.writeBytes(Base64.decode(texto, Base64.DEFAULT))
-            }
-            f
-        } catch (_: Exception) {
-            null
+        val dir = pasta(ctx)
+        fun fonte(nome: String, peso: FontWeight, estilo: FontStyle = FontStyle.Normal): Font? {
+            val f = File(dir, "$nome.ttf")
+            if (!f.exists() || f.length() < 1000L) return null
+            return try { Font(f, weight = peso, style = estilo) } catch (_: Exception) { null }
         }
-        @OptIn(ExperimentalTextApi::class)
-        fun fonte(nome: String, peso: FontWeight): Font? = arquivo(nome)?.let {
-            try { Font(it, peso) } catch (_: Exception) { null }
-        }
-
-        val titulo = listOfNotNull(fonte("bricolage_800_v1", FontWeight.ExtraBold))
+        val titulo = listOfNotNull(
+            fonte("bricolage_700", FontWeight.Bold),
+            fonte("bricolage_800", FontWeight.ExtraBold),
+        )
         if (titulo.isNotEmpty()) FonteTitulo = FontFamily(titulo)
         val texto = listOfNotNull(
-            fonte("manrope_400_v1", FontWeight.Normal),
-            fonte("manrope_500_v1", FontWeight.Medium),
-            fonte("manrope_700_v1", FontWeight.Bold),
-            fonte("manrope_800_v1", FontWeight.ExtraBold),
+            fonte("manrope_400", FontWeight.Normal),
+            fonte("manrope_500", FontWeight.Medium),
+            fonte("manrope_600", FontWeight.SemiBold),
+            fonte("manrope_700", FontWeight.Bold),
+            fonte("manrope_800", FontWeight.ExtraBold),
         )
         if (texto.isNotEmpty()) FonteTexto = FontFamily(texto)
+        fonte("instrument_italic", FontWeight.Normal, FontStyle.Italic)?.let { FonteSerifa = FontFamily(it) }
+    }
+
+    /** Baixa as fontes que faltam (em segundo plano) e já aplica. Sem internet, tenta na próxima vez. */
+    suspend fun baixar(ctx: Context) {
+        val baixou = withContext(Dispatchers.IO) {
+            val dir = pasta(ctx)
+            var algum = false
+            for ((nome, caminho) in ARQUIVOS) {
+                val f = File(dir, "$nome.ttf")
+                if (f.exists() && f.length() >= 1000L) continue
+                try {
+                    val con = URL("$CDN/$caminho").openConnection() as HttpURLConnection
+                    con.connectTimeout = 15000
+                    con.readTimeout = 20000
+                    if (con.responseCode == 200) {
+                        val tmp = File(dir, "$nome.tmp")
+                        con.inputStream.use { entrada -> tmp.outputStream().use { entrada.copyTo(it) } }
+                        if (tmp.length() >= 1000L && tmp.renameTo(f)) algum = true else tmp.delete()
+                    }
+                    con.disconnect()
+                } catch (_: Exception) {
+                }
+            }
+            algum
+        }
+        if (baixou) carregar(ctx)
     }
 }
 

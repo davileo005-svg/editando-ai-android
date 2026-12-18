@@ -14,8 +14,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import android.content.Context
-import android.util.Base64
 import java.io.File
 
 /**
@@ -101,46 +102,65 @@ object CorEstilo {
 }
 
 /**
- * Fontes do visual novo: Bricolage Grotesque (títulos) e Manrope (resto), licença OFL.
- * Ficam em assets/fontes como texto (base64) e são gravadas como .ttf no aparelho
- * na primeira abertura. Se algo der errado, o app usa a fonte padrão do Android.
+ * Fontes do visual novo (todas com licença OFL, gratuitas para uso comercial):
+ * Bricolage Grotesque (títulos), Manrope (resto) e Instrument Serif itálico
+ * (o "toque de revista" das frases, igual às legendas que estão em alta).
+ * O GitHub baixa os .ttf para assets/fontes na hora de montar o APK.
+ * Se algo der errado, o app usa a fonte padrão do Android.
  */
 var FonteTitulo: FontFamily = FontFamily.Default
     private set
 var FonteTexto: FontFamily = FontFamily.Default
     private set
+var FonteSerifa: FontFamily = FontFamily.Serif
+    private set
 
 object Fontes {
     private var carregado = false
 
+    @OptIn(ExperimentalTextApi::class)
     fun carregar(ctx: Context) {
         if (carregado) return
         carregado = true
-        val pasta = File(ctx.filesDir, "fontes").apply { mkdirs() }
+        val pasta = File(ctx.filesDir, "fontes_v2").apply { mkdirs() }
         fun arquivo(nome: String): File? = try {
-            val f = File(pasta, "$nome.ttf")
+            val f = File(pasta, nome)
             if (!f.exists() || f.length() == 0L) {
-                val texto = ctx.assets.open("fontes/$nome.b64").bufferedReader().use { it.readText() }
-                f.writeBytes(Base64.decode(texto, Base64.DEFAULT))
+                ctx.assets.open("fontes/$nome").use { entrada ->
+                    f.outputStream().use { saida -> entrada.copyTo(saida) }
+                }
             }
             f
         } catch (_: Exception) {
             null
         }
-        @OptIn(ExperimentalTextApi::class)
-        fun fonte(nome: String, peso: FontWeight): Font? = arquivo(nome)?.let {
-            try { Font(it, peso) } catch (_: Exception) { null }
+
+        // Fontes "variáveis": um arquivo só com todos os pesos.
+        fun variavel(f: File, peso: Int): Font? = try {
+            Font(
+                f,
+                weight = FontWeight(peso),
+                style = FontStyle.Normal,
+                variationSettings = FontVariation.Settings(FontVariation.weight(peso)),
+            )
+        } catch (_: Exception) {
+            null
         }
 
-        val titulo = listOfNotNull(fonte("bricolage_800_v1", FontWeight.ExtraBold))
-        if (titulo.isNotEmpty()) FonteTitulo = FontFamily(titulo)
-        val texto = listOfNotNull(
-            fonte("manrope_400_v1", FontWeight.Normal),
-            fonte("manrope_500_v1", FontWeight.Medium),
-            fonte("manrope_700_v1", FontWeight.Bold),
-            fonte("manrope_800_v1", FontWeight.ExtraBold),
-        )
-        if (texto.isNotEmpty()) FonteTexto = FontFamily(texto)
+        arquivo("bricolage.ttf")?.let { f ->
+            val lista = listOfNotNull(variavel(f, 700), variavel(f, 800))
+            if (lista.isNotEmpty()) FonteTitulo = FontFamily(lista)
+        }
+        arquivo("manrope.ttf")?.let { f ->
+            val lista = listOf(400, 500, 600, 700, 800).mapNotNull { variavel(f, it) }
+            if (lista.isNotEmpty()) FonteTexto = FontFamily(lista)
+        }
+        arquivo("instrument_italic.ttf")?.let { f ->
+            try {
+                FonteSerifa = FontFamily(Font(f, weight = FontWeight.Normal, style = FontStyle.Italic))
+            } catch (_: Exception) {
+            }
+        }
     }
 }
 

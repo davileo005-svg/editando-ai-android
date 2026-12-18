@@ -90,7 +90,10 @@ class MainActivity : ComponentActivity() {
                         label = "tela",
                     ) { t ->
                         when (t) {
-                            "abertura" -> Abertura { abertura = false }
+                            "abertura" -> Abertura(curta = prefs.ligado("abertura_vista", false)) {
+                                prefs.mudar("abertura_vista", true)
+                                abertura = false
+                            }
                             "login" -> TelaLogin(licenca, prefs, aoEntrar = { logado = true })
                             "boas_vindas" -> TelaBoasVindas(prefs, licenca.emailSalvo) {
                                 prefs.mudar("boas_vindas_ok", true)

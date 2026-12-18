@@ -178,10 +178,11 @@ fun Abertura(curta: Boolean = false, aoTerminar: () -> Unit) {
         // Logo final
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Image(
-                painterResource(R.drawable.logo_app),
+                painterResource(R.drawable.logo_nova),
                 contentDescription = null,
                 modifier = Modifier
                     .size(92.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
                     .graphicsLayer {
                         val v = logo.value
                         val s = 0.5f + 0.5f * v

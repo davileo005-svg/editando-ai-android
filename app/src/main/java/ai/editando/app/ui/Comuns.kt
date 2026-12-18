@@ -38,7 +38,7 @@ const val EMAIL_SUPORTE = "mailto:editando.ai.00@gmail.com"
 @Composable
 fun Logo(tamanho: Dp = 64.dp) {
     Image(
-        painter = painterResource(R.drawable.logo_app),
+        painter = painterResource(R.drawable.logo_nova),
         contentDescription = "Editando.ai",
         modifier = Modifier
             .size(tamanho)

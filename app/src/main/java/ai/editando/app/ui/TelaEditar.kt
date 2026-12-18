@@ -123,6 +123,11 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var chamadaFinal by mutableStateOf(false)
     var textoChamada by mutableStateOf("Siga para mais dicas")
 
+    // Motion graphics a partir da fala
+    var motion by mutableStateOf(true)
+    var frequenciaMotion by mutableStateOf("medio")
+    var fundoMotion by mutableStateOf("claro")
+
     // Gráficos
     var graficos by mutableStateOf(false)
     var frequenciaGraficos by mutableStateOf("medio")
@@ -624,6 +629,24 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
         }
 
         Ferramenta.Graficos -> {
+            LinhaSwitch(
+                "Motion da fala",
+                "A IA ouve o que você fala e cria animações: números subindo, certo/errado, ícones, dinheiro voando e frases de impacto",
+                pr.motion,
+            ) { pr.motion = it }
+            if (pr.motion) {
+                LinhaSegmentos(
+                    "Quantidade de animações", null,
+                    listOf("pouco" to "Pouco", "medio" to "Médio", "muito" to "Muito"),
+                    pr.frequenciaMotion,
+                ) { pr.frequenciaMotion = it }
+                RotuloPainel("Cor das telas de frase")
+                Pilulas(
+                    listOf("claro" to "Papel claro", "escuro" to "Escuro"),
+                    pr.fundoMotion,
+                ) { pr.fundoMotion = it }
+            }
+            Divisor()
             LinhaSwitch("Gráficos animados", "Elementos que entram no meio do vídeo para prender a atenção", pr.graficos) { pr.graficos = it }
             if (pr.graficos) {
                 LinhaSegmentos(

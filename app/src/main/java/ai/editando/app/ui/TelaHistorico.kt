@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -59,7 +60,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun TelaHistorico(aoNovoVideo: () -> Unit) {
+fun TelaHistorico(aoNovoVideo: () -> Unit, aoReeditar: (String) -> Unit = {}) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     var lista by remember { mutableStateOf(Historico.listar(ctx)) }
@@ -79,7 +80,9 @@ fun TelaHistorico(aoNovoVideo: () -> Unit) {
                 items(lista, key = { it.uri }) { v ->
                     ItemVideo(
                         v,
+                        podeReeditar = ProjetosSalvos.existe(ctx, v.uri),
                         aoAssistir = { assistirVideo(ctx, v.uri) },
+                        aoReeditar = { aoReeditar(v.uri) },
                         aoCompartilhar = { compartilharVideo(ctx, v.uri) },
                         aoApagar = { apagar = v },
                     )
@@ -96,6 +99,7 @@ fun TelaHistorico(aoNovoVideo: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     Historico.remover(ctx, v)
+                    ProjetosSalvos.apagar(ctx, v.uri)
                     lista = Historico.listar(ctx)
                     apagar = null
                 }) { Text("Apagar", color = p.erroTexto) }
@@ -109,7 +113,14 @@ fun TelaHistorico(aoNovoVideo: () -> Unit) {
 }
 
 @Composable
-private fun ItemVideo(v: VideoSalvo, aoAssistir: () -> Unit, aoCompartilhar: () -> Unit, aoApagar: () -> Unit) {
+private fun ItemVideo(
+    v: VideoSalvo,
+    podeReeditar: Boolean,
+    aoAssistir: () -> Unit,
+    aoReeditar: () -> Unit,
+    aoCompartilhar: () -> Unit,
+    aoApagar: () -> Unit,
+) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     val miniatura by produceState<Bitmap?>(null, v.uri) {
@@ -178,6 +189,21 @@ private fun ItemVideo(v: VideoSalvo, aoAssistir: () -> Unit, aoCompartilhar: () 
                 Etiqueta(dur)
                 Spacer(Modifier.width(6.dp))
                 Etiqueta(v.formato)
+            }
+            if (podeReeditar) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(p.roxo)
+                        .clickable { aoReeditar() }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.Edit, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("Reeditar", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
         IconButton(onClick = aoCompartilhar) {

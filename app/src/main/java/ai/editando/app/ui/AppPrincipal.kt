@@ -68,7 +68,7 @@ enum class Kit { Conversor, Separador, Gancho }
 /** O que está aberto em tela cheia por cima das abas. */
 private sealed interface Aberto {
     data object Nada : Aberto
-    data class Editor(val estilo: String, val ferramenta: Ferramenta?) : Aberto
+    data class Editor(val estilo: String, val ferramenta: Ferramenta?, val projetoSalvo: String? = null) : Aberto
     data class DoKit(val kit: Kit) : Aberto
 }
 
@@ -109,6 +109,7 @@ fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
                 prefs = prefs,
                 estiloInicial = a.estilo,
                 ferramentaInicial = a.ferramenta,
+                projetoSalvo = a.projetoSalvo,
                 aoVoltar = fechar,
             )
             is Aberto.DoKit -> when (a.kit) {
@@ -139,7 +140,10 @@ fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
                             aoAbrirKit = { aberto = Aberto.DoKit(it) },
                             aoAbrirConta = { aba = Aba.Conta },
                         )
-                        Aba.Historico -> TelaHistorico(aoNovoVideo = { abrirEditor(estiloPadrao, null) })
+                        Aba.Historico -> TelaHistorico(
+                            aoNovoVideo = { abrirEditor(estiloPadrao, null) },
+                            aoReeditar = { chave -> aberto = Aberto.Editor(estiloPadrao, null, chave) },
+                        )
                         Aba.Ajustes -> TelaAjustes(prefs)
                         Aba.Conta -> TelaConta(licenca, aoSair)
                     }

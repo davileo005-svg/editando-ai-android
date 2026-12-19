@@ -144,6 +144,7 @@ object Fontes {
     fun carregar(ctx: Context) {
         val dir = pasta(ctx)
         TiposMotion.pasta = dir
+        FontesLegenda.pasta = dir
         fun fonte(nome: String, peso: FontWeight, estilo: FontStyle = FontStyle.Normal): Font? {
             val f = File(dir, "$nome.ttf")
             if (!f.exists() || f.length() < 1000L) return null

@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -168,6 +170,7 @@ fun LinhaSegmentos(
     descricao: String? = null,
     opcoes: List<Pair<String, String>>,
     selecionada: String,
+    explicacoes: Map<String, String> = emptyMap(),
     aoEscolher: (String) -> Unit,
 ) {
     val p = LocalPaleta.current
@@ -187,6 +190,35 @@ fun LinhaSegmentos(
             corTextoSelecionado = Color.White,
             modifier = Modifier.fillMaxWidth(),
         )
+        Explicacao(explicacoes[selecionada])
+    }
+}
+
+/** Caixinha que explica a opção escolhida (aparece logo embaixo das opções). */
+@Composable
+fun Explicacao(texto: String?) {
+    if (texto.isNullOrBlank()) return
+    val p = LocalPaleta.current
+    androidx.compose.animation.AnimatedContent(
+        targetState = texto,
+        label = "explicacao",
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    ) { t ->
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(p.roxoClaro)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            androidx.compose.material3.Icon(
+                Icons.Outlined.Info,
+                contentDescription = null,
+                tint = p.roxoTexto,
+                modifier = Modifier.padding(end = 8.dp, top = 1.dp).size(18.dp),
+            )
+            Text(t, color = p.texto, fontSize = 13.sp, lineHeight = 18.sp)
+        }
     }
 }
 
@@ -220,6 +252,17 @@ fun LinhaSlider(
 /** Fileira de "pílulas" para escolher uma opção (filtros, tamanhos...). */
 @Composable
 fun Pilulas(
+    opcoes: List<Pair<String, String>>,
+    selecionada: String,
+    explicacoes: Map<String, String> = emptyMap(),
+    aoEscolher: (String) -> Unit,
+) {
+    PilulasSo(opcoes, selecionada, aoEscolher)
+    Explicacao(explicacoes[selecionada])
+}
+
+@Composable
+private fun PilulasSo(
     opcoes: List<Pair<String, String>>,
     selecionada: String,
     aoEscolher: (String) -> Unit,

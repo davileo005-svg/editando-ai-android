@@ -1,0 +1,82 @@
+package ai.editando.app.ui
+
+import android.content.Context
+import android.graphics.Typeface
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * Fontes que a pessoa pode escolher para a legenda (todas com licença OFL, livres para uso comercial).
+ * O app baixa a fonte uma vez só, quando ela é escolhida, e guarda no aparelho.
+ */
+object FontesLegenda {
+    data class Opcao(val id: String, val nome: String, val explicacao: String, val arquivo: String, val caminho: String)
+
+    private const val CDN = "https://cdn.jsdelivr.net/npm/@expo-google-fonts"
+
+    val OPCOES = listOf(
+        Opcao("padrao", "Do estilo", "Usa a fonte que combina com o estilo escolhido.", "", ""),
+        Opcao("bricolage", "Bricolage", "Moderna e marcante, a mesma do app.", "bricolage_800", "bricolage-grotesque@0.4.2/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf"),
+        Opcao("montserrat", "Montserrat", "Grossa e redonda, clássica dos vídeos virais.", "montserrat_900", "montserrat@0.4.2/900Black/Montserrat_900Black.ttf"),
+        Opcao("poppins", "Poppins", "Limpa e geométrica, ótima para dicas e tutoriais.", "poppins_800", "poppins@0.4.1/800ExtraBold/Poppins_800ExtraBold.ttf"),
+        Opcao("anton", "Anton", "Alta e estreita, cabe mais texto e chama atenção.", "anton_400", "anton@0.4.2/400Regular/Anton_400Regular.ttf"),
+        Opcao("bebas", "Bebas Neue", "Só maiúsculas, estilo cartaz e esporte.", "bebas_400", "bebas-neue@0.4.1/400Regular/BebasNeue_400Regular.ttf"),
+        Opcao("inter", "Inter", "Discreta e muito legível, boa para podcast.", "inter_800", "inter@0.4.3/800ExtraBold/Inter_800ExtraBold.ttf"),
+        Opcao("playfair", "Playfair", "Serifada e elegante, ar de revista.", "playfair_700i", "playfair-display@0.4.2/700Bold_Italic/PlayfairDisplay_700Bold_Italic.ttf"),
+        Opcao("instrument", "Instrument", "Itálico fino, o \"toque de revista\" que está em alta.", "instrument_italic", "instrument-serif@0.4.1/400Regular_Italic/InstrumentSerif_400Regular_Italic.ttf"),
+    )
+
+    @Volatile var pasta: File? = null
+    private val cache = HashMap<String, Typeface>()
+
+    private fun opcao(id: String) = OPCOES.firstOrNull { it.id == id }
+
+    private fun arquivo(o: Opcao): File? = pasta?.let { File(it, o.arquivo + ".ttf") }
+
+    /** Já está no aparelho? */
+    fun pronta(id: String): Boolean {
+        val o = opcao(id) ?: return true
+        if (o.arquivo.isEmpty()) return true
+        val f = arquivo(o) ?: return false
+        return f.exists() && f.length() > 1000L
+    }
+
+    /** A fonte escolhida, ou null para usar a do estilo (ou se ainda não baixou). */
+    @Synchronized
+    fun tipo(id: String): Typeface? {
+        if (id == "padrao") return null
+        cache[id]?.let { return it }
+        val o = opcao(id) ?: return null
+        val f = arquivo(o) ?: return null
+        if (!f.exists() || f.length() < 1000L) return null
+        return try {
+            Typeface.createFromFile(f).also { cache[id] = it }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Baixa a fonte se faltar (rodar fora da tela principal). Devolve true se ficou pronta. */
+    fun baixar(ctx: Context, id: String): Boolean {
+        val o = opcao(id) ?: return false
+        if (o.arquivo.isEmpty()) return true
+        val dir = pasta ?: File(ctx.filesDir, "fontes_v2").apply { mkdirs() }.also { pasta = it }
+        val f = File(dir, o.arquivo + ".ttf")
+        if (f.exists() && f.length() > 1000L) return true
+        return try {
+            val con = URL("$CDN/${o.caminho}").openConnection() as HttpURLConnection
+            con.connectTimeout = 15000
+            con.readTimeout = 20000
+            val ok = if (con.responseCode == 200) {
+                val tmp = File(dir, o.arquivo + ".tmp")
+                con.inputStream.use { entrada -> tmp.outputStream().use { entrada.copyTo(it) } }
+                tmp.length() > 1000L && tmp.renameTo(f)
+            } else false
+            con.disconnect()
+            ok
+        } catch (_: Exception) {
+            false
+        }
+    }
+}

@@ -43,6 +43,11 @@ class Desenhista(
     private val leve: Boolean = false,
 ) {
     private val estilo = pr.estilo
+    /**
+     * Medida base dos textos: a largura no 9:16. Em 1:1, 4:5 e 16:9 a legenda fica
+     * do mesmo tamanho em relação à pessoa (não cresce só porque o vídeo é mais largo).
+     */
+    private val u: Float = minOf(w.toFloat(), h * 0.62f)
     private val corEstilo = estiloPorId(estilo).cor.toArgb()
     private val corDestaque = when (pr.corDestaque) {
         "amarelo" -> 0xFFFFD400.toInt()
@@ -79,12 +84,12 @@ class Desenhista(
         if (pr.marca && pr.textoMarca.isNotBlank()) {
             val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.argb(200, 255, 255, 255)
-                textSize = w * 0.036f
+                textSize = u * 0.036f
                 typeface = Typeface.DEFAULT_BOLD
-                setShadowLayer(w * 0.006f, 0f, 0f, Color.argb(160, 0, 0, 0))
+                setShadowLayer(u * 0.006f, 0f, 0f, Color.argb(160, 0, 0, 0))
                 textAlign = Paint.Align.RIGHT
             }
-            val margem = w * 0.045f
+            val margem = u * 0.045f
             val y = if (pr.posicaoMarca == "cima") margem + tp.textSize + barra else h - margem - barra
             c.drawText(pr.textoMarca, w - margem, y, tp)
         }
@@ -127,8 +132,8 @@ class Desenhista(
             }
         }
         if (fi >= 0 && !cheia) desenharFrase(c, frases[fi], wi)
-        if (tit) caixa(c, titulo.uppercase(), h * 0.085f + barra, Color.argb(160, 0, 0, 0), w * 0.056f)
-        if (cha) caixa(c, pr.textoChamada, h * 0.085f + barra, ROXO, w * 0.056f)
+        if (tit) caixa(c, titulo.uppercase(), h * 0.085f + barra, Color.argb(160, 0, 0, 0), u * 0.056f)
+        if (cha) caixa(c, pr.textoChamada, h * 0.085f + barra, ROXO, u * 0.056f)
         return bmp
     }
 
@@ -182,7 +187,7 @@ class Desenhista(
         val chave = pr.palavrasChave && pw.forte
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = fonteLegenda(TiposMotion.titulo())
-            textSize = w * 0.09f * escala * (if (chave) 1.15f else 1f)
+            textSize = u * 0.09f * escala * (if (chave) 1.15f else 1f)
             textAlign = Paint.Align.CENTER
         }
         val larg = p.measureText(txt)
@@ -217,17 +222,17 @@ class Desenhista(
         val escala = escalaLegenda()
         val serifa = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = TiposMotion.serifa()
-            textSize = w * 0.058f * escala
+            textSize = u * 0.058f * escala
             textAlign = Paint.Align.CENTER
             color = Color.WHITE
-            setShadowLayer(w * 0.012f, 0f, w * 0.003f, Color.argb(190, 0, 0, 0))
+            setShadowLayer(u * 0.012f, 0f, u * 0.003f, Color.argb(190, 0, 0, 0))
         }
         val grande = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = fonteLegenda(TiposMotion.titulo())
-            textSize = w * 0.112f * escala
+            textSize = u * 0.112f * escala
             textAlign = Paint.Align.CENTER
             color = corChave()
-            setShadowLayer(w * 0.016f, 0f, w * 0.004f, Color.argb(170, 0, 0, 0))
+            setShadowLayer(u * 0.016f, 0f, u * 0.004f, Color.argb(170, 0, 0, 0))
         }
         val visivel = { k: Int -> atual < 0 || k <= atual }
         val antes = (0 until iChave).filter(visivel).joinToString(" ") { limpas[it].lowercase() }
@@ -261,7 +266,7 @@ class Desenhista(
     /** Visual "Caixa na palavra": a palavra falada ganha uma caixa colorida atrás. */
     private fun desenharCaixa(c: Canvas, f: Frase, atual: Int) {
         val escala = escalaLegenda()
-        val tam = w * 0.068f * escala
+        val tam = u * 0.068f * escala
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = fonteLegenda(TiposMotion.titulo())
             textSize = tam
@@ -310,7 +315,7 @@ class Desenhista(
             "caixa" -> { desenharCaixa(c, f, atual); return }
         }
         val escala = escalaLegenda()
-        val tam = w * escala * when (estilo) {
+        val tam = u * escala * when (estilo) {
             "viral" -> 0.078f
             "publicitario" -> 0.074f
             "podcast" -> 0.052f
@@ -422,21 +427,21 @@ class Desenhista(
                 color = cor
                 alpha = alfa
                 style = Paint.Style.STROKE
-                strokeWidth = w * 0.016f
+                strokeWidth = u * 0.016f
                 strokeCap = Paint.Cap.ROUND
                 strokeJoin = Paint.Join.ROUND
-                setShadowLayer(w * 0.01f, 0f, 0f, Color.argb(150, 0, 0, 0))
+                setShadowLayer(u * 0.01f, 0f, 0f, Color.argb(150, 0, 0, 0))
             }
             val x = if (direita) w * 0.80f else w * 0.20f
-            val y1 = yLegenda - w * 0.10f
-            val y0 = y1 - w * 0.08f
+            val y1 = yLegenda - u * 0.10f
+            val y0 = y1 - u * 0.08f
             c.save()
             c.scale(s, s, x, y1)
             c.drawLine(x, y0, x, y1, p)
             c.drawPath(Path().apply {
-                moveTo(x - w * 0.035f, y1 - w * 0.035f)
+                moveTo(x - u * 0.035f, y1 - u * 0.035f)
                 lineTo(x, y1)
-                lineTo(x + w * 0.035f, y1 - w * 0.035f)
+                lineTo(x + u * 0.035f, y1 - u * 0.035f)
             }, p)
             c.restore()
             return
@@ -444,17 +449,17 @@ class Desenhista(
         val emoji = d.tipo == "emoji"
         val texto = if (emoji) d.texto else d.texto.uppercase()
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = w * when (d.tipo) { "emoji" -> 0.10f; "numero" -> 0.072f; else -> 0.056f }
+            textSize = u * when (d.tipo) { "emoji" -> 0.10f; "numero" -> 0.072f; else -> 0.056f }
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
             textAlign = Paint.Align.LEFT
         }
         var largura = tp.measureText(texto)
-        if (largura > w * 0.40f) {
-            tp.textSize *= w * 0.40f / largura
+        if (largura > u * 0.40f) {
+            tp.textSize *= u * 0.40f / largura
             largura = tp.measureText(texto)
         }
         val pad = if (emoji) 0f else tp.textSize * 0.42f
-        val margem = w * 0.06f
+        val margem = u * 0.06f
         val cy = h * 0.17f + barra
         val esq = if (direita) w - margem - largura - 2 * pad else margem
         val ret = RectF(esq, cy - tp.textSize * 0.80f - pad * 0.5f, esq + largura + 2 * pad, cy + tp.textSize * 0.22f + pad * 0.5f)
@@ -531,10 +536,10 @@ class Desenhista(
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setMaxLines(3)
             .build()
-        val pad = w * 0.035f
+        val pad = u * 0.035f
         c.drawRoundRect(
             RectF(w * 0.10f - pad, topo - pad, w * 0.90f + pad, topo + layout.height + pad),
-            w * 0.03f, w * 0.03f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fundo },
+            u * 0.03f, u * 0.03f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fundo },
         )
         c.save()
         c.translate(w * 0.10f, topo)

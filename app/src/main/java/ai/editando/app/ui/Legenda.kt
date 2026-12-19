@@ -148,9 +148,23 @@ class Desenhista(
         else -> 3
     }
 
+    private fun escalaLegenda(): Float = when (pr.tamanhoLegenda) { "pp" -> 0.62f; "p" -> 0.8f; "g" -> 1.25f; else -> 1f }
+    private val lateral: Boolean get() = pr.posicaoLegenda == "esquerda" || pr.posicaoLegenda == "direita"
+    /** Largura máxima de uma linha: metade da tela quando a legenda fica de lado. */
+    private fun larguraMaxLegenda(): Float = if (lateral) w * 0.46f else w * 0.84f
+    private fun xCentroLegenda(): Float = when (pr.posicaoLegenda) { "esquerda" -> w * 0.28f; "direita" -> w * 0.72f; else -> w / 2f }
+    /** Onde começa cada linha: no meio, ou alinhada na esquerda/direita. */
+    private fun inicioLinha(larguraLinha: Float): Float = when (pr.posicaoLegenda) {
+        "esquerda" -> w * 0.05f
+        "direita" -> w * 0.95f - larguraLinha
+        else -> (w - larguraLinha) / 2f
+    }
+    /** Fonte escolhida pela pessoa (se já baixou), senão a do estilo. */
+    private fun fonteLegenda(padrao: Typeface): Typeface = FontesLegenda.tipo(pr.fonteLegenda) ?: padrao
+
     private fun centroLegenda(): Float = when (pr.posicaoLegenda) {
         "cima" -> h * 0.22f + barra
-        "meio" -> h * 0.5f
+        "meio", "esquerda", "direita" -> h * 0.5f
         "meio_baixo" -> h * 0.64f
         else -> h * 0.76f - barra * 0.5f
     }
@@ -164,27 +178,29 @@ class Desenhista(
         var txt = pw.texto.trim().trim(',', '.', ';', ':')
         if (pr.caixaAlta) txt = txt.uppercase()
         if (txt.isEmpty()) return
-        val escala = when (pr.tamanhoLegenda) { "p" -> 0.8f; "g" -> 1.25f; else -> 1f }
+        val escala = escalaLegenda()
         val chave = pr.palavrasChave && pw.forte
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = TiposMotion.titulo()
+            typeface = fonteLegenda(TiposMotion.titulo())
             textSize = w * 0.125f * escala * (if (chave) 1.2f else 1f)
             textAlign = Paint.Align.CENTER
         }
         val larg = p.measureText(txt)
-        if (larg > w * 0.88f) p.textSize = p.textSize * w * 0.88f / larg
+        val maxPalavra = larguraMaxLegenda() * 1.04f
+        if (larg > maxPalavra) p.textSize = p.textSize * maxPalavra / larg
+        val cx = xCentroLegenda()
         val y = centroLegenda() + p.textSize * 0.35f
         val pulo = floatArrayOf(1.28f, 1.12f, 1.03f, 1f)[popPasso]
         c.save()
-        c.scale(pulo, pulo, w / 2f, y - p.textSize * 0.35f)
+        c.scale(pulo, pulo, cx, y - p.textSize * 0.35f)
         p.style = Paint.Style.STROKE
         p.strokeWidth = p.textSize * 0.15f
         p.strokeJoin = Paint.Join.ROUND
         p.color = Color.BLACK
-        c.drawText(txt, w / 2f, y, p)
+        c.drawText(txt, cx, y, p)
         p.style = Paint.Style.FILL
         p.color = if (chave) corChave() else Color.WHITE
-        c.drawText(txt, w / 2f, y, p)
+        c.drawText(txt, cx, y, p)
         c.restore()
     }
 
@@ -198,7 +214,7 @@ class Desenhista(
         val limpas = ps.map { it.texto.trim().trim(',', '.', ';', ':', '!', '?') }
         val iChave = ps.indexOfFirst { it.forte }.takeIf { it >= 0 }
             ?: limpas.indices.maxByOrNull { limpas[it].count { ch -> ch.isLetterOrDigit() } } ?: 0
-        val escala = when (pr.tamanhoLegenda) { "p" -> 0.8f; "g" -> 1.25f; else -> 1f }
+        val escala = escalaLegenda()
         val serifa = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = TiposMotion.serifa()
             textSize = w * 0.074f * escala
@@ -207,7 +223,7 @@ class Desenhista(
             setShadowLayer(w * 0.012f, 0f, w * 0.003f, Color.argb(190, 0, 0, 0))
         }
         val grande = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = TiposMotion.titulo()
+            typeface = fonteLegenda(TiposMotion.titulo())
             textSize = w * 0.15f * escala
             textAlign = Paint.Align.CENTER
             color = corChave()
@@ -218,34 +234,36 @@ class Desenhista(
         val depois = (iChave + 1 until ps.size).filter(visivel).joinToString(" ") { limpas[it].lowercase() }
         var chaveTxt = limpas[iChave]
         chaveTxt = if (pr.caixaAlta) chaveTxt.uppercase() else chaveTxt.lowercase()
+        val maxW = larguraMaxLegenda() * 1.04f
         val lg = grande.measureText(chaveTxt)
-        if (lg > w * 0.88f) grande.textSize = grande.textSize * w * 0.88f / lg
+        if (lg > maxW) grande.textSize = grande.textSize * maxW / lg
         for (tp in listOf(serifa)) {
             val maior = maxOf(tp.measureText(antes), tp.measureText(depois))
-            if (maior > w * 0.86f) tp.textSize = tp.textSize * w * 0.86f / maior
+            if (maior > maxW) tp.textSize = tp.textSize * maxW / maior
         }
+        val cx = xCentroLegenda()
         val hs = serifa.textSize * 1.18f
         val hg = grande.textSize * 0.95f
         val total = (if (antes.isNotEmpty()) hs else 0f) + hg + (if (depois.isNotEmpty()) hs else 0f)
         var y = centroLegenda() - total / 2f
         if (antes.isNotEmpty()) {
             y += hs
-            c.drawText(antes, w / 2f, y - serifa.textSize * 0.2f, serifa)
+            c.drawText(antes, cx, y - serifa.textSize * 0.2f, serifa)
         }
         y += hg
-        if (visivel(iChave)) c.drawText(chaveTxt, w / 2f, y - grande.textSize * 0.12f, grande)
+        if (visivel(iChave)) c.drawText(chaveTxt, cx, y - grande.textSize * 0.12f, grande)
         if (depois.isNotEmpty()) {
             y += hs
-            c.drawText(depois, w / 2f, y - serifa.textSize * 0.15f, serifa)
+            c.drawText(depois, cx, y - serifa.textSize * 0.15f, serifa)
         }
     }
 
     /** Visual "Caixa na palavra": a palavra falada ganha uma caixa colorida atrás. */
     private fun desenharCaixa(c: Canvas, f: Frase, atual: Int) {
-        val escala = when (pr.tamanhoLegenda) { "p" -> 0.8f; "g" -> 1.25f; else -> 1f }
+        val escala = escalaLegenda()
         val tam = w * 0.068f * escala
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = TiposMotion.titulo()
+            typeface = fonteLegenda(TiposMotion.titulo())
             textSize = tam
         }
         val textos = f.palavras.map { val s = it.texto.trim(); if (pr.caixaAlta) s.uppercase() else s }
@@ -255,7 +273,7 @@ class Desenhista(
         var lw = 0f
         for (i in textos.indices) {
             val soma = larg[i] + if (linhas.last().isEmpty()) 0f else esp
-            if (lw + soma > w * 0.84f && linhas.last().isNotEmpty()) { linhas += mutableListOf(i); lw = larg[i] } else { linhas.last() += i; lw += soma }
+            if (lw + soma > larguraMaxLegenda() && linhas.last().isNotEmpty()) { linhas += mutableListOf(i); lw = larg[i] } else { linhas.last() += i; lw += soma }
         }
         val alt = tam * 1.3f
         var y = centroLegenda() - alt * linhas.size / 2f + tam * 0.95f
@@ -263,7 +281,7 @@ class Desenhista(
         val claro = Color.red(cor) * 0.299 + Color.green(cor) * 0.587 + Color.blue(cor) * 0.114 > 160
         for (linha in linhas) {
             val lwl = linha.sumOf { larg[it].toDouble() }.toFloat() + esp * (linha.size - 1)
-            var x = (w - lwl) / 2f
+            var x = inicioLinha(lwl)
             for (i in linha) {
                 val ativo = i == atual
                 if (ativo) {
@@ -291,7 +309,7 @@ class Desenhista(
             "revista" -> { desenharRevista(c, f, atual); return }
             "caixa" -> { desenharCaixa(c, f, atual); return }
         }
-        val escala = when (pr.tamanhoLegenda) { "p" -> 0.8f; "g" -> 1.25f; else -> 1f }
+        val escala = escalaLegenda()
         val tam = w * escala * when (estilo) {
             "viral" -> 0.078f
             "publicitario" -> 0.074f
@@ -307,16 +325,18 @@ class Desenhista(
         }
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = tam
-            typeface = when (estilo) {
-                "cinematografico" -> Typeface.create(Typeface.SERIF, Typeface.NORMAL)
-                "podcast", "clean" -> Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                else -> Typeface.create("sans-serif-black", Typeface.BOLD)
-            }
+            typeface = fonteLegenda(
+                when (estilo) {
+                    "cinematografico" -> Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+                    "podcast", "clean" -> Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    else -> Typeface.create("sans-serif-black", Typeface.BOLD)
+                },
+            )
         }
         // Espaço entre palavras: maior nos estilos com contorno grosso, para não grudar.
         val espaco = p.measureText(" ") + tam * (if (estilo == "viral" || estilo == "publicitario") 0.09f else 0.04f)
         val larg = textos.map { p.measureText(it) }
-        val maxLinha = w * 0.84f
+        val maxLinha = larguraMaxLegenda()
         val linhas = mutableListOf(mutableListOf<Int>())
         var lw = 0f
         for (i in textos.indices) {
@@ -330,18 +350,14 @@ class Desenhista(
             }
         }
         val alturaLinha = tam * 1.22f
-        val centroY = when (pr.posicaoLegenda) {
-            "cima" -> h * 0.22f + barra
-            "meio" -> h * 0.5f
-            "meio_baixo" -> h * 0.64f
-            else -> h * 0.76f - barra * 0.5f
-        }
+        val centroY = centroLegenda()
         val topo = centroY - alturaLinha * linhas.size / 2f
         if (estilo == "podcast") {
             val maior = linhas.maxOf { l -> l.sumOf { larg[it].toDouble() }.toFloat() + espaco * (l.size - 1) }
             val pad = tam * 0.45f
+            val esq = inicioLinha(maior)
             c.drawRoundRect(
-                RectF((w - maior) / 2f - pad, topo - pad * 0.6f, (w + maior) / 2f + pad, topo + alturaLinha * linhas.size + pad * 0.4f),
+                RectF(esq - pad, topo - pad * 0.6f, esq + maior + pad, topo + alturaLinha * linhas.size + pad * 0.4f),
                 tam * 0.3f, tam * 0.3f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(175, 0, 0, 0) },
             )
         }
@@ -349,7 +365,7 @@ class Desenhista(
         val contorno = estilo == "viral" || estilo == "publicitario"
         for (linha in linhas) {
             val larguraLinha = linha.sumOf { larg[it].toDouble() }.toFloat() + espaco * (linha.size - 1)
-            var x = (w - larguraLinha) / 2f
+            var x = inicioLinha(larguraLinha)
             for (i in linha) {
                 val ativo = i == atual
                 val chave = pr.palavrasChave && f.palavras[i].forte
@@ -527,9 +543,29 @@ class Desenhista(
     }
 }
 
-class CamadaVideo(private val d: Desenhista) : BitmapOverlay() {
-    override fun getBitmap(presentationTimeUs: Long): Bitmap = d.quadro(presentationTimeUs)
+/**
+ * Relógio de um trecho do vídeo final. Cada trecho (entre dois cortes) recebe o seu:
+ * o primeiro quadro que chega marca o começo do trecho, e dali em diante conta o tempo
+ * a partir de onde o trecho começa no vídeo final. Assim a legenda não vai se atrasando
+ * a cada corte (o tempo que o Media3 entrega pode vir com deslocamento errado com 1,2x).
+ */
+class RelogioTrecho(private val inicioSaidaUs: Long) {
+    @Volatile private var base = Long.MIN_VALUE
+    fun us(tsUs: Long): Long {
+        if (base == Long.MIN_VALUE) {
+            synchronized(this) { if (base == Long.MIN_VALUE) base = tsUs }
+        }
+        return inicioSaidaUs + (tsUs - base)
+    }
 }
+
+class CamadaVideo(private val d: Desenhista, private val relogio: RelogioTrecho? = null) : BitmapOverlay() {
+    override fun getBitmap(presentationTimeUs: Long): Bitmap = d.quadro(relogio?.us(presentationTimeUs) ?: presentationTimeUs)
+}
+
+/** Faz um efeito de matriz (zoom, rosto) usar o relógio do trecho. */
+fun comRelogio(m: MatrixTransformation, r: RelogioTrecho): MatrixTransformation =
+    MatrixTransformation { ts -> m.getMatrix(r.us(ts)) }
 
 /**
  * Zoom em alguns momentos, não em toda frase: aproxima suavemente no começo de uma frase,

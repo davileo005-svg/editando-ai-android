@@ -2,6 +2,7 @@
 #include <jni.h>
 #include <atomic>
 #include <string>
+#include <vector>
 #include "whisper.h"
 
 static std::atomic<int> g_progresso{0};
@@ -14,7 +15,16 @@ Java_ai_editando_app_Whisper_carregar(JNIEnv *env, jobject, jstring caminho) {
     const char *p = env->GetStringUTFChars(caminho, nullptr);
     whisper_context_params cp = whisper_context_default_params();
     cp.use_gpu = false;
+    // Alinhamento DTW: acha o momento exato de cada palavra (a legenda acompanha a fala).
+    std::string arquivo(p);
+    cp.dtw_token_timestamps = true;
+    cp.dtw_aheads_preset = arquivo.find("small") != std::string::npos ? WHISPER_AHEADS_SMALL : WHISPER_AHEADS_BASE;
     whisper_context *ctx = whisper_init_from_file_with_params(p, cp);
+    if (ctx == nullptr) {
+        // Se o celular não aguentar o alinhamento, carrega do jeito antigo.
+        cp.dtw_token_timestamps = false;
+        ctx = whisper_init_from_file_with_params(p, cp);
+    }
     env->ReleaseStringUTFChars(caminho, p);
     return reinterpret_cast<jlong>(ctx);
 }
@@ -69,10 +79,32 @@ Java_ai_editando_app_Whisper_transcrever(JNIEnv *env, jobject, jlong ptr, jfloat
     std::string saida;
     if (whisper_full(ctx, wp, dados, n) == 0) {
         const int segs = whisper_full_n_segments(ctx);
+        const whisper_token fimTexto = whisper_token_eot(ctx);
+        // Início de cada palavra pelo DTW (mais preciso); se não tiver, usa o tempo do segmento.
+        std::vector<int64_t> ini(segs), fim(segs);
         for (int i = 0; i < segs; i++) {
-            saida += std::to_string(whisper_full_get_segment_t0(ctx, i));
+            int64_t t0 = whisper_full_get_segment_t0(ctx, i);
+            int64_t t1 = whisper_full_get_segment_t1(ctx, i);
+            int64_t dtw = -1;
+            const int nt = whisper_full_n_tokens(ctx, i);
+            for (int k = 0; k < nt; k++) {
+                whisper_token_data td = whisper_full_get_token_data(ctx, i, k);
+                if (td.id >= fimTexto) continue; // tokens especiais
+                if (td.t_dtw >= 0) { dtw = td.t_dtw; break; }
+            }
+            // só confia no DTW se ele não fugir muito do segmento
+            if (dtw >= 0 && dtw >= t0 - 60 && dtw <= t1 + 60) t0 = dtw;
+            ini[i] = t0;
+            fim[i] = t1;
+        }
+        for (int i = 0; i < segs; i++) {
+            int64_t a = ini[i];
+            int64_t b = fim[i];
+            if (i + 1 < segs && ini[i + 1] > a && b > ini[i + 1]) b = ini[i + 1];
+            if (b <= a) b = a + 10;
+            saida += std::to_string(a);
             saida += '\t';
-            saida += std::to_string(whisper_full_get_segment_t1(ctx, i));
+            saida += std::to_string(b);
             saida += '\t';
             saida += whisper_full_get_segment_text(ctx, i);
             saida += '\n';

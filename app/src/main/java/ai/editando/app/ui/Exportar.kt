@@ -239,6 +239,9 @@ class Exportacao(private val ctx: Context) {
     var relatorio by mutableStateOf("")
     private var resumo = ""
     var resultado by mutableStateOf<VideoSalvo?>(null)
+    // vídeo original desta exportação (para guardar o projeto e reeditar pelo Histórico)
+    @Volatile private var videoOriginal = ""
+    @Volatile private var duracaoOriginalMs = 0L
     val trabalhando get() = estado != "pronto" && estado != "erro"
 
     private var transformer: Transformer? = null
@@ -356,6 +359,8 @@ class Exportacao(private val ctx: Context) {
             val rot = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
             if (rot == 90 || rot == 270) largura = altura.also { altura = largura }
             duracaoMs = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            videoOriginal = video
+            duracaoOriginalMs = duracaoMs
         } finally {
             r.release()
         }
@@ -365,10 +370,15 @@ class Exportacao(private val ctx: Context) {
         val usaAudio = usaTexto || pr.nivelarVolume || pr.reduzirRuido || pr.removerEco || (pr.musica && pr.abaixarMusica)
 
         mudar("Lendo o áudio do vídeo")
-        val audio = if (usaAudio) Audio.deUri(ctx, uri, 16000) else FloatArray(0)
+        // O áudio lido fica guardado no projeto: a próxima exportação do mesmo vídeo não lê de novo.
+        val guardado = pr.cacheAudio
+        val audio = if (!usaAudio) FloatArray(0)
+        else if (guardado != null && guardado.first == video) guardado.second
+        else Audio.deUri(ctx, uri, 16000).also { pr.cacheAudio = video to it }
         var palavras = emptyList<Whisper.Palavra>()
         val jaReconhecido = pr.palavras
         if (usaTexto && pr.videoTranscrito == video && jaReconhecido != null) {
+            mudar("Usando a fala já reconhecida (com as suas correções)")
             palavras = jaReconhecido
         } else if (usaTexto && audio.size > 8000) {
             palavras = Whisper.transcreverPalavras(
@@ -386,6 +396,8 @@ class Exportacao(private val ctx: Context) {
         }
         if (cancelado) throw InterruptedException("cancelado")
 
+        // fonte escolhida para a legenda (baixa se ainda não tiver)
+        if (pr.fonteLegenda != "padrao") FontesLegenda.baixar(ctx, pr.fonteLegenda)
         mudar("Montando cortes, legendas e efeitos")
         val (plano, mantidas) = Analise.planejar(palavras, duracaoMs / 1000.0, pr, velocidade)
         val frases = Analise.frases(mantidas, plano, estiloDasFrases(pr))
@@ -404,12 +416,20 @@ class Exportacao(private val ctx: Context) {
             vozNaFaixa = false
             null
         }
-        val balanco = if (pr.corAuto) medirBalanco(uri, duracaoMs) else null
+        val balancoGuardado = pr.cacheBalanco
+        val balanco = if (!pr.corAuto) null
+        else if (balancoGuardado != null && balancoGuardado.first == video) balancoGuardado.second
+        else medirBalanco(uri, duracaoMs).also { pr.cacheBalanco = video to it }
         // Câmera que segue o rosto (zoom no rosto e reenquadramento do vídeo deitado)
-        val rosto = if (pr.seguirRosto && (pr.zoom || pr.fundoFormato == "rosto")) {
+        val rosto = if ((pr.seguirRosto && pr.zoom) || pr.fundoFormato == "rosto") {
             try {
-                mudar("Encontrando o seu rosto no vídeo", "preparando", 0f)
-                Rosto.rastrear(ctx, uri, duracaoMs, plano, { progresso = it }, { cancelado })
+                val rostoGuardado = pr.cacheRosto
+                val amostras = if (rostoGuardado != null && rostoGuardado.first == video) rostoGuardado.second
+                else {
+                    mudar("Encontrando o seu rosto no vídeo", "preparando", 0f)
+                    Rosto.amostrar(ctx, uri, duracaoMs, { progresso = it }, { cancelado }).also { pr.cacheRosto = video to it }
+                }
+                amostras?.let { Rosto.trilha(it, plano) }
             } catch (_: Throwable) {
                 null
             }
@@ -566,7 +586,8 @@ class Exportacao(private val ctx: Context) {
             val fy = if (seguir) minOf(1f, aOrigem / aSaida) else 1f
             val zoom = criarZoom(pr, p.frases, p.destaques, if (pr.seguirRosto) p.rosto else null, fx, fy)
 
-            fun video(): List<Effect> {
+            fun video(inicioSaida: Double): List<Effect> {
+                val relogio = RelogioTrecho((inicioSaida * 1_000_000).toLong())
                 val e = mutableListOf<Effect>()
                 if (velocidade != 1f) e += SpeedChangeEffect(velocidade)
                 if (fps != null && fps < 50f) e += FrameDropEffect.createDefaultFrameDropEffect(fps)
@@ -574,7 +595,7 @@ class Exportacao(private val ctx: Context) {
                     abs(aOrigem - aSaida) < 0.02f ->
                         e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
                     seguir && p.rosto != null -> {
-                        e += Rosto.enquadramento(p.rosto, fx, fy)
+                        e += comRelogio(Rosto.enquadramento(p.rosto, fx, fy), relogio)
                         e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
                     }
                     pr.fundoFormato == "preto" || seguro ->
@@ -586,9 +607,9 @@ class Exportacao(private val ctx: Context) {
                         else GaussianBlurWithFrameOverlaid(25f, aOrigem / aSaida, 1f)
                     }
                 }
-                if (zoom != null) e += zoom
+                if (zoom != null) e += comRelogio(zoom, relogio)
                 e += efeitosDeCor(pr, p.balanco)
-                e += OverlayEffect(ImmutableList.of<TextureOverlay>(CamadaVideo(desenhista)))
+                e += OverlayEffect(ImmutableList.of<TextureOverlay>(CamadaVideo(desenhista, relogio)))
                 return e
             }
 
@@ -619,7 +640,7 @@ class Exportacao(private val ctx: Context) {
                         )
                         .build()
                 }
-                EditedMediaItem.Builder(mi).setRemoveAudio(p.vozNaFaixa).setEffects(Effects(audio(tr.fim - tr.inicio), video())).build()
+                EditedMediaItem.Builder(mi).setRemoveAudio(p.vozNaFaixa).setEffects(Effects(audio(tr.fim - tr.inicio), video(p.plano.paraSaida(tr.inicio)))).build()
             }
             val sequencias = mutableListOf(EditedMediaItemSequence(itens))
             p.sons?.let {
@@ -714,6 +735,8 @@ class Exportacao(private val ctx: Context) {
             arq.delete()
             val salvo = VideoSalvo(uri.toString(), nome.removeSuffix(".mp4"), System.currentTimeMillis(), duracaoMs, pr.formato, pr.estilo)
             Historico.adicionar(ctx, salvo)
+            // guarda o projeto para dar para reeditar pelo Histórico
+            ProjetosSalvos.salvar(ctx, salvo.uri, pr, videoOriginal, duracaoOriginalMs)
             avisar(prefs)
             handler.post {
                 resultado = salvo
@@ -820,13 +843,13 @@ fun DialogoExportar(
                         )
                         Spacer(Modifier.height(14.dp))
                         Text(
-                            "Alguma palavra saiu errada ou não gostou de uma animação?",
+                            "Alguma palavra da legenda saiu errada?",
                             color = p.texto,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "Arrumar a edição",
+                            "Arrumar a legenda",
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,

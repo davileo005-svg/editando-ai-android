@@ -82,6 +82,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.editando.app.Preferencias
+import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -90,7 +91,6 @@ enum class Ferramenta(val rotulo: String, val icone: ImageVector) {
     Legendas("Legendas", Icons.Outlined.ClosedCaption),
     Cortes("Cortes", Icons.Outlined.ContentCut),
     Titulos("Títulos", Icons.Outlined.Title),
-    Graficos("Gráficos", Icons.Outlined.AutoGraph),
     Efeitos("Efeitos", Icons.Outlined.GraphicEq),
     Musica("Música", Icons.Outlined.MusicNote),
     Audio("Áudio", Icons.Outlined.Mic),
@@ -114,6 +114,9 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var emojis by mutableStateOf(false)
     var palavrasChave by mutableStateOf(true)
     var visualLegenda by mutableStateOf(prefs.texto("leg_visual", "padrao"))
+    var fonteLegenda by mutableStateOf(prefs.texto("leg_fonte", "padrao"))
+    /** Muda quando uma fonte termina de baixar (para a prévia redesenhar). */
+    var fontesProntas by mutableStateOf(0)
 
     // Cortes
     var cortarPausas by mutableStateOf(true)
@@ -128,7 +131,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var textoChamada by mutableStateOf("Siga para mais dicas")
 
     // Motion graphics a partir da fala
-    var motion by mutableStateOf(true)
+    var motion by mutableStateOf(false)
     var cenasRemovidas by mutableStateOf(setOf<String>())
     var frequenciaMotion by mutableStateOf("medio")
     var fundoMotion by mutableStateOf("claro")
@@ -160,6 +163,11 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var palavras by mutableStateOf<List<ai.editando.app.Whisper.Palavra>?>(null)
     var videoTranscrito by mutableStateOf<String?>(null)
 
+    // Guardados para a próxima exportação do mesmo vídeo ser rápida (não lê nem procura de novo).
+    var cacheAudio: Pair<String, FloatArray>? = null
+    var cacheBalanco: Pair<String, FloatArray?>? = null
+    var cacheRosto: Pair<String, Rosto.Amostras?>? = null
+
     // Áudio
     var melhorarVoz by mutableStateOf(prefs.ligado("audio_voz", true))
     var reduzirRuido by mutableStateOf(prefs.ligado("audio_ruido", true))
@@ -175,7 +183,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var zoom by mutableStateOf(true)
     var intensidadeZoom by mutableStateOf("medio")
     var tremida by mutableStateOf(false)
-    var seguirRosto by mutableStateOf(true)
+    var seguirRosto by mutableStateOf(false)
 
     // Velocidade e formato
     var velocidade by mutableStateOf("1.0")
@@ -186,6 +194,103 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var marca by mutableStateOf(prefs.ligado("marca_ligada", false))
     var textoMarca by mutableStateOf(prefs.texto("marca_texto", ""))
     var posicaoMarca by mutableStateOf("baixo")
+
+    /** Opções do projeto em JSON (para reeditar pelo Histórico). */
+    fun paraJson(): JSONObject {
+        val o = JSONObject()
+        o.put("estilo", estilo)
+        o.put("posicaoLegenda", posicaoLegenda)
+        o.put("tamanhoLegenda", tamanhoLegenda)
+        o.put("corDestaque", corDestaque)
+        o.put("visualLegenda", visualLegenda)
+        o.put("fonteLegenda", fonteLegenda)
+        o.put("intensidadeCortes", intensidadeCortes)
+        o.put("textoTitulo", textoTitulo)
+        o.put("textoChamada", textoChamada)
+        o.put("climaMusica", climaMusica)
+        o.put("faixaMusica", faixaMusica)
+        o.put("filtro", filtro)
+        o.put("intensidadeZoom", intensidadeZoom)
+        o.put("velocidade", velocidade)
+        o.put("formato", formato)
+        o.put("fundoFormato", fundoFormato)
+        o.put("textoMarca", textoMarca)
+        o.put("posicaoMarca", posicaoMarca)
+        o.put("legendas", legendas)
+        o.put("caixaAlta", caixaAlta)
+        o.put("emojis", emojis)
+        o.put("palavrasChave", palavrasChave)
+        o.put("cortarPausas", cortarPausas)
+        o.put("tirarMuletas", tirarMuletas)
+        o.put("tirarRepeticoes", tirarRepeticoes)
+        o.put("titulo", titulo)
+        o.put("chamadaFinal", chamadaFinal)
+        o.put("sfx", sfx)
+        o.put("sfxTransicoes", sfxTransicoes)
+        o.put("sfxCliques", sfxCliques)
+        o.put("sfxImpacto", sfxImpacto)
+        o.put("musica", musica)
+        o.put("abaixarMusica", abaixarMusica)
+        o.put("melhorarVoz", melhorarVoz)
+        o.put("reduzirRuido", reduzirRuido)
+        o.put("nivelarVolume", nivelarVolume)
+        o.put("removerEco", removerEco)
+        o.put("corAuto", corAuto)
+        o.put("zoom", zoom)
+        o.put("tremida", tremida)
+        o.put("seguirRosto", seguirRosto)
+        o.put("marca", marca)
+        o.put("volumeSfx", volumeSfx)
+        o.put("intensidadeFiltro", intensidadeFiltro)
+        return o
+    }
+
+    fun deJson(o: JSONObject) {
+        if (o.has("estilo")) estilo = o.optString("estilo", estilo)
+        if (o.has("posicaoLegenda")) posicaoLegenda = o.optString("posicaoLegenda", posicaoLegenda)
+        if (o.has("tamanhoLegenda")) tamanhoLegenda = o.optString("tamanhoLegenda", tamanhoLegenda)
+        if (o.has("corDestaque")) corDestaque = o.optString("corDestaque", corDestaque)
+        if (o.has("visualLegenda")) visualLegenda = o.optString("visualLegenda", visualLegenda)
+        if (o.has("fonteLegenda")) fonteLegenda = o.optString("fonteLegenda", fonteLegenda)
+        if (o.has("intensidadeCortes")) intensidadeCortes = o.optString("intensidadeCortes", intensidadeCortes)
+        if (o.has("textoTitulo")) textoTitulo = o.optString("textoTitulo", textoTitulo)
+        if (o.has("textoChamada")) textoChamada = o.optString("textoChamada", textoChamada)
+        if (o.has("climaMusica")) climaMusica = o.optString("climaMusica", climaMusica)
+        if (o.has("faixaMusica")) faixaMusica = o.optString("faixaMusica", faixaMusica)
+        if (o.has("filtro")) filtro = o.optString("filtro", filtro)
+        if (o.has("intensidadeZoom")) intensidadeZoom = o.optString("intensidadeZoom", intensidadeZoom)
+        if (o.has("velocidade")) velocidade = o.optString("velocidade", velocidade)
+        if (o.has("formato")) formato = o.optString("formato", formato)
+        if (o.has("fundoFormato")) fundoFormato = o.optString("fundoFormato", fundoFormato)
+        if (o.has("textoMarca")) textoMarca = o.optString("textoMarca", textoMarca)
+        if (o.has("posicaoMarca")) posicaoMarca = o.optString("posicaoMarca", posicaoMarca)
+        if (o.has("legendas")) legendas = o.optBoolean("legendas", legendas)
+        if (o.has("caixaAlta")) caixaAlta = o.optBoolean("caixaAlta", caixaAlta)
+        if (o.has("emojis")) emojis = o.optBoolean("emojis", emojis)
+        if (o.has("palavrasChave")) palavrasChave = o.optBoolean("palavrasChave", palavrasChave)
+        if (o.has("cortarPausas")) cortarPausas = o.optBoolean("cortarPausas", cortarPausas)
+        if (o.has("tirarMuletas")) tirarMuletas = o.optBoolean("tirarMuletas", tirarMuletas)
+        if (o.has("tirarRepeticoes")) tirarRepeticoes = o.optBoolean("tirarRepeticoes", tirarRepeticoes)
+        if (o.has("titulo")) titulo = o.optBoolean("titulo", titulo)
+        if (o.has("chamadaFinal")) chamadaFinal = o.optBoolean("chamadaFinal", chamadaFinal)
+        if (o.has("sfx")) sfx = o.optBoolean("sfx", sfx)
+        if (o.has("sfxTransicoes")) sfxTransicoes = o.optBoolean("sfxTransicoes", sfxTransicoes)
+        if (o.has("sfxCliques")) sfxCliques = o.optBoolean("sfxCliques", sfxCliques)
+        if (o.has("sfxImpacto")) sfxImpacto = o.optBoolean("sfxImpacto", sfxImpacto)
+        if (o.has("musica")) musica = o.optBoolean("musica", musica)
+        if (o.has("abaixarMusica")) abaixarMusica = o.optBoolean("abaixarMusica", abaixarMusica)
+        if (o.has("melhorarVoz")) melhorarVoz = o.optBoolean("melhorarVoz", melhorarVoz)
+        if (o.has("reduzirRuido")) reduzirRuido = o.optBoolean("reduzirRuido", reduzirRuido)
+        if (o.has("nivelarVolume")) nivelarVolume = o.optBoolean("nivelarVolume", nivelarVolume)
+        if (o.has("removerEco")) removerEco = o.optBoolean("removerEco", removerEco)
+        if (o.has("corAuto")) corAuto = o.optBoolean("corAuto", corAuto)
+        if (o.has("zoom")) zoom = o.optBoolean("zoom", zoom)
+        if (o.has("tremida")) tremida = o.optBoolean("tremida", tremida)
+        if (o.has("seguirRosto")) seguirRosto = o.optBoolean("seguirRosto", seguirRosto)
+        if (o.has("marca")) marca = o.optBoolean("marca", marca)
+        if (o.has("volumeSfx")) volumeSfx = o.optDouble("volumeSfx", volumeSfx.toDouble()).toFloat()
+        if (o.has("intensidadeFiltro")) intensidadeFiltro = o.optDouble("intensidadeFiltro", intensidadeFiltro.toDouble()).toFloat()
+    }
 
     /** Aplica os padrões do estilo escolhido (igual ao app de PC). */
     fun aplicarEstilo(e: Estilo) {
@@ -209,13 +314,25 @@ fun TelaEditar(
     prefs: Preferencias,
     estiloInicial: String,
     ferramentaInicial: Ferramenta?,
+    projetoSalvo: String? = null,
     aoVoltar: () -> Unit,
 ) {
     val p = LocalPaleta.current
     val contexto = LocalContext.current
-    val projeto = remember { Projeto(prefs, estiloInicial) }
+    // Reeditar do Histórico: volta com as opções e a fala já reconhecida (com as correções).
+    val salvo = remember { projetoSalvo?.let { ProjetosSalvos.carregar(contexto, it) } }
+    val projeto = remember {
+        Projeto(prefs, estiloInicial).also { pr ->
+            if (salvo != null) {
+                pr.deJson(salvo.opcoes)
+                pr.palavras = salvo.palavras
+                pr.videoTranscrito = salvo.video
+            }
+        }
+    }
 
-    var video by rememberSaveable { mutableStateOf<String?>(null) }
+    var video by rememberSaveable { mutableStateOf<String?>(salvo?.video) }
+    var semOriginal by remember { mutableStateOf(false) }
     var miniatura by remember { mutableStateOf<Bitmap?>(null) }
     var duracao by remember { mutableStateOf("") }
     var ferramenta by remember { mutableStateOf(ferramentaInicial ?: Ferramenta.Legendas) }
@@ -226,7 +343,14 @@ fun TelaEditar(
     BackHandler { aoVoltar() }
 
     val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) video = uri.toString()
+        if (uri != null) {
+            // guarda o acesso ao vídeo original para poder reeditar pelo Histórico depois
+            try {
+                contexto.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+            }
+            video = uri.toString()
+        }
     }
     // "Arquivos do celular": só mostra o que está no aparelho (não tenta baixar da nuvem do Google Fotos).
     val escolherArquivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -249,12 +373,30 @@ fun TelaEditar(
                 miniatura = r.getFrameAtTime(1_000_000)
                 val ms = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
                 duracao = "%d:%02d".format(ms / 60000, (ms / 1000) % 60)
+                semOriginal = false
+                // Escolheu de novo o mesmo vídeo de um projeto salvo: aproveita a fala já reconhecida.
+                if (salvo != null && salvo.palavras != null && salvo.duracaoMs > 0 && kotlin.math.abs(ms - salvo.duracaoMs) < 700) {
+                    withContext(Dispatchers.Main) {
+                        projeto.palavras = salvo.palavras
+                        projeto.videoTranscrito = atual
+                    }
+                }
             } catch (_: Exception) {
                 miniatura = null
                 duracao = ""
+                if (salvo != null && atual == salvo.video) semOriginal = true
             } finally {
                 r.release()
             }
+        }
+    }
+
+    // Fonte da legenda: baixa quando a pessoa escolhe (uma vez só) e a prévia redesenha.
+    LaunchedEffect(projeto.fonteLegenda) {
+        val id = projeto.fonteLegenda
+        if (!FontesLegenda.pronta(id)) {
+            val ok = withContext(Dispatchers.IO) { FontesLegenda.baixar(contexto, id) }
+            if (ok) projeto.fontesProntas++
         }
     }
 
@@ -283,7 +425,7 @@ fun TelaEditar(
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar", tint = p.texto)
             }
             Text(
-                "Novo projeto",
+                if (salvo != null) "Reeditar vídeo" else "Novo projeto",
                 color = p.texto,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -343,7 +485,7 @@ fun TelaEditar(
                         TextButton(onClick = { revisar = true }) {
                             Icon(Icons.Outlined.Edit, contentDescription = null, tint = p.roxoTexto)
                             Spacer(Modifier.width(6.dp))
-                            Text("Arrumar a edição", color = p.roxoTexto, fontWeight = FontWeight.SemiBold)
+                            Text("Arrumar a legenda", color = p.roxoTexto, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -458,6 +600,29 @@ fun TelaEditar(
                 revisar = true
             },
         ) { exportar = false }
+    }
+
+    if (semOriginal) {
+        AlertDialog(
+            onDismissRequest = { semOriginal = false },
+            title = { Text("Escolha o vídeo original de novo") },
+            text = {
+                Text(
+                    "Não consegui abrir o vídeo original deste projeto (ele pode ter sido apagado ou movido). " +
+                        "Escolha o mesmo vídeo de novo: a legenda que você já corrigiu continua salva.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    semOriginal = false
+                    escolhendo = true
+                }) { Text("Escolher vídeo", color = p.roxoTexto, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { semOriginal = false }) { Text("Agora não", color = p.textoSuave) } },
+            containerColor = p.superficie,
+            titleContentColor = p.texto,
+            textContentColor = p.textoSuave,
+        )
     }
 
     // Escolher o vídeo: galeria (Google Fotos) ou arquivos que estão no celular
@@ -647,27 +812,56 @@ private fun Previa(
 private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
     when (f) {
         Ferramenta.Legendas -> {
-            LinhaSwitch("Legendas animadas", "Palavra por palavra, sincronizadas com a fala", pr.legendas) { pr.legendas = it }
+            LinhaSwitch("Legendas animadas", "Liga ou desliga as legendas. Elas aparecem junto com a fala, palavra por palavra.", pr.legendas) { pr.legendas = it }
             RotuloPainel("Visual da legenda")
             Pilulas(
                 listOf(
                     "padrao" to "Do estilo",
                     "palavra" to "Uma palavra por vez",
-                    "revista" to "Revista (itálico + destaque)",
+                    "revista" to "Revista",
                     "caixa" to "Caixa na palavra",
                 ),
                 pr.visualLegenda,
+                explicacoes = mapOf(
+                    "padrao" to "A legenda do estilo que você escolheu: algumas palavras por vez, e a palavra falada muda de cor.",
+                    "palavra" to "Mostra só UMA palavra por vez, bem grande no meio da tela, entrando com um pulinho. As palavras-chave ficam coloridas. Muito usado em vídeos rápidos.",
+                    "revista" to "As palavras comuns aparecem pequenas em itálico e a palavra principal da frase aparece enorme e colorida embaixo. Visual elegante, de revista.",
+                    "caixa" to "A frase aparece inteira e a palavra que está sendo falada ganha uma caixa colorida atrás, como karaokê.",
+                ),
             ) { pr.visualLegenda = it }
+            RotuloPainel("Fonte")
+            Pilulas(
+                FontesLegenda.OPCOES.map { it.id to it.nome },
+                pr.fonteLegenda,
+                explicacoes = FontesLegenda.OPCOES.associate { it.id to it.explicacao },
+            ) { pr.fonteLegenda = it }
             Divisor()
-            LinhaSegmentos(
-                "Posição", null,
-                listOf("cima" to "Em cima", "meio" to "Meio", "meio_baixo" to "Meio-baixo", "baixo" to "Embaixo"),
+            RotuloPainel("Posição")
+            Pilulas(
+                listOf(
+                    "cima" to "Em cima", "meio" to "Meio", "esquerda" to "Meio-esquerda",
+                    "direita" to "Meio-direita", "meio_baixo" to "Meio-baixo", "baixo" to "Embaixo",
+                ),
                 pr.posicaoLegenda,
+                explicacoes = mapOf(
+                    "cima" to "Legenda na parte de cima da tela. Boa quando você aparece da cintura pra baixo.",
+                    "meio" to "Bem no centro da tela, chama mais atenção.",
+                    "esquerda" to "No meio da altura, encostada do lado esquerdo. Use quando você está do lado direito do vídeo.",
+                    "direita" to "No meio da altura, encostada do lado direito. Use quando você está do lado esquerdo do vídeo.",
+                    "meio_baixo" to "Entre o meio e embaixo: não tampa o rosto e fica longe dos botões do Reels e do TikTok.",
+                    "baixo" to "Na parte de baixo, como legenda de filme.",
+                ),
             ) { pr.posicaoLegenda = it }
             LinhaSegmentos(
                 "Tamanho", null,
-                listOf("p" to "Pequena", "m" to "Média", "g" to "Grande"),
+                listOf("pp" to "Mínima", "p" to "Pequena", "m" to "Média", "g" to "Grande"),
                 pr.tamanhoLegenda,
+                explicacoes = mapOf(
+                    "pp" to "A menor de todas: discreta, quase não tampa o vídeo.",
+                    "p" to "Pequena, para vídeos com bastante coisa na tela.",
+                    "m" to "Tamanho padrão, fácil de ler no celular.",
+                    "g" to "Grande, para chamar bastante atenção.",
+                ),
             ) { pr.tamanhoLegenda = it }
             RotuloPainel("Cor do destaque")
             Pilulas(
@@ -676,9 +870,10 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
                     "verde" to "Verde", "rosa" to "Rosa", "roxo" to "Roxo", "branco" to "Branco",
                 ),
                 pr.corDestaque,
+                explicacoes = mapOf("padrao" to "A cor que combina com o estilo escolhido. As outras mudam a cor da palavra falada e das palavras-chave."),
             ) { pr.corDestaque = it }
             Divisor()
-            LinhaSwitch("Letras maiúsculas", null, pr.caixaAlta) { pr.caixaAlta = it }
+            LinhaSwitch("Letras maiúsculas", "Escreve a legenda toda em LETRAS GRANDES.", pr.caixaAlta) { pr.caixaAlta = it }
             LinhaSwitch("Palavras-chave em destaque", "Números, preços e palavras fortes ganham cor", pr.palavrasChave) { pr.palavrasChave = it }
             LinhaSwitch("Emojis automáticos", "Coloca um emoji nas frases mais fortes", pr.emojis) { pr.emojis = it }
         }
@@ -692,6 +887,11 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
                 "Intensidade dos cortes", null,
                 listOf("leve" to "Leve", "normal" to "Normal", "forte" to "Forte"),
                 pr.intensidadeCortes,
+                explicacoes = mapOf(
+                    "leve" to "Corta só as pausas longas. O vídeo fica mais natural.",
+                    "normal" to "Corta as pausas comuns. Ritmo bom para Reels e TikTok.",
+                    "forte" to "Corta até as pausas curtas. Fica bem rápido, sem respiro.",
+                ),
             ) { pr.intensidadeCortes = it }
         }
 
@@ -707,53 +907,14 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
             }
         }
 
-        Ferramenta.Graficos -> {
-            LinhaSwitch(
-                "Motion da fala",
-                "A IA ouve o que você fala e cria animações: números subindo, certo/errado, ícones, dinheiro voando e frases de impacto",
-                pr.motion,
-            ) { pr.motion = it }
-            if (pr.motion) {
-                LinhaSegmentos(
-                    "Quantidade de animações", null,
-                    listOf("pouco" to "Pouco", "medio" to "Médio", "muito" to "Muito"),
-                    pr.frequenciaMotion,
-                ) { pr.frequenciaMotion = it }
-                RotuloPainel("Cor das telas de frase")
-                Pilulas(
-                    listOf("claro" to "Papel claro", "escuro" to "Escuro"),
-                    pr.fundoMotion,
-                ) { pr.fundoMotion = it }
-            }
-            Divisor()
-            LinhaSwitch("Gráficos animados", "Elementos que entram no meio do vídeo para prender a atenção", pr.graficos) { pr.graficos = it }
-            if (pr.graficos) {
-                LinhaSegmentos(
-                    "Quantidade", null,
-                    listOf("pouco" to "Pouco", "medio" to "Médio", "muito" to "Muito"),
-                    pr.frequenciaGraficos,
-                ) { pr.frequenciaGraficos = it }
-                Divisor()
-                LinhaSwitch("Números e listas", "\"3 dicas\", \"R$ 50\", porcentagens", pr.graficoNumeros) { pr.graficoNumeros = it }
-                LinhaSwitch("Palavra em destaque", "A palavra principal aparece grande na tela", pr.graficoPalavra) { pr.graficoPalavra = it }
-                LinhaSwitch("Seta apontando a legenda", null, pr.graficoSetas) { pr.graficoSetas = it }
-                LinhaSwitch("Emojis grandes", null, pr.graficoEmojis) { pr.graficoEmojis = it }
-                RotuloPainel("Fundo do gráfico")
-                Pilulas(
-                    listOf("reto" to "Cartão", "inclinado" to "Cartão inclinado", "vidro" to "Vidro escuro", "contorno" to "Sem fundo", "faixa" to "Sublinhado"),
-                    pr.fundoGrafico,
-                ) { pr.fundoGrafico = it }
-            }
-        }
-
         Ferramenta.Efeitos -> {
             LinhaSwitch("Efeitos sonoros", "Sons nas transições e nos momentos fortes", pr.sfx) { pr.sfx = it }
             if (pr.sfx) {
                 LinhaSlider("Volume dos efeitos", pr.volumeSfx, { pr.volumeSfx = it })
                 Divisor()
-                LinhaSwitch("Transições (whoosh)", null, pr.sfxTransicoes) { pr.sfxTransicoes = it }
-                LinhaSwitch("Impacto nos destaques", null, pr.sfxImpacto) { pr.sfxImpacto = it }
-                LinhaSwitch("Clique nas palavras", null, pr.sfxCliques) { pr.sfxCliques = it }
+                LinhaSwitch("Transições (whoosh)", "Um \"vush\" nos cortes e nas trocas de cena.", pr.sfxTransicoes) { pr.sfxTransicoes = it }
+                LinhaSwitch("Impacto nos destaques", "Uma batida nos momentos fortes da fala.", pr.sfxImpacto) { pr.sfxImpacto = it }
+                LinhaSwitch("Clique nas palavras", "Um clique baixinho quando aparece uma palavra-chave.", pr.sfxCliques) { pr.sfxCliques = it }
             }
         }
 
@@ -777,6 +938,14 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
                     "quente" to "Quente", "frio" to "Frio", "pb" to "Preto e branco",
                 ),
                 pr.filtro,
+                explicacoes = mapOf(
+                    "natural" to "Sem filtro: as cores do jeito que você gravou.",
+                    "vibrante" to "Cores mais vivas e fortes. Chama atenção no feed.",
+                    "cinema" to "Tons de filme: sombras azuladas e pele quente.",
+                    "quente" to "Puxa para o laranja: clima de fim de tarde.",
+                    "frio" to "Puxa para o azul: visual limpo e moderno.",
+                    "pb" to "Preto e branco.",
+                ),
             ) { pr.filtro = it }
             if (pr.filtro != "natural") {
                 LinhaSlider("Intensidade", pr.intensidadeFiltro, { pr.intensidadeFiltro = it })
@@ -795,6 +964,11 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
                     "Intensidade", null,
                     listOf("suave" to "Suave", "medio" to "Médio", "forte" to "Forte"),
                     pr.intensidadeZoom,
+                    explicacoes = mapOf(
+                        "suave" to "Aproxima pouquinho. Quase não se percebe, mas dá movimento.",
+                        "medio" to "Aproximação que se nota, sem exagero.",
+                        "forte" to "Aproxima bastante: efeito forte nos momentos importantes.",
+                    ),
                 ) { pr.intensidadeZoom = it }
                 LinhaSwitch("Tremida nos destaques", "Um leve tremor nos momentos fortes", pr.tremida) { pr.tremida = it }
             }
@@ -805,13 +979,14 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
             Pilulas(
                 listOf("1.0" to "1x", "1.1" to "1,1x", "1.2" to "1,2x", "1.3" to "1,3x", "1.5" to "1,5x"),
                 pr.velocidade,
+                explicacoes = mapOf(
+                    "1.0" to "Velocidade normal, do jeito que você gravou.",
+                    "1.1" to "Um pouquinho mais rápido. Quase ninguém percebe.",
+                    "1.2" to "Deixa a fala mais dinâmica sem ficar estranha. A mais usada.",
+                    "1.3" to "Rápido. Bom para quem fala devagar.",
+                    "1.5" to "Bem rápido. A voz começa a ficar diferente.",
+                ),
             ) { pr.velocidade = it }
-            Text(
-                "1,2x deixa a fala mais dinâmica sem ficar estranha.",
-                color = LocalPaleta.current.textoSuave,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(top = 4.dp),
-            )
         }
 
         Ferramenta.Formato -> {
@@ -819,6 +994,12 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
             Pilulas(
                 listOf("9:16" to "9:16 Reels/TikTok", "1:1" to "1:1 Feed", "4:5" to "4:5 Retrato", "16:9" to "16:9 YouTube"),
                 pr.formato,
+                explicacoes = mapOf(
+                    "9:16" to "Em pé, tela cheia no celular. Para Reels, TikTok e Shorts.",
+                    "1:1" to "Quadrado, para o feed do Instagram.",
+                    "4:5" to "Retrato, ocupa mais espaço no feed do Instagram.",
+                    "16:9" to "Deitado, para YouTube e computador.",
+                ),
             ) { pr.formato = it }
             RotuloPainel("Quando o vídeo não for do mesmo formato")
             Pilulas(
@@ -828,15 +1009,12 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
                     "rosto" to "Cortar e seguir o rosto",
                 ),
                 pr.fundoFormato,
+                explicacoes = mapOf(
+                    "desfocado" to "O vídeo inteiro aparece no meio e as sobras são preenchidas com ele mesmo borrado.",
+                    "preto" to "O vídeo inteiro aparece no meio, com faixas pretas nas sobras.",
+                    "rosto" to "Corta as laterais para preencher a tela toda e a imagem acompanha o seu rosto. Ótimo para vídeo deitado virar Reels.",
+                ),
             ) { pr.fundoFormato = it }
-            if (pr.fundoFormato == "rosto") {
-                Text(
-                    "Ótimo para vídeo deitado virar Reels: a imagem preenche a tela e acompanha você.",
-                    color = LocalPaleta.current.textoSuave,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
         }
 
         Ferramenta.Marca -> {
@@ -847,6 +1025,10 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
                     "Posição", null,
                     listOf("cima" to "Em cima", "baixo" to "Embaixo"),
                     pr.posicaoMarca,
+                    explicacoes = mapOf(
+                        "cima" to "Seu @ no canto de cima do vídeo.",
+                        "baixo" to "Seu @ no canto de baixo do vídeo.",
+                    ),
                 ) { pr.posicaoMarca = it }
             }
         }

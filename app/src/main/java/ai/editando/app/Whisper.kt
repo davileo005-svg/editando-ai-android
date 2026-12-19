@@ -125,6 +125,8 @@ object Whisper {
                 val fim = (p[1].toLongOrNull() ?: return@mapNotNull null) / 100.0
                 Palavra(t, ini, maxOf(fim, ini + 0.05))
             }.toList().let { if (corrigir) corrigirTexto(it) else it }
+                // encaixa cada palavra onde a voz realmente está (legenda sincronizada)
+                .let { lista -> try { Sincronia.ajustar(lista, audio16k) } catch (_: Throwable) { lista } }
         } finally {
             liberar(c)
         }

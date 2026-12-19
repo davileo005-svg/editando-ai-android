@@ -93,16 +93,16 @@ object Figurinhas {
         return p
     }
 
-    /** Monta um quadro 512x512 com fundo transparente, a imagem dentro do formato e o contorno. */
-    fun quadro(fonte: Bitmap, a: AjusteFigurinha): Bitmap {
+    private class Montagem(val caixa: RectF, val mat: Matrix, val forma: Path)
+
+    /** Onde a imagem fica e qual é o recorte, para uma fonte de [fw]x[fh]. */
+    private fun montagem(fw0: Float, fh0: Float, a: AjusteFigurinha): Montagem {
         val s = TAMANHO.toFloat()
-        val saida = Bitmap.createBitmap(TAMANHO, TAMANHO, Bitmap.Config.ARGB_8888)
-        val c = Canvas(saida)
         val m = MARGEM + (if (a.borda) BORDA else 0f)
         val caixa = RectF(m, m, s - m, s - m)
         val livre = a.forma == "livre"
-        val fw = fonte.width.toFloat().coerceAtLeast(1f)
-        val fh = fonte.height.toFloat().coerceAtLeast(1f)
+        val fw = fw0.coerceAtLeast(1f)
+        val fh = fh0.coerceAtLeast(1f)
         val base = if (livre) min(caixa.width() / fw, caixa.height() / fh) else max(caixa.width() / fw, caixa.height() / fh)
         val esc = base * a.zoom.coerceIn(0.3f, 5f)
         val cx = caixa.centerX() + a.dx * caixa.width()
@@ -120,23 +120,59 @@ object Figurinhas {
         } else {
             caminho(a.forma, caixa)
         }
+        return Montagem(caixa, mat, forma)
+    }
+
+    private fun contorno() = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = BORDA * 2f
+        strokeJoin = Paint.Join.ROUND
+        color = Color.WHITE
+        setShadowLayer(5f, 0f, 2f, Color.argb(90, 0, 0, 0))
+    }
+
+    /** Monta um quadro 512x512 com fundo transparente, a imagem dentro do formato e o contorno. */
+    fun quadro(fonte: Bitmap, a: AjusteFigurinha): Bitmap {
+        val saida = Bitmap.createBitmap(TAMANHO, TAMANHO, Bitmap.Config.ARGB_8888)
+        val c = Canvas(saida)
+        val mo = montagem(fonte.width.toFloat(), fonte.height.toFloat(), a)
         if (a.borda) {
             // contorno branco com uma sombrinha, como figurinha de verdade
-            val contorno = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = BORDA * 2f
-                strokeJoin = Paint.Join.ROUND
-                color = Color.WHITE
-                setShadowLayer(5f, 0f, 2f, Color.argb(90, 0, 0, 0))
-            }
-            c.drawPath(forma, contorno)
-            c.drawPath(forma, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
+            c.drawPath(mo.forma, contorno())
+            c.drawPath(mo.forma, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
         }
         c.save()
-        c.clipPath(forma)
-        c.drawBitmap(fonte, mat, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        c.clipPath(mo.forma)
+        c.drawBitmap(fonte, mo.mat, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
         c.restore()
         return saida
+    }
+
+    /**
+     * Máscara para a figurinha com som (vídeo MP4, que não tem transparência):
+     * tudo da cor [fundo], com um "buraco" no formato por onde o vídeo aparece, e o contorno.
+     */
+    fun mascara(fw: Float, fh: Float, a: AjusteFigurinha, fundo: Int): Bitmap {
+        val saida = Bitmap.createBitmap(TAMANHO, TAMANHO, Bitmap.Config.ARGB_8888)
+        val c = Canvas(saida)
+        c.drawColor(fundo)
+        val mo = montagem(fw, fh, a)
+        if (a.borda) c.drawPath(mo.forma, contorno())
+        c.drawPath(mo.forma, Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR) })
+        return saida
+    }
+
+    /** Quanto o vídeo (que preenche os 512) precisa encolher para ficar igual à prévia. */
+    fun escalaVideo(a: AjusteFigurinha): Float {
+        val m = MARGEM + (if (a.borda) BORDA else 0f)
+        return (TAMANHO - 2 * m) / TAMANHO.toFloat() * a.zoom.coerceIn(0.3f, 5f)
+    }
+
+    /** Deslocamento do vídeo, em coordenadas da GPU (-1 a 1). */
+    fun deslocamentoVideo(a: AjusteFigurinha): Pair<Float, Float> {
+        val m = MARGEM + (if (a.borda) BORDA else 0f)
+        val lado = TAMANHO - 2 * m
+        return (a.dx * lado / (TAMANHO / 2f)) to (-a.dy * lado / (TAMANHO / 2f))
     }
 
     @Suppress("DEPRECATION")

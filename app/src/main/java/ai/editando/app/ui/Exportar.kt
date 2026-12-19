@@ -334,7 +334,7 @@ class Exportacao(private val ctx: Context) {
         if (iniciado) return
         iniciado = true
         resumo = "Estilo: ${pr.estilo} · Filtro: ${pr.filtro} · Música: ${pr.musica} · Efeitos: ${pr.sfx} · Gráficos: ${pr.graficos}" +
-            " · Motion: ${pr.motion} · Legenda: ${pr.visualLegenda} · Rosto: ${pr.seguirRosto}/${pr.fundoFormato}"
+            " · Motion: ${pr.motion} · Legenda: ${pr.visualLegenda} · Rosto: ${pr.seguirRosto}/${pr.fundoFormato}/${pr.quemSeguir}"
         handler.post(acompanhar)
         Thread {
             try {
@@ -429,7 +429,7 @@ class Exportacao(private val ctx: Context) {
                     mudar("Encontrando o seu rosto no vídeo", "preparando", 0f)
                     Rosto.amostrar(ctx, uri, duracaoMs, { progresso = it }, { cancelado }).also { pr.cacheRosto = video to it }
                 }
-                amostras?.let { Rosto.trilha(it, plano) }
+                amostras?.let { Rosto.trilha(it, plano, pr.quemSeguir) }
             } catch (_: Throwable) {
                 null
             }

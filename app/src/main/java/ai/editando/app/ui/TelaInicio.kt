@@ -38,6 +38,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.GraphicEq
@@ -235,6 +236,8 @@ fun TelaInicio(
                 LinhaKit(Icons.Outlined.GraphicEq, "Separar voz e música", "Tire a música de fundo ou a voz", Color(0xFF2DD4BF), PretoMarca) { aoAbrirKit(Kit.Separador) }
                 LinhaFina()
                 LinhaKit(Icons.Outlined.SwapHoriz, "Conversor", "Vídeo para MP3, vídeo leve ou GIF", Color(0xFFFF8A3D), PretoMarca) { aoAbrirKit(Kit.Conversor) }
+                LinhaFina()
+                LinhaKit(Icons.Outlined.EmojiEmotions, "Figurinhas", "Foto ou vídeo vira figurinha do WhatsApp", Color(0xFF25D366), PretoMarca) { aoAbrirKit(Kit.Figurinhas) }
             }
 
             // Recentes

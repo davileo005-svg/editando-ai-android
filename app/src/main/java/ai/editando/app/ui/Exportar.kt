@@ -398,6 +398,8 @@ class Exportacao(private val ctx: Context) {
 
         // fonte escolhida para a legenda (baixa se ainda não tiver)
         if (pr.fonteLegenda != "padrao") FontesLegenda.baixar(ctx, pr.fonteLegenda)
+        if (pr.titulo && pr.configTitulo.fonte != "padrao") FontesLegenda.baixar(ctx, pr.configTitulo.fonte)
+        if (pr.chamadaFinal && pr.configChamada.fonte != "padrao") FontesLegenda.baixar(ctx, pr.configChamada.fonte)
         mudar("Montando cortes, legendas e efeitos")
         val (plano, mantidas) = Analise.planejar(palavras, duracaoMs / 1000.0, pr, velocidade)
         val frases = Analise.frases(mantidas, plano, estiloDasFrases(pr))

@@ -59,7 +59,7 @@ class Desenhista(
         else -> if (estilo == "viral") 0xFFFFD400.toInt() else corEstilo
     }
     private val barra = if (estilo == "cinematografico") h * 0.08f else 0f
-    private val chamada = pr.chamadaFinal && pr.textoChamada.isNotBlank() && duracaoS > 4
+    private val chamada = pr.chamadaFinal && pr.textoChamada.isNotBlank() && duracaoS > 1.5
     private val base = criarBase()
     private val telas = arrayOf(
         Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888),
@@ -99,8 +99,15 @@ class Desenhista(
     @Synchronized
     fun quadro(tempoUs: Long): Bitmap {
         val t = tempoUs / 1_000_000.0
-        val tit = titulo.isNotBlank() && t < 3.0
-        val cha = chamada && t > duracaoS - 3.0
+        // título: aparece e some no tempo que a pessoa escolheu
+        val ct = pr.configTitulo
+        val tit = titulo.isNotBlank() && t >= ct.inicio && t < ct.inicio + ct.duracao
+        // chamada: aparece X segundos antes do fim e fica o tempo escolhido
+        val cc = pr.configChamada
+        val iniCha = (duracaoS - cc.inicio).coerceAtLeast(0.0)
+        val cha = chamada && t >= iniCha && t < iniCha + cc.duracao
+        val passoTit = if (tit) ((t - ct.inicio) / 0.05).toInt().coerceIn(0, 3) else 3
+        val passoCha = if (cha) ((t - iniCha) / 0.05).toInt().coerceIn(0, 3) else 3
         val fi = if (pr.legendas) fraseEm(t) else -1
         val wi = if (fi >= 0) frases[fi].palavras.indexOfLast { it.inicio <= t + 0.02 } else -1
         val di = destaques.indexOfLast { t >= it.inicio && t < it.inicio + 1.1 }
@@ -116,7 +123,7 @@ class Desenhista(
         popPasso = if (pr.visualLegenda == "palavra" && fi >= 0 && wi >= 0) {
             ((t - frases[fi].palavras[wi].inicio) / 0.04).toInt().coerceIn(0, 3)
         } else 3
-        val nova = "$tit|$cha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso"
+        val nova = "$tit$passoTit|$cha$passoCha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso"
         if (nova == chave) return telas[qual]
         chave = nova
         qual = 1 - qual
@@ -132,8 +139,8 @@ class Desenhista(
             }
         }
         if (fi >= 0 && !cheia) desenharFrase(c, frases[fi], wi)
-        if (tit) caixa(c, titulo.uppercase(), h * 0.085f + barra, Color.argb(160, 0, 0, 0), u * 0.056f)
-        if (cha) caixa(c, pr.textoChamada, h * 0.085f + barra, ROXO, u * 0.056f)
+        if (tit) desenharTitulo(c, w, h, u, barra, titulo.uppercase(), ct, passoTit)
+        if (cha) desenharTitulo(c, w, h, u, barra, pr.textoChamada, cc, passoCha)
         return bmp
     }
 
@@ -522,28 +529,6 @@ class Desenhista(
         }
         tp.alpha = alfa
         c.drawText(texto, tx, cy, tp)
-        c.restore()
-    }
-
-    private fun caixa(c: Canvas, texto: String, topo: Float, fundo: Int, tamanho: Float) {
-        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = tamanho
-            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-        }
-        val largura = (w * 0.80f).toInt()
-        val layout = StaticLayout.Builder.obtain(texto, 0, texto.length, tp, largura)
-            .setAlignment(Layout.Alignment.ALIGN_CENTER)
-            .setMaxLines(3)
-            .build()
-        val pad = u * 0.035f
-        c.drawRoundRect(
-            RectF(w * 0.10f - pad, topo - pad, w * 0.90f + pad, topo + layout.height + pad),
-            u * 0.03f, u * 0.03f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fundo },
-        )
-        c.save()
-        c.translate(w * 0.10f, topo)
-        layout.draw(c)
         c.restore()
     }
 }

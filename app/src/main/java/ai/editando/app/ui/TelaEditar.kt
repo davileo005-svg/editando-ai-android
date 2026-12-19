@@ -129,6 +129,9 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var textoTitulo by mutableStateOf("")
     var chamadaFinal by mutableStateOf(false)
     var textoChamada by mutableStateOf("Siga para mais dicas")
+    /** Tempo, fonte, posição e fundo do título do começo e da chamada do final. */
+    val configTitulo = ConfigTitulo("tit", 0f, "preto")
+    val configChamada = ConfigTitulo("cha", 3f, "roxo")
 
     // Motion graphics a partir da fala
     var motion by mutableStateOf(false)
@@ -213,6 +216,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         o.put("intensidadeCortes", intensidadeCortes)
         o.put("textoTitulo", textoTitulo)
         o.put("textoChamada", textoChamada)
+        configTitulo.paraJson(o)
+        configChamada.paraJson(o)
         o.put("climaMusica", climaMusica)
         o.put("faixaMusica", faixaMusica)
         o.put("filtro", filtro)
@@ -262,6 +267,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         if (o.has("intensidadeCortes")) intensidadeCortes = o.optString("intensidadeCortes", intensidadeCortes)
         if (o.has("textoTitulo")) textoTitulo = o.optString("textoTitulo", textoTitulo)
         if (o.has("textoChamada")) textoChamada = o.optString("textoChamada", textoChamada)
+        configTitulo.deJson(o)
+        configChamada.deJson(o)
         if (o.has("climaMusica")) climaMusica = o.optString("climaMusica", climaMusica)
         if (o.has("faixaMusica")) faixaMusica = o.optString("faixaMusica", faixaMusica)
         if (o.has("filtro")) filtro = o.optString("filtro", filtro)
@@ -413,6 +420,16 @@ fun TelaEditar(
         if (!FontesLegenda.pronta(id)) {
             val ok = withContext(Dispatchers.IO) { FontesLegenda.baixar(contexto, id) }
             if (ok) projeto.fontesProntas++
+        }
+    }
+
+    // Fontes dos títulos: baixam quando a pessoa escolhe.
+    LaunchedEffect(projeto.configTitulo.fonte, projeto.configChamada.fonte) {
+        for (id in listOf(projeto.configTitulo.fonte, projeto.configChamada.fonte)) {
+            if (!FontesLegenda.pronta(id)) {
+                val ok = withContext(Dispatchers.IO) { FontesLegenda.baixar(contexto, id) }
+                if (ok) projeto.fontesProntas++
+            }
         }
     }
 
@@ -915,11 +932,13 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
             LinhaSwitch("Título no início", "Aparece nos primeiros segundos para prender a atenção", pr.titulo) { pr.titulo = it }
             if (pr.titulo) {
                 CampoTexto(pr.textoTitulo, "Deixe vazio para usar o começo da fala") { pr.textoTitulo = it }
+                AjustesTitulo(pr.configTitulo, chamada = false)
             }
             Divisor()
             LinhaSwitch("Chamada no final", "Ex.: \"Siga para mais dicas\"", pr.chamadaFinal) { pr.chamadaFinal = it }
             if (pr.chamadaFinal) {
                 CampoTexto(pr.textoChamada, "Texto da chamada") { pr.textoChamada = it }
+                AjustesTitulo(pr.configChamada, chamada = true)
             }
         }
 
@@ -1054,7 +1073,7 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
 }
 
 @Composable
-private fun RotuloPainel(texto: String) {
+internal fun RotuloPainel(texto: String) {
     Text(
         texto,
         color = LocalPaleta.current.texto,

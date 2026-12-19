@@ -424,7 +424,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         projeto.titulo, projeto.textoTitulo, projeto.chamadaFinal, projeto.textoChamada, projeto.graficos,
         projeto.marca, projeto.textoMarca, projeto.posicaoMarca, projeto.zoom,
         projeto.intensidadeZoom, projeto.tremida, projeto.seguirRosto, projeto.quemSeguir, projeto.rostoPronto, projeto.fundoFormato,
-        projeto.motion, projeto.visualLegenda, projeto.cenasRemovidas, projeto.fonteLegenda, projeto.fontesProntas,
+        projeto.motion, projeto.visualLegenda, projeto.cenasRemovidas, projeto.fonteLegenda, projeto.fontesProntas, projeto.configTitulo.chave(), projeto.configChamada.chave(),
     )
     val montagem = remember(chave, palavras) {
         val vel = projeto.velocidade.toFloatOrNull() ?: 1f

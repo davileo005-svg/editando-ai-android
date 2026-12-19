@@ -188,6 +188,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var intensidadeZoom by mutableStateOf("medio")
     var tremida by mutableStateOf(false)
     var seguirRosto by mutableStateOf(false)
+    /** Quem seguir quando tem mais de uma pessoa: fala, todos, maior, esquerda, direita. */
+    var quemSeguir by mutableStateOf("fala")
 
     // Velocidade e formato
     var velocidade by mutableStateOf("1.0")
@@ -243,6 +245,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         o.put("zoom", zoom)
         o.put("tremida", tremida)
         o.put("seguirRosto", seguirRosto)
+        o.put("quemSeguir", quemSeguir)
         o.put("marca", marca)
         o.put("volumeSfx", volumeSfx)
         o.put("intensidadeFiltro", intensidadeFiltro)
@@ -291,6 +294,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         if (o.has("zoom")) zoom = o.optBoolean("zoom", zoom)
         if (o.has("tremida")) tremida = o.optBoolean("tremida", tremida)
         if (o.has("seguirRosto")) seguirRosto = o.optBoolean("seguirRosto", seguirRosto)
+        if (o.has("quemSeguir")) quemSeguir = o.optString("quemSeguir", quemSeguir)
         if (o.has("marca")) marca = o.optBoolean("marca", marca)
         if (o.has("volumeSfx")) volumeSfx = o.optDouble("volumeSfx", volumeSfx.toDouble()).toFloat()
         if (o.has("intensidadeFiltro")) intensidadeFiltro = o.optDouble("intensidadeFiltro", intensidadeFiltro.toDouble()).toFloat()
@@ -971,6 +975,7 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
                 "O zoom fecha no seu rosto e acompanha quando você se mexe (vale no vídeo exportado)",
                 pr.seguirRosto,
             ) { pr.seguirRosto = it }
+            PainelVariasPessoas(pr)
             if (pr.zoom) {
                 LinhaSegmentos(
                     "Intensidade", null,
@@ -1027,6 +1032,7 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
                     "rosto" to "Corta as laterais para preencher a tela toda e a imagem acompanha o seu rosto. Ótimo para vídeo deitado virar Reels.",
                 ),
             ) { pr.fundoFormato = it }
+            if (!pr.seguirRosto) PainelVariasPessoas(pr)
         }
 
         Ferramenta.Marca -> {
@@ -1112,4 +1118,14 @@ private fun OpcaoEscolha(icone: ImageVector, titulo: String, detalhe: String, ao
             Text(detalhe, color = p.textoSuave, fontSize = 13.sp)
         }
     }
+}
+
+@Composable
+private fun PainelVariasPessoas(pr: Projeto) {
+    if (!(pr.seguirRosto || pr.fundoFormato == "rosto")) return
+    val r = pr.rostoPronto // atualiza quando termina de procurar os rostos
+    val varias = r >= 0 && pr.cacheRosto?.second?.variasPessoas == true
+    Divisor()
+    RotuloPainel(if (varias) "Tem mais de uma pessoa no vídeo. Seguir:" else "Se tiver mais de uma pessoa, seguir:")
+    Pilulas(Rosto.OPCOES_QUEM, pr.quemSeguir, explicacoes = Rosto.EXPLICA_QUEM) { pr.quemSeguir = it }
 }

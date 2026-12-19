@@ -581,7 +581,8 @@ fun criarZoom(
 ): MatrixTransformation? {
     if (!pr.zoom && rosto == null) return null
     // Seguindo o rosto, o vídeo fica sempre um pouco mais perto: sobra espaço para a câmera andar.
-    val base = if (rosto != null) 1.2f else 1f
+    // seguir uma pessoa: aproxima para ter espaço de acompanhar; "mostrar todos" não aproxima
+    val base = if (rosto != null && pr.quemSeguir != "todos") 1.2f else 1f
     val nivel = when (pr.intensidadeZoom) { "suave" -> 1.06f; "forte" -> 1.18f; else -> 1.11f }
     val cinema = pr.estilo == "cinematografico"
     val inicios = mutableListOf<Double>()

@@ -68,8 +68,8 @@ object Rosto {
     ): Amostras? {
         val dur = duracaoMs / 1000.0
         if (dur <= 0.5) return null
-        // 1 olhada por segundo (no máximo 60): rápido até em vídeo 4K.
-        val passo = max(1.0, dur / 60.0)
+        // A cada meio segundo (no máximo 90 olhadas), em imagem pequena.
+        val passo = max(0.5, dur / 90.0)
         val amostrasT = ArrayList<Double>()
         val amostrasX = ArrayList<Float>()
         val amostrasY = ArrayList<Float>()
@@ -96,9 +96,9 @@ object Rosto {
                 val us = (t * 1_000_000).toLong()
                 val quadro: Bitmap? = try {
                     if (Build.VERSION.SDK_INT >= 27) {
-                        r.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, alvoL, alvoA)
+                        r.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, alvoL, alvoA)
                     } else {
-                        r.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { b ->
+                        r.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST)?.let { b ->
                             val p = Bitmap.createScaledBitmap(b, alvoL, (b.height.toLong() * alvoL / b.width.coerceAtLeast(1)).toInt().coerceAtLeast(2), true)
                             if (p !== b) b.recycle()
                             p
@@ -162,7 +162,7 @@ object Rosto {
         var andandoX = false
         var andandoY = false
         val dt = (1.0 / hz).toFloat()
-        val rigidez = 18f
+        val rigidez = 28f
         val amortece = 2f * kotlin.math.sqrt(rigidez) // amortecimento crítico
         val outT = ArrayList<Double>()
         val outX = ArrayList<Float>()
@@ -182,8 +182,8 @@ object Rosto {
             }
             val dx = alvoX - camX
             val dy = alvoY - camY
-            if (abs(dx) > 0.07f) andandoX = true else if (abs(dx) < 0.015f && abs(velX) < 0.02f) andandoX = false
-            if (abs(dy) > 0.06f) andandoY = true else if (abs(dy) < 0.015f && abs(velY) < 0.02f) andandoY = false
+            if (abs(dx) > 0.035f) andandoX = true else if (abs(dx) < 0.01f && abs(velX) < 0.02f) andandoX = false
+            if (abs(dy) > 0.035f) andandoY = true else if (abs(dy) < 0.01f && abs(velY) < 0.02f) andandoY = false
             if (andandoX) { velX += (rigidez * dx - amortece * velX) * dt; camX += velX * dt } else velX = 0f
             if (andandoY) { velY += (rigidez * dy - amortece * velY) * dt; camY += velY * dt } else velY = 0f
             // só guarda os instantes que ficam no vídeo final (depois dos cortes)

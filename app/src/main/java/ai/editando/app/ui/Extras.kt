@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -332,7 +333,47 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
     }
 }
 
-/** Toca o vídeo com legenda, gráficos, título, chamada, marca e zoom de verdade por cima. */
+/** Cor e filtro na prévia: a mesma conta da exportação, num filtro de cor da tela. */
+private fun matrizDeCor(pr: Projeto): android.graphics.ColorMatrix {
+    val m = android.graphics.ColorMatrix()
+    fun saturar(s: Float) { m.postConcat(android.graphics.ColorMatrix().apply { setSaturation(s) }) }
+    fun contraste(c: Float) {
+        val f = (1f + c) / (1.0001f - c)
+        val t = 127.5f * (1f - f)
+        m.postConcat(android.graphics.ColorMatrix(floatArrayOf(f, 0f, 0f, 0f, t, 0f, f, 0f, 0f, t, 0f, 0f, f, 0f, t, 0f, 0f, 0f, 1f, 0f)))
+    }
+    fun rgb(r: Float, g: Float, b: Float) { m.postConcat(android.graphics.ColorMatrix().apply { setScale(r, g, b, 1f) }) }
+    if (pr.corAuto) {
+        contraste(0.03f)
+        saturar(1.03f)
+    }
+    val i = pr.intensidadeFiltro / 100f
+    when (pr.filtro) {
+        "vibrante" -> saturar(1f + 0.15f * i)
+        "pb" -> saturar(1f - i)
+        "cinema" -> {
+            saturar(1f - 0.18f * i)
+            contraste(0.06f * i)
+            rgb(1f + 0.02f * i, 1f + 0.01f * i, 1f - 0.02f * i)
+        }
+        "quente" -> rgb(1f + 0.06f * i, 1f + 0.02f * i, 1f - 0.05f * i)
+        "frio" -> rgb(1f - 0.04f * i, 1f + 0.01f * i, 1f + 0.06f * i)
+    }
+    return m
+}
+
+private class MontagemPrevia(
+    val plano: Plano,
+    val desenhista: Desenhista,
+    val zoom: androidx.media3.effect.MatrixTransformation?,
+    val trilha: TrilhaRosto?,
+)
+
+/**
+ * Prévia ao vivo: o vídeo roda com TUDO o que a exportação vai fazer — cortes, velocidade,
+ * cor e filtro, zoom, câmera seguindo o rosto, formato, legenda, título e marca.
+ * Muda uma opção e a prévia já mostra (só o som dos efeitos e a música ficam para o vídeo final).
+ */
 @Composable
 fun PreviaAoVivo(projeto: Projeto, video: String) {
     val ctx = LocalContext.current
@@ -340,53 +381,136 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
     val prop = when (projeto.formato) { "1:1" -> 1f; "4:5" -> 0.8f; "16:9" -> 16f / 9f; else -> 9f / 16f }
     val w = 540
     val h = (w / prop).toInt() / 2 * 2
-    val duracao = remember(video) {
+    // duração e tamanho do vídeo original (já virado certo)
+    val info = remember(video) {
         val r = MediaMetadataRetriever()
         try {
             r.setDataSource(ctx, Uri.parse(video))
-            (r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) / 1000.0
+            val ms = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            val vw = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toFloatOrNull() ?: 9f
+            val vh = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toFloatOrNull() ?: 16f
+            val rot = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            val aspecto = if (rot == 90 || rot == 270) vh / vw else vw / vh
+            Triple(ms / 1000.0, aspecto, ms)
         } catch (_: Exception) {
-            0.0
+            Triple(0.0, 9f / 16f, 0L)
         } finally {
             r.release()
         }
     }
+    val duracao = info.first
+    val aspectoVideo = info.second
+
+    // Câmera seguindo o rosto também na prévia: procura o rosto uma vez (fica guardado no projeto).
+    var procurandoRosto by remember { mutableStateOf(false) }
+    LaunchedEffect(projeto.seguirRosto, projeto.fundoFormato, video) {
+        val precisa = projeto.seguirRosto || projeto.fundoFormato == "rosto"
+        val guardado = projeto.cacheRosto
+        if (precisa && (guardado == null || guardado.first != video) && info.third > 0) {
+            procurandoRosto = true
+            val amostras = withContext(Dispatchers.IO) {
+                try { Rosto.amostrar(ctx, Uri.parse(video), info.third, {}, { false }) } catch (_: Throwable) { null }
+            }
+            projeto.cacheRosto = video to amostras
+            projeto.rostoPronto++
+            procurandoRosto = false
+        }
+    }
+
     val chave = listOf(
         projeto.estilo, projeto.formato, projeto.legendas, projeto.posicaoLegenda, projeto.tamanhoLegenda, projeto.corDestaque,
         projeto.caixaAlta, projeto.emojis, projeto.palavrasChave, projeto.tirarMuletas, projeto.tirarRepeticoes,
+        projeto.cortarPausas, projeto.intensidadeCortes, projeto.velocidade,
         projeto.titulo, projeto.textoTitulo, projeto.chamadaFinal, projeto.textoChamada, projeto.graficos,
-        projeto.frequenciaGraficos, projeto.graficoNumeros, projeto.graficoPalavra, projeto.graficoSetas,
-        projeto.graficoEmojis, projeto.fundoGrafico, projeto.marca, projeto.textoMarca, projeto.posicaoMarca, projeto.zoom,
-        projeto.intensidadeZoom, projeto.tremida, projeto.motion, projeto.frequenciaMotion, projeto.fundoMotion, projeto.visualLegenda, projeto.cenasRemovidas, projeto.fonteLegenda, projeto.fontesProntas,
+        projeto.marca, projeto.textoMarca, projeto.posicaoMarca, projeto.zoom,
+        projeto.intensidadeZoom, projeto.tremida, projeto.seguirRosto, projeto.rostoPronto, projeto.fundoFormato,
+        projeto.motion, projeto.visualLegenda, projeto.cenasRemovidas, projeto.fonteLegenda, projeto.fontesProntas,
     )
     val montagem = remember(chave, palavras) {
-        val (_, mantidas) = Analise.planejar(palavras, duracao, projeto, 1f)
-        val inteiro = Plano(listOf(Trecho(0.0, maxOf(duracao, 1.0))), 1f)
-        val frases = Analise.frases(mantidas, inteiro, estiloDasFrases(projeto))
+        val vel = projeto.velocidade.toFloatOrNull() ?: 1f
+        val (plano, mantidas) = Analise.planejar(palavras, maxOf(duracao, 1.0), projeto, vel)
+        val frases = Analise.frases(mantidas, plano, estiloDasFrases(projeto))
         val destaques = Analise.destaques(frases, projeto)
         val titulo = if (!projeto.titulo) "" else projeto.textoTitulo.ifBlank {
             mantidas.take(6).joinToString(" ") { it.texto.trim() }.trimEnd('.', ',', '!', '?')
         }
-        val cenas = Motion.roteiro(frases, projeto, inteiro.duracaoSaida)
-        Desenhista(projeto, w, h, inteiro.duracaoSaida, frases, destaques, titulo, cenas) to criarZoom(projeto, frases, destaques)
+        val cenas = Motion.roteiro(frases, projeto, plano.duracaoSaida)
+        val guardado = projeto.cacheRosto
+        val trilha = if (guardado != null && guardado.first == video) guardado.second?.let { Rosto.trilha(it, plano) } else null
+        // reenquadrar seguindo o rosto: mesma fração visível da exportação
+        val seguirCorte = trilha != null && projeto.fundoFormato == "rosto" && kotlin.math.abs(aspectoVideo - prop) >= 0.02f
+        val fx = if (seguirCorte) minOf(1f, prop / aspectoVideo) else 1f
+        val fy = if (seguirCorte) minOf(1f, aspectoVideo / prop) else 1f
+        MontagemPrevia(
+            plano,
+            Desenhista(projeto, w, h, plano.duracaoSaida, frases, destaques, titulo, cenas),
+            criarZoom(projeto, frases, destaques, if (projeto.seguirRosto) trilha else null, fx, fy),
+            trilha,
+        )
     }
+    val corFiltro = remember(projeto.filtro, projeto.intensidadeFiltro, projeto.corAuto) {
+        android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(matrizDeCor(projeto)) }
+    }
+
     var camada by remember { mutableStateOf<Bitmap?>(null) }
     var zoom by remember { mutableFloatStateOf(1f) }
-    var tocador by remember { mutableStateOf<VideoView?>(null) }
-    DisposableEffect(video) { onDispose { tocador?.stopPlayback() } }
+    var zoomX by remember { mutableFloatStateOf(0f) }
+    var zoomY by remember { mutableFloatStateOf(0f) }
+    var rostoX by remember { mutableFloatStateOf(0.5f) }
+    var rostoY by remember { mutableFloatStateOf(0.45f) }
+    var tocador by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
+    var pronto by remember { mutableStateOf(false) }
+    DisposableEffect(video) {
+        onDispose {
+            try { tocador?.release() } catch (_: Exception) {}
+            tocador = null
+        }
+    }
+    // velocidade igual à do vídeo final
+    LaunchedEffect(projeto.velocidade, pronto) {
+        val mp = tocador ?: return@LaunchedEffect
+        if (!pronto) return@LaunchedEffect
+        try {
+            val vel = projeto.velocidade.toFloatOrNull() ?: 1f
+            val tocando = mp.isPlaying
+            mp.playbackParams = mp.playbackParams.setSpeed(vel)
+            if (!tocando) mp.pause()
+        } catch (_: Exception) {
+        }
+    }
 
-    LaunchedEffect(montagem) {
+    LaunchedEffect(montagem, pronto) {
         val valores = FloatArray(9)
         while (true) {
-            val v = tocador
-            val us = (v?.currentPosition ?: 0) * 1000L
-            camada = montagem.first.quadro(us)
-            val m: Matrix? = montagem.second?.getMatrix(us)
-            zoom = if (m != null) {
-                m.getValues(valores)
-                valores[Matrix.MSCALE_X]
-            } else 1f
-            delay(40)
+            val mp = tocador
+            if (mp != null && pronto) {
+                val posMs = try { mp.currentPosition } catch (_: Exception) { 0 }
+                val pos = posMs / 1000.0
+                val trechos = montagem.plano.trechos
+                // pula os pedaços que os cortes tiram (como no vídeo final)
+                if (trechos.isNotEmpty() && trechos.none { pos >= it.inicio - 0.02 && pos <= it.fim }) {
+                    val proximo = trechos.firstOrNull { it.inicio > pos } ?: trechos.first()
+                    try {
+                        val alvo = (proximo.inicio * 1000).toLong()
+                        if (android.os.Build.VERSION.SDK_INT >= 26) mp.seekTo(alvo, android.media.MediaPlayer.SEEK_CLOSEST)
+                        else mp.seekTo(alvo.toInt())
+                    } catch (_: Exception) {
+                    }
+                }
+                val us = (montagem.plano.paraSaida(pos) * 1_000_000).toLong()
+                camada = montagem.desenhista.quadro(us)
+                val m = montagem.zoom?.getMatrix(us)
+                if (m != null) {
+                    m.getValues(valores)
+                    zoom = valores[Matrix.MSCALE_X]
+                    zoomX = valores[Matrix.MTRANS_X]
+                    zoomY = valores[Matrix.MTRANS_Y]
+                } else {
+                    zoom = 1f; zoomX = 0f; zoomY = 0f
+                }
+                montagem.trilha?.em(us / 1_000_000.0)?.let { rostoX = it[0]; rostoY = it[1] }
+            }
+            delay(33)
         }
     }
 
@@ -404,26 +528,102 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                 .clip(RoundedCornerShape(18.dp))
                 .background(Color.Black),
         ) {
-            AndroidView(
-                factory = { c ->
-                    VideoView(c).apply {
-                        setVideoURI(Uri.parse(video))
-                        setOnPreparedListener { mp ->
-                            mp.isLooping = true
-                            start()
-                        }
-                        tocador = this
-                    }
-                },
-                modifier = Modifier
+            // Imagem (com zoom e rosto) — o que a exportação faz depois do formato
+            Box(
+                Modifier
                     .fillMaxSize()
                     .graphicsLayer {
                         scaleX = zoom
                         scaleY = zoom
+                        translationX = zoomX * size.width / 2f
+                        translationY = -zoomY * size.height / 2f
                     },
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                val cortar = projeto.fundoFormato == "rosto" || kotlin.math.abs(aspectoVideo - prop) < 0.02f
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val cw = maxWidth
+                    val ch = maxHeight
+                    val razaoCaixa = cw / ch
+                    // tamanho do vídeo: preenchendo (cortar) ou inteiro (sobras)
+                    val (vw, vh) = if (cortar == (aspectoVideo > razaoCaixa)) {
+                        (ch * aspectoVideo) to ch
+                    } else {
+                        cw to (cw / aspectoVideo)
+                    }
+                    if (!cortar && projeto.fundoFormato == "desfocado") {
+                        // sobras com o próprio vídeo borrado (aproximação da exportação)
+                        Box(Modifier.fillMaxSize().background(Color(0xFF1A1A22)))
+                    }
+                    // arrastar o vídeo junto com o rosto no modo "cortar e seguir o rosto"
+                    val sobraX = (vw - cw).value.coerceAtLeast(0f)
+                    val sobraY = (vh - ch).value.coerceAtLeast(0f)
+                    val seguirCorte = projeto.fundoFormato == "rosto" && montagem.trilha != null
+                    val dxDp = if (seguirCorte) ((cw.value / 2f - rostoX * vw.value) + sobraX / 2f).coerceIn(-sobraX / 2f, sobraX / 2f) else 0f
+                    val dyDp = if (seguirCorte) ((ch.value / 2f - rostoY * vh.value) + sobraY / 2f).coerceIn(-sobraY / 2f, sobraY / 2f) else 0f
+                    AndroidView(
+                        factory = { c ->
+                            android.view.TextureView(c).apply {
+                                surfaceTextureListener = object : android.view.TextureView.SurfaceTextureListener {
+                                    override fun onSurfaceTextureAvailable(st: android.graphics.SurfaceTexture, larg: Int, alt: Int) {
+                                        try {
+                                            val mp = android.media.MediaPlayer()
+                                            mp.setDataSource(c, Uri.parse(video))
+                                            mp.setSurface(android.view.Surface(st))
+                                            mp.setOnPreparedListener { p ->
+                                                p.isLooping = true
+                                                try {
+                                                    p.playbackParams = p.playbackParams.setSpeed(projeto.velocidade.toFloatOrNull() ?: 1f)
+                                                } catch (_: Exception) {
+                                                }
+                                                p.start()
+                                                pronto = true
+                                            }
+                                            mp.prepareAsync()
+                                            tocador = mp
+                                        } catch (_: Exception) {
+                                        }
+                                    }
+
+                                    override fun onSurfaceTextureSizeChanged(st: android.graphics.SurfaceTexture, larg: Int, alt: Int) {}
+
+                                    override fun onSurfaceTextureDestroyed(st: android.graphics.SurfaceTexture): Boolean {
+                                        pronto = false
+                                        try { tocador?.release() } catch (_: Exception) {}
+                                        tocador = null
+                                        return true
+                                    }
+
+                                    override fun onSurfaceTextureUpdated(st: android.graphics.SurfaceTexture) {}
+                                }
+                            }
+                        },
+                        update = { v -> v.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, corFiltro) },
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .requiredSize(vw, vh)
+                            .graphicsLayer {
+                                translationX = dxDp * density
+                                translationY = dyDp * density
+                            },
+                    )
+                }
+            }
             camada?.let {
                 Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+            }
+            if (procurandoRosto) {
+                Text(
+                    "Procurando o seu rosto…",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
             }
         }
     }

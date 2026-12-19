@@ -148,7 +148,7 @@ class Desenhista(
         else -> 3
     }
 
-    private fun escalaLegenda(): Float = when (pr.tamanhoLegenda) { "pp" -> 0.62f; "p" -> 0.8f; "g" -> 1.25f; else -> 1f }
+    private fun escalaLegenda(): Float = when (pr.tamanhoLegenda) { "pp" -> 0.5f; "p" -> 0.72f; "g" -> 1.25f; else -> 1f }
     private val lateral: Boolean get() = pr.posicaoLegenda == "esquerda" || pr.posicaoLegenda == "direita"
     /** Largura máxima de uma linha: metade da tela quando a legenda fica de lado. */
     private fun larguraMaxLegenda(): Float = if (lateral) w * 0.46f else w * 0.84f
@@ -182,7 +182,7 @@ class Desenhista(
         val chave = pr.palavrasChave && pw.forte
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = fonteLegenda(TiposMotion.titulo())
-            textSize = w * 0.125f * escala * (if (chave) 1.2f else 1f)
+            textSize = w * 0.09f * escala * (if (chave) 1.15f else 1f)
             textAlign = Paint.Align.CENTER
         }
         val larg = p.measureText(txt)
@@ -217,14 +217,14 @@ class Desenhista(
         val escala = escalaLegenda()
         val serifa = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = TiposMotion.serifa()
-            textSize = w * 0.074f * escala
+            textSize = w * 0.058f * escala
             textAlign = Paint.Align.CENTER
             color = Color.WHITE
             setShadowLayer(w * 0.012f, 0f, w * 0.003f, Color.argb(190, 0, 0, 0))
         }
         val grande = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = fonteLegenda(TiposMotion.titulo())
-            textSize = w * 0.15f * escala
+            textSize = w * 0.112f * escala
             textAlign = Paint.Align.CENTER
             color = corChave()
             setShadowLayer(w * 0.016f, 0f, w * 0.004f, Color.argb(170, 0, 0, 0))
@@ -579,7 +579,9 @@ fun criarZoom(
     fx: Float = 1f,
     fy: Float = 1f,
 ): MatrixTransformation? {
-    if (!pr.zoom) return null
+    if (!pr.zoom && rosto == null) return null
+    // Seguindo o rosto, o vídeo fica sempre um pouco mais perto: sobra espaço para a câmera andar.
+    val base = if (rosto != null) 1.2f else 1f
     val nivel = when (pr.intensidadeZoom) { "suave" -> 1.06f; "forte" -> 1.18f; else -> 1.11f }
     val cinema = pr.estilo == "cinematografico"
     val inicios = mutableListOf<Double>()
@@ -595,7 +597,9 @@ fun criarZoom(
     val tremer = if (pr.tremida) destaques.map { it.inicio }.toDoubleArray() else DoubleArray(0)
     return MatrixTransformation { tempoUs ->
         val t = tempoUs / 1_000_000.0
-        var z = if (cinema) {
+        var z = if (!pr.zoom) {
+            1f
+        } else if (cinema) {
             1f + (nivel - 1f) * ((t % 12.0) / 12.0).toFloat()
         } else {
             var v = 1f
@@ -616,11 +620,14 @@ fun criarZoom(
         var tremor = -1.0
         for (d in tremer) if (t >= d && t < d + 0.3) tremor = d
         if (tremor >= 0) z = maxOf(z, 1.05f)
+        z *= base
         m.postScale(z, z)
-        // Câmera que segue o rosto: o zoom fecha em cima do rosto, não no meio da tela.
-        if (rosto != null && z > 1.0001f) {
+        // Câmera que segue o rosto: arrasta a imagem para o rosto ficar no centro,
+        // até o limite do zoom (nunca mostra borda preta).
+        if (rosto != null) {
             val p = Rosto.pontoSaida(rosto.em(t), fx, fy)
-            m.postTranslate(p[0] * (1f - z), p[1] * (1f - z))
+            val lim = z - 1f
+            m.postTranslate((-z * p[0]).coerceIn(-lim, lim), (-z * p[1]).coerceIn(-lim, lim))
         }
         if (tremor >= 0) {
             val dt = t - tremor

@@ -169,6 +169,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var cacheAudio: Pair<String, FloatArray>? = null
     var cacheBalanco: Pair<String, FloatArray?>? = null
     var cacheRosto: Pair<String, Rosto.Amostras?>? = null
+    /** Muda quando o rosto termina de ser encontrado (para a prévia usar). */
+    var rostoPronto by mutableStateOf(0)
 
     // Áudio
     var melhorarVoz by mutableStateOf(prefs.ligado("audio_voz", true))

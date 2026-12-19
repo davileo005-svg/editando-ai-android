@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,6 +62,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import ai.editando.app.kit.AjusteFigurinha
+import ai.editando.app.kit.ArquivoSalvo
+import ai.editando.app.kit.FigurinhaSom
+import ai.editando.app.kit.Galeria
+import ai.editando.app.kit.TipoArquivo
 import ai.editando.app.kit.FigurinhasProvider
 import ai.editando.app.kit.Figurinhas
 import ai.editando.app.kit.Midia
@@ -133,6 +138,25 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
     var pacotes by remember { mutableStateOf(Pacotes.listar(ctx)) }
     var avisoWhats by remember { mutableStateOf<String?>(null) }
     var versaoLista by remember { mutableIntStateOf(0) }
+    // figurinha com som
+    var comSom by remember { mutableStateOf(false) }
+    var fundoSom by remember { mutableStateOf("branco") }
+    var audio by remember { mutableStateOf<Uri?>(null) }
+    var nomeAudio by remember { mutableStateOf("") }
+    var duracaoAudioTotal by remember { mutableDoubleStateOf(0.0) }
+    var inicioAudio by remember { mutableDoubleStateOf(0.0) }
+    var duracaoSom by remember { mutableDoubleStateOf(3.0) }
+    var prontoSom by remember { mutableStateOf<ArquivoSalvo?>(null) }
+    val escolherAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
+        if (u != null) { audio = u; inicioAudio = 0.0 }
+    }
+    LaunchedEffect(audio) {
+        val a = audio ?: return@LaunchedEffect
+        val info = withContext(Dispatchers.IO) { try { Midia.info(ctx, a) } catch (_: Exception) { null } }
+        duracaoAudioTotal = info?.duracaoS ?: 0.0
+        nomeAudio = info?.nome ?: "Áudio"
+        duracaoSom = minOf(3.0, duracaoAudioTotal).coerceAtLeast(0.5)
+    }
     DisposableEffect(Unit) { onDispose { tarefa.resetar() } }
 
     val foto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u ->
@@ -238,18 +262,114 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
             }
             val u = uri
             if (modo == "video" && u != null && duracao >= 0.4) {
-                TituloKit("4. Trecho do vídeo (até ${Figurinhas.MAX_SEGUNDOS.toInt()} s)")
+                val maximo = if (comSom) FigurinhaSom.MAX_SEGUNDOS else Figurinhas.MAX_SEGUNDOS
+                TituloKit("4. Trecho do vídeo (até ${maximo.toInt()} s)")
                 EscolherTrecho(
                     uri = u, duracaoS = duracao, inicio = inicio, fim = fim,
-                    maximoS = Figurinhas.MAX_SEGUNDOS, habilitado = !tarefa.trabalhando,
+                    maximoS = maximo, habilitado = !tarefa.trabalhando,
                 ) { a, b -> inicio = a; fim = b }
-                Aviso("O WhatsApp deixa figurinha animada com até 500 KB e sem som. Trechos curtos (2 a 3 s) ficam mais lisos e bonitos.")
+                if (!comSom) Aviso("Trechos curtos (2 a 3 s) ficam mais lisos e bonitos.")
+            }
+
+            TituloKit(if (modo == "video") "5. Som" else "4. Som")
+            Pilulas(
+                listOf("mudo" to "Sem som", "som" to (if (modo == "video") "Com o som do vídeo" else "Com um áudio")),
+                if (comSom) "som" else "mudo",
+                explicacoes = mapOf(
+                    "mudo" to "Figurinha normal: vai para o seu pacote e entra no WhatsApp com um toque.",
+                    "som" to (if (modo == "video") "Mantém o som do trecho escolhido (até 5 s)." else "Escolha um áudio do celular (MP3, gravação, ou até o som de um vídeo) para tocar com a foto."),
+                ),
+            ) {
+                comSom = it == "som"
+                prontoSom = null
+                if (comSom && fim - inicio > FigurinhaSom.MAX_SEGUNDOS) fim = inicio + FigurinhaSom.MAX_SEGUNDOS
+            }
+            if (comSom) {
+                if (modo == "imagem") {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(p.superficie)
+                            .border(1.dp, p.borda, RoundedCornerShape(14.dp))
+                            .clickable { if (!tarefa.trabalhando) escolherAudio.launch(arrayOf("audio/*", "video/*")) }
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = p.roxo)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            if (audio == null) "Escolher o áudio" else nomeAudio,
+                            color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (audio != null) Text("Trocar", color = p.roxoTexto, fontSize = 14.sp)
+                    }
+                    if (audio != null && duracaoAudioTotal > 0.5) {
+                        val maxInicio = (duracaoAudioTotal - 0.5).coerceAtLeast(0.0)
+                        if (maxInicio >= 1.0) {
+                            LinhaSlider(
+                                "Começa no segundo",
+                                inicioAudio.toFloat(),
+                                { inicioAudio = it.toDouble() },
+                                0f..maxInicio.toFloat(),
+                                sufixo = " s",
+                            )
+                        }
+                        val maxDur = minOf(FigurinhaSom.MAX_SEGUNDOS, duracaoAudioTotal - inicioAudio).coerceAtLeast(0.5)
+                        if (maxDur > 0.75) {
+                            LinhaSegundos("Duração do som", duracaoSom.toFloat().coerceIn(0.5f, maxDur.toFloat()), 0.5f..maxDur.toFloat()) { duracaoSom = it.toDouble() }
+                        }
+                    }
+                }
+                if (ajuste.forma != "quadrado") {
+                    Pilulas(
+                        FigurinhaSom.FUNDOS,
+                        fundoSom,
+                        explicacoes = mapOf(
+                            "branco" to "Vídeo não tem fundo transparente: fora do formato fica branco.",
+                            "preto" to "Vídeo não tem fundo transparente: fora do formato fica preto.",
+                        ),
+                    ) { fundoSom = it }
+                }
+                Aviso(
+                    "O WhatsApp ainda não deixa outros apps colocarem som direto no pacote de figurinhas. " +
+                        "Por isso a figurinha com som sai como um vídeo quadrado salvo na galeria, e você coloca no WhatsApp " +
+                        "pelo \"Criar figurinha\" dele, em poucos toques (a gente mostra como).",
+                )
             }
 
             when (tarefa.estado) {
                 "trabalhando" -> CartaoProgresso(tarefa)
                 "erro" -> CartaoErro(tarefa.erro) { tarefa.estado = "ocioso" }
-                else -> BotaoPrincipal("Criar figurinha") {
+                else -> if (comSom) BotaoPrincipal("Criar figurinha com som", habilitado = modo == "video" || audio != null) {
+                    val aj = ajuste
+                    val vid = modo == "video"
+                    val origem = uri ?: return@BotaoPrincipal
+                    val fundo = fundoSom
+                    val som = audio
+                    val iniA = inicioAudio
+                    val durA = minOf(duracaoSom, FigurinhaSom.MAX_SEGUNDOS, (duracaoAudioTotal - inicioAudio).coerceAtLeast(0.5))
+                    val ini = inicio
+                    val fi = fim
+                    prontoSom = null
+                    tarefa.rodar({
+                        tarefa.etapa("Fazendo a figurinha com som")
+                        val pasta = Galeria.temporaria(ctx, "figurinhas")
+                        val arq = File(pasta, "figurinha.mp4")
+                        val imagem = if (vid) null else Figurinhas.quadro(f, aj)
+                        FigurinhaSom.gerar(
+                            ctx, arq, aj, fundo,
+                            if (vid) origem else null, f.width.toFloat(), f.height.toFloat(), ini, fi,
+                            imagem, som, iniA, durA,
+                            { tarefa.progresso(it) }, { tarefa.cancelado },
+                        )
+                        imagem?.recycle()
+                        val salvo = Galeria.salvar(ctx, arq, Galeria.nomeBase("Figurinha com som") + ".mp4", TipoArquivo.Video, "video/mp4")
+                        android.os.Handler(android.os.Looper.getMainLooper()).post { prontoSom = salvo }
+                    })
+                } else BotaoPrincipal("Criar figurinha") {
                     val aj = ajuste
                     val vid = modo == "video"
                     val origem = uri ?: return@BotaoPrincipal
@@ -273,6 +393,8 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
                 }
             }
         }
+
+        prontoSom?.let { pr -> CartaoFigurinhaSom(pr) }
 
         // ------------------------------------------------ pacotes
         if (pacotes.isNotEmpty()) {
@@ -460,5 +582,58 @@ private fun CartaoPacote(pac: Pacotes.Pacote, versao: Int, aoApagar: (String) ->
             )
         }
         BotaoPrincipal("Adicionar ao WhatsApp", habilitado = falta <= 0, aoClicar = aoAdicionar)
+    }
+}
+
+/** Pronto: como colocar a figurinha com som no WhatsApp. */
+@Composable
+private fun CartaoFigurinhaSom(a: ArquivoSalvo) {
+    val p = LocalPaleta.current
+    val ctx = LocalContext.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(p.roxoClaro)
+            .padding(16.dp),
+    ) {
+        Text("Figurinha com som pronta!", color = p.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text("Salva em ${a.ondeFica}.", color = p.textoSuave, fontSize = 13.sp)
+        Spacer(Modifier.height(10.dp))
+        val passos = listOf(
+            "No WhatsApp, abra uma conversa e toque no ícone de figurinhas.",
+            "Toque em \"Criar figurinha\" (o +) e escolha o vídeo \"Figurinha com som\".",
+            "Toque no ícone de som em cima, escolha \"Áudio original\" e envie. Depois é só favoritar para usar sempre.",
+        )
+        passos.forEachIndexed { i, t ->
+            Row(Modifier.padding(vertical = 4.dp)) {
+                Box(
+                    Modifier.size(24.dp).clip(CircleShape).background(p.roxo),
+                    contentAlignment = Alignment.Center,
+                ) { Text("${i + 1}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                Spacer(Modifier.width(10.dp))
+                Text(t, color = p.texto, fontSize = 14.sp, lineHeight = 20.sp)
+            }
+        }
+        Text(
+            "Se o ícone de som não aparecer, o seu WhatsApp ainda não recebeu a novidade: atualize o WhatsApp na Play Store.",
+            color = p.textoSuave, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 6.dp),
+        )
+        BotaoPrincipal("Abrir o WhatsApp") {
+            val app = pacoteWhatsApp(ctx)
+            val i = app?.let { ctx.packageManager.getLaunchIntentForPackage(it) }
+            if (i != null) ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+        Text(
+            "Ver o vídeo",
+            color = p.roxoTexto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(top = 6.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable { Galeria.abrir(ctx, a) }
+                .padding(10.dp),
+        )
     }
 }

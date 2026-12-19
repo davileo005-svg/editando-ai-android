@@ -86,7 +86,7 @@ private fun seg(v: Float): String {
 }
 
 @Composable
-private fun LinhaSegundos(titulo: String, valor: Float, faixa: ClosedFloatingPointRange<Float>, aoMudar: (Float) -> Unit) {
+internal fun LinhaSegundos(titulo: String, valor: Float, faixa: ClosedFloatingPointRange<Float>, aoMudar: (Float) -> Unit) {
     val p = LocalPaleta.current
     val passos = ((faixa.endInclusive - faixa.start) / 0.5f).roundToInt() - 1
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {

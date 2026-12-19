@@ -72,7 +72,6 @@ import kotlinx.coroutines.withContext
 @Composable
 fun RevisarEdicao(projeto: Projeto, video: String, aoFechar: () -> Unit) {
     val p = LocalPaleta.current
-    var aba by remember { mutableIntStateOf(0) }
     BackHandler { aoFechar() }
 
     Column(
@@ -90,7 +89,7 @@ fun RevisarEdicao(projeto: Projeto, video: String, aoFechar: () -> Unit) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar", tint = p.texto)
             }
             Text(
-                "Arrumar a edição",
+                "Arrumar a legenda",
                 color = p.texto,
                 fontSize = 18.sp,
                 fontFamily = FonteTitulo,
@@ -111,33 +110,8 @@ fun RevisarEdicao(projeto: Projeto, video: String, aoFechar: () -> Unit) {
             )
         }
 
-        // Abas
-        Row(
-            Modifier
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(p.superficie2)
-                .padding(4.dp),
-        ) {
-            listOf("Legenda", "Animações").forEachIndexed { i, nome ->
-                val ativo = aba == i
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(if (ativo) p.superficie else Color.Transparent)
-                        .toque { aba = i }
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(nome, color = if (ativo) p.texto else p.textoSuave, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                }
-            }
-        }
-
         Box(Modifier.weight(1f)) {
-            if (aba == 0) AbaLegenda(projeto) else AbaAnimacoes(projeto, video)
+            AbaLegenda(projeto)
         }
     }
 }

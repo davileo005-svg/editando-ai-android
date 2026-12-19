@@ -39,11 +39,9 @@ class TrilhaRosto(private val tempos: DoubleArray, private val xs: FloatArray, p
 }
 
 object Rosto {
-    /**
-     * Olha o vídeo de meio em meio segundo, acha o rosto maior e monta um caminho suave,
-     * como um cinegrafista: só mexe a câmera quando a pessoa sai do lugar de verdade.
-     * Devolve null se não achar rosto (aí o app usa o enquadramento normal).
-     */
+    /** Onde o rosto estava em cada momento do vídeo original (guardado no projeto para não procurar de novo). */
+    class Amostras(val tempos: List<Double>, val xs: List<Float>, val ys: List<Float>, val duracao: Double)
+
     fun rastrear(
         ctx: Context,
         uri: Uri,
@@ -52,9 +50,26 @@ object Rosto {
         aoProgresso: (Float) -> Unit,
         cancelado: () -> Boolean,
     ): TrilhaRosto? {
+        val a = amostrar(ctx, uri, duracaoMs, aoProgresso, cancelado) ?: return null
+        return trilha(a, plano)
+    }
+
+    /**
+     * Olha o vídeo de meio em meio segundo, acha o rosto maior e monta um caminho suave,
+     * como um cinegrafista: só mexe a câmera quando a pessoa sai do lugar de verdade.
+     * Devolve null se não achar rosto (aí o app usa o enquadramento normal).
+     */
+    fun amostrar(
+        ctx: Context,
+        uri: Uri,
+        duracaoMs: Long,
+        aoProgresso: (Float) -> Unit,
+        cancelado: () -> Boolean,
+    ): Amostras? {
         val dur = duracaoMs / 1000.0
         if (dur <= 0.5) return null
-        val passo = max(0.5, dur / 160.0)
+        // 1 olhada por segundo (no máximo 60): rápido até em vídeo 4K.
+        val passo = max(1.0, dur / 60.0)
         val amostrasT = ArrayList<Double>()
         val amostrasX = ArrayList<Float>()
         val amostrasY = ArrayList<Float>()
@@ -81,9 +96,9 @@ object Rosto {
                 val us = (t * 1_000_000).toLong()
                 val quadro: Bitmap? = try {
                     if (Build.VERSION.SDK_INT >= 27) {
-                        r.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, alvoL, alvoA)
+                        r.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, alvoL, alvoA)
                     } else {
-                        r.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST)?.let { b ->
+                        r.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { b ->
                             val p = Bitmap.createScaledBitmap(b, alvoL, (b.height.toLong() * alvoL / b.width.coerceAtLeast(1)).toInt().coerceAtLeast(2), true)
                             if (p !== b) b.recycle()
                             p
@@ -121,6 +136,15 @@ object Rosto {
         // Precisa achar rosto em pelo menos 30% das amostras para valer a pena.
         val esperado = (dur / passo).toInt().coerceAtLeast(1)
         if (amostrasT.size < max(2, (esperado * 0.3).toInt())) return null
+        return Amostras(amostrasT, amostrasX, amostrasY, dur)
+    }
+
+    /** Monta o caminho suave da câmera para o vídeo final (depois dos cortes). Rápido. */
+    fun trilha(a: Amostras, plano: Plano): TrilhaRosto? {
+        val amostrasT = a.tempos
+        val amostrasX = a.xs
+        val amostrasY = a.ys
+        val dur = a.duracao
 
         // Mediana de 3 para tirar detecções erradas soltas.
         val n = amostrasT.size

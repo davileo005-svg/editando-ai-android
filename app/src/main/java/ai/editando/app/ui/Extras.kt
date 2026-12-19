@@ -423,7 +423,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         projeto.cortarPausas, projeto.intensidadeCortes, projeto.velocidade,
         projeto.titulo, projeto.textoTitulo, projeto.chamadaFinal, projeto.textoChamada, projeto.graficos,
         projeto.marca, projeto.textoMarca, projeto.posicaoMarca, projeto.zoom,
-        projeto.intensidadeZoom, projeto.tremida, projeto.seguirRosto, projeto.rostoPronto, projeto.fundoFormato,
+        projeto.intensidadeZoom, projeto.tremida, projeto.seguirRosto, projeto.quemSeguir, projeto.rostoPronto, projeto.fundoFormato,
         projeto.motion, projeto.visualLegenda, projeto.cenasRemovidas, projeto.fonteLegenda, projeto.fontesProntas,
     )
     val montagem = remember(chave, palavras) {
@@ -436,7 +436,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         }
         val cenas = Motion.roteiro(frases, projeto, plano.duracaoSaida)
         val guardado = projeto.cacheRosto
-        val trilha = if (guardado != null && guardado.first == video) guardado.second?.let { Rosto.trilha(it, plano) } else null
+        val trilha = if (guardado != null && guardado.first == video) guardado.second?.let { Rosto.trilha(it, plano, projeto.quemSeguir) } else null
         // reenquadrar seguindo o rosto: mesma fração visível da exportação
         val seguirCorte = trilha != null && projeto.fundoFormato == "rosto" && kotlin.math.abs(aspectoVideo - prop) >= 0.02f
         val fx = if (seguirCorte) minOf(1f, prop / aspectoVideo) else 1f

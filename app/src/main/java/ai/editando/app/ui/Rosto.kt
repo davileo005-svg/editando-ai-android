@@ -40,7 +40,26 @@ class TrilhaRosto(private val tempos: DoubleArray, private val xs: FloatArray, p
 
 object Rosto {
     /** Onde o rosto estava em cada momento do vídeo original (guardado no projeto para não procurar de novo). */
-    class Amostras(val tempos: List<Double>, val xs: List<Float>, val ys: List<Float>, val duracao: Double)
+    class Amostras(val tempos: List<Double>, val rostos: List<List<FloatArray>>, val duracao: Double) {
+        /** Tem mais de uma pessoa no vídeo (em pelo menos 1/4 das olhadas). */
+        val variasPessoas: Boolean get() = rostos.count { it.size >= 2 } >= max(2, rostos.size / 4)
+    }
+
+    /** Quem a câmera segue quando aparece mais de uma pessoa. */
+    val OPCOES_QUEM = listOf(
+        "fala" to "Quem está falando",
+        "todos" to "Mostrar todos",
+        "maior" to "O mais perto",
+        "esquerda" to "Pessoa da esquerda",
+        "direita" to "Pessoa da direita",
+    )
+    val EXPLICA_QUEM = mapOf(
+        "fala" to "A câmera vai para a pessoa que está falando e troca de pessoa quando a outra começa a falar, como num podcast com várias câmeras.",
+        "todos" to "Enquadra todo mundo junto, centralizando o grupo. Não aproxima.",
+        "maior" to "Segue sempre o rosto mais perto da câmera (o maior na tela).",
+        "esquerda" to "Segue sempre quem está do lado esquerdo do vídeo.",
+        "direita" to "Segue sempre quem está do lado direito do vídeo.",
+    )
 
     fun rastrear(
         ctx: Context,
@@ -68,16 +87,17 @@ object Rosto {
     ): Amostras? {
         val dur = duracaoMs / 1000.0
         if (dur <= 0.5) return null
-        // A cada meio segundo (no máximo 90 olhadas), em imagem pequena.
-        val passo = max(0.5, dur / 90.0)
+        // A cada 0,4 s (no máximo 120 olhadas), em imagem pequena.
+        val passo = max(0.4, dur / 120.0)
         val amostrasT = ArrayList<Double>()
-        val amostrasX = ArrayList<Float>()
-        val amostrasY = ArrayList<Float>()
+        val amostrasR = ArrayList<List<FloatArray>>()
         val r = MediaMetadataRetriever()
         val detector = FaceDetection.getClient(
             FaceDetectorOptions.Builder()
                 .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
-                .setMinFaceSize(0.10f)
+                // pontos da boca: é assim que o app sabe quem está falando
+                .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
+                .setMinFaceSize(0.07f)
                 .build(),
         )
         try {
@@ -86,7 +106,7 @@ object Rosto {
             val vh = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
             val rot = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
             val (lw, lh) = if (rot == 90 || rot == 270) vh to vw else vw to vh
-            val alvoL = 320
+            val alvoL = 400
             val alvoA = if (lw > 0 && lh > 0) (lh.toLong() * alvoL / lw).toInt().coerceAtLeast(2) else 568
             var t = 0.15
             val total = (dur / passo).toInt().coerceAtLeast(1)
@@ -110,13 +130,28 @@ object Rosto {
                 if (quadro != null) {
                     try {
                         val rostos = Tasks.await(detector.process(InputImage.fromBitmap(quadro, 0)), 10, TimeUnit.SECONDS)
-                        val maior = rostos.maxByOrNull { it.boundingBox.width() * it.boundingBox.height() }
-                        if (maior != null) {
-                            val b = maior.boundingBox
+                        if (rostos.isNotEmpty()) {
+                            val qw = quadro.width.toFloat()
+                            val qh = quadro.height.toFloat()
+                            val lista = rostos.map { f ->
+                                val b = f.boundingBox
+                                // abertura da boca: do nariz até o lábio de baixo, pelo tamanho do rosto
+                                val nariz = f.getLandmark(com.google.mlkit.vision.face.FaceLandmark.NOSE_BASE)?.position
+                                val boca = f.getLandmark(com.google.mlkit.vision.face.FaceLandmark.MOUTH_BOTTOM)?.position
+                                val abertura = if (nariz != null && boca != null && b.height() > 0) {
+                                    kotlin.math.hypot(boca.x - nariz.x, boca.y - nariz.y) / b.height()
+                                } else -1f
+                                floatArrayOf(
+                                    (b.exactCenterX() / qw).coerceIn(0f, 1f),
+                                    // um pouco acima do centro do rosto (olhos), para sobrar espaço em cima
+                                    ((b.exactCenterY() - b.height() * 0.08f) / qh).coerceIn(0f, 1f),
+                                    b.width() / qw,
+                                    b.height() / qh,
+                                    abertura,
+                                )
+                            }
                             amostrasT += t
-                            amostrasX += (b.exactCenterX() / quadro.width).coerceIn(0f, 1f)
-                            // um pouco acima do centro do rosto (olhos), para sobrar espaço em cima
-                            amostrasY += ((b.exactCenterY() - b.height() * 0.08f) / quadro.height).coerceIn(0f, 1f)
+                            amostrasR += lista
                         }
                     } catch (_: Exception) {
                     } finally {
@@ -136,20 +171,23 @@ object Rosto {
         // Precisa achar rosto em pelo menos 30% das amostras para valer a pena.
         val esperado = (dur / passo).toInt().coerceAtLeast(1)
         if (amostrasT.size < max(2, (esperado * 0.3).toInt())) return null
-        return Amostras(amostrasT, amostrasX, amostrasY, dur)
+        return Amostras(amostrasT, amostrasR, dur)
     }
 
     /** Monta o caminho suave da câmera para o vídeo final (depois dos cortes). Rápido. */
-    fun trilha(a: Amostras, plano: Plano): TrilhaRosto? {
+    fun trilha(a: Amostras, plano: Plano, quem: String = "fala"): TrilhaRosto? {
         val amostrasT = a.tempos
-        val amostrasX = a.xs
-        val amostrasY = a.ys
         val dur = a.duracao
+        val escolha = escolherAlvo(a, quem)
+        val amostrasX = escolha.xs
+        val amostrasY = escolha.ys
+        val salto = escolha.saltos
 
-        // Mediana de 3 para tirar detecções erradas soltas.
+        // Mediana de 3 para tirar detecções erradas soltas (não mexe nas trocas de pessoa).
         val n = amostrasT.size
         val mx = FloatArray(n) { i -> mediana(amostrasX, i) }
         val my = FloatArray(n) { i -> mediana(amostrasY, i) }
+        var saltoFeito = -1
 
         // "Cinegrafista": a 15 quadros por segundo, a câmera só anda quando o rosto sai
         // de uma zona morta, e anda com mola amortecida (sem tremer, sem tranco).
@@ -175,10 +213,19 @@ object Rosto {
             val alvoY: Float
             if (ts <= amostrasT[0]) { alvoX = mx[0]; alvoY = my[0] }
             else if (ts >= amostrasT[n - 1]) { alvoX = mx[n - 1]; alvoY = my[n - 1] }
-            else {
+            else if (salto[j + 1]) {
+                // antes de trocar de pessoa a câmera fica parada na pessoa atual
+                alvoX = mx[j]; alvoY = my[j]
+            } else {
                 val f = ((ts - amostrasT[j]) / (amostrasT[j + 1] - amostrasT[j])).toFloat().coerceIn(0f, 1f)
                 alvoX = mx[j] + (mx[j + 1] - mx[j]) * f
                 alvoY = my[j] + (my[j + 1] - my[j]) * f
+            }
+            // troca de pessoa = corte seco para a outra (como troca de câmera), não uma panorâmica
+            val k = if (ts >= amostrasT[j + 1].coerceAtMost(amostrasT[n - 1])) min(j + 1, n - 1) else j
+            if (salto[k] && saltoFeito != k && ts >= amostrasT[k]) {
+                saltoFeito = k
+                camX = mx[k]; camY = my[k]; velX = 0f; velY = 0f; andandoX = false; andandoY = false
             }
             val dx = alvoX - camX
             val dy = alvoY - camY
@@ -196,6 +243,145 @@ object Rosto {
         }
         if (outT.size < 2) return null
         return TrilhaRosto(outT.toDoubleArray(), outX.toFloatArray(), outY.toFloatArray())
+    }
+
+    private class Alvo(val xs: List<Float>, val ys: List<Float>, val saltos: BooleanArray)
+
+    /**
+     * Decide para onde a câmera olha em cada olhada quando há várias pessoas.
+     * Junta os rostos em "pessoas" (pelo lugar na tela) e, no modo "fala",
+     * escolhe quem mexe mais a boca naquele trecho.
+     */
+    private fun escolherAlvo(a: Amostras, quem: String): Alvo {
+        val n = a.tempos.size
+        val xs = ArrayList<Float>(n)
+        val ys = ArrayList<Float>(n)
+        val saltos = BooleanArray(n)
+        fun maior(l: List<FloatArray>) = l.maxByOrNull { it[2] * it[3] }!!
+        // quantas pessoas aparecem normalmente (para não pular quando alguém some numa olhada)
+        val tipico = a.rostos.map { it.size }.sorted()[n / 2]
+        // o começo usa a primeira olhada em que todo mundo apareceu
+        val primeiraCompleta = a.rostos.indexOfFirst { it.size >= tipico }.coerceAtLeast(0)
+        fun corrigirComeco() {
+            for (i in 0 until primeiraCompleta) { xs[i] = xs[primeiraCompleta]; ys[i] = ys[primeiraCompleta] }
+        }
+        if (quem == "todos") {
+            for (l in a.rostos) {
+                if (l.size < tipico && xs.isNotEmpty()) { xs += xs.last(); ys += ys.last(); continue }
+                val esq = l.minOf { it[0] - it[2] / 2 }
+                val dir = l.maxOf { it[0] + it[2] / 2 }
+                val cima = l.minOf { it[1] - it[3] / 2 }
+                val baixo = l.maxOf { it[1] + it[3] / 2 }
+                xs += ((esq + dir) / 2).coerceIn(0f, 1f)
+                ys += ((cima + baixo) / 2).coerceIn(0f, 1f)
+            }
+            corrigirComeco()
+            return Alvo(xs, ys, saltos)
+        }
+        if (quem == "esquerda" || quem == "direita" || quem == "maior" || !a.variasPessoas) {
+            for (l in a.rostos) {
+                val r = when {
+                    !a.variasPessoas || quem == "maior" || quem == "fala" -> maior(l)
+                    quem == "esquerda" -> l.minByOrNull { it[0] }!!
+                    else -> l.maxByOrNull { it[0] }!!
+                }
+                // alguém sumiu nesta olhada e sobrou só a outra pessoa: fica onde estava
+                if (a.variasPessoas && quem != "maior" && quem != "fala" && l.size < tipico && xs.isNotEmpty() && abs(r[0] - xs.last()) > 0.15f) {
+                    xs += xs.last(); ys += ys.last()
+                } else {
+                    xs += r[0]; ys += r[1]
+                }
+            }
+            if (a.variasPessoas && (quem == "esquerda" || quem == "direita")) corrigirComeco()
+            return Alvo(xs, ys, saltos)
+        }
+        // --- Quem está falando ---
+        // 1) junta os rostos de cada olhada em pessoas (o rosto mais perto da posição anterior)
+        val pessoasX = ArrayList<Float>()
+        val pessoasY = ArrayList<Float>()
+        val dono = a.rostos.map { l ->
+            val usados = HashSet<Int>()
+            IntArray(l.size) { i ->
+                val r = l[i]
+                var melhor = -1
+                var dist = 0.2f
+                for (p in pessoasX.indices) {
+                    if (p in usados) continue
+                    val d = abs(pessoasX[p] - r[0]) + abs(pessoasY[p] - r[1]) * 0.5f
+                    if (d < dist) { dist = d; melhor = p }
+                }
+                if (melhor < 0) { pessoasX += r[0]; pessoasY += r[1]; melhor = pessoasX.size - 1 }
+                else { pessoasX[melhor] = r[0]; pessoasY[melhor] = r[1] }
+                usados += melhor
+                melhor
+            }
+        }
+        val np = pessoasX.size
+        // abertura da boca de cada pessoa em cada olhada (NaN = não apareceu)
+        val boca = Array(np) { FloatArray(n) { Float.NaN } }
+        val posX = Array(np) { FloatArray(n) { Float.NaN } }
+        val posY = Array(np) { FloatArray(n) { Float.NaN } }
+        for (i in 0 until n) for ((k, r) in a.rostos[i].withIndex()) {
+            val p = dono[i][k]
+            if (r[4] >= 0) boca[p][i] = r[4]
+            posX[p][i] = r[0]; posY[p][i] = r[1]
+        }
+        // 2) quanto a boca de cada pessoa se mexe em volta de cada olhada (≈ 2 s)
+        fun mexe(p: Int, i: Int): Float {
+            var soma = 0f; var soma2 = 0f; var c = 0
+            for (k in max(0, i - 2)..min(n - 1, i + 2)) {
+                val v = boca[p][k]
+                if (!v.isNaN()) { soma += v; soma2 += v * v; c++ }
+            }
+            if (c < 3) return 0f
+            val m = soma / c
+            return kotlin.math.sqrt(max(0f, soma2 / c - m * m))
+        }
+        // 3) escolhe quem fala, mas só troca quando o outro fala por pelo menos ~1,2 s
+        var atual = -1
+        var candidato = -1
+        var seguidas = 0
+        var sumida = 0
+        var inicioCandidato = 0
+        for (i in 0 until n) {
+            var melhor = -1
+            var nota = 0.012f
+            for (p in 0 until np) {
+                if (posX[p][i].isNaN()) continue
+                val m = mexe(p, i)
+                if (m > nota) { nota = m; melhor = p }
+            }
+            if (atual >= 0 && posX[atual][i].isNaN() && sumida < 3 && xs.isNotEmpty()) {
+                // a pessoa não foi achada só nesta olhada: a câmera fica nela
+                sumida++
+                xs += xs.last(); ys += ys.last()
+                continue
+            }
+            if (atual >= 0 && !posX[atual][i].isNaN()) sumida = 0
+            if (atual < 0 || posX[atual][i].isNaN()) {
+                sumida = 0
+                // começo (ou a pessoa sumiu): quem fala, senão o rosto maior
+                val novo = if (melhor >= 0) melhor else dono[i][a.rostos[i].indexOf(maior(a.rostos[i]))]
+                if (atual >= 0 && novo != atual) saltos[i] = true
+                atual = novo; candidato = -1; seguidas = 0
+            } else if (melhor >= 0 && melhor != atual) {
+                if (melhor == candidato) seguidas++ else { candidato = melhor; seguidas = 1; inicioCandidato = i }
+                if (seguidas >= 3) {
+                    // o corte volta para quando a outra pessoa começou a falar (como um editor faria)
+                    val de = maxOf(inicioCandidato - 1, 0)
+                    for (k in de until i) {
+                        if (!posX[melhor][k].isNaN()) { xs[k] = posX[melhor][k]; ys[k] = posY[melhor][k] }
+                        else if (de == 0) { xs[k] = posX[melhor][i]; ys[k] = posY[melhor][i] }
+                    }
+                    saltos[de] = de > 0
+                    atual = melhor; candidato = -1; seguidas = 0
+                }
+            } else {
+                candidato = -1; seguidas = 0
+            }
+            xs += posX[atual][i]; ys += posY[atual][i]
+        }
+        return Alvo(xs, ys, saltos)
     }
 
     private fun mediana(v: List<Float>, i: Int): Float {

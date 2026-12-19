@@ -162,6 +162,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     // Fala reconhecida (prévia real). A exportação reaproveita.
     var palavras by mutableStateOf<List<ai.editando.app.Whisper.Palavra>?>(null)
     var videoTranscrito by mutableStateOf<String?>(null)
+    /** A prévia está reconhecendo a fala agora (não deixa exportar ao mesmo tempo: pesaria demais). */
+    var reconhecendo by mutableStateOf(false)
 
     // Guardados para a próxima exportação do mesmo vídeo ser rápida (não lê nem procura de novo).
     var cacheAudio: Pair<String, FloatArray>? = null
@@ -391,6 +393,14 @@ fun TelaEditar(
         }
     }
 
+    // Lembra as escolhas da legenda para o próximo vídeo já começar igual.
+    LaunchedEffect(projeto.visualLegenda, projeto.fonteLegenda, projeto.posicaoLegenda, projeto.tamanhoLegenda) {
+        prefs.mudar("leg_visual", projeto.visualLegenda)
+        prefs.mudar("leg_fonte", projeto.fonteLegenda)
+        prefs.mudar("leg_posicao", projeto.posicaoLegenda)
+        prefs.mudar("leg_tamanho", projeto.tamanhoLegenda)
+    }
+
     // Fonte da legenda: baixa quando a pessoa escolhe (uma vez só) e a prévia redesenha.
     LaunchedEffect(projeto.fonteLegenda) {
         val id = projeto.fonteLegenda
@@ -433,7 +443,7 @@ fun TelaEditar(
             )
             Button(
                 onClick = { exportar = true },
-                enabled = video != null,
+                enabled = video != null && !projeto.reconhecendo,
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = p.roxo,

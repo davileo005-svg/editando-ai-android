@@ -421,7 +421,7 @@ class Exportacao(private val ctx: Context) {
         else if (balancoGuardado != null && balancoGuardado.first == video) balancoGuardado.second
         else medirBalanco(uri, duracaoMs).also { pr.cacheBalanco = video to it }
         // Câmera que segue o rosto (zoom no rosto e reenquadramento do vídeo deitado)
-        val rosto = if ((pr.seguirRosto && pr.zoom) || pr.fundoFormato == "rosto") {
+        val rosto = if (pr.seguirRosto || pr.fundoFormato == "rosto") {
             try {
                 val rostoGuardado = pr.cacheRosto
                 val amostras = if (rostoGuardado != null && rostoGuardado.first == video) rostoGuardado.second

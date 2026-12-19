@@ -117,16 +117,21 @@ fun TelaAjustes(prefs: Preferencias) {
                     listOf("rapida" to "Rápida (60 MB)", "precisa" to "Precisa"),
                     prefs.texto("qualidade", "rapida"),
                 ) { prefs.mudar("qualidade", it) }
-                LinhaSegmentos(
-                    "Posição", null,
-                    listOf("cima" to "Em cima", "meio" to "Meio", "meio_baixo" to "Meio-baixo", "baixo" to "Embaixo"),
-                    prefs.texto("leg_posicao", "meio_baixo"),
-                ) { prefs.mudar("leg_posicao", it) }
+                var posicao by remember { mutableStateOf(prefs.texto("leg_posicao", "meio_baixo")) }
+                var tamanho by remember { mutableStateOf(prefs.texto("leg_tamanho", "m")) }
+                Text("Posição", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = LocalPaleta.current.texto, modifier = Modifier.padding(top = 8.dp))
+                Pilulas(
+                    listOf(
+                        "cima" to "Em cima", "meio" to "Meio", "esquerda" to "Meio-esquerda",
+                        "direita" to "Meio-direita", "meio_baixo" to "Meio-baixo", "baixo" to "Embaixo",
+                    ),
+                    posicao,
+                ) { posicao = it; prefs.mudar("leg_posicao", it) }
                 LinhaSegmentos(
                     "Tamanho", null,
-                    listOf("p" to "Pequena", "m" to "Média", "g" to "Grande"),
-                    prefs.texto("leg_tamanho", "m"),
-                ) { prefs.mudar("leg_tamanho", it) }
+                    listOf("pp" to "Mínima", "p" to "Pequena", "m" to "Média", "g" to "Grande"),
+                    tamanho,
+                ) { tamanho = it; prefs.mudar("leg_tamanho", it) }
                 Divisor()
                 LinhaSwitch(
                     "Corrigir palavras automaticamente", "Arruma erros comuns de transcrição",

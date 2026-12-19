@@ -252,6 +252,46 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
     var progresso by remember { mutableFloatStateOf(0f) }
     if (projeto.videoTranscrito == video && projeto.palavras != null) return
 
+    // Começa a reconhecer a fala (sozinho, logo depois de escolher o vídeo, ou pelo botão).
+    fun comecar() {
+            estado = "rodando"
+            texto = "Lendo o áudio..."
+            progresso = 0f
+            projeto.reconhecendo = true
+            escopo.launch {
+                try {
+                    val palavras = withContext(Dispatchers.IO) {
+                        // guarda o áudio no projeto: a exportação usa sem ler de novo
+                        val audio = Audio.deUri(ctx, Uri.parse(video), 16000).also { projeto.cacheAudio = video to it }
+                        Whisper.transcreverPalavras(
+                            ctx, audio, prefs.texto("idioma", "pt"), prefs.texto("qualidade", "rapida") != "rapida",
+                            aoBaixar = {
+                                texto = "Baixando o reconhecimento de voz (só na primeira vez)..."
+                                progresso = it
+                            },
+                            aoComecar = {
+                                texto = "Reconhecendo a fala..."
+                                progresso = 0f
+                            },
+                            corrigir = prefs.ligado("leg_corrigir", true),
+                        )
+                    }
+                    projeto.palavras = palavras
+                    projeto.videoTranscrito = video
+                    estado = "pronto"
+                } catch (e: Throwable) {
+                    texto = "Não deu para gerar a prévia: " + (e.message ?: e.javaClass.simpleName)
+                    estado = "erro"
+                } finally {
+                    projeto.reconhecendo = false
+                }
+            }
+    }
+
+    LaunchedEffect(video) {
+        if (estado == "parado") comecar()
+    }
+
     LaunchedEffect(estado) {
         while (estado == "rodando") {
             if (texto.startsWith("Reconhecendo")) {
@@ -279,36 +319,7 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
             else -> {
                 if (estado == "erro") Text(texto, color = p.erroTexto, fontSize = 13.sp)
                 Button(
-                    onClick = {
-                        estado = "rodando"
-                        texto = "Lendo o áudio..."
-                        progresso = 0f
-                        escopo.launch {
-                            try {
-                                val palavras = withContext(Dispatchers.IO) {
-                                    val audio = Audio.deUri(ctx, Uri.parse(video), 16000)
-                                    Whisper.transcreverPalavras(
-                                        ctx, audio, prefs.texto("idioma", "pt"), prefs.texto("qualidade", "rapida") != "rapida",
-                                        aoBaixar = {
-                                            texto = "Baixando o reconhecimento de voz (só na primeira vez)..."
-                                            progresso = it
-                                        },
-                                        aoComecar = {
-                                            texto = "Reconhecendo a fala..."
-                                            progresso = 0f
-                                        },
-                                        corrigir = prefs.ligado("leg_corrigir", true),
-                                    )
-                                }
-                                projeto.palavras = palavras
-                                projeto.videoTranscrito = video
-                                estado = "pronto"
-                            } catch (e: Throwable) {
-                                texto = "Não deu para gerar a prévia: " + (e.message ?: e.javaClass.simpleName)
-                                estado = "erro"
-                            }
-                        }
-                    },
+                    onClick = { comecar() },
                     colors = ButtonDefaults.buttonColors(containerColor = p.roxo, contentColor = Color.White),
                     shape = RoundedCornerShape(50),
                 ) {

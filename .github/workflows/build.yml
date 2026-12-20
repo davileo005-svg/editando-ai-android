@@ -54,7 +54,7 @@ jobs:
       - name: Compilar
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-        run: gradle :app:assembleRelease --no-daemon --stacktrace
+        run: gradle :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
 
       - name: Renomear
         id: versao
@@ -62,11 +62,15 @@ jobs:
           V=$(grep versionName app/build.gradle.kts | sed -E 's/.*"(.*)".*/\1/')
           echo "v=$V" >> "$GITHUB_OUTPUT"
           cp app/build/outputs/apk/release/app-release.apk Editando.ai.apk
+          # Pacote para a Play Store (Android App Bundle)
+          cp app/build/outputs/bundle/release/app-release.aab Editando.ai.aab
 
       - uses: actions/upload-artifact@v4
         with:
           name: Editando.ai-apk
-          path: Editando.ai.apk
+          path: |
+            Editando.ai.apk
+            Editando.ai.aab
 
       # Cópia das músicas de fundo (o app baixa daqui, mais confiável que o site original).
       - name: Baixar músicas
@@ -101,7 +105,9 @@ jobs:
         with:
           tag_name: v${{ steps.versao.outputs.v }}-teste${{ github.run_number }}
           name: Editando.ai ${{ steps.versao.outputs.v }} (teste ${{ github.run_number }})
-          files: Editando.ai.apk
+          files: |
+            Editando.ai.apk
+            Editando.ai.aab
           make_latest: true
 
       # Versão de TESTE (outros ramos): fica como "pré-lançamento".
@@ -111,6 +117,8 @@ jobs:
         with:
           tag_name: previa-${{ github.ref_name }}-${{ github.run_number }}
           name: PRÉVIA ${{ steps.versao.outputs.v }} (${{ github.ref_name }}, teste ${{ github.run_number }})
-          files: Editando.ai.apk
+          files: |
+            Editando.ai.apk
+            Editando.ai.aab
           prerelease: true
           make_latest: false

@@ -1,0 +1,274 @@
+0|Your password needs at least 6 characters.|La contraseña necesita al menos 6 caracteres.|Le mot de passe doit contenir au moins 6 caractères.
+1|Enter your WhatsApp number with area code.|Escribe tu WhatsApp con código de área.|Saisis ton WhatsApp avec l'indicatif.
+2|This email already has an account. Tap \"I already have an account\" to sign in.|Este correo ya tiene cuenta. Toca \"Ya tengo cuenta\" para entrar.|Cet e-mail a déjà un compte. Touche \"J'ai déjà un compte\" pour te connecter.
+3|Too many attempts. Wait a few minutes and try again.|Demasiados intentos. Espera unos minutos e inténtalo de nuevo.|Trop de tentatives. Attends quelques minutes et réessaie.
+4|Enter your password.|Escribe tu contraseña.|Saisis ton mot de passe.
+5|We just sent you an email. Wait a few minutes.|Acabamos de enviarte un correo. Espera unos minutos.|On vient de t'envoyer un e-mail. Attends quelques minutes.
+6|Couldn't send the email right now. Contact support on WhatsApp.|No se pudo enviar el correo ahora. Habla con soporte por WhatsApp.|Impossible d'envoyer l'e-mail. Contacte le support sur WhatsApp.
+8|Couldn't delete the account right now. Try again or contact support.|No se pudo eliminar la cuenta ahora. Inténtalo de nuevo o habla con soporte.|Impossible de supprimer le compte. Réessaie ou contacte le support.
+9|Account created! Confirm your email and then tap \"I already have an account\".|¡Cuenta creada! Confirma tu correo y toca \"Ya tengo cuenta\".|Compte créé ! Confirme ton e-mail puis touche \"J'ai déjà un compte\".
+10|It didn't work right now ({0}). Try again.|No funcionó ahora ({0}). Inténtalo de nuevo.|Ça n'a pas marché ({0}). Réessaie.
+12|Google didn't return the account. Try again.|Google no devolvió la cuenta. Inténtalo de nuevo.|Google n'a pas renvoyé le compte. Réessaie.
+13|No Google account on this phone. Add one in Android settings or sign up with email.|No hay cuenta de Google en este teléfono. Agrega una en los ajustes de Android o crea la cuenta con correo.|Aucun compte Google sur ce téléphone. Ajoutes-en un dans les réglages Android ou crée un compte avec e-mail.
+14|Couldn't sign in with Google right now. Try again or sign up with email.|No se pudo entrar con Google ahora. Inténtalo de nuevo o crea la cuenta con correo.|Connexion Google impossible. Réessaie ou crée un compte avec e-mail.
+15|couldn't download speech recognition (|no se pudo descargar el reconocimiento de voz (|impossible de télécharger la reconnaissance vocale (
+16|the speech recognition download was interrupted|la descarga del reconocimiento de voz se interrumpió|le téléchargement de la reconnaissance vocale a été interrompu
+17|no internet to download speech recognition|sin internet para descargar el reconocimiento de voz|pas d'internet pour télécharger la reconnaissance vocale
+18|the speech recognition file was corrupted, try again|el archivo de reconocimiento de voz estaba dañado, inténtalo de nuevo|le fichier de reconnaissance vocale était corrompu, réessaie
+19|your video,|tu video,|ta vidéo,
+21|Home|Inicio|Accueil
+22|Templates|Plantillas|Modèles
+23|History|Historial|Historique
+24|Account|Cuenta|Compte
+25|The app closed last time|La app se cerró la última vez|L'appli s'est fermée la dernière fois
+26|Sorry about that! If you send the report, we'll find out what happened and fix it |¡Perdón! Si mandas el informe, descubrimos qué pasó y lo arreglamos |Désolé ! Si tu envoies le rapport, on trouvera ce qui s'est passé et on corrigera
+27|in the next update. It only includes the phone model and the technical error, never your video.|en la próxima actualización. Solo lleva el modelo del teléfono y el error técnico, nunca tu video.|dans la prochaine mise à jour. Il contient seulement le modèle du téléphone et l'erreur technique, jamais ta vidéo.
+28|Email|Correo|E-mail
+29|Not now|Ahora no|Pas maintenant
+31|Word by word, hard cuts and effects|Palabra por palabra, cortes secos y efectos|Mot par mot, coupes sèches et effets
+32|Cinematic|Cinematográfico|Cinématique
+33|Calm pace, soft zoom and cinema bars|Ritmo tranquilo, zoom suave y barras de cine|Rythme calme, zoom doux et bandes cinéma
+35|Full sentence in a box and clean voice|Frase entera en caja y voz limpia|Phrase entière en encadré et voix claire
+36|Advertising|Publicitario|Publicitaire
+37|Highlighted offers, title and call to action|Ofertas destacadas, título y llamada|Offres en avant, titre et appel à l'action
+39|Subtle, no effects, soft entrance|Discreto, sin efectos, entrada suave|Discret, sans effets, entrée douce
+40|THIS IS GOING |ESTO VA |ÇA VA
+41|FREE |ENVÍO |LIVRAISON
+42|SHIPPING|GRATIS|GRATUITE
+43| TODAY| HOY| AUJOURD'HUI
+44|the secret |el secreto |le secret
+45|is to start|es empezar|c'est de commencer
+46|and that's where it all began|y ahí empezó todo|et c'est là que tout a commencé
+47|simple and straight to the point|simple y directo al grano|simple et droit au but
+48|Share video|Compartir video|Partager la vidéo
+49|Preparing|Preparando|Préparation
+50|Exporting in compatible mode|Exportando en modo compatible|Export en mode compatible
+51|the export froze on this phone. Try again or use a lighter video.|la exportación se trabó en este teléfono. Inténtalo de nuevo o usa un video más liviano.|l'export a bloqué sur ce téléphone. Réessaie ou utilise une vidéo plus légère.
+52|Export failed|Error al exportar|Échec de l'export
+53|Reason: {0}\n{1}|Motivo: {0}\n{1}|Raison : {0}\n{1}
+56|Reading the video's audio|Leyendo el audio del video|Lecture de l'audio de la vidéo
+57|Using the speech already recognized (with your corrections)|Usando el habla ya reconocida (con tus correcciones)|Utilisation de la parole déjà reconnue (avec tes corrections)
+58|Downloading speech recognition (first time only)|Descargando el reconocimiento de voz (solo la primera vez)|Téléchargement de la reconnaissance vocale (une seule fois)
+59|Recognizing speech|Reconociendo el habla|Reconnaissance de la parole
+60|Building cuts, captions and effects|Armando cortes, subtítulos y efectos|Montage des coupes, sous-titres et effets
+61|Processing the audio|Procesando el audio|Traitement de l'audio
+62|Finding your face in the video|Buscando tu cara en el video|Recherche de ton visage dans la vidéo
+63|Downloading the music|Descargando la música|Téléchargement de la musique
+64|Preparing the music|Preparando la música|Préparation de la musique
+65|Saving|Guardando|Enregistrement
+66|unknown error|error desconocido|erreur inconnue
+67|Exporting the video|Exportando el video|Export de la vidéo
+69|couldn't create the file in the gallery|no se pudo crear el archivo en la galería|impossible de créer le fichier dans la galerie
+70|couldn't save|no se pudo guardar|impossible d'enregistrer
+71|Your video is ready|Tu video está listo|Ta vidéo est prête
+72|It's in your gallery and in the Editando.ai History.|Está en la galería y en el Historial de Editando.ai.|Elle est dans ta galerie et dans l'Historique d'Editando.ai.
+73|Video ready!|¡Video listo!|Vidéo prête !
+74|Couldn't export|No se pudo exportar|Impossible d'exporter
+75|Editing your video|Editando tu video|Montage de ta vidéo
+76|Saved to the gallery, in the Editando.ai folder, and to History.|Guardado en la galería, en la carpeta Editando.ai, y en el Historial.|Enregistrée dans la galerie, dossier Editando.ai, et dans l'Historique.
+77|Saved to the app History.|Guardado en el Historial de la app.|Enregistrée dans l'Historique de l'appli.
+78|Did any caption word come out wrong?|¿Alguna palabra del subtítulo salió mal?|Un mot du sous-titre est faux ?
+79|Fix the captions|Corregir subtítulos|Corriger les sous-titres
+80|Reason: |Motivo: |Raison :
+81|\n\nTry again. If it keeps happening, send the report to support: it shows what happened, without your video.|\n\nInténtalo de nuevo. Si sigue pasando, manda el informe a soporte: muestra qué pasó, sin tu video.|\n\nRéessaie. Si ça continue, envoie le rapport au support : il montre ce qui s'est passé, sans ta vidéo.
+82|Keep the app open until it finishes.|Deja la app abierta hasta que termine.|Garde l'appli ouverte jusqu'à la fin.
+83|Share|Compartir|Partager
+84|Watch|Ver|Regarder
+85|Cancel|Cancelar|Annuler
+86|Close|Cerrar|Fermer
+87|New Editando.ai version|Nueva versión de Editando.ai|Nouvelle version d'Editando.ai
+88| is here with new features.| llegó con novedades.| est arrivée avec des nouveautés.
+89|No videos yet|Aún no hay videos|Pas encore de vidéos
+90|Your edited videos show up here.|Tus videos editados aparecen aquí.|Tes vidéos montées apparaissent ici.
+91|See all|Ver todos|Tout voir
+92|Video |Video |Vidéo
+93|MM/dd 'at' HH:mm|dd/MM 'a las' HH:mm|dd/MM 'à' HH:mm
+94|Reading the audio...|Leyendo el audio...|Lecture de l'audio...
+95|Downloading speech recognition (first time only)...|Descargando el reconocimiento de voz (solo la primera vez)...|Téléchargement de la reconnaissance vocale (une seule fois)...
+96|Recognizing speech...|Reconociendo el habla...|Reconnaissance de la parole...
+97|Couldn't create the preview: |No se pudo generar la vista previa: |Impossible de créer l'aperçu :
+98|Recognizing|Reconociendo|Reconnaissance
+99|Preview with captions|Vista previa con subtítulos|Aperçu avec sous-titres
+100|Looking for your face…|Buscando tu cara…|Recherche de ton visage…
+101|Style default|Del estilo|Celle du style
+102|Uses the font that matches the chosen style.|Usa la fuente que combina con el estilo elegido.|Utilise la police assortie au style choisi.
+104|Modern and bold, the same as the app.|Moderna y llamativa, la misma de la app.|Moderne et marquante, la même que l'appli.
+106|Thick and round, a viral video classic.|Gruesa y redonda, clásica de los videos virales.|Épaisse et ronde, un classique des vidéos virales.
+108|Clean and geometric, great for tips and tutorials.|Limpia y geométrica, ideal para tips y tutoriales.|Nette et géométrique, idéale pour astuces et tutos.
+110|Tall and narrow, fits more text and grabs attention.|Alta y estrecha, entra más texto y llama la atención.|Haute et étroite, plus de texte et attire l'œil.
+112|All caps, poster and sports style.|Solo mayúsculas, estilo cartel y deporte.|Que des majuscules, style affiche et sport.
+114|Subtle and very readable, good for podcasts.|Discreta y muy legible, buena para podcast.|Discrète et très lisible, bien pour les podcasts.
+116|Serif and elegant, magazine feel.|Con serifa y elegante, aire de revista.|Avec empattement et élégante, style magazine.
+118|Thin italic, the trendy \"magazine touch\".|Itálica fina, el \"toque de revista\" que está de moda.|Italique fine, la \"touche magazine\" tendance.
+120|Handwritten, like a note or diary.|Letra a mano, como una nota o diario.|Manuscrite, comme un mot ou un journal.
+122|Typewriter, nostalgic.|Máquina de escribir, nostálgica.|Machine à écrire, nostalgique.
+123|Back|Volver|Retour
+124|Choose a video from the gallery|Elegir video de la galería|Choisir une vidéo de la galerie
+125|Phone videos|Videos del teléfono|Vidéos du téléphone
+126|Choose an audio or video file|Elegir archivo de audio o video|Choisir un fichier audio ou vidéo
+127|Choose an audio file|Elegir archivo de audio|Choisir un fichier audio
+130|Change|Cambiar|Changer
+131|Working…|Trabajando…|En cours…
+132|It didn't work|No funcionó|Ça n'a pas marché
+133|Try again|Intentar de nuevo|Réessayer
+134| · saved in | · guardado en | · enregistré dans
+135|Open|Abrir|Ouvrir
+136|Send|Enviar|Envoyer
+137|Pause|Pausar|Pause
+138|Listen|Escuchar|Écouter
+139|pay attention:|presta atención:|fais attention :
+140|Upbeat|Animada|Entraînante
+141|Calm|Tranquila|Calme
+142|Epic|Épica|Épique
+144|Motivational|Motivacional|Motivante
+145|music unavailable|música no disponible|musique indisponible
+146|Background music|Música de fondo|Musique de fond
+147|Copyright-free tracks|Pistas libres de derechos|Musiques libres de droits
+148|Mood|Clima|Ambiance
+149|Music|Música|Musique
+150|Surprise (no repeats)|Sorpresa (no se repite)|Surprise (sans répétition)
+151|My music|Mi música|Ma musique
+152|Loading the music...|Cargando la música...|Chargement de la musique...
+153|Couldn't load the music. Check your internet.|No se pudo cargar la música. Revisa internet.|Impossible de charger la musique. Vérifie internet.
+154|Couldn't play this song.|No se pudo reproducir esta canción.|Impossible de lire ce morceau.
+155|Stop|Detener|Arrêter
+156|Import from phone|Importar del teléfono|Importer du téléphone
+157|Music volume|Volumen de la música|Volume de la musique
+158|Lower when talking|Bajar al hablar|Baisser quand on parle
+159|The music gets quiet while you talk|La música baja mientras hablas|La musique baisse quand tu parles
+160|Shows before the end|Aparece antes del final|Apparaît avant la fin
+161|Stays on screen for|Queda en pantalla|Reste à l'écran
+162|The call to action shows {0} before the video ends and disappears after {1}.|La llamada aparece {0} antes del final y desaparece después de {1}.|L'appel apparaît {0} avant la fin et disparaît après {1}.
+163|Shows at second|Aparece en el segundo|Apparaît à la seconde
+164|The title shows at {0} and disappears at {1}.|El título aparece en {0} y desaparece en {1}.|Le titre apparaît à {0} et disparaît à {1}.
+165|Font|Fuente|Police
+166|Default|Predeterminado|Par défaut
+167|The default bold title font.|La fuente gruesa predeterminada de los títulos.|La police épaisse par défaut des titres.
+168|Position|Posición|Position
+169|Top|Arriba|En haut
+170|Middle|En el medio|Au milieu
+171|Bottom|Abajo|En bas
+172|At the top of the video, away from the captions. The most used.|Arriba del video, lejos del subtítulo. La más usada.|En haut de la vidéo, loin des sous-titres. La plus utilisée.
+173|In the middle: very eye-catching, but covers the face.|En el medio: llama mucho la atención, pero tapa la cara.|Au milieu : très visible, mais cache le visage.
+174|At the bottom. If the captions are also at the bottom, they may touch.|Abajo. Si el subtítulo también está abajo, pueden tocarse.|En bas. Si les sous-titres sont aussi en bas, ils peuvent se toucher.
+175|Background|Fondo|Fond
+176|Box|Caja|Encadré
+177|Full band|Franja completa|Bande entière
+178|No background|Sin fondo|Sans fond
+179|A rounded box the size of the text.|Una caja con esquinas redondeadas del tamaño del texto.|Un encadré arrondi de la taille du texte.
+180|A band across the whole video, news style.|Una franja de lado a lado, estilo noticiero.|Une bande d'un bord à l'autre, style journal télé.
+181|Just the text, with an outline to read over the video.|Solo el texto, con contorno para leerlo sobre el video.|Juste le texte, avec un contour pour le lire sur la vidéo.
+182|Background color|Color de fondo|Couleur du fond
+183|Background strength|Intensidad del fondo|Opacité du fond
+184|Text color|Color del texto|Couleur du texte
+185|Automatic: white or black, whichever reads best over the background.|Automático: blanco o negro, lo que se lea mejor sobre el fondo.|Automatique : blanc ou noir, le plus lisible sur le fond.
+187|No internet to prepare captions. We'll try again on our own.|Sin internet para preparar los subtítulos. Lo intentaremos solos de nuevo.|Pas d'internet pour préparer les sous-titres. On réessaiera tout seuls.
+188|Preparing precise captions… {0}%|Preparando subtítulos precisos… {0}%|Préparation des sous-titres précis… {0} %
+189|Only this once (about 190 MB). You can keep using the app.|Solo esta vez (unos 190 MB). Puedes seguir usando la app.|Une seule fois (environ 190 Mo). Tu peux continuer à utiliser l'appli.
+190|Done|Listo|Terminé
+191|No captions to fix yet. Tap \"Preview with captions\" or export the video first.|Aún no hay subtítulos para corregir. Toca \"Vista previa con subtítulos\" o exporta primero.|Pas encore de sous-titres à corriger. Touche \"Aperçu avec sous-titres\" ou exporte d'abord.
+192|Tap the wrong word to fix it.|Toca la palabra que salió mal para corregirla.|Touche le mot faux pour le corriger.
+193|Fix word|Corregir palabra|Corriger le mot
+194|Fix all {0} times it appears|Corregir las {0} veces que aparece|Corriger les {0} fois où il apparaît
+195|Tip: you can type more than one word, like a full name.|Tip: puedes escribir más de una palabra, como nombre y apellido.|Astuce : tu peux écrire plusieurs mots, comme un nom complet.
+196|Save|Guardar|Enregistrer
+197|Number going up: {0} {1} {2}|Número subiendo: {0} {1} {2}|Nombre qui monte : {0} {1} {2}
+198|Cards {0} / {1}|Tarjetas {0} / {1}|Cartes {0} / {1}
+199|Flying money: {0}|Dinero volando: {0}|Argent qui vole : {0}
+200|Gears: {0}|Engranajes: {0}|Engrenages : {0}
+201|Icon: {0}|Ícono: {0}|Icône : {0}
+202|Impact line: |Frase de impacto: |Phrase choc :
+203|Quote screen: |Pantalla de frase: |Écran citation :
+204|Speech animations|Animaciones del habla|Animations de la parole
+205|Turn off the ones you don't like|Apaga las que no te gusten|Désactive celles que tu n'aimes pas
+206|Create the preview or export the video first to see the animations.|Genera la vista previa o exporta el video primero para ver las animaciones.|Crée l'aperçu ou exporte d'abord pour voir les animations.
+207|Loading…|Cargando…|Chargement…
+208|No animations in this video. Talk about numbers, money, tips or use strong lines and the app creates them.|No hay animaciones en este video. Habla de números, dinero, tips o usa frases fuertes y la app las crea.|Aucune animation dans cette vidéo. Parle de chiffres, d'argent, d'astuces ou utilise des phrases fortes et l'appli les crée.
+209|Who's speaking|Quien está hablando|Qui parle
+210|Show everyone|Mostrar a todos|Montrer tout le monde
+211|The closest one|El más cercano|Le plus proche
+212|Person on the left|Persona de la izquierda|Personne à gauche
+213|Person on the right|Persona de la derecha|Personne à droite
+214|The camera goes to whoever is speaking and switches when the other starts talking, like a multi-camera podcast.|La cámara va a quien habla y cambia cuando el otro empieza, como un podcast con varias cámaras.|La caméra va vers celui qui parle et change quand l'autre commence, comme un podcast multi-caméras.
+215|Frames everyone together, centering the group. No zoom.|Encuadra a todos juntos, centrando al grupo. No acerca.|Cadre tout le monde ensemble, groupe centré. Pas de zoom.
+216|Always follows the face closest to the camera (the biggest on screen).|Sigue siempre la cara más cercana a la cámara (la más grande).|Suit toujours le visage le plus proche (le plus grand).
+217|Always follows whoever is on the left of the video.|Sigue siempre a quien está a la izquierda del video.|Suit toujours la personne à gauche.
+218|Always follows whoever is on the right of the video.|Sigue siempre a quien está a la derecha del video.|Suit toujours la personne à droite.
+219|Settings|Ajustes|Réglages
+220|Defaults for every new video. You can change them in each project.|Los valores de cada video nuevo. Puedes cambiarlos en cada proyecto.|Les réglages par défaut de chaque vidéo. Modifiables dans chaque projet.
+221|Your profile|Tu perfil|Ton profil
+222|What should we call you|Cómo te llamamos|Comment on t'appelle
+223|Weekly video goal|Meta de videos por semana|Objectif de vidéos par semaine
+224|Shows on the app home screen.|Aparece en el inicio de la app.|Apparaît sur l'accueil de l'appli.
+225|Every day|Todos los días|Tous les jours
+226|Language|Idioma|Langue
+227|Appearance|Apariencia|Apparence
+228|Theme|Tema|Thème
+229|Automatic follows your phone's mode.|Automático sigue el modo de tu teléfono.|Automatique suit le mode de ton téléphone.
+230|Automatic|Automático|Automatique
+231|Light|Claro|Clair
+232|Dark|Oscuro|Sombre
+233|Default style|Estilo predeterminado|Style par défaut
+234|Export|Exportación|Export
+235|Resolution|Resolución|Résolution
+236|Frames per second|Cuadros por segundo|Images par seconde
+237|Quality|Calidad|Qualité
+238|High makes bigger files.|Alta genera archivos más grandes.|Haute crée des fichiers plus lourds.
+239|Light|Liviana|Légère
+241|High|Alta|Haute
+242|Default format|Formato predeterminado|Format par défaut
+243|Save to gallery|Guardar en la galería|Enregistrer dans la galerie
+244|The finished video goes straight to the gallery|El video listo va directo a la galería|La vidéo finie va directement dans la galerie
+245|Captions|Subtítulos|Sous-titres
+246|Speech language|Idioma del habla|Langue parlée
+247|Portuguese|Portugués|Portugais
+248|English|Inglés|Anglais
+249|Spanish|Español|Espagnol
+250|French|Francés|Français
+251|Detect|Detectar|Détecter
+252|Middle|Medio|Milieu
+253|Middle-left|Medio-izquierda|Milieu-gauche
+254|Middle-right|Medio-derecha|Milieu-droite
+255|Lower-middle|Medio-abajo|Milieu-bas
+256|Size|Tamaño|Taille
+257|Tiny|Mínima|Minuscule
+258|Small|Pequeña|Petite
+259|Medium|Mediana|Moyenne
+260|Large|Grande|Grande
+261|Fix words automatically|Corregir palabras automáticamente|Corriger les mots automatiquement
+262|Fixes common transcription mistakes|Arregla errores comunes de transcripción|Corrige les erreurs de transcription courantes
+263|Audio|Audio|Audio
+264|Enhance voice|Mejorar voz|Améliorer la voix
+265|Clearer, more present voice|Voz más clara y presente|Voix plus claire et présente
+266|Reduce noise|Reducir ruido|Réduire le bruit
+267|Removes hiss and background noise|Quita el siseo y el ruido de fondo|Enlève le souffle et le bruit de fond
+268|Level volume|Nivelar volumen|Niveler le volume
+269|Volume at social media standard|Volumen al estándar de redes sociales|Volume au standard des réseaux sociaux
+270|Sound effects volume|Volumen de los efectos de sonido|Volume des effets sonores
+271|Background music volume|Volumen de la música de fondo|Volume de la musique de fond
+272|Color|Color|Couleur
+273|Automatic color correction|Corrección automática de color|Correction automatique des couleurs
+274|Fixes brightness, contrast and iPhone (HDR) videos|Arregla brillo, contraste y videos de iPhone (HDR)|Corrige luminosité, contraste et vidéos iPhone (HDR)
+275|Watermark|Marca de agua|Filigrane
+276|Add my @ to videos|Poner mi @ en los videos|Mettre mon @ sur les vidéos
+277|@yourprofile|@tuperfil|@tonprofil
+278|Notifications|Notificaciones|Notifications
+279|Notify me when the video is ready|Avisar cuando el video esté listo|Me prévenir quand la vidéo est prête
+280|Storage|Almacenamiento|Stockage
+281|Temporary edit files are kept to speed up the next video.|Los archivos temporales se guardan para acelerar el próximo video.|Les fichiers temporaires sont gardés pour accélérer la prochaine vidéo.
+282|Done! %.1f MB freed.|¡Listo! %.1f MB liberados.|Terminé ! %.1f Mo libérés.
+283|Clear temporary files|Borrar archivos temporales|Effacer les fichiers temporaires
+284|About|Acerca de|À propos
+285|Editando.ai {0} (version {1})|Editando.ai {0} (versión {1})|Editando.ai {0} (version {1})
+286|Updates come through the Play Store.|Las actualizaciones llegan por la Play Store.|Les mises à jour arrivent via le Play Store.
+289|I don't post yet|Aún no publico|Je ne publie pas encore
+290|Comedy and entertainment|Humor y entretenimiento|Humour et divertissement
+291|Comedy needs hard cuts and bouncy captions. I'll get the Viral style ready.|El humor pide cortes secos y subtítulos que saltan. Dejo listo el estilo Viral.|L'humour demande des coupes sèches et des sous-titres qui sautent. Je prépare le style Viral.
+292|Tips and teaching|Tips y enseñanza|Astuces et enseignement
+293|Teachers need clean, easy-to-read captions. Clean style ready.|Quien enseña necesita subtítulos limpios y fáciles de leer. Estilo Clean listo.|Pour enseigner, il faut des sous-titres nets et lisibles. Style Clean prêt.
+294|Podcasts and interviews|Podcast y entrevistas|Podcasts et interviews
+295|Podcast clips hook with the full sentence in a box. Podcast style ready.|Los cortes de podcast enganchan con la frase entera en caja. Estilo Podcast listo.|Les extraits de podcast accrochent avec la phrase entière encadrée. Style Podcast prêt.
+296|Selling a product|Vender un producto|Vendre un produit
+297|Sales videos need a title and call to action. Advertising style ready.|Un video de venta necesita título y llamada. Estilo Publicitario listo.|Une vidéo de vente a besoin d'un titre et d'un appel. Style Publicitaire prêt.
+298|Vlog and lifestyle|Vlog y lifestyle|Vlog et lifestyle
+299|Vlogs look great with a calm pace and a movie feel. Cinematic style.|El vlog queda lindo con ritmo tranquilo y cara de película. Estilo Cinematográfico.|Le vlog est superbe avec un rythme calme et un air de film. Style Cinématique.

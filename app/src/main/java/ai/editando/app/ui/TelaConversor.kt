@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -75,7 +77,7 @@ fun TelaConversor(aoVoltar: () -> Unit) {
         info = null; miniatura = null; erroArquivo = ""; pronto = null
         val i = withContext(Dispatchers.IO) { try { Midia.info(ctx, u) } catch (_: Exception) { null } }
         if (i == null || (!i.temAudio && !i.temVideo)) {
-            erroArquivo = "Não consegui abrir esse arquivo. Tente outro vídeo ou áudio."
+            erroArquivo = tr("Não consegui abrir esse arquivo. Tente outro vídeo ou áudio.")
             uri = null
             return@LaunchedEffect
         }
@@ -92,51 +94,51 @@ fun TelaConversor(aoVoltar: () -> Unit) {
     }
 
     TelaFerramenta(
-        titulo = "Conversor",
-        subtitulo = "Tire o áudio de um vídeo em MP3, diminua o tamanho do vídeo ou faça um GIF. Tudo no seu celular, sem anúncio e sem enviar para nenhum site.",
+        titulo = tr("Conversor"),
+        subtitulo = tr("Tire o áudio de um vídeo em MP3, diminua o tamanho do vídeo ou faça um GIF. Tudo no seu celular, sem anúncio e sem enviar para nenhum site."),
         aoVoltar = { if (tarefa.trabalhando) { tarefa.cancelar(); compressao.cancelar() } ; aoVoltar() },
     ) {
         val i = info
         if (uri == null || i == null) {
             if (erroArquivo.isNotEmpty()) Aviso(erroArquivo)
-            TituloKit("1. Escolha o arquivo")
+            TituloKit(tr("1. Escolha o arquivo"))
             EscolherArquivo(aceitaAudio = true) { uri = it }
             return@TelaFerramenta
         }
 
-        TituloKit("1. Arquivo")
+        TituloKit(tr("1. Arquivo"))
         CartaoArquivo(i, miniatura, if (tarefa.trabalhando) null else ({ uri = null; info = null; pronto = null }))
 
         // Resultado
         val salvo = pronto
         if (tarefa.estado == "pronto" && salvo != null) {
             CartaoPronto(tituloPronto, salvo)
-            BotaoPrincipal("Converter outro arquivo") { uri = null; info = null; pronto = null; tarefa.estado = "ocioso" }
+            BotaoPrincipal(tr("Converter outro arquivo")) { uri = null; info = null; pronto = null; tarefa.estado = "ocioso" }
             return@TelaFerramenta
         }
 
-        TituloKit("2. O que você quer fazer?")
+        TituloKit(tr("2. O que você quer fazer?"))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OpcaoGrande(
-                "Tirar o áudio", if (i.temAudio) "Salvar o som em MP3, WAV ou M4A." else "Esse arquivo não tem som.",
+                tr("Tirar o áudio"), if (i.temAudio) tr("Salvar o som em MP3, WAV ou M4A.") else tr("Esse arquivo não tem som."),
                 acao == "audio", Icons.Outlined.MusicNote, habilitada = i.temAudio && !tarefa.trabalhando,
             ) { acao = "audio" }
             if (i.temVideo) {
-                OpcaoGrande("Diminuir o tamanho do vídeo", "Para mandar no WhatsApp ou postar sem travar.", acao == "video", Icons.Outlined.Compress, habilitada = !tarefa.trabalhando) { acao = "video" }
-                OpcaoGrande("Fazer um GIF", "Um trecho curto do vídeo que repete sozinho.", acao == "gif", Icons.Outlined.Gif, habilitada = !tarefa.trabalhando) { acao = "gif" }
+                OpcaoGrande(tr("Diminuir o tamanho do vídeo"), tr("Para mandar no WhatsApp ou postar sem travar."), acao == "video", Icons.Outlined.Compress, habilitada = !tarefa.trabalhando) { acao = "video" }
+                OpcaoGrande(tr("Fazer um GIF"), tr("Um trecho curto do vídeo que repete sozinho."), acao == "gif", Icons.Outlined.Gif, habilitada = !tarefa.trabalhando) { acao = "gif" }
             }
         }
 
-        TituloKit("3. Ajustes")
+        TituloKit(tr("3. Ajustes"))
         Cartao {
             when (acao) {
                 "audio" -> {
                     val podeOriginal = i.mimeAudio == "audio/mp4a-latm"
                     val opcoes = buildList {
                         add("mp3" to "MP3"); add("m4a" to "M4A"); add("wav" to "WAV")
-                        if (podeOriginal) add("original" to "Original")
+                        if (podeOriginal) add("original" to tr("Original"))
                     }
-                    Text("Formato", color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    Text(tr("Formato"), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     Pilulas(opcoes, formato) {
                         if (!tarefa.trabalhando) {
                             formato = it
@@ -146,10 +148,10 @@ fun TelaConversor(aoVoltar: () -> Unit) {
                     }
                     Text(
                         when (formato) {
-                            "mp3" -> "Toca em qualquer lugar: celular, carro, computador."
-                            "m4a" -> "Mesmo som do MP3 com arquivo menor. Toca no iPhone e no Android."
-                            "wav" -> "Sem compressão nenhuma. O arquivo fica bem maior."
-                            else -> "Copia o som exatamente como está no vídeo, sem perder nada. Fica pronto na hora."
+                            "mp3" -> tr("Toca em qualquer lugar: celular, carro, computador.")
+                            "m4a" -> tr("Mesmo som do MP3 com arquivo menor. Toca no iPhone e no Android.")
+                            "wav" -> tr("Sem compressão nenhuma. O arquivo fica bem maior.")
+                            else -> tr("Copia o som exatamente como está no vídeo, sem perder nada. Fica pronto na hora.")
                         },
                         color = p.textoSuave, fontSize = 13.sp, lineHeight = 18.sp,
                     )
@@ -157,8 +159,8 @@ fun TelaConversor(aoVoltar: () -> Unit) {
                         Spacer(Modifier.height(10.dp))
                         val topo = if (formato == "m4a") "256" else "320"
                         LinhaSegmentos(
-                            "Qualidade", if (kbps == topo) "Máxima qualidade." else null,
-                            listOf("128" to "128 kbps", "192" to "192 kbps", topo to "$topo kbps"),
+                            tr("Qualidade"), if (kbps == topo) tr("Máxima qualidade.") else null,
+                            listOf("128" to tr("128 kbps"), "192" to tr("192 kbps"), topo to tr("{0} kbps", topo)),
                             kbps,
                         ) { if (!tarefa.trabalhando) kbps = it }
                     }
@@ -167,16 +169,16 @@ fun TelaConversor(aoVoltar: () -> Unit) {
                         "original" -> -1L
                         else -> (i.duracaoS * kbps.toInt() * 1000 / 8).toLong()
                     }
-                    if (est > 0) Text("Tamanho aproximado: " + tamanhoTexto(est), color = p.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                    if (est > 0) Text(tr("Tamanho aproximado: ") + tamanhoTexto(est), color = p.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
                     if (i.kbpsAudio in 1 until 300 && (formato == "mp3" || formato == "m4a") && kbps.toInt() > i.kbpsAudio + 40) {
-                        Aviso("O som original tem cerca de ${i.kbpsAudio} kbps. Converter em ${kbps} kbps não deixa o som melhor que o original, só o arquivo maior.")
+                        Aviso(tr("O som original tem cerca de {0} kbps. Converter em {1} kbps não deixa o som melhor que o original, só o arquivo maior.", i.kbpsAudio, kbps))
                     }
                 }
                 "video" -> {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OpcaoGrande("Para WhatsApp", "Leve, até 720p. Abre rápido em qualquer celular.", preset == "whatsapp") { if (!tarefa.trabalhando) preset = "whatsapp" }
-                        OpcaoGrande("Para Instagram e TikTok", "1080p com alta qualidade, sem pesar demais.", preset == "redes") { if (!tarefa.trabalhando) preset = "redes" }
-                        OpcaoGrande("Caber em um tamanho", "Você escolhe o tamanho máximo do arquivo.", preset == "tamanho") { if (!tarefa.trabalhando) preset = "tamanho" }
+                        OpcaoGrande(tr("Para WhatsApp"), tr("Leve, até 720p. Abre rápido em qualquer celular."), preset == "whatsapp") { if (!tarefa.trabalhando) preset = "whatsapp" }
+                        OpcaoGrande(tr("Para Instagram e TikTok"), tr("1080p com alta qualidade, sem pesar demais."), preset == "redes") { if (!tarefa.trabalhando) preset = "redes" }
+                        OpcaoGrande(tr("Caber em um tamanho"), tr("Você escolhe o tamanho máximo do arquivo."), preset == "tamanho") { if (!tarefa.trabalhando) preset = "tamanho" }
                     }
                     if (preset == "tamanho") {
                         Spacer(Modifier.height(8.dp))
@@ -185,12 +187,12 @@ fun TelaConversor(aoVoltar: () -> Unit) {
                     val plano = Conversor.planejar(i, preset, alvoMb.toInt())
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "Antes: " + (if (i.tamanhoBytes > 0) tamanhoTexto(i.tamanhoBytes) else "?") + " · ${i.larguraTela}×${i.alturaTela}\n" +
-                            "Depois: cerca de " + tamanhoTexto(plano.estimativaBytes) + " · ${plano.largura}×${plano.altura}",
+                        tr("Antes: ") + (if (i.tamanhoBytes > 0) tamanhoTexto(i.tamanhoBytes) else "?") + " · ${i.larguraTela}×${i.alturaTela}\n" +
+                            tr("Depois: cerca de ") + tamanhoTexto(plano.estimativaBytes) + " · ${plano.largura}×${plano.altura}",
                         color = p.texto, fontSize = 14.sp, lineHeight = 20.sp,
                     )
                     plano.aviso?.let { Aviso(it) }
-                    if (i.tamanhoBytes in 1..plano.estimativaBytes) Aviso("Esse vídeo já é leve. Diminuir mais pode piorar a imagem sem ganhar muito espaço.")
+                    if (i.tamanhoBytes in 1..plano.estimativaBytes) Aviso(tr("Esse vídeo já é leve. Diminuir mais pode piorar a imagem sem ganhar muito espaço."))
                 }
                 else -> {
                     val u = uri
@@ -200,7 +202,7 @@ fun TelaConversor(aoVoltar: () -> Unit) {
                             maximoS = 10.0, habilitado = !tarefa.trabalhando,
                         ) { a, b -> gifInicio = a; gifFim = b }
                     }
-                    LinhaSegmentos("Tamanho", "Pequeno é melhor para mandar em conversa.", listOf("320" to "Pequeno", "480" to "Médio"), gifTamanho) { if (!tarefa.trabalhando) gifTamanho = it }
+                    LinhaSegmentos(tr("Tamanho"), tr("Pequeno é melhor para mandar em conversa."), listOf("320" to tr("Pequeno"), "480" to tr("Médio")), gifTamanho) { if (!tarefa.trabalhando) gifTamanho = it }
                 }
             }
         }
@@ -209,31 +211,31 @@ fun TelaConversor(aoVoltar: () -> Unit) {
             "trabalhando" -> CartaoProgresso(tarefa)
             "erro" -> CartaoErro(tarefa.erro) { tarefa.estado = "ocioso" }
             else -> {
-                val textoBotao = when (acao) { "audio" -> "Converter áudio"; "video" -> "Diminuir vídeo"; else -> "Fazer GIF" }
+                val textoBotao = when (acao) { "audio" -> tr("Converter áudio"); "video" -> tr("Diminuir vídeo"); else -> tr("Fazer GIF") }
                 BotaoPrincipal(textoBotao) {
                     val u = uri ?: return@BotaoPrincipal
                     val pasta = Galeria.temporaria(ctx, "conversor")
                     val base = i.nome.substringBeforeLast('.').take(40).ifBlank { "Editando.ai" }
                     when (acao) {
                         "audio" -> tarefa.rodar({
-                            tarefa.etapa(if (formato == "original") "Copiando o som original" else "Convertendo o áudio")
+                            tarefa.etapa(if (formato == "original") tr("Copiando o som original") else tr("Convertendo o áudio"))
                             val (arq, mime) = Conversor.audio(ctx, u, i, formato, kbps.toInt(), pasta, { tarefa.progresso(it) }, { tarefa.cancelado })
-                            tarefa.etapa("Salvando")
+                            tarefa.etapa(tr("Salvando"))
                             val ext = arq.extension
                             pronto = Galeria.salvar(ctx, arq, "$base.$ext", TipoArquivo.Audio, mime)
-                            tituloPronto = "Áudio pronto (" + ext.uppercase() + ")"
+                            tituloPronto = tr("Áudio pronto (") + ext.uppercase() + ")"
                         })
                         "gif" -> tarefa.rodar({
-                            tarefa.etapa("Fazendo o GIF")
+                            tarefa.etapa(tr("Fazendo o GIF"))
                             val arq = Conversor.gif(ctx, u, gifInicio, (gifFim - gifInicio).coerceAtLeast(0.5), gifTamanho.toInt(), 12, pasta, { tarefa.progresso(it) }, { tarefa.cancelado })
-                            tarefa.etapa("Salvando")
+                            tarefa.etapa(tr("Salvando"))
                             pronto = Galeria.salvar(ctx, arq, Galeria.nomeBase("GIF") + ".gif", TipoArquivo.Imagem, "image/gif")
-                            tituloPronto = "GIF pronto"
+                            tituloPronto = tr("GIF pronto")
                         })
                         else -> {
                             val plano = Conversor.planejar(i, preset, alvoMb.toInt())
                             tarefa.rodar({
-                                tarefa.etapa("Diminuindo o vídeo")
+                                tarefa.etapa(tr("Diminuindo o vídeo"))
                                 val saida = File(pasta, "video.mp4")
                                 val fim = CountDownLatch(1)
                                 var falha: Exception? = null
@@ -243,10 +245,10 @@ fun TelaConversor(aoVoltar: () -> Unit) {
                                 while (!fim.await(300, java.util.concurrent.TimeUnit.MILLISECONDS)) {
                                     if (tarefa.cancelado) { compressao.cancelar(); throw CanceladoException() }
                                 }
-                                falha?.let { throw IllegalStateException("o celular não conseguiu comprimir esse vídeo (" + (it.message ?: "erro") + ")") }
-                                tarefa.etapa("Salvando")
+                                falha?.let { throw IllegalStateException(tr("o celular não conseguiu comprimir esse vídeo (") + (it.message ?: "erro") + ")") }
+                                tarefa.etapa(tr("Salvando"))
                                 pronto = Galeria.salvar(ctx, saida, "$base (leve).mp4", TipoArquivo.Video, "video/mp4")
-                                tituloPronto = "Vídeo pronto"
+                                tituloPronto = tr("Vídeo pronto")
                             })
                         }
                     }

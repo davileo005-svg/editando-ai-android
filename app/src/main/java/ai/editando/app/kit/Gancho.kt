@@ -1,5 +1,7 @@
 package ai.editando.app.kit
 
+import ai.editando.app.tr
+
 import ai.editando.app.Whisper
 import android.content.Context
 import android.graphics.Bitmap
@@ -41,10 +43,10 @@ object Gancho {
         val miniatura: Bitmap?,
     ) {
         val veredito get() = when {
-            nota >= 8.0 -> "Gancho forte"
-            nota >= 6.0 -> "Gancho bom, dá para melhorar"
-            nota >= 4.0 -> "Gancho fraco"
-            else -> "Gancho muito fraco"
+            nota >= 8.0 -> tr("Gancho forte")
+            nota >= 6.0 -> tr("Gancho bom, dá para melhorar")
+            nota >= 4.0 -> tr("Gancho fraco")
+            else -> tr("Gancho muito fraco")
         }
     }
 
@@ -57,10 +59,10 @@ object Gancho {
         cancelado: () -> Boolean,
     ): Resultado {
         val info = Midia.info(ctx, uri)
-        if (!info.temVideo) throw IllegalStateException("escolha um vídeo (a nota do gancho olha a imagem e a fala)")
+        if (!info.temVideo) throw IllegalStateException(tr("escolha um vídeo (a nota do gancho olha a imagem e a fala)"))
 
         // 1) Áudio dos primeiros 12 s, em 16 kHz mono
-        aoEtapa("Ouvindo o começo do vídeo")
+        aoEtapa(tr("Ouvindo o começo do vídeo"))
         val r16 = ArrayList<FloatArray>()
         var reamostrador: Reamostrador? = null
         if (info.temAudio) {
@@ -97,11 +99,11 @@ object Gancho {
         if (cancelado()) throw CanceladoException()
         var palavras = emptyList<Whisper.Palavra>()
         if (audio.size > 16000 && inicioSom >= 0) {
-            aoEtapa("Entendendo o que você fala")
+            aoEtapa(tr("Entendendo o que você fala"))
             palavras = Whisper.transcreverPalavras(
                 ctx, audio, idioma, preciso = false,
-                aoBaixar = { aoEtapa("Baixando o reconhecimento de voz (só na primeira vez)"); aoProgresso(0.15f + it * 0.3f) },
-                aoComecar = { aoEtapa("Entendendo o que você fala"); aoProgresso(0.45f) },
+                aoBaixar = { aoEtapa(tr("Baixando o reconhecimento de voz (só na primeira vez)")); aoProgresso(0.15f + it * 0.3f) },
+                aoComecar = { aoEtapa(tr("Entendendo o que você fala")); aoProgresso(0.45f) },
                 corrigir = true,
             )
         }
@@ -130,7 +132,7 @@ object Gancho {
         }
 
         // 3) Imagem: movimento nos 3 primeiros segundos, texto na tela e rosto
-        aoEtapa("Olhando a imagem do começo")
+        aoEtapa(tr("Olhando a imagem do começo"))
         val r = MediaMetadataRetriever()
         val pequenos = ArrayList<IntArray>()
         val grandes = ArrayList<Bitmap>()
@@ -166,7 +168,7 @@ object Gancho {
         }
         if (pequenos.size > 1) mudanca /= (pequenos.size - 1)
 
-        aoEtapa("Procurando texto e rosto na tela")
+        aoEtapa(tr("Procurando texto e rosto na tela"))
         var temTexto: Boolean? = null
         var textoVisto = ""
         var temRosto: Boolean? = null
@@ -208,72 +210,72 @@ object Gancho {
         // Fala logo no começo (2,5)
         criterios += when {
             !temFala -> Criterio(
-                "Começa falando logo", Estado.SemDado, 0.0, 0.0,
-                "Não ouvi fala no começo do vídeo.",
-                "Se for um vídeo com fala, comece falando no primeiro segundo.",
+                tr("Começa falando logo"), Estado.SemDado, 0.0, 0.0,
+                tr("Não ouvi fala no começo do vídeo."),
+                tr("Se for um vídeo com fala, comece falando no primeiro segundo."),
             )
-            inicioFala <= 0.6 -> Criterio("Começa falando logo", Estado.Bom, 2.5, 2.5, "A fala começa em ${seg(inicioFala)} s. Ótimo.", null)
+            inicioFala <= 0.6 -> Criterio(tr("Começa falando logo"), Estado.Bom, 2.5, 2.5, tr("A fala começa em {0} s. Ótimo.", seg(inicioFala)), null)
             inicioFala <= 1.2 -> Criterio(
-                "Começa falando logo", Estado.Medio, 1.5, 2.5,
-                "A fala começa em ${seg(inicioFala)} s.",
-                "Corte o silêncio do começo: a primeira palavra deve sair antes de 0,5 s.",
+                tr("Começa falando logo"), Estado.Medio, 1.5, 2.5,
+                tr("A fala começa em {0} s.", seg(inicioFala)),
+                tr("Corte o silêncio do começo: a primeira palavra deve sair antes de 0,5 s."),
             )
             else -> Criterio(
-                "Começa falando logo", Estado.Ruim, 0.3, 2.5,
-                "A fala só começa em ${seg(inicioFala)} s. Muita gente já rolou o feed.",
-                "Corte tudo antes da primeira palavra.",
+                tr("Começa falando logo"), Estado.Ruim, 0.3, 2.5,
+                tr("A fala só começa em {0} s. Muita gente já rolou o feed.", seg(inicioFala)),
+                tr("Corte tudo antes da primeira palavra."),
             )
         }
 
         // Primeira frase (3)
         val av = GanchoTexto.avaliar(primeiraFrase)
         criterios += if (!temFala) {
-            Criterio("Primeira frase prende", Estado.SemDado, 0.0, 0.0, "Sem fala para avaliar.", "Use um texto forte na tela no primeiro segundo.")
+            Criterio(tr("Primeira frase prende"), Estado.SemDado, 0.0, 0.0, tr("Sem fala para avaliar."), tr("Use um texto forte na tela no primeiro segundo."))
         } else {
             val e = when { av.pontos >= 2.2 -> Estado.Bom; av.pontos >= 1.2 -> Estado.Medio; else -> Estado.Ruim }
             Criterio(
-                "Primeira frase prende", e, av.pontos, 3.0,
+                tr("Primeira frase prende"), e, av.pontos, 3.0,
                 when (e) {
-                    Estado.Bom -> "A frase de abertura cria curiosidade."
-                    Estado.Medio -> "A frase é razoável, mas pode prender mais."
-                    else -> "A frase de abertura não dá motivo para ficar."
+                    Estado.Bom -> tr("A frase de abertura cria curiosidade.")
+                    Estado.Medio -> tr("A frase é razoável, mas pode prender mais.")
+                    else -> tr("A frase de abertura não dá motivo para ficar.")
                 },
-                if (e == Estado.Bom) null else "Use um dos ganchos sugeridos abaixo.",
+                if (e == Estado.Bom) null else tr("Use um dos ganchos sugeridos abaixo."),
             )
         }
 
         // Movimento (1,5)
         criterios += when {
-            pequenos.size < 2 -> Criterio("Imagem com movimento", Estado.SemDado, 0.0, 0.0, "Não deu para ler a imagem.", null)
-            mudanca >= 0.045 || cortes >= 1 -> Criterio("Imagem com movimento", Estado.Bom, 1.5, 1.5, if (cortes >= 1) "Tem corte ou mudança de cena logo no começo." else "A imagem se mexe bastante. Bom.", null)
-            mudanca >= 0.02 -> Criterio("Imagem com movimento", Estado.Medio, 0.9, 1.5, "A imagem se mexe pouco.", "Comece com um gesto, um zoom ou um corte nos 2 primeiros segundos.")
-            else -> Criterio("Imagem com movimento", Estado.Ruim, 0.3, 1.5, "A imagem fica parada no começo.", "Mexa a câmera, aponte para algo ou use o zoom automático do editor.")
+            pequenos.size < 2 -> Criterio(tr("Imagem com movimento"), Estado.SemDado, 0.0, 0.0, tr("Não deu para ler a imagem."), null)
+            mudanca >= 0.045 || cortes >= 1 -> Criterio(tr("Imagem com movimento"), Estado.Bom, 1.5, 1.5, if (cortes >= 1) tr("Tem corte ou mudança de cena logo no começo.") else tr("A imagem se mexe bastante. Bom."), null)
+            mudanca >= 0.02 -> Criterio(tr("Imagem com movimento"), Estado.Medio, 0.9, 1.5, tr("A imagem se mexe pouco."), tr("Comece com um gesto, um zoom ou um corte nos 2 primeiros segundos."))
+            else -> Criterio(tr("Imagem com movimento"), Estado.Ruim, 0.3, 1.5, tr("A imagem fica parada no começo."), tr("Mexa a câmera, aponte para algo ou use o zoom automático do editor."))
         }
 
         // Texto na tela (1,5)
         criterios += when (temTexto) {
-            null -> Criterio("Texto na tela", Estado.SemDado, 0.0, 0.0, "Não deu para procurar texto nesse aparelho.", null)
-            true -> Criterio("Texto na tela", Estado.Bom, 1.5, 1.5, "Tem texto logo no começo: \"$textoVisto\".", null)
+            null -> Criterio(tr("Texto na tela"), Estado.SemDado, 0.0, 0.0, tr("Não deu para procurar texto nesse aparelho."), null)
+            true -> Criterio(tr("Texto na tela"), Estado.Bom, 1.5, 1.5, tr("Tem texto logo no começo: \"{0}\".", textoVisto), null)
             false -> Criterio(
-                "Texto na tela", Estado.Ruim, 0.0, 1.5,
-                "Não tem texto nos primeiros 2 segundos. Muita gente assiste sem som.",
-                "Ligue Título e Legendas no editor do Editando.ai.",
+                tr("Texto na tela"), Estado.Ruim, 0.0, 1.5,
+                tr("Não tem texto nos primeiros 2 segundos. Muita gente assiste sem som."),
+                tr("Ligue Título e Legendas no editor do Editando.ai."),
             )
         }
 
         // Rosto (1)
         criterios += when (temRosto) {
-            null -> Criterio("Rosto aparece", Estado.SemDado, 0.0, 0.0, "Não deu para procurar rosto nesse aparelho.", null)
-            true -> Criterio("Rosto aparece", Estado.Bom, 1.0, 1.0, "Seu rosto aparece logo no começo. Isso gera conexão.", null)
-            false -> Criterio("Rosto aparece", Estado.Medio, 0.4, 1.0, "Nenhum rosto no começo.", "Se fizer sentido, apareça na câmera no primeiro segundo.")
+            null -> Criterio(tr("Rosto aparece"), Estado.SemDado, 0.0, 0.0, tr("Não deu para procurar rosto nesse aparelho."), null)
+            true -> Criterio(tr("Rosto aparece"), Estado.Bom, 1.0, 1.0, tr("Seu rosto aparece logo no começo. Isso gera conexão."), null)
+            false -> Criterio(tr("Rosto aparece"), Estado.Medio, 0.4, 1.0, tr("Nenhum rosto no começo."), tr("Se fizer sentido, apareça na câmera no primeiro segundo."))
         }
 
         // Volume (0,5)
         criterios += when {
-            !temFala -> Criterio("Volume da voz", Estado.SemDado, 0.0, 0.0, "Sem fala para medir.", null)
-            volumeDb >= -26 -> Criterio("Volume da voz", Estado.Bom, 0.5, 0.5, "Voz com volume bom.", null)
-            volumeDb >= -34 -> Criterio("Volume da voz", Estado.Medio, 0.3, 0.5, "A voz está um pouco baixa.", "Ligue \"Nivelar volume\" no editor.")
-            else -> Criterio("Volume da voz", Estado.Ruim, 0.0, 0.5, "A voz está baixa demais.", "Grave mais perto do microfone ou ligue \"Nivelar volume\".")
+            !temFala -> Criterio(tr("Volume da voz"), Estado.SemDado, 0.0, 0.0, tr("Sem fala para medir."), null)
+            volumeDb >= -26 -> Criterio(tr("Volume da voz"), Estado.Bom, 0.5, 0.5, tr("Voz com volume bom."), null)
+            volumeDb >= -34 -> Criterio(tr("Volume da voz"), Estado.Medio, 0.3, 0.5, tr("A voz está um pouco baixa."), tr("Ligue \"Nivelar volume\" no editor."))
+            else -> Criterio(tr("Volume da voz"), Estado.Ruim, 0.0, 0.5, tr("A voz está baixa demais."), tr("Grave mais perto do microfone ou ligue \"Nivelar volume\"."))
         }
 
         // Nota final em 0–10, só com o que deu para medir

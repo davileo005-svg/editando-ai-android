@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -154,7 +156,7 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
         val a = audio ?: return@LaunchedEffect
         val info = withContext(Dispatchers.IO) { try { Midia.info(ctx, a) } catch (_: Exception) { null } }
         duracaoAudioTotal = info?.duracaoS ?: 0.0
-        nomeAudio = info?.nome ?: "Áudio"
+        nomeAudio = info?.nome ?: tr("Áudio")
         duracaoSom = minOf(3.0, duracaoAudioTotal).coerceAtLeast(0.5)
     }
     DisposableEffect(Unit) { onDispose { tarefa.resetar() } }
@@ -170,9 +172,9 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
     }
     val whatsapp = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         avisoWhats = if (r.resultCode == Activity.RESULT_OK) {
-            "Pronto! O pacote está no seu WhatsApp. Abra uma conversa e toque no ícone de figurinhas."
+            tr("Pronto! O pacote está no seu WhatsApp. Abra uma conversa e toque no ícone de figurinhas.")
         } else {
-            r.data?.getStringExtra("validation_error")?.let { "O WhatsApp não aceitou o pacote: $it" }
+            r.data?.getStringExtra("validation_error")?.let { tr("O WhatsApp não aceitou o pacote: {0}", it) }
         }
     }
 
@@ -197,16 +199,16 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
     }
 
     TelaFerramenta(
-        "Figurinhas",
-        "Transforme uma foto ou um vídeo em figurinha do WhatsApp, no formato que quiser. Vídeo vira figurinha animada.",
+        tr("Figurinhas"),
+        tr("Transforme uma foto ou um vídeo em figurinha do WhatsApp, no formato que quiser. Vídeo vira figurinha animada."),
         aoVoltar,
     ) {
-        TituloKit("1. Escolha a foto ou o vídeo")
+        TituloKit(tr("1. Escolha a foto ou o vídeo"))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            BotaoTipo(Icons.Outlined.Image, "Foto", "Figurinha parada", modo == "imagem", Modifier.weight(1f)) {
+            BotaoTipo(Icons.Outlined.Image, tr("Foto"), tr("Figurinha parada"), modo == "imagem", Modifier.weight(1f)) {
                 if (!tarefa.trabalhando) foto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
-            BotaoTipo(Icons.Outlined.Movie, "Vídeo", "Figurinha animada", modo == "video", Modifier.weight(1f)) {
+            BotaoTipo(Icons.Outlined.Movie, tr("Vídeo"), tr("Figurinha animada"), modo == "video", Modifier.weight(1f)) {
                 if (!tarefa.trabalhando) video.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
             }
         }
@@ -220,36 +222,36 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
         ) {
             Icon(Icons.Outlined.FolderOpen, contentDescription = null, tint = p.textoSuave, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("O vídeo está na nuvem? Escolha pelos arquivos do celular", color = p.textoSuave, fontSize = 13.sp)
+            Text(tr("O vídeo está na nuvem? Escolha pelos arquivos do celular"), color = p.textoSuave, fontSize = 13.sp)
         }
 
         val f = fonte
         if (uri != null && f == null) {
-            Text("Abrindo…", color = p.textoSuave, fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
+            Text(tr("Abrindo…"), color = p.textoSuave, fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
         }
         if (f != null) {
-            TituloKit("2. Formato da figurinha")
+            TituloKit(tr("2. Formato da figurinha"))
             Pilulas(
                 Figurinhas.FORMAS,
                 ajuste.forma,
                 explicacoes = mapOf(
-                    "circulo" to "Redondinha, a mais usada.",
-                    "quadrado" to "Quadrada, com a imagem preenchendo tudo.",
-                    "arredondado" to "Quadrada com os cantos arredondados.",
-                    "estrela" to "Em forma de estrela.",
-                    "coracao" to "Em forma de coração.",
-                    "hexagono" to "Hexágono, estilo adesivo.",
-                    "livre" to "A imagem inteira, sem cortar, do formato que ela já é.",
+                    "circulo" to tr("Redondinha, a mais usada."),
+                    "quadrado" to tr("Quadrada, com a imagem preenchendo tudo."),
+                    "arredondado" to tr("Quadrada com os cantos arredondados."),
+                    "estrela" to tr("Em forma de estrela."),
+                    "coracao" to tr("Em forma de coração."),
+                    "hexagono" to tr("Hexágono, estilo adesivo."),
+                    "livre" to tr("A imagem inteira, sem cortar, do formato que ela já é."),
                 ),
             ) { ajuste = ajuste.copy(forma = it) }
-            LinhaSwitch("Contorno branco", "A borda branca de figurinha de verdade", ajuste.borda) { ajuste = ajuste.copy(borda = it) }
+            LinhaSwitch(tr("Contorno branco"), tr("A borda branca de figurinha de verdade"), ajuste.borda) { ajuste = ajuste.copy(borda = it) }
 
-            TituloKit("3. Ajuste")
-            Text("Arraste para mudar o lugar e use dois dedos para aproximar ou afastar.", color = p.textoSuave, fontSize = 13.sp, lineHeight = 18.sp)
+            TituloKit(tr("3. Ajuste"))
+            Text(tr("Arraste para mudar o lugar e use dois dedos para aproximar ou afastar."), color = p.textoSuave, fontSize = 13.sp, lineHeight = 18.sp)
             PreviaFigurinha(f, ajuste, habilitado = !tarefa.trabalhando) { ajuste = it }
             if (ajuste.zoom != 1f || ajuste.dx != 0f || ajuste.dy != 0f) {
                 Text(
-                    "Centralizar de novo",
+                    tr("Centralizar de novo"),
                     color = p.roxoTexto,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -263,21 +265,21 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
             val u = uri
             if (modo == "video" && u != null && duracao >= 0.4) {
                 val maximo = if (comSom) FigurinhaSom.MAX_SEGUNDOS else Figurinhas.MAX_SEGUNDOS
-                TituloKit("4. Trecho do vídeo (até ${maximo.toInt()} s)")
+                TituloKit(tr("4. Trecho do vídeo (até {0} s)", maximo.toInt()))
                 EscolherTrecho(
                     uri = u, duracaoS = duracao, inicio = inicio, fim = fim,
                     maximoS = maximo, habilitado = !tarefa.trabalhando,
                 ) { a, b -> inicio = a; fim = b }
-                if (!comSom) Aviso("Trechos curtos (2 a 3 s) ficam mais lisos e bonitos.")
+                if (!comSom) Aviso(tr("Trechos curtos (2 a 3 s) ficam mais lisos e bonitos."))
             }
 
-            TituloKit(if (modo == "video") "5. Som" else "4. Som")
+            TituloKit(if (modo == "video") tr("5. Som") else tr("4. Som"))
             Pilulas(
-                listOf("mudo" to "Sem som", "som" to (if (modo == "video") "Com o som do vídeo" else "Com um áudio")),
+                listOf("mudo" to tr("Sem som"), "som" to (if (modo == "video") tr("Com o som do vídeo") else tr("Com um áudio"))),
                 if (comSom) "som" else "mudo",
                 explicacoes = mapOf(
-                    "mudo" to "Figurinha normal: vai para o seu pacote e entra no WhatsApp com um toque.",
-                    "som" to (if (modo == "video") "Mantém o som do trecho escolhido (até 5 s)." else "Escolha um áudio do celular (MP3, gravação, ou até o som de um vídeo) para tocar com a foto."),
+                    "mudo" to tr("Figurinha normal: vai para o seu pacote e entra no WhatsApp com um toque."),
+                    "som" to (if (modo == "video") tr("Mantém o som do trecho escolhido (até 5 s).") else tr("Escolha um áudio do celular (MP3, gravação, ou até o som de um vídeo) para tocar com a foto.")),
                 ),
             ) {
                 comSom = it == "som"
@@ -300,17 +302,17 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
                         Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = p.roxo)
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            if (audio == null) "Escolher o áudio" else nomeAudio,
+                            if (audio == null) tr("Escolher o áudio") else nomeAudio,
                             color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f),
                         )
-                        if (audio != null) Text("Trocar", color = p.roxoTexto, fontSize = 14.sp)
+                        if (audio != null) Text(tr("Trocar"), color = p.roxoTexto, fontSize = 14.sp)
                     }
                     if (audio != null && duracaoAudioTotal > 0.5) {
                         val maxInicio = (duracaoAudioTotal - 0.5).coerceAtLeast(0.0)
                         if (maxInicio >= 1.0) {
                             LinhaSlider(
-                                "Começa no segundo",
+                                tr("Começa no segundo"),
                                 inicioAudio.toFloat(),
                                 { inicioAudio = it.toDouble() },
                                 0f..maxInicio.toFloat(),
@@ -319,7 +321,7 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
                         }
                         val maxDur = minOf(FigurinhaSom.MAX_SEGUNDOS, duracaoAudioTotal - inicioAudio).coerceAtLeast(0.5)
                         if (maxDur > 0.75) {
-                            LinhaSegundos("Duração do som", duracaoSom.toFloat().coerceIn(0.5f, maxDur.toFloat()), 0.5f..maxDur.toFloat()) { duracaoSom = it.toDouble() }
+                            LinhaSegundos(tr("Duração do som"), duracaoSom.toFloat().coerceIn(0.5f, maxDur.toFloat()), 0.5f..maxDur.toFloat()) { duracaoSom = it.toDouble() }
                         }
                     }
                 }
@@ -328,22 +330,22 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
                         FigurinhaSom.FUNDOS,
                         fundoSom,
                         explicacoes = mapOf(
-                            "branco" to "Vídeo não tem fundo transparente: fora do formato fica branco.",
-                            "preto" to "Vídeo não tem fundo transparente: fora do formato fica preto.",
+                            "branco" to tr("Vídeo não tem fundo transparente: fora do formato fica branco."),
+                            "preto" to tr("Vídeo não tem fundo transparente: fora do formato fica preto."),
                         ),
                     ) { fundoSom = it }
                 }
                 Aviso(
-                    "O WhatsApp ainda não deixa outros apps colocarem som direto no pacote de figurinhas. " +
-                        "Por isso a figurinha com som sai como um vídeo quadrado salvo na galeria, e você coloca no WhatsApp " +
-                        "pelo \"Criar figurinha\" dele, em poucos toques (a gente mostra como).",
+                    tr("O WhatsApp ainda não deixa outros apps colocarem som direto no pacote de figurinhas. ") +
+                        tr("Por isso a figurinha com som sai como um vídeo quadrado salvo na galeria, e você coloca no WhatsApp ") +
+                        tr("pelo \"Criar figurinha\" dele, em poucos toques (a gente mostra como)."),
                 )
             }
 
             when (tarefa.estado) {
                 "trabalhando" -> CartaoProgresso(tarefa)
                 "erro" -> CartaoErro(tarefa.erro) { tarefa.estado = "ocioso" }
-                else -> if (comSom) BotaoPrincipal("Criar figurinha com som", habilitado = modo == "video" || audio != null) {
+                else -> if (comSom) BotaoPrincipal(tr("Criar figurinha com som"), habilitado = modo == "video" || audio != null) {
                     val aj = ajuste
                     val vid = modo == "video"
                     val origem = uri ?: return@BotaoPrincipal
@@ -355,7 +357,7 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
                     val fi = fim
                     prontoSom = null
                     tarefa.rodar({
-                        tarefa.etapa("Fazendo a figurinha com som")
+                        tarefa.etapa(tr("Fazendo a figurinha com som"))
                         val pasta = Galeria.temporaria(ctx, "figurinhas")
                         val arq = File(pasta, "figurinha.mp4")
                         val imagem = if (vid) null else Figurinhas.quadro(f, aj)
@@ -366,17 +368,17 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
                             { tarefa.progresso(it) }, { tarefa.cancelado },
                         )
                         imagem?.recycle()
-                        val salvo = Galeria.salvar(ctx, arq, Galeria.nomeBase("Figurinha com som") + ".mp4", TipoArquivo.Video, "video/mp4")
+                        val salvo = Galeria.salvar(ctx, arq, Galeria.nomeBase(tr("Figurinha com som")) + ".mp4", TipoArquivo.Video, "video/mp4")
                         android.os.Handler(android.os.Looper.getMainLooper()).post { prontoSom = salvo }
                     })
-                } else BotaoPrincipal("Criar figurinha") {
+                } else BotaoPrincipal(tr("Criar figurinha")) {
                     val aj = ajuste
                     val vid = modo == "video"
                     val origem = uri ?: return@BotaoPrincipal
                     val ini = inicio
                     val fi = fim
                     tarefa.rodar({
-                        tarefa.etapa(if (vid) "Fazendo a figurinha animada" else "Fazendo a figurinha")
+                        tarefa.etapa(if (vid) tr("Fazendo a figurinha animada") else tr("Fazendo a figurinha"))
                         val icone = Figurinhas.quadro(f, aj)
                         val dados = if (vid) {
                             Figurinhas.animada(ctx, origem, ini, fi, aj, { tarefa.progresso(it) }, { tarefa.cancelado })
@@ -398,7 +400,7 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
 
         // ------------------------------------------------ pacotes
         if (pacotes.isNotEmpty()) {
-            TituloKit("Seus pacotes")
+            TituloKit(tr("Seus pacotes"))
             for (pac in pacotes) {
                 CartaoPacote(
                     pac, versaoLista,
@@ -410,7 +412,7 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
                     aoAdicionar = {
                         val app = pacoteWhatsApp(ctx)
                         if (app == null) {
-                            avisoWhats = "Não achei o WhatsApp neste celular."
+                            avisoWhats = tr("Não achei o WhatsApp neste celular.")
                         } else {
                             val i = Intent("com.whatsapp.intent.action.ENABLE_STICKER_PACK").apply {
                                 putExtra("sticker_pack_id", pac.id)
@@ -421,7 +423,7 @@ fun TelaFigurinhas(aoVoltar: () -> Unit) {
                             try {
                                 whatsapp.launch(i)
                             } catch (_: Exception) {
-                                avisoWhats = "Seu WhatsApp não abriu a tela de figurinhas. Atualize o WhatsApp e tente de novo."
+                                avisoWhats = tr("Seu WhatsApp não abriu a tela de figurinhas. Atualize o WhatsApp e tente de novo.")
                             }
                         }
                     },
@@ -497,7 +499,7 @@ private fun PreviaFigurinha(fonte: Bitmap, ajuste: AjusteFigurinha, habilitado: 
             },
     ) {
         Xadrez(Modifier.fillMaxSize())
-        Image(resultado.asImageBitmap(), contentDescription = "Prévia da figurinha", modifier = Modifier.fillMaxSize())
+        Image(resultado.asImageBitmap(), contentDescription = tr("Prévia da figurinha"), modifier = Modifier.fillMaxSize())
     }
 }
 
@@ -540,10 +542,10 @@ private fun CartaoPacote(pac: Pacotes.Pacote, versao: Int, aoApagar: (String) ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(pac.nome, color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text("${pac.arquivos.size} de ${Pacotes.MAXIMO} figurinhas", color = p.textoSuave, fontSize = 13.sp)
+                Text(tr("{0} de {1} figurinhas", pac.arquivos.size, Pacotes.MAXIMO), color = p.textoSuave, fontSize = 13.sp)
             }
             Text(
-                if (apagando) "Pronto" else "Apagar",
+                if (apagando) tr("Pronto") else tr("Apagar"),
                 color = p.roxoTexto,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -566,7 +568,7 @@ private fun CartaoPacote(pac: Pacotes.Pacote, versao: Int, aoApagar: (String) ->
                                     .clickable { aoApagar(arq) },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(Icons.Outlined.Close, contentDescription = "Apagar", tint = Color.White, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Outlined.Close, contentDescription = tr("Apagar"), tint = Color.White, modifier = Modifier.size(16.dp))
                             }
                         }
                     }
@@ -577,11 +579,11 @@ private fun CartaoPacote(pac: Pacotes.Pacote, versao: Int, aoApagar: (String) ->
         val falta = Pacotes.MINIMO - pac.arquivos.size
         if (falta > 0) {
             Text(
-                "Faça mais $falta ${if (falta == 1) "figurinha" else "figurinhas"} para colocar no WhatsApp (ele só aceita pacotes com pelo menos 3).",
+                tr("Faça mais {0} {1} para colocar no WhatsApp (ele só aceita pacotes com pelo menos 3).", falta, if (falta == 1) "figurinha" else "figurinhas"),
                 color = p.textoSuave, fontSize = 13.sp, lineHeight = 18.sp,
             )
         }
-        BotaoPrincipal("Adicionar ao WhatsApp", habilitado = falta <= 0, aoClicar = aoAdicionar)
+        BotaoPrincipal(tr("Adicionar ao WhatsApp"), habilitado = falta <= 0, aoClicar = aoAdicionar)
     }
 }
 
@@ -598,13 +600,13 @@ private fun CartaoFigurinhaSom(a: ArquivoSalvo) {
             .background(p.roxoClaro)
             .padding(16.dp),
     ) {
-        Text("Figurinha com som pronta!", color = p.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text("Salva em ${a.ondeFica}.", color = p.textoSuave, fontSize = 13.sp)
+        Text(tr("Figurinha com som pronta!"), color = p.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Salva em {0}.", a.ondeFica), color = p.textoSuave, fontSize = 13.sp)
         Spacer(Modifier.height(10.dp))
         val passos = listOf(
-            "No WhatsApp, abra uma conversa e toque no ícone de figurinhas.",
-            "Toque em \"Criar figurinha\" (o +) e escolha o vídeo \"Figurinha com som\".",
-            "Toque no ícone de som em cima, escolha \"Áudio original\" e envie. Depois é só favoritar para usar sempre.",
+            tr("No WhatsApp, abra uma conversa e toque no ícone de figurinhas."),
+            tr("Toque em \"Criar figurinha\" (o +) e escolha o vídeo \"Figurinha com som\"."),
+            tr("Toque no ícone de som em cima, escolha \"Áudio original\" e envie. Depois é só favoritar para usar sempre."),
         )
         passos.forEachIndexed { i, t ->
             Row(Modifier.padding(vertical = 4.dp)) {
@@ -617,16 +619,16 @@ private fun CartaoFigurinhaSom(a: ArquivoSalvo) {
             }
         }
         Text(
-            "Se o ícone de som não aparecer, o seu WhatsApp ainda não recebeu a novidade: atualize o WhatsApp na Play Store.",
+            tr("Se o ícone de som não aparecer, o seu WhatsApp ainda não recebeu a novidade: atualize o WhatsApp na Play Store."),
             color = p.textoSuave, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 6.dp),
         )
-        BotaoPrincipal("Abrir o WhatsApp") {
+        BotaoPrincipal(tr("Abrir o WhatsApp")) {
             val app = pacoteWhatsApp(ctx)
             val i = app?.let { ctx.packageManager.getLaunchIntentForPackage(it) }
             if (i != null) ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
         Text(
-            "Ver o vídeo",
+            tr("Ver o vídeo"),
             color = p.roxoTexto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)

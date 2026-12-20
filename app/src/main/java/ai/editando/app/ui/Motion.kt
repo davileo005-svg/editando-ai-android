@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -420,7 +422,7 @@ class DesenhoMotion(private val w: Int, private val h: Int, private val claro: B
         texto.typeface = TiposMotion.serifa()
         texto.textSize = u * 0.066f
         texto.color = comAlfa(tinta, 0.6f * s * e)
-        c.drawText("presta atenção:", margem, y - tam * 1.3f, texto)
+        c.drawText(tr("presta atenção:"), margem, y - tam * 1.3f, texto)
         texto.typeface = TiposMotion.titulo()
         texto.textSize = tam
         val chaveTxt = cena.chave.takeIf { it in cena.palavras.indices }?.let { limpa(cena.palavras[it].texto) }

@@ -103,13 +103,13 @@ fun avisarNovidade(ctx: Context, prefs: Preferencias, numero: Long, nome: String
         }
         val abrir = PendingIntent.getActivity(
             ctx, 1,
-            ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: Intent(Intent.ACTION_VIEW, Uri.parse(Atualizacao.LINK_APK)),
+            ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: Intent(),
             PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(ctx, "novidades")
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("Nova versão do Editando.ai")
-            .setContentText(nome + " chegou com novidades. Abra o app e toque na faixa roxa.")
+            .setContentText(nome + " chegou com novidades.")
             .setContentIntent(abrir)
             .setAutoCancel(true)
             .build()
@@ -122,8 +122,7 @@ fun avisarNovidade(ctx: Context, prefs: Preferencias, numero: Long, nome: String
 /** Confere novidades a cada 12 horas, mesmo com o app fechado. */
 class VerificarNovidades(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
-        val prefs = Preferencias(applicationContext)
-        Atualizacao.procurar(applicationContext)?.let { avisarNovidade(applicationContext, prefs, it.numero, it.nome) }
+        // As atualizações agora são pela Play Store (o app não procura mais versões no GitHub).
         return Result.success()
     }
 }
@@ -265,7 +264,7 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
                         // guarda o áudio no projeto: a exportação usa sem ler de novo
                         val audio = Audio.deUri(ctx, Uri.parse(video), 16000).also { projeto.cacheAudio = video to it }
                         Whisper.transcreverPalavras(
-                            ctx, audio, prefs.texto("idioma", "pt"), prefs.texto("qualidade", "rapida") != "rapida",
+                            ctx, audio, prefs.texto("idioma", "pt"), true,
                             aoBaixar = {
                                 texto = "Baixando o reconhecimento de voz (só na primeira vez)..."
                                 progresso = it

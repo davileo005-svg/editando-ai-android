@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -38,6 +40,9 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.CropRotate
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -145,9 +150,9 @@ fun TelaInicio(
             Text(
                 buildAnnotatedString {
                     withStyle(SpanStyle(fontFamily = FonteSerifa, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Normal, letterSpacing = 0.sp)) {
-                        append(if (nome.isNotBlank()) "Bora, ${nome.trim().split(" ").first()}." else "Grave.")
+                        append(if (nome.isNotBlank()) tr("Bora, {0}.", nome.trim().split(" ").first()) else "Grave.")
                     }
-                    append("\nA gente ")
+                    append(tr("\nA gente "))
                     withStyle(SpanStyle(color = p.roxoTexto)) { append("edita.") }
                 },
                 color = p.texto,
@@ -185,11 +190,11 @@ fun TelaInicio(
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Editar um vídeo", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(tr("Editar um vídeo"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Escolha um vídeo seu falando. Legenda, cortes e animações saem prontos.",
+                    tr("Escolha um vídeo seu falando. Legenda, cortes e animações saem prontos."),
                     color = p.textoSuave,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
@@ -213,15 +218,31 @@ fun TelaInicio(
                     Icon(Icons.Outlined.PlayCircle, contentDescription = null, tint = p.roxoTexto, modifier = Modifier.size(30.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Seu primeiro vídeo em 3 passos", color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text("Leva menos de 1 minuto pra entender", color = p.textoSuave, fontSize = 13.sp)
+                        Text(tr("Seu primeiro vídeo em 3 passos"), color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Leva menos de 1 minuto pra entender"), color = p.textoSuave, fontSize = 13.sp)
                     }
                     Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = p.roxoTexto)
                 }
             }
 
+            // Para viralizar: radar de trends e dicas
+            Secao(tr("Para viralizar"))
+            Column(
+                Modifier
+                    .padding(horizontal = 16.dp)
+                    .entrada(200)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(p.superficie)
+                    .border(1.dp, p.borda, RoundedCornerShape(22.dp)),
+            ) {
+                LinhaKit(Icons.Outlined.Whatshot, tr("Radar de trends"), tr("O que está bombando no TikTok, Reels, Shorts e Kwai"), Color(0xFFFF3D6E), Color.White) { aoAbrirKit(Kit.Radar) }
+                LinhaFina()
+                LinhaKit(Icons.Outlined.Lightbulb, tr("Dicas para viralizar"), tr("Gancho, retenção, trends e postagem"), Color(0xFFFFD400), PretoMarca) { aoAbrirKit(Kit.Dicas) }
+            }
+
             // Ferramentas extras
-            Secao("Ferramentas extras")
+            Secao(tr("Ferramentas extras"))
             Column(
                 Modifier
                     .padding(horizontal = 16.dp)
@@ -231,17 +252,19 @@ fun TelaInicio(
                     .background(p.superficie)
                     .border(1.dp, p.borda, RoundedCornerShape(22.dp)),
             ) {
-                LinhaKit(Icons.Outlined.Bolt, "Nota do gancho", "Seus 3 primeiros segundos prendem?", p.destaque, p.sobreDestaque) { aoAbrirKit(Kit.Gancho) }
+                LinhaKit(Icons.Outlined.Bolt, tr("Nota do gancho"), tr("Seus 3 primeiros segundos prendem?"), p.destaque, p.sobreDestaque) { aoAbrirKit(Kit.Gancho) }
                 LinhaFina()
-                LinhaKit(Icons.Outlined.GraphicEq, "Separar voz e música", "Tire a música de fundo ou a voz", Color(0xFF2DD4BF), PretoMarca) { aoAbrirKit(Kit.Separador) }
+                LinhaKit(Icons.Outlined.GraphicEq, tr("Separar voz e música"), tr("Tire a música de fundo ou a voz"), Color(0xFF2DD4BF), PretoMarca) { aoAbrirKit(Kit.Separador) }
                 LinhaFina()
-                LinhaKit(Icons.Outlined.SwapHoriz, "Conversor", "Vídeo para MP3, vídeo leve ou GIF", Color(0xFFFF8A3D), PretoMarca) { aoAbrirKit(Kit.Conversor) }
+                LinhaKit(Icons.Outlined.SwapHoriz, tr("Conversor"), tr("Vídeo para MP3, vídeo leve ou GIF"), Color(0xFFFF8A3D), PretoMarca) { aoAbrirKit(Kit.Conversor) }
                 LinhaFina()
-                LinhaKit(Icons.Outlined.EmojiEmotions, "Figurinhas", "Foto ou vídeo vira figurinha do WhatsApp", Color(0xFF25D366), PretoMarca) { aoAbrirKit(Kit.Figurinhas) }
+                LinhaKit(Icons.Outlined.EmojiEmotions, tr("Figurinhas"), tr("Foto ou vídeo vira figurinha do WhatsApp"), Color(0xFF25D366), PretoMarca) { aoAbrirKit(Kit.Figurinhas) }
+                LinhaFina()
+                LinhaKit(Icons.Outlined.CropRotate, tr("Reenquadrar"), tr("Muda o formato seguindo o rosto (9:16, 1:1, 4:5, 16:9)"), Color(0xFF7B5CFF), Color.White) { aoAbrirKit(Kit.Reenquadrar) }
             }
 
             // Recentes
-            Secao("Recentes")
+            Secao(tr("Recentes"))
             RecentesInicio(aoVerHistorico)
         }
 
@@ -323,16 +346,16 @@ private data class Passo(val numero: String, val titulo: String, val texto: Stri
 
 private val PASSOS = listOf(
     Passo(
-        "1", "Escolha o seu vídeo",
-        "Grave você falando, olhando pra câmera, de até 3 minutos. Toque em \"Editar um vídeo\" e escolha ele na galeria.",
+        "1", tr("Escolha o seu vídeo"),
+        tr("Grave você falando, olhando pra câmera, de até 3 minutos. Toque em \"Editar um vídeo\" e escolha ele na galeria."),
     ),
     Passo(
-        "2", "O app edita sozinho",
-        "Em poucos segundos sai com legenda, cortes nas pausas, zoom e animações. Quer mudar algo? É só tocar nas ferramentas embaixo.",
+        "2", tr("O app edita sozinho"),
+        tr("Em poucos segundos sai com legenda, cortes nas pausas, zoom e animações. Quer mudar algo? É só tocar nas ferramentas embaixo."),
     ),
     Passo(
-        "3", "Exporte e poste",
-        "Toque em Exportar. O vídeo vai pra sua galeria, pronto pra postar no Reels e no TikTok.",
+        "3", tr("Exporte e poste"),
+        tr("Toque em Exportar. O vídeo vai pra sua galeria, pronto pra postar no Reels e no TikTok."),
     ),
 )
 
@@ -366,7 +389,7 @@ fun TutorialPrimeiroVideo(aoFechar: () -> Unit, aoComecar: () -> Unit) {
             }
             Spacer(Modifier.width(16.dp))
             Text(
-                "Pular",
+                tr("Pular"),
                 color = p.textoSuave,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -398,7 +421,7 @@ fun TutorialPrimeiroVideo(aoFechar: () -> Unit, aoComecar: () -> Unit) {
                 }
                 Spacer(Modifier.height(30.dp))
                 Text(
-                    "PASSO ${PASSOS[k].numero} DE 3",
+                    tr("PASSO {0} DE 3", PASSOS[k].numero),
                     color = p.roxoTexto,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -438,7 +461,7 @@ fun TutorialPrimeiroVideo(aoFechar: () -> Unit, aoComecar: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                if (ultimo) "Fazer meu primeiro vídeo" else "Próximo",
+                if (ultimo) tr("Fazer meu primeiro vídeo") else tr("Próximo"),
                 color = Color.White,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -446,7 +469,7 @@ fun TutorialPrimeiroVideo(aoFechar: () -> Unit, aoComecar: () -> Unit) {
         }
         if (i > 0) {
             Text(
-                "Voltar",
+                tr("Voltar"),
                 color = p.textoSuave,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -480,7 +503,7 @@ private fun IlustraEscolher() {
             .padding(12.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Galeria", color = p.texto, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
+            Text(tr("Galeria"), color = p.texto, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
             repeat(4) { linha ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     repeat(3) { col ->
@@ -529,7 +552,7 @@ private fun IlustraPronto() {
     val t = rememberInfiniteTransition(label = "pronto")
     val sobe by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "sobe")
     Box(contentAlignment = Alignment.Center) {
-        CelularDemo(Modifier.height(290.dp), frases = listOf("PRONTO PRA", "POSTAR"))
+        CelularDemo(Modifier.height(290.dp), frases = listOf(tr("PRONTO PRA"), "POSTAR"))
         Row(
             Modifier
                 .align(Alignment.BottomCenter)
@@ -542,7 +565,7 @@ private fun IlustraPronto() {
         ) {
             Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = p.sobreDestaque, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Salvo na galeria", color = p.sobreDestaque, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            Text(tr("Salvo na galeria"), color = p.sobreDestaque, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
         }
         Icon(
             Icons.Outlined.AutoAwesome,

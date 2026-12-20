@@ -382,7 +382,7 @@ class Exportacao(private val ctx: Context) {
             palavras = jaReconhecido
         } else if (usaTexto && audio.size > 8000) {
             palavras = Whisper.transcreverPalavras(
-                ctx, audio, prefs.texto("idioma", "pt"), prefs.texto("qualidade", "rapida") != "rapida",
+                ctx, audio, prefs.texto("idioma", "pt"), true,
                 aoBaixar = { mudar("Baixando o reconhecimento de voz (só na primeira vez)", "baixando", it) },
                 aoComecar = { mudar("Reconhecendo a fala", "transcrevendo") },
                 corrigir = prefs.ligado("leg_corrigir", true),

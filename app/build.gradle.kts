@@ -6,15 +6,16 @@ plugins {
 
 android {
     namespace = "ai.editando.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "ai.editando.app"
         minSdk = 24
-        targetSdk = 35
+        // A Play Store exige Android 16 (API 36) para apps novos desde 31/08/2026.
+        targetSdk = 36
         // Cada build do GitHub ganha um número novo (usado para avisar de atualização).
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.10.0"
+        versionName = "1.0.0"
 
         ndk {
             // Versão oficial (ramo main): só celulares de verdade (ARM) -> APK bem menor.
@@ -98,5 +99,9 @@ dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("com.google.mlkit:face-detection:16.1.7")
+    // Login com o Google (Credential Manager)
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

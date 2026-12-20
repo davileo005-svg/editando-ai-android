@@ -478,18 +478,16 @@ fun TelaEditar(
             ) { Text("Exportar", fontWeight = FontWeight.SemiBold) }
         }
 
-        Column(
+        // Prévia FIXA em cima: as opções rolam por baixo e o vídeo continua à vista,
+        // então dá para trocar fonte, cor, zoom etc. e ver na hora sem subir a tela.
+        val alturaTela = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+        Box(
             Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
+                .fillMaxWidth()
+                .heightIn(max = (alturaTela * 0.42f).dp)
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            // Prévia
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
                 val atualPrevia = video
                 if (atualPrevia != null && projeto.videoTranscrito == atualPrevia && projeto.palavras != null) {
                     PreviaAoVivo(projeto, atualPrevia)
@@ -502,8 +500,13 @@ fun TelaEditar(
                         aoEscolher = { abrirGaleria() },
                     )
                 }
-            }
+        }
 
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+        ) {
             if (video != null) {
                 Row(
                     Modifier.align(Alignment.CenterHorizontally),

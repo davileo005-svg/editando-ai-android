@@ -1,0 +1,61 @@
+0|The camera follows the person. Ideal for talking to the camera.|La cámara acompaña a la persona. Ideal para quien habla a cámara.|La caméra suit la personne. Idéal pour parler face caméra.
+1|No trends for this network yet. Check back soon.|Aún no hay tendencias para esta red. Vuelve en un rato.|Pas encore de tendances pour ce réseau. Reviens bientôt.
+2|Trends are researched on TikTok, Instagram, YouTube Shorts and Kwai. Use the original sound in the network's app when posting.|Las tendencias se buscan en TikTok, Instagram, YouTube Shorts y Kwai. Usa el sonido original en la app de la red al publicar.|Les tendances viennent de TikTok, Instagram, YouTube Shorts et Kwai. Utilise le son original dans l'appli du réseau en publiant.
+3|Updated on {0} · new every 2 days|Actualizado el {0} · nuevo cada 2 días|Mis à jour le {0} · nouveau tous les 2 jours
+4|Template beat|Ritmo de la plantilla|Beat du modèle
+5|Original beat|Ritmo propio|Beat original
+6|Search templates (e.g. birthday, dating)|Buscar plantillas (ej.: cumpleaños, novios)|Chercher des modèles (ex. : anniversaire, couple)
+7|Loading templates...|Cargando plantillas...|Chargement des modèles...
+8|Center|Centro|Centre
+9|How to frame|Cómo encuadrar|Comment cadrer
+10|How to do it|Cómo hacerlo|Comment faire
+11|Crops the sides and keeps the middle of the video.|Recorta los lados y mantiene el centro del video.|Coupe les côtés et garde le centre de la vidéo.
+12|Create video|Crear video|Créer une vidéo
+13|Challenge|Desafío|Défi
+14|Tip: to use the trend sound, export \"No music\" and pick the sound directly in TikTok or Reels when posting.|Tip: para usar el sonido de la tendencia, exporta \"Sin música\" y elige el sonido en TikTok o Reels al publicar.|Astuce : pour le son de la tendance, exporte \"Sans musique\" et choisis le son dans TikTok ou Reels en publiant.
+15|Trending|Tendencia|Tendance
+16|Choose 1 photo or video|Elige 1 foto o video|Choisis 1 photo ou vidéo
+17|Choose {0} photos or videos, in the order they'll appear|Elige {0} fotos o videos, en el orden en que aparecerán|Choisis {0} photos ou vidéos, dans l'ordre d'apparition
+18|Make it with a template|Hacer con plantilla|Faire avec un modèle
+19|Instagram feed|Feed de Instagram|Fil Instagram
+20|Hashtag|Hashtag|Hashtag
+21|Whole with blurred background|Entero con fondo desenfocado|Entière avec fond flou
+22|Clear|Limpiar|Effacer
+23|Building the video|Armando el video|Montage de la vidéo
+24|Building the video...|Armando el video...|Montage de la vidéo...
+25|Phone music|Música del teléfono|Musique du téléphone
+26|No template with that name.|Ninguna plantilla con ese nombre.|Aucun modèle avec ce nom.
+27|New|Nuevo|Nouveau
+28|New format|Nuevo formato|Nouveau format
+29|Crops nothing: the whole video shows with a blurred background behind it.|No recorta nada: el video aparece entero con un fondo desenfocado detrás.|Ne coupe rien : la vidéo entière avec un fond flou derrière.
+30|Couldn't export: {0}|No se pudo exportar: {0}|Impossible d'exporter : {0}
+31|Couldn't reframe: {0}|No se pudo reencuadrar: {0}|Impossible de recadrer : {0}
+32|Video defaults, language, theme and notifications|Valores de los videos, idioma, tema y notificaciones|Réglages des vidéos, langue, thème et notifications
+33|Preferences|Preferencias|Préférences
+34|Preparing your media...|Preparando tus archivos...|Préparation de tes médias...
+35|Looking for the face in the video|Buscando la cara en el video|Recherche du visage dans la vidéo
+36|Reframe video|Reencuadrar video|Recadrer la vidéo
+37|Saving to gallery|Guardando en la galería|Enregistrement dans la galerie
+38|Saving to gallery...|Guardando en la galería...|Enregistrement dans la galerie...
+39|Follow the face|Seguir la cara|Suivre le visage
+40|Select {0} photos|Selecciona {0} fotos|Sélectionne {0} photos
+41|No music|Sin música|Sans musique
+42|Trending sound|Sonido en tendencia|Son tendance
+43|Your media|Tus archivos|Tes médias
+44|Texts|Textos|Textes
+45|TikTok, Reels, Shorts and Kwai|TikTok, Reels, Shorts y Kwai|TikTok, Reels, Shorts et Kwai
+46|Play|Reproducir|Lire
+47|Tap a media item to replace it.|Toca un archivo para cambiarlo.|Touche un média pour le remplacer.
+48|Turn a horizontal video into vertical (or the other way around) without losing sight of the person.|Convierte un video horizontal en vertical (o al revés) sin perder de vista a la persona.|Transforme une vidéo horizontale en verticale (ou l'inverse) sans perdre la personne de vue.
+49|Video {0} clip: starts at {1}s|Fragmento del video {0}: empieza en {1}s|Extrait de la vidéo {0} : commence à {1} s
+50|Use template|Usar plantilla|Utiliser le modèle
+51|See examples|Ver ejemplos|Voir des exemples
+52|Video ready! It's in the gallery and in History.|¡Video listo! Está en la galería y en el Historial.|Vidéo prête ! Elle est dans la galerie et l'Historique.
+53|Going viral isn't luck, it's technique. These are what work best today.|Hacerse viral no es suerte, es técnica. Estas son las que mejor funcionan hoy.|Devenir viral, ce n'est pas de la chance, c'est de la technique. Voici ce qui marche le mieux.
+54|YouTube and TV|YouTube y TV|YouTube et TV
+55|steady|estable|stable
+56|at its peak|en su pico|au sommet
+57|couldn't read the video|no se pudo leer el video|impossible de lire la vidéo
+58|rising|subiendo|en hausse
+59|{0} templates|{0} plantillas|{0} modèles
+60|{0} media|{0} archivos|{0} médias

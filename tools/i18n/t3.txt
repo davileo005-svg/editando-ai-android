@@ -1,0 +1,256 @@
+600|4. Video clip (up to {0} s)|4. Fragmento del video (hasta {0} s)|4. Extrait de la vidéo (jusqu'à {0} s)
+601|Short clips (2 to 3 s) look smoother and nicer.|Los fragmentos cortos (2 a 3 s) quedan más suaves y lindos.|Les extraits courts (2 à 3 s) sont plus fluides et jolis.
+602|5. Sound|5. Sonido|5. Son
+603|4. Sound|4. Sonido|4. Son
+604|No sound|Sin sonido|Sans son
+605|With the video's sound|Con el sonido del video|Avec le son de la vidéo
+606|With an audio|Con un audio|Avec un audio
+607|Normal sticker: goes to your pack and into WhatsApp with one tap.|Sticker normal: va a tu paquete y entra a WhatsApp con un toque.|Sticker normal : va dans ton pack et dans WhatsApp en un geste.
+608|Keeps the sound of the chosen clip (up to 5 s).|Mantiene el sonido del fragmento elegido (hasta 5 s).|Garde le son de l'extrait choisi (jusqu'à 5 s).
+609|Choose an audio from your phone (MP3, recording, or even a video's sound) to play with the photo.|Elige un audio del teléfono (MP3, grabación o el sonido de un video) para sonar con la foto.|Choisis un audio du téléphone (MP3, enregistrement ou son d'une vidéo) à jouer avec la photo.
+610|Choose the audio|Elegir el audio|Choisir l'audio
+611|Starts at second|Empieza en el segundo|Commence à la seconde
+612|Sound length|Duración del sonido|Durée du son
+613|Videos have no transparent background: outside the shape becomes white.|El video no tiene fondo transparente: fuera de la forma queda blanco.|La vidéo n'a pas de fond transparent : hors de la forme, ce sera blanc.
+614|Videos have no transparent background: outside the shape becomes black.|El video no tiene fondo transparente: fuera de la forma queda negro.|La vidéo n'a pas de fond transparent : hors de la forme, ce sera noir.
+615|WhatsApp doesn't let other apps add sound directly to sticker packs yet. |WhatsApp todavía no deja que otras apps pongan sonido directo en el paquete de stickers. |WhatsApp ne permet pas encore aux autres applis d'ajouter du son dans les packs de stickers.
+616|So the sound sticker comes out as a square video saved to your gallery, and you add it to WhatsApp |Por eso el sticker con sonido sale como un video cuadrado en la galería, y lo pones en WhatsApp |Le sticker avec son est donc une vidéo carrée dans ta galerie, que tu ajoutes dans WhatsApp
+617|with its own \"Create sticker\" in a few taps (we show you how).|con su \"Crear sticker\" en pocos toques (te mostramos cómo).|avec son \"Créer un sticker\" en quelques gestes (on te montre).
+618|Create sound sticker|Crear sticker con sonido|Créer un sticker avec son
+619|Making the sound sticker|Haciendo el sticker con sonido|Création du sticker avec son
+620|Sound sticker|Sticker con sonido|Sticker avec son
+621|Create sticker|Crear sticker|Créer le sticker
+622|Making the animated sticker|Haciendo el sticker animado|Création du sticker animé
+623|Making the sticker|Haciendo el sticker|Création du sticker
+624|Your packs|Tus paquetes|Tes packs
+625|Couldn't find WhatsApp on this phone.|No encontré WhatsApp en este teléfono.|WhatsApp introuvable sur ce téléphone.
+626|Your WhatsApp didn't open the stickers screen. Update WhatsApp and try again.|Tu WhatsApp no abrió la pantalla de stickers. Actualiza WhatsApp e inténtalo de nuevo.|WhatsApp n'a pas ouvert l'écran des stickers. Mets WhatsApp à jour et réessaie.
+627|Sticker preview|Vista previa del sticker|Aperçu du sticker
+628|{0} of {1} stickers|{0} de {1} stickers|{0} sur {1} stickers
+629|Delete|Borrar|Supprimer
+630|Make {0} more {1} to add to WhatsApp (it only accepts packs with at least 3).|Haz {0} {1} más para poner en WhatsApp (solo acepta paquetes de al menos 3).|Fais encore {0} {1} pour l'ajouter à WhatsApp (minimum 3 par pack).
+631|Add to WhatsApp|Agregar a WhatsApp|Ajouter à WhatsApp
+632|Sound sticker ready!|¡Sticker con sonido listo!|Sticker avec son prêt !
+633|Saved in {0}.|Guardado en {0}.|Enregistré dans {0}.
+634|In WhatsApp, open a chat and tap the stickers icon.|En WhatsApp, abre un chat y toca el ícono de stickers.|Dans WhatsApp, ouvre une discussion et touche l'icône des stickers.
+635|Tap \"Create sticker\" (the +) and choose the \"Sound sticker\" video.|Toca \"Crear sticker\" (el +) y elige el video \"Sticker con sonido\".|Touche \"Créer un sticker\" (le +) et choisis la vidéo \"Sticker avec son\".
+636|Tap the sound icon at the top, choose \"Original audio\" and send. Then favorite it to use anytime.|Toca el ícono de sonido arriba, elige \"Audio original\" y envía. Luego márcalo como favorito.|Touche l'icône du son en haut, choisis \"Audio original\" et envoie. Ensuite mets-le en favori.
+637|If the sound icon doesn't show up, your WhatsApp hasn't got the update yet: update WhatsApp in the Play Store.|Si no aparece el ícono de sonido, tu WhatsApp aún no tiene la novedad: actualízalo en la Play Store.|Si l'icône du son n'apparaît pas, ton WhatsApp n'a pas encore la nouveauté : mets-le à jour sur le Play Store.
+638|Open WhatsApp|Abrir WhatsApp|Ouvrir WhatsApp
+639|Watch the video|Ver el video|Voir la vidéo
+640|Find out if the first 3 seconds of your video hold people scrolling the feed, and get ready-made hooks to re-record.|Descubre si los 3 primeros segundos de tu video retienen a quien pasa el feed, y recibe ganchos listos para volver a grabar.|Découvre si les 3 premières secondes retiennent ceux qui scrollent, et reçois des accroches prêtes à refilmer.
+641|Choose the video|Elige el video|Choisis la vidéo
+642|The app checks: if you start talking right away, if the first line creates curiosity, if the image moves, if there's text on screen, if your face appears and the voice volume. Works offline.|La app revisa: si empiezas hablando de una, si la primera frase genera curiosidad, si la imagen se mueve, si hay texto en pantalla, si aparece tu cara y el volumen de la voz. Funciona sin internet.|L'appli vérifie : si tu parles tout de suite, si la 1re phrase intrigue, si l'image bouge, s'il y a du texte, si ton visage apparaît et le volume de la voix. Fonctionne hors ligne.
+643|The first seconds are holding attention well.|Los primeros segundos están atrapando bien.|Les premières secondes retiennent bien.
+644|There's good stuff, but you can hold more people.|Hay cosas buenas, pero puedes retener a más gente.|C'est bien, mais tu peux retenir plus de monde.
+645|Many people will scroll past before your video gets going.|Mucha gente va a pasar de largo antes de que tu video arranque.|Beaucoup vont scroller avant que ta vidéo démarre.
+646|What I checked|Lo que revisé|Ce que j'ai vérifié
+647|Your first line|Tu primera frase|Ta première phrase
+648|Hooks to re-record|Ganchos para volver a grabar|Accroches à refilmer
+649|What is your video about?|¿De qué trata tu video?|De quoi parle ta vidéo ?
+650|Write it as an action. E.g.: edit videos on your phone, bake homemade bread.|Escríbelo como una acción. Ej.: editar video en el teléfono, hacer pan casero.|Écris-le comme une action. Ex. : monter une vidéo sur téléphone, faire du pain maison.
+651|Teach how to |Enseñar a |Apprendre à
+652|Type the topic above to see the hooks.|Escribe el tema arriba para ver los ganchos.|Écris le sujet ci-dessus pour voir les accroches.
+653|Copy|Copiar|Copier
+654|Tip: record the new hook and put it at the start of the video. Use \"Title\" and \"Captions\" in the editor so it also shows as text.|Tip: graba el gancho nuevo y ponlo al inicio del video. Usa \"Título\" y \"Subtítulos\" en el editor para que también aparezca escrito.|Astuce : filme la nouvelle accroche et mets-la au début. Utilise \"Titre\" et \"Sous-titres\" dans l'éditeur pour qu'elle s'affiche aussi.
+655|Analyze another video|Analizar otro video|Analyser une autre vidéo
+656|Hook|Gancho|Accroche
+657|Hook copied|Gancho copiado|Accroche copiée
+658|Videos you edit show up here.|Los videos que edites aparecen aquí.|Les vidéos que tu montes apparaissent ici.
+659|Delete video?|¿Borrar video?|Supprimer la vidéo ?
+660|The video is removed from history and the gallery. This can't be undone.|El video sale del historial y de la galería. No se puede deshacer.|La vidéo est retirée de l'historique et de la galerie. Action irréversible.
+661|Video {0}|Video {0}|Vidéo {0}
+662|Re-edit|Reeditar|Remonter
+663|When you export a video, it's kept here to watch, share or delete.|Cuando exportes un video, queda guardado aquí para ver, compartir o borrar.|Quand tu exportes une vidéo, elle est gardée ici pour la regarder, la partager ou la supprimer.
+664|Edit my first video|Editar mi primer video|Monter ma première vidéo
+665|Let's go, {0}.|Vamos, {0}.|C'est parti, {0}.
+666|\nWe |\nHoy |\nOn
+667|Edit a video|Editar un video|Monter une vidéo
+668|Choose a video of you talking. Captions, cuts and animations come out ready.|Elige un video tuyo hablando. Subtítulos, cortes y animaciones salen listos.|Choisis une vidéo où tu parles. Sous-titres, coupes et animations sont prêts.
+669|Your first video in 3 steps|Tu primer video en 3 pasos|Ta première vidéo en 3 étapes
+670|Takes less than 1 minute to get it|Se entiende en menos de 1 minuto|Moins d'une minute pour comprendre
+671|Go viral|Para hacerse viral|Pour devenir viral
+672|Trend radar|Radar de tendencias|Radar des tendances
+673|What's blowing up on TikTok, Reels, Shorts and Kwai|Lo que está pegando en TikTok, Reels, Shorts y Kwai|Ce qui cartonne sur TikTok, Reels, Shorts et Kwai
+674|Tips to go viral|Tips para hacerse viral|Astuces pour devenir viral
+675|Hook, retention, trends and posting|Gancho, retención, tendencias y publicación|Accroche, rétention, tendances et publication
+676|Extra tools|Herramientas extra|Outils en plus
+677|Hook score|Nota del gancho|Note d'accroche
+678|Do your first 3 seconds hook people?|¿Tus 3 primeros segundos atrapan?|Tes 3 premières secondes accrochent ?
+679|Split voice and music|Separar voz y música|Séparer voix et musique
+680|Remove the background music or the voice|Quita la música de fondo o la voz|Enlève la musique de fond ou la voix
+681|Video to MP3, lighter video or GIF|Video a MP3, video liviano o GIF|Vidéo en MP3, vidéo légère ou GIF
+682|Turn a photo or video into a WhatsApp sticker|Foto o video se vuelve sticker de WhatsApp|Photo ou vidéo en sticker WhatsApp
+683|Reframe|Reencuadrar|Recadrer
+684|Change the format following the face (9:16, 1:1, 4:5, 16:9)|Cambia el formato siguiendo la cara (9:16, 1:1, 4:5, 16:9)|Change le format en suivant le visage (9:16, 1:1, 4:5, 16:9)
+685|Recent|Recientes|Récents
+686|Choose your video|Elige tu video|Choisis ta vidéo
+687|Record yourself talking to the camera, up to 3 minutes. Tap \"Edit a video\" and pick it from the gallery.|Grábate hablando a la cámara, hasta 3 minutos. Toca \"Editar un video\" y elígelo en la galería.|Filme-toi en parlant face caméra, jusqu'à 3 minutes. Touche \"Monter une vidéo\" et choisis-la dans la galerie.
+688|The app edits on its own|La app edita sola|L'appli monte toute seule
+689|In seconds you get captions, pause cuts, zoom and animations. Want to change something? Just tap the tools below.|En segundos sale con subtítulos, cortes en las pausas, zoom y animaciones. ¿Quieres cambiar algo? Toca las herramientas de abajo.|En quelques secondes : sous-titres, coupes des pauses, zoom et animations. Envie de changer ? Touche les outils en bas.
+690|Export and post|Exporta y publica|Exporte et publie
+691|Tap Export. The video goes to your gallery, ready to post on Reels and TikTok.|Toca Exportar. El video va a tu galería, listo para publicar en Reels y TikTok.|Touche Exporter. La vidéo va dans ta galerie, prête à publier sur Reels et TikTok.
+692|STEP {0} OF 3|PASO {0} DE 3|ÉTAPE {0} SUR 3
+693|Make my first video|Hacer mi primer video|Faire ma première vidéo
+694|Next|Siguiente|Suivant
+695|READY TO|LISTO PARA|PRÊT À
+696|Saved to gallery|Guardado en la galería|Enregistré dans la galerie
+697|Done! We sent a link to your email so you can create a new password. Check spam too.|¡Listo! Te mandamos un enlace al correo para crear una contraseña nueva. Revisa también el spam.|C'est fait ! On t'a envoyé un lien par e-mail pour créer un nouveau mot de passe. Regarde aussi les spams.
+698|welcome {0}|bienvenido {0}|bienvenue {0}
+699|your studio is ready|tu estudio está listo|ton studio est prêt
+700|just your account left|solo falta tu cuenta|il ne manque que ton compte
+701|Sign up with email|Crear cuenta con correo|Créer un compte avec e-mail
+702|Already have an account? |¿Ya tienes cuenta? |Déjà un compte ?
+703|Sign in|Entrar|Se connecter
+704|Create a password|Crea una contraseña|Crée un mot de passe
+705|Password|Contraseña|Mot de passe
+706|At least 6 characters|Al menos 6 caracteres|Au moins 6 caractères
+707|Your password|Tu contraseña|Ton mot de passe
+708|WhatsApp with area code|WhatsApp con código de área|WhatsApp avec indicatif
+709|So support can reach you if needed. We don't send spam.|Para que soporte te contacte si hace falta. No mandamos spam.|Pour que le support te contacte si besoin. Pas de spam.
+710|Sending…|Enviando…|Envoi…
+711|Forgot my password|Olvidé mi contraseña|Mot de passe oublié
+712|Create my account|Crear mi cuenta|Créer mon compte
+713|Don't have an account yet? |¿Aún no tienes cuenta? |Pas encore de compte ?
+714|Sign up|Crear cuenta|Créer un compte
+715|By continuing, you agree to the|Al continuar, aceptas los|En continuant, tu acceptes les
+716|Need help? |¿Necesitas ayuda? |Besoin d'aide ?
+717|Chat on WhatsApp|Hablar por WhatsApp|Écrire sur WhatsApp
+718|Just one thing left:\n|Solo falta\n|Il ne manque que\n
+719|your account, {0}.|tu cuenta, {0}.|ton compte, {0}.
+720|your account.|tu cuenta.|ton compte.
+721|Your videos, styles and settings are kept in it. Takes 10 seconds.|Tus videos, estilos y ajustes quedan guardados ahí. Lleva 10 segundos.|Tes vidéos, styles et réglages y sont gardés. 10 secondes suffisent.
+722|Create\n|Crea\n|Crée\n
+723|your account.|tu cuenta.|ton compte.
+724|Email, a password and your WhatsApp. That's it.|Correo, una contraseña y tu WhatsApp. Nada más.|E-mail, un mot de passe et ton WhatsApp. C'est tout.
+725|Great to\n|Qué bueno\n|Contents de\n
+726|see you again.|verte de nuevo.|te revoir.
+727|Sign in with your account email and password.|Entra con el correo y la contraseña de tu cuenta.|Connecte-toi avec l'e-mail et le mot de passe de ton compte.
+728|Continue with Google|Continuar con Google|Continuer avec Google
+729|Hide password|Ocultar contraseña|Masquer le mot de passe
+730|Show password|Mostrar contraseña|Afficher le mot de passe
+731|this video was edited automatically|este video se editó solo|cette vidéo s'est montée toute seule
+732|captions cuts and effects|subtítulos cortes y efectos|sous-titres coupes et effets
+733|in just minutes|en pocos minutos|en quelques minutes
+734|This file has no sound to split.|Este archivo no tiene sonido para separar.|Ce fichier n'a pas de son à séparer.
+735|Couldn't open this file. Try another one.|No pude abrir este archivo. Prueba otro.|Impossible d'ouvrir ce fichier. Essaie-en un autre.
+736|This file is {0} long. The splitter accepts up to {1} minutes: cut a shorter clip.|Este archivo dura {0}. El separador acepta hasta {1} minutos: corta un fragmento más corto.|Ce fichier dure {0}. Le séparateur accepte jusqu'à {1} minutes : coupe un extrait plus court.
+737|Remove the vocals from a song, keep only the voice, or remove the background music from your video. The AI runs on your phone.|Quita la voz de una canción, deja solo la voz o quita la música de fondo de tu video. La inteligencia artificial corre en tu teléfono.|Enlève la voix d'une chanson, garde seulement la voix ou enlève la musique de fond de ta vidéo. L'IA tourne sur ton téléphone.
+738|1. Choose the song or video|1. Elige la canción o el video|1. Choisis la chanson ou la vidéo
+739|The first time, the app downloads the voice splitter (67 MB). Use Wi‑Fi. After that it works offline.|La primera vez, la app descarga el separador de voz (67 MB). Usa Wi‑Fi. Después funciona sin internet.|La première fois, l'appli télécharge le séparateur de voix (67 Mo). Utilise le Wi‑Fi. Ensuite, ça marche hors ligne.
+740|Done!|¡Listo!|Terminé !
+741|Split another file|Separar otro archivo|Séparer un autre fichier
+742|2. What do you want?|2. ¿Qué quieres?|2. Que veux-tu ?
+743|Remove the video's background music|Quitar la música de fondo del video|Enlever la musique de fond de la vidéo
+744|The video stays the same, just with your voice. Good for swapping the music later.|El video queda igual, solo con tu voz. Bueno para cambiar la música después.|La vidéo reste la même, juste avec ta voix. Pratique pour changer la musique ensuite.
+745|Remove the vocals (instrumental)|Quitar la voz (instrumental)|Enlever la voix (instrumental)
+746|Just the music, nobody singing. For karaoke, covers or video backgrounds.|Solo la música, sin nadie cantando. Para karaoke, cover o fondo de video.|Juste la musique, sans chant. Pour karaoké, reprise ou fond de vidéo.
+747|Keep only the voice|Dejar solo la voz|Garder seulement la voix
+748|The voice alone, without music (a cappella).|La voz sola, sin la música (a capela).|La voix seule, sans musique (a cappella).
+749|Both separated|Los dos separados|Les deux séparés
+750|One file with the voice and another with the instrumental.|Un archivo con la voz y otro con el instrumental.|Un fichier avec la voix et un autre avec l'instrumental.
+751|3. File format|3. Formato del archivo|3. Format du fichier
+752|Save as|Guardar como|Enregistrer en
+753|MP3 320 kbps: plays anywhere.|MP3 320 kbps: suena en cualquier lado.|MP3 320 kbps : se lit partout.
+754|WAV: no compression, big file.|WAV: sin compresión, archivo grande.|WAV : sans compression, gros fichier.
+755|Takes about 1 minute per minute of audio (depends on the phone). This one is {0}.|Lleva más o menos 1 minuto por cada minuto de audio (depende del teléfono). Este dura {0}.|Environ 1 minute par minute d'audio (selon le téléphone). Celui-ci dure {0}.
+756|Split|Separar|Séparer
+757|Downloading the splitter (first time only)|Descargando el separador (solo la primera vez)|Téléchargement du séparateur (une seule fois)
+758|less than 1 min left|falta menos de 1 min|moins d'1 min restante
+759|about {0} min left|faltan unos {0} min|environ {0} min restantes
+760|Saving: |Guardando: |Enregistrement :
+761|Instrumental (no vocals)|Instrumental (sin voz)|Instrumental (sans voix)
+762|Voice only|Solo la voz|Voix seule
+763|Building the voice-only video|Armando el video solo con la voz|Création de la vidéo avec la voix seule
+764|Video without background music|Video sin la música de fondo|Vidéo sans musique de fond
+774|Play the clip|Reproducir el fragmento|Lire l'extrait
+775|Start|Empieza|Début
+776|Length|Duración|Durée
+777|Ends|Termina|Fin
+778|Fine tuning|Ajuste fino|Réglage fin
+779|Start|Inicio|Début
+780|End|Fin|Fin
+781|Drag the purple edges to mark the start and end. Drag the middle to move the clip. |Arrastra los bordes morados para marcar el inicio y el fin. Arrastra el medio para mover el fragmento. |Fais glisser les bords violets pour marquer le début et la fin. Fais glisser le milieu pour déplacer l'extrait.
+782|Tap the video to pause. Maximum {0} seconds.|Toca el video para pausar. Máximo {0} segundos.|Touche la vidéo pour mettre en pause. Maximum {0} secondes.
+783|this file has no audio|este archivo no tiene audio|ce fichier n'a pas d'audio
+784|couldn't read this file's audio|no se pudo leer el audio de este archivo|impossible de lire l'audio de ce fichier
+785|The video is too long to fit in {0} MB: the image will be low quality.|El video es largo para caber en {0} MB: la imagen quedará con baja calidad.|La vidéo est trop longue pour {0} Mo : l'image sera de basse qualité.
+786|couldn't read this clip's frames|no se pudieron leer las imágenes de este fragmento|impossible de lire les images de cet extrait
+787|White background|Fondo blanco|Fond blanc
+788|Choose a photo.|Elige una foto.|Choisis une photo.
+789|Choose an audio for the sticker.|Elige un audio para el sticker.|Choisis un audio pour le sticker.
+790|Couldn't make the sound sticker on this phone ({0}).|No se pudo hacer el sticker con sonido en este teléfono ({0}).|Impossible de créer le sticker avec son sur ce téléphone ({0}).
+791|Round|Redondo|Rond
+792|Square|Cuadrado|Carré
+793|Rounded|Redondeado|Arrondi
+794|Star|Estrella|Étoile
+795|Heart|Corazón|Cœur
+796|Hexagon|Hexágono|Hexagone
+797|Full|Entera|Entière
+798|Couldn't read this video.|No se pudo leer este video.|Impossible de lire cette vidéo.
+800|Editando.ai animated|Editando.ai animados|Editando.ai animés
+801|Music › Editando.ai|Música › Editando.ai|Musique › Editando.ai
+802|Movies › Editando.ai|Películas › Editando.ai|Films › Editando.ai
+803|Pictures › Editando.ai|Imágenes › Editando.ai|Images › Editando.ai
+804|couldn't create the file on the phone|no se pudo crear el archivo en el teléfono|impossible de créer le fichier sur le téléphone
+805|Send to|Enviar a|Envoyer à
+807|Strong hook|Gancho fuerte|Accroche forte
+808|Good hook, could be better|Gancho bueno, se puede mejorar|Bonne accroche, peut mieux faire
+809|Weak hook|Gancho débil|Accroche faible
+810|Very weak hook|Gancho muy débil|Accroche très faible
+811|choose a video (the hook score looks at the image and the speech)|elige un video (la nota del gancho mira la imagen y el habla)|choisis une vidéo (la note d'accroche regarde l'image et la parole)
+812|Listening to the start of the video|Escuchando el inicio del video|Écoute du début de la vidéo
+813|Understanding what you say|Entendiendo lo que dices|Compréhension de ce que tu dis
+814|Looking at the opening image|Mirando la imagen del inicio|Analyse de l'image du début
+815|Looking for text and faces on screen|Buscando texto y caras en pantalla|Recherche de texte et de visages
+816|Starts talking right away|Empieza hablando de una|Commence à parler tout de suite
+817|I didn't hear speech at the start of the video.|No escuché habla al inicio del video.|Je n'ai pas entendu de parole au début.
+818|If it's a talking video, start speaking in the first second.|Si es un video hablado, empieza a hablar en el primer segundo.|Si c'est une vidéo parlée, commence à parler dès la 1re seconde.
+819|Speech starts at {0} s. Great.|El habla empieza en {0} s. Excelente.|La parole commence à {0} s. Parfait.
+820|Speech starts at {0} s.|El habla empieza en {0} s.|La parole commence à {0} s.
+821|Cut the silence at the start: the first word should come before 0.5 s.|Corta el silencio del inicio: la primera palabra debe salir antes de 0,5 s.|Coupe le silence du début : le 1er mot doit arriver avant 0,5 s.
+822|Speech only starts at {0} s. Many people have already scrolled.|El habla recién empieza en {0} s. Mucha gente ya pasó de largo.|La parole ne commence qu'à {0} s. Beaucoup ont déjà scrollé.
+823|Cut everything before the first word.|Corta todo antes de la primera palabra.|Coupe tout avant le premier mot.
+824|First line hooks|La primera frase atrapa|La 1re phrase accroche
+825|No speech to evaluate.|Sin habla para evaluar.|Pas de parole à évaluer.
+826|Use strong on-screen text in the first second.|Usa un texto fuerte en pantalla en el primer segundo.|Mets un texte fort à l'écran dès la 1re seconde.
+827|The opening line creates curiosity.|La frase de apertura genera curiosidad.|La phrase d'ouverture intrigue.
+828|The line is okay, but could hook more.|La frase está bien, pero puede atrapar más.|La phrase est correcte, mais pourrait accrocher plus.
+829|The opening line gives no reason to stay.|La frase de apertura no da motivo para quedarse.|La phrase d'ouverture ne donne pas envie de rester.
+830|Use one of the suggested hooks below.|Usa uno de los ganchos sugeridos abajo.|Utilise une des accroches proposées ci-dessous.
+831|Moving image|Imagen con movimiento|Image en mouvement
+832|Couldn't read the image.|No se pudo leer la imagen.|Impossible de lire l'image.
+833|There's a cut or scene change right at the start.|Hay un corte o cambio de escena al inicio.|Il y a une coupe ou un changement de scène au début.
+834|The image moves a lot. Good.|La imagen se mueve bastante. Bien.|L'image bouge beaucoup. Bien.
+835|The image moves a little.|La imagen se mueve poco.|L'image bouge peu.
+836|Start with a gesture, a zoom or a cut in the first 2 seconds.|Empieza con un gesto, un zoom o un corte en los 2 primeros segundos.|Commence par un geste, un zoom ou une coupe dans les 2 premières secondes.
+837|The image is static at the start.|La imagen queda quieta al inicio.|L'image est figée au début.
+838|Move the camera, point at something or use the editor's auto zoom.|Mueve la cámara, señala algo o usa el zoom automático del editor.|Bouge la caméra, montre quelque chose ou utilise le zoom auto de l'éditeur.
+839|Text on screen|Texto en pantalla|Texte à l'écran
+840|Couldn't look for text on this device.|No se pudo buscar texto en este teléfono.|Impossible de chercher du texte sur cet appareil.
+841|There's text right at the start: \"{0}\".|Hay texto justo al inicio: \"{0}\".|Il y a du texte dès le début : \"{0}\".
+842|No text in the first 2 seconds. Many people watch muted.|No hay texto en los primeros 2 segundos. Mucha gente mira sin sonido.|Pas de texte dans les 2 premières secondes. Beaucoup regardent sans le son.
+843|Turn on Title and Captions in the Editando.ai editor.|Activa Título y Subtítulos en el editor de Editando.ai.|Active Titre et Sous-titres dans l'éditeur d'Editando.ai.
+844|Face appears|Aparece la cara|Le visage apparaît
+845|Couldn't look for faces on this device.|No se pudo buscar caras en este teléfono.|Impossible de chercher des visages sur cet appareil.
+846|Your face shows right at the start. That builds connection.|Tu cara aparece de entrada. Eso genera conexión.|Ton visage apparaît dès le début. Ça crée du lien.
+847|No face at the start.|Ninguna cara al inicio.|Aucun visage au début.
+848|If it makes sense, appear on camera in the first second.|Si tiene sentido, aparece en cámara en el primer segundo.|Si ça a du sens, apparais à l'écran dès la 1re seconde.
+849|Voice volume|Volumen de la voz|Volume de la voix
+850|No speech to measure.|Sin habla para medir.|Pas de parole à mesurer.
+851|Good voice volume.|Voz con buen volumen.|Bon volume de voix.
+852|The voice is a bit low.|La voz está un poco baja.|La voix est un peu basse.
+853|Turn on \"Level volume\" in the editor.|Activa \"Nivelar volumen\" en el editor.|Active \"Niveler le volume\" dans l'éditeur.
+854|The voice is way too low.|La voz está demasiado baja.|La voix est bien trop basse.
+855|Record closer to the mic or turn on \"Level volume\".|Graba más cerca del micrófono o activa \"Nivelar volumen\".|Filme plus près du micro ou active \"Niveler le volume\".
+856|this file has no video image|este archivo no tiene imagen de video|ce fichier n'a pas d'image vidéo
+863|the downloaded voice splitter is different than expected. Try again.|el separador de voz descargado no es el esperado. Inténtalo de nuevo.|le séparateur de voix téléchargé n'est pas celui attendu. Réessaie.
+864|error {0}|error {0}|erreur {0}
+865|no internet to download the voice splitter (|sin internet para descargar el separador de voz (|pas d'internet pour télécharger le séparateur de voix (
+866|). Try again: the download resumes where it stopped.|). Inténtalo de nuevo: la descarga sigue donde quedó.|). Réessaie : le téléchargement reprend où il s'est arrêté.
+867|the voice splitter download came incomplete. Try again.|la descarga del separador de voz llegó incompleta. Inténtalo de nuevo.|le téléchargement du séparateur de voix est incomplet. Réessaie.
+868|Reading the audio|Leyendo el audio|Lecture de l'audio
+869|the file is longer than {0} minutes. Cut a shorter clip and try again.|el archivo pasa de {0} minutos. Corta un fragmento más corto e inténtalo de nuevo.|le fichier dépasse {0} minutes. Coupe un extrait plus court et réessaie.
+870|the audio is too short to split (under half a second)|el audio es demasiado corto para separar (menos de medio segundo)|l'audio est trop court pour être séparé (moins d'une demi-seconde)
+871|Splitting the voice from the music|Separando la voz de la música|Séparation de la voix et de la musique
+872|Finishing|Finalizando|Finalisation

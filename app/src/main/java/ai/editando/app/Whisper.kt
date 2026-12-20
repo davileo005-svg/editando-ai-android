@@ -50,7 +50,7 @@ object Whisper {
         con.connectTimeout = 20_000
         con.readTimeout = 30_000
         try {
-            if (con.responseCode !in 200..299) throw IOException("não foi possível baixar o reconhecimento de voz (" + con.responseCode + ")")
+            if (con.responseCode !in 200..299) throw IOException(tr("não foi possível baixar o reconhecimento de voz (") + con.responseCode + ")")
             val total = con.contentLengthLong
             var lidos = 0L
             con.inputStream.use { entrada ->
@@ -69,10 +69,10 @@ object Whisper {
                     }
                 }
             }
-            if (total > 0 && lidos != total) throw IOException("o download do reconhecimento de voz foi interrompido")
+            if (total > 0 && lidos != total) throw IOException(tr("o download do reconhecimento de voz foi interrompido"))
         } catch (e: IOException) {
             parcial.delete()
-            throw IOException(e.message ?: "sem internet para baixar o reconhecimento de voz")
+            throw IOException(e.message ?: tr("sem internet para baixar o reconhecimento de voz"))
         } finally {
             con.disconnect()
         }
@@ -122,13 +122,15 @@ object Whisper {
         val c = carregar(modelo.absolutePath)
         if (c == 0L) {
             modelo.delete()
-            throw IllegalStateException("o arquivo de reconhecimento de voz estava corrompido, tente de novo")
+            throw IllegalStateException(tr("o arquivo de reconhecimento de voz estava corrompido, tente de novo"))
         }
         try {
             val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
             val prompt = when (idioma) {
                 "pt" -> "Olá, tudo bem? Hoje eu vou te mostrar uma coisa muito importante."
                 "es" -> "Hola, ¿qué tal? Hoy te voy a mostrar algo muy importante."
+                "en" -> "Hey, how are you? Today I'm going to show you something really important."
+                "fr" -> "Salut, ça va ? Aujourd'hui je vais te montrer quelque chose de très important."
                 else -> ""
             }
             val bytes = transcrever(c, audio16k, idioma, prompt, threads, corrigir)

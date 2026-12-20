@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -88,17 +90,17 @@ import kotlinx.coroutines.withContext
 
 /** Ferramentas do editor (as abas de baixo, estilo CapCut). */
 enum class Ferramenta(val rotulo: String, val icone: ImageVector) {
-    Legendas("Legendas", Icons.Outlined.ClosedCaption),
-    Cortes("Cortes", Icons.Outlined.ContentCut),
-    Titulos("Títulos", Icons.Outlined.Title),
-    Efeitos("Efeitos", Icons.Outlined.GraphicEq),
-    Musica("Música", Icons.Outlined.MusicNote),
-    Audio("Áudio", Icons.Outlined.Mic),
-    Cor("Cor", Icons.Outlined.Palette),
-    Zoom("Zoom", Icons.Outlined.ZoomIn),
-    Velocidade("Velocidade", Icons.Outlined.Speed),
-    Formato("Formato", Icons.Outlined.AspectRatio),
-    Marca("Marca", Icons.Outlined.Badge),
+    Legendas(tr("Legendas"), Icons.Outlined.ClosedCaption),
+    Cortes(tr("Cortes"), Icons.Outlined.ContentCut),
+    Titulos(tr("Títulos"), Icons.Outlined.Title),
+    Efeitos(tr("Efeitos"), Icons.Outlined.GraphicEq),
+    Musica(tr("Música"), Icons.Outlined.MusicNote),
+    Audio(tr("Áudio"), Icons.Outlined.Mic),
+    Cor(tr("Cor"), Icons.Outlined.Palette),
+    Zoom(tr("Zoom"), Icons.Outlined.ZoomIn),
+    Velocidade(tr("Velocidade"), Icons.Outlined.Speed),
+    Formato(tr("Formato"), Icons.Outlined.AspectRatio),
+    Marca(tr("Marca"), Icons.Outlined.Badge),
 }
 
 /** Tudo o que o usuário escolhe para o vídeo. */
@@ -128,7 +130,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var titulo by mutableStateOf(false)
     var textoTitulo by mutableStateOf("")
     var chamadaFinal by mutableStateOf(false)
-    var textoChamada by mutableStateOf("Siga para mais dicas")
+    var textoChamada by mutableStateOf(tr("Siga para mais dicas"))
     /** Tempo, fonte, posição e fundo do título do começo e da chamada do final. */
     val configTitulo = ConfigTitulo("tit", 0f, "preto")
     val configChamada = ConfigTitulo("cha", 3f, "roxo")
@@ -455,10 +457,10 @@ fun TelaEditar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = aoVoltar) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar", tint = p.texto)
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Voltar"), tint = p.texto)
             }
             Text(
-                if (salvo != null) "Reeditar vídeo" else "Novo projeto",
+                if (salvo != null) tr("Reeditar vídeo") else tr("Novo projeto"),
                 color = p.texto,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -475,7 +477,7 @@ fun TelaEditar(
                     disabledContentColor = p.textoSuave,
                 ),
                 modifier = Modifier.padding(end = 8.dp),
-            ) { Text("Exportar", fontWeight = FontWeight.SemiBold) }
+            ) { Text(tr("Exportar"), fontWeight = FontWeight.SemiBold) }
         }
 
         // Prévia FIXA em cima: as opções rolam por baixo e o vídeo continua à vista,
@@ -515,13 +517,13 @@ fun TelaEditar(
                     TextButton(onClick = { abrirGaleria() }) {
                         Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = p.roxoTexto)
                         Spacer(Modifier.width(6.dp))
-                        Text("Trocar vídeo", color = p.roxoTexto)
+                        Text(tr("Trocar vídeo"), color = p.roxoTexto)
                     }
                     if (projeto.palavras != null && projeto.videoTranscrito == video) {
                         TextButton(onClick = { revisar = true }) {
                             Icon(Icons.Outlined.Edit, contentDescription = null, tint = p.roxoTexto)
                             Spacer(Modifier.width(6.dp))
-                            Text("Arrumar a legenda", color = p.roxoTexto, fontWeight = FontWeight.SemiBold)
+                            Text(tr("Arrumar a legenda"), color = p.roxoTexto, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -641,20 +643,20 @@ fun TelaEditar(
     if (semOriginal) {
         AlertDialog(
             onDismissRequest = { semOriginal = false },
-            title = { Text("Escolha o vídeo original de novo") },
+            title = { Text(tr("Escolha o vídeo original de novo")) },
             text = {
                 Text(
-                    "Não consegui abrir o vídeo original deste projeto (ele pode ter sido apagado ou movido). " +
-                        "Escolha o mesmo vídeo de novo: a legenda que você já corrigiu continua salva.",
+                    tr("Não consegui abrir o vídeo original deste projeto (ele pode ter sido apagado ou movido). ") +
+                        tr("Escolha o mesmo vídeo de novo: a legenda que você já corrigiu continua salva."),
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     semOriginal = false
                     escolhendo = true
-                }) { Text("Escolher vídeo", color = p.roxoTexto, fontWeight = FontWeight.Bold) }
+                }) { Text(tr("Escolher vídeo"), color = p.roxoTexto, fontWeight = FontWeight.Bold) }
             },
-            dismissButton = { TextButton(onClick = { semOriginal = false }) { Text("Agora não", color = p.textoSuave) } },
+            dismissButton = { TextButton(onClick = { semOriginal = false }) { Text(tr("Agora não"), color = p.textoSuave) } },
             containerColor = p.superficie,
             titleContentColor = p.texto,
             textContentColor = p.textoSuave,
@@ -665,20 +667,20 @@ fun TelaEditar(
     if (escolhendo) {
         AlertDialog(
             onDismissRequest = { escolhendo = false },
-            title = { Text("Escolher vídeo") },
+            title = { Text(tr("Escolher vídeo")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OpcaoEscolha(Icons.Outlined.VideoLibrary, "Galeria", "Seus vídeos e o Google Fotos") {
+                    OpcaoEscolha(Icons.Outlined.VideoLibrary, tr("Galeria"), tr("Seus vídeos e o Google Fotos")) {
                         escolhendo = false
                         escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
                     }
-                    OpcaoEscolha(Icons.Outlined.FolderOpen, "Arquivos do celular", "Mais rápido: só o que já está no aparelho") {
+                    OpcaoEscolha(Icons.Outlined.FolderOpen, tr("Arquivos do celular"), tr("Mais rápido: só o que já está no aparelho")) {
                         escolhendo = false
                         escolherArquivo.launch(arrayOf("video/*"))
                     }
                     Text(
-                        "Se a galeria ficar em \"Preparando a mídia\" e der erro, o vídeo está só na nuvem do Google Fotos. " +
-                            "Abra ele no Google Fotos, toque em ⋮ e em Baixar. Depois escolha por \"Arquivos do celular\".",
+                        tr("Se a galeria ficar em \"Preparando a mídia\" e der erro, o vídeo está só na nuvem do Google Fotos. ") +
+                            tr("Abra ele no Google Fotos, toque em ⋮ e em Baixar. Depois escolha por \"Arquivos do celular\"."),
                         color = p.textoSuave,
                         fontSize = 13.sp,
                         lineHeight = 18.sp,
@@ -686,7 +688,7 @@ fun TelaEditar(
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { escolhendo = false }) { Text("Cancelar", color = p.textoSuave) } },
+            dismissButton = { TextButton(onClick = { escolhendo = false }) { Text(tr("Cancelar"), color = p.textoSuave) } },
             containerColor = p.superficie,
             titleContentColor = p.texto,
         )
@@ -776,8 +778,8 @@ private fun Previa(
                     modifier = Modifier.size(44.dp),
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("Escolher vídeo", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text("da galeria", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
+                Text(tr("Escolher vídeo"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("da galeria"), color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
             }
         }
 
@@ -785,7 +787,7 @@ private fun Previa(
 
         if (projeto.titulo) {
             Text(
-                projeto.textoTitulo.ifBlank { "Título automático" }.uppercase(),
+                projeto.textoTitulo.ifBlank { tr("Título automático") }.uppercase(),
                 color = Color.White,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -848,226 +850,226 @@ private fun Previa(
 private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
     when (f) {
         Ferramenta.Legendas -> {
-            LinhaSwitch("Legendas animadas", "Liga ou desliga as legendas. Elas aparecem junto com a fala, palavra por palavra.", pr.legendas) { pr.legendas = it }
-            RotuloPainel("Visual da legenda")
+            LinhaSwitch(tr("Legendas animadas"), tr("Liga ou desliga as legendas. Elas aparecem junto com a fala, palavra por palavra."), pr.legendas) { pr.legendas = it }
+            RotuloPainel(tr("Visual da legenda"))
             Pilulas(
                 listOf(
-                    "padrao" to "Do estilo",
-                    "palavra" to "Uma palavra por vez",
-                    "revista" to "Revista",
-                    "caixa" to "Caixa na palavra",
+                    "padrao" to tr("Do estilo"),
+                    "palavra" to tr("Uma palavra por vez"),
+                    "revista" to tr("Revista"),
+                    "caixa" to tr("Caixa na palavra"),
                 ),
                 pr.visualLegenda,
                 explicacoes = mapOf(
-                    "padrao" to "A legenda do estilo que você escolheu: algumas palavras por vez, e a palavra falada muda de cor.",
-                    "palavra" to "Mostra só UMA palavra por vez, bem grande no meio da tela, entrando com um pulinho. As palavras-chave ficam coloridas. Muito usado em vídeos rápidos.",
-                    "revista" to "As palavras comuns aparecem pequenas em itálico e a palavra principal da frase aparece enorme e colorida embaixo. Visual elegante, de revista.",
-                    "caixa" to "A frase aparece inteira e a palavra que está sendo falada ganha uma caixa colorida atrás, como karaokê.",
+                    "padrao" to tr("A legenda do estilo que você escolheu: algumas palavras por vez, e a palavra falada muda de cor."),
+                    "palavra" to tr("Mostra só UMA palavra por vez, bem grande no meio da tela, entrando com um pulinho. As palavras-chave ficam coloridas. Muito usado em vídeos rápidos."),
+                    "revista" to tr("As palavras comuns aparecem pequenas em itálico e a palavra principal da frase aparece enorme e colorida embaixo. Visual elegante, de revista."),
+                    "caixa" to tr("A frase aparece inteira e a palavra que está sendo falada ganha uma caixa colorida atrás, como karaokê."),
                 ),
             ) { pr.visualLegenda = it }
-            RotuloPainel("Fonte")
+            RotuloPainel(tr("Fonte"))
             Pilulas(
                 FontesLegenda.OPCOES.map { it.id to it.nome },
                 pr.fonteLegenda,
                 explicacoes = FontesLegenda.OPCOES.associate { it.id to it.explicacao },
             ) { pr.fonteLegenda = it }
             Divisor()
-            RotuloPainel("Posição")
+            RotuloPainel(tr("Posição"))
             Pilulas(
                 listOf(
-                    "cima" to "Em cima", "meio" to "Meio", "esquerda" to "Meio-esquerda",
-                    "direita" to "Meio-direita", "meio_baixo" to "Meio-baixo", "baixo" to "Embaixo",
+                    "cima" to tr("Em cima"), "meio" to tr("Meio"), "esquerda" to tr("Meio-esquerda"),
+                    "direita" to tr("Meio-direita"), "meio_baixo" to tr("Meio-baixo"), "baixo" to tr("Embaixo"),
                 ),
                 pr.posicaoLegenda,
                 explicacoes = mapOf(
-                    "cima" to "Legenda na parte de cima da tela. Boa quando você aparece da cintura pra baixo.",
-                    "meio" to "Bem no centro da tela, chama mais atenção.",
-                    "esquerda" to "No meio da altura, encostada do lado esquerdo. Use quando você está do lado direito do vídeo.",
-                    "direita" to "No meio da altura, encostada do lado direito. Use quando você está do lado esquerdo do vídeo.",
-                    "meio_baixo" to "Entre o meio e embaixo: não tampa o rosto e fica longe dos botões do Reels e do TikTok.",
-                    "baixo" to "Na parte de baixo, como legenda de filme.",
+                    "cima" to tr("Legenda na parte de cima da tela. Boa quando você aparece da cintura pra baixo."),
+                    "meio" to tr("Bem no centro da tela, chama mais atenção."),
+                    "esquerda" to tr("No meio da altura, encostada do lado esquerdo. Use quando você está do lado direito do vídeo."),
+                    "direita" to tr("No meio da altura, encostada do lado direito. Use quando você está do lado esquerdo do vídeo."),
+                    "meio_baixo" to tr("Entre o meio e embaixo: não tampa o rosto e fica longe dos botões do Reels e do TikTok."),
+                    "baixo" to tr("Na parte de baixo, como legenda de filme."),
                 ),
             ) { pr.posicaoLegenda = it }
             LinhaSegmentos(
-                "Tamanho", null,
-                listOf("pp" to "Mínima", "p" to "Pequena", "m" to "Média", "g" to "Grande"),
+                tr("Tamanho"), null,
+                listOf("pp" to tr("Mínima"), "p" to tr("Pequena"), "m" to tr("Média"), "g" to tr("Grande")),
                 pr.tamanhoLegenda,
                 explicacoes = mapOf(
-                    "pp" to "A menor de todas: discreta, quase não tampa o vídeo.",
-                    "p" to "Pequena, para vídeos com bastante coisa na tela.",
-                    "m" to "Tamanho padrão, fácil de ler no celular.",
-                    "g" to "Grande, para chamar bastante atenção.",
+                    "pp" to tr("A menor de todas: discreta, quase não tampa o vídeo."),
+                    "p" to tr("Pequena, para vídeos com bastante coisa na tela."),
+                    "m" to tr("Tamanho padrão, fácil de ler no celular."),
+                    "g" to tr("Grande, para chamar bastante atenção."),
                 ),
             ) { pr.tamanhoLegenda = it }
-            RotuloPainel("Cor do destaque")
+            RotuloPainel(tr("Cor do destaque"))
             Pilulas(
                 listOf(
-                    "padrao" to "Do estilo", "amarelo" to "Amarelo", "laranja" to "Laranja",
-                    "verde" to "Verde", "rosa" to "Rosa", "roxo" to "Roxo", "branco" to "Branco",
+                    "padrao" to tr("Do estilo"), "amarelo" to tr("Amarelo"), "laranja" to tr("Laranja"),
+                    "verde" to tr("Verde"), "rosa" to tr("Rosa"), "roxo" to tr("Roxo"), "branco" to tr("Branco"),
                 ),
                 pr.corDestaque,
-                explicacoes = mapOf("padrao" to "A cor que combina com o estilo escolhido. As outras mudam a cor da palavra falada e das palavras-chave."),
+                explicacoes = mapOf("padrao" to tr("A cor que combina com o estilo escolhido. As outras mudam a cor da palavra falada e das palavras-chave.")),
             ) { pr.corDestaque = it }
             Divisor()
-            LinhaSwitch("Letras maiúsculas", "Escreve a legenda toda em LETRAS GRANDES.", pr.caixaAlta) { pr.caixaAlta = it }
-            LinhaSwitch("Palavras-chave em destaque", "Números, preços e palavras fortes ganham cor", pr.palavrasChave) { pr.palavrasChave = it }
-            LinhaSwitch("Emojis automáticos", "Coloca um emoji nas frases mais fortes", pr.emojis) { pr.emojis = it }
+            LinhaSwitch(tr("Letras maiúsculas"), tr("Escreve a legenda toda em LETRAS GRANDES."), pr.caixaAlta) { pr.caixaAlta = it }
+            LinhaSwitch(tr("Palavras-chave em destaque"), tr("Números, preços e palavras fortes ganham cor"), pr.palavrasChave) { pr.palavrasChave = it }
+            LinhaSwitch(tr("Emojis automáticos"), tr("Coloca um emoji nas frases mais fortes"), pr.emojis) { pr.emojis = it }
         }
 
         Ferramenta.Cortes -> {
-            LinhaSwitch("Cortar pausas", "Tira os silêncios e deixa o ritmo rápido", pr.cortarPausas) { pr.cortarPausas = it }
+            LinhaSwitch(tr("Cortar pausas"), tr("Tira os silêncios e deixa o ritmo rápido"), pr.cortarPausas) { pr.cortarPausas = it }
             Divisor()
-            LinhaSwitch("Tirar \"éé\", \"hum\" e \"tipo\"", "Remove as palavras de enrolação", pr.tirarMuletas) { pr.tirarMuletas = it }
-            LinhaSwitch("Tirar repetições", "Remove gaguejadas como \"eu eu\"", pr.tirarRepeticoes) { pr.tirarRepeticoes = it }
+            LinhaSwitch(tr("Tirar \"éé\", \"hum\" e \"tipo\""), tr("Remove as palavras de enrolação"), pr.tirarMuletas) { pr.tirarMuletas = it }
+            LinhaSwitch(tr("Tirar repetições"), tr("Remove gaguejadas como \"eu eu\""), pr.tirarRepeticoes) { pr.tirarRepeticoes = it }
             LinhaSegmentos(
-                "Intensidade dos cortes", null,
-                listOf("leve" to "Leve", "normal" to "Normal", "forte" to "Forte"),
+                tr("Intensidade dos cortes"), null,
+                listOf("leve" to tr("Leve"), "normal" to tr("Normal"), "forte" to tr("Forte")),
                 pr.intensidadeCortes,
                 explicacoes = mapOf(
-                    "leve" to "Corta só as pausas longas. O vídeo fica mais natural.",
-                    "normal" to "Corta as pausas comuns. Ritmo bom para Reels e TikTok.",
-                    "forte" to "Corta até as pausas curtas. Fica bem rápido, sem respiro.",
+                    "leve" to tr("Corta só as pausas longas. O vídeo fica mais natural."),
+                    "normal" to tr("Corta as pausas comuns. Ritmo bom para Reels e TikTok."),
+                    "forte" to tr("Corta até as pausas curtas. Fica bem rápido, sem respiro."),
                 ),
             ) { pr.intensidadeCortes = it }
         }
 
         Ferramenta.Titulos -> {
-            LinhaSwitch("Título no início", "Aparece nos primeiros segundos para prender a atenção", pr.titulo) { pr.titulo = it }
+            LinhaSwitch(tr("Título no início"), tr("Aparece nos primeiros segundos para prender a atenção"), pr.titulo) { pr.titulo = it }
             if (pr.titulo) {
-                CampoTexto(pr.textoTitulo, "Deixe vazio para usar o começo da fala") { pr.textoTitulo = it }
+                CampoTexto(pr.textoTitulo, tr("Deixe vazio para usar o começo da fala")) { pr.textoTitulo = it }
                 AjustesTitulo(pr.configTitulo, chamada = false)
             }
             Divisor()
-            LinhaSwitch("Chamada no final", "Ex.: \"Siga para mais dicas\"", pr.chamadaFinal) { pr.chamadaFinal = it }
+            LinhaSwitch(tr("Chamada no final"), tr("Ex.: \"Siga para mais dicas\""), pr.chamadaFinal) { pr.chamadaFinal = it }
             if (pr.chamadaFinal) {
-                CampoTexto(pr.textoChamada, "Texto da chamada") { pr.textoChamada = it }
+                CampoTexto(pr.textoChamada, tr("Texto da chamada")) { pr.textoChamada = it }
                 AjustesTitulo(pr.configChamada, chamada = true)
             }
         }
 
         Ferramenta.Efeitos -> {
-            LinhaSwitch("Efeitos sonoros", "Sons nas transições e nos momentos fortes", pr.sfx) { pr.sfx = it }
+            LinhaSwitch(tr("Efeitos sonoros"), tr("Sons nas transições e nos momentos fortes"), pr.sfx) { pr.sfx = it }
             if (pr.sfx) {
-                LinhaSlider("Volume dos efeitos", pr.volumeSfx, { pr.volumeSfx = it })
+                LinhaSlider(tr("Volume dos efeitos"), pr.volumeSfx, { pr.volumeSfx = it })
                 Divisor()
-                LinhaSwitch("Transições (whoosh)", "Um \"vush\" nos cortes e nas trocas de cena.", pr.sfxTransicoes) { pr.sfxTransicoes = it }
-                LinhaSwitch("Impacto nos destaques", "Uma batida nos momentos fortes da fala.", pr.sfxImpacto) { pr.sfxImpacto = it }
-                LinhaSwitch("Clique nas palavras", "Um clique baixinho quando aparece uma palavra-chave.", pr.sfxCliques) { pr.sfxCliques = it }
+                LinhaSwitch(tr("Transições (whoosh)"), tr("Um \"vush\" nos cortes e nas trocas de cena."), pr.sfxTransicoes) { pr.sfxTransicoes = it }
+                LinhaSwitch(tr("Impacto nos destaques"), tr("Uma batida nos momentos fortes da fala."), pr.sfxImpacto) { pr.sfxImpacto = it }
+                LinhaSwitch(tr("Clique nas palavras"), tr("Um clique baixinho quando aparece uma palavra-chave."), pr.sfxCliques) { pr.sfxCliques = it }
             }
         }
 
         Ferramenta.Musica -> PainelMusica(pr)
 
         Ferramenta.Audio -> {
-            LinhaSwitch("Melhorar voz", "Voz mais clara e presente", pr.melhorarVoz) { pr.melhorarVoz = it }
+            LinhaSwitch(tr("Melhorar voz"), tr("Voz mais clara e presente"), pr.melhorarVoz) { pr.melhorarVoz = it }
             Divisor()
-            LinhaSwitch("Reduzir ruído", "Tira chiado, ventilador e barulho de fundo", pr.reduzirRuido) { pr.reduzirRuido = it }
-            LinhaSwitch("Nivelar volume", "Volume igual ao das redes sociais", pr.nivelarVolume) { pr.nivelarVolume = it }
-            LinhaSwitch("Remover eco", "Para gravações em lugar vazio", pr.removerEco) { pr.removerEco = it }
+            LinhaSwitch(tr("Reduzir ruído"), tr("Tira chiado, ventilador e barulho de fundo"), pr.reduzirRuido) { pr.reduzirRuido = it }
+            LinhaSwitch(tr("Nivelar volume"), tr("Volume igual ao das redes sociais"), pr.nivelarVolume) { pr.nivelarVolume = it }
+            LinhaSwitch(tr("Remover eco"), tr("Para gravações em lugar vazio"), pr.removerEco) { pr.removerEco = it }
         }
 
         Ferramenta.Cor -> {
-            LinhaSwitch("Correção automática", "Arruma brilho, contraste e vídeo de iPhone (HDR)", pr.corAuto) { pr.corAuto = it }
+            LinhaSwitch(tr("Correção automática"), tr("Arruma brilho, contraste e vídeo de iPhone (HDR)"), pr.corAuto) { pr.corAuto = it }
             Divisor()
-            RotuloPainel("Filtro")
+            RotuloPainel(tr("Filtro"))
             Pilulas(
                 listOf(
-                    "natural" to "Natural", "vibrante" to "Vibrante", "cinema" to "Cinema",
-                    "quente" to "Quente", "frio" to "Frio", "pb" to "Preto e branco",
+                    "natural" to tr("Natural"), "vibrante" to tr("Vibrante"), "cinema" to tr("Cinema"),
+                    "quente" to tr("Quente"), "frio" to tr("Frio"), "pb" to tr("Preto e branco"),
                 ),
                 pr.filtro,
                 explicacoes = mapOf(
-                    "natural" to "Sem filtro: as cores do jeito que você gravou.",
-                    "vibrante" to "Cores mais vivas e fortes. Chama atenção no feed.",
-                    "cinema" to "Tons de filme: sombras azuladas e pele quente.",
-                    "quente" to "Puxa para o laranja: clima de fim de tarde.",
-                    "frio" to "Puxa para o azul: visual limpo e moderno.",
-                    "pb" to "Preto e branco.",
+                    "natural" to tr("Sem filtro: as cores do jeito que você gravou."),
+                    "vibrante" to tr("Cores mais vivas e fortes. Chama atenção no feed."),
+                    "cinema" to tr("Tons de filme: sombras azuladas e pele quente."),
+                    "quente" to tr("Puxa para o laranja: clima de fim de tarde."),
+                    "frio" to tr("Puxa para o azul: visual limpo e moderno."),
+                    "pb" to tr("Preto e branco."),
                 ),
             ) { pr.filtro = it }
             if (pr.filtro != "natural") {
-                LinhaSlider("Intensidade", pr.intensidadeFiltro, { pr.intensidadeFiltro = it })
+                LinhaSlider(tr("Intensidade"), pr.intensidadeFiltro, { pr.intensidadeFiltro = it })
             }
         }
 
         Ferramenta.Zoom -> {
-            LinhaSwitch("Zoom dinâmico", "Troca o enquadramento no ritmo da fala", pr.zoom) { pr.zoom = it }
+            LinhaSwitch(tr("Zoom dinâmico"), tr("Troca o enquadramento no ritmo da fala"), pr.zoom) { pr.zoom = it }
             LinhaSwitch(
-                "Câmera segue o rosto",
-                "O zoom fecha no seu rosto e acompanha quando você se mexe (vale no vídeo exportado)",
+                tr("Câmera segue o rosto"),
+                tr("O zoom fecha no seu rosto e acompanha quando você se mexe (vale no vídeo exportado)"),
                 pr.seguirRosto,
             ) { pr.seguirRosto = it }
             PainelVariasPessoas(pr)
             if (pr.zoom) {
                 LinhaSegmentos(
-                    "Intensidade", null,
-                    listOf("suave" to "Suave", "medio" to "Médio", "forte" to "Forte"),
+                    tr("Intensidade"), null,
+                    listOf("suave" to tr("Suave"), "medio" to tr("Médio"), "forte" to tr("Forte")),
                     pr.intensidadeZoom,
                     explicacoes = mapOf(
-                        "suave" to "Aproxima pouquinho. Quase não se percebe, mas dá movimento.",
-                        "medio" to "Aproximação que se nota, sem exagero.",
-                        "forte" to "Aproxima bastante: efeito forte nos momentos importantes.",
+                        "suave" to tr("Aproxima pouquinho. Quase não se percebe, mas dá movimento."),
+                        "medio" to tr("Aproximação que se nota, sem exagero."),
+                        "forte" to tr("Aproxima bastante: efeito forte nos momentos importantes."),
                     ),
                 ) { pr.intensidadeZoom = it }
-                LinhaSwitch("Tremida nos destaques", "Um leve tremor nos momentos fortes", pr.tremida) { pr.tremida = it }
+                LinhaSwitch(tr("Tremida nos destaques"), tr("Um leve tremor nos momentos fortes"), pr.tremida) { pr.tremida = it }
             }
         }
 
         Ferramenta.Velocidade -> {
-            RotuloPainel("Velocidade do vídeo")
+            RotuloPainel(tr("Velocidade do vídeo"))
             Pilulas(
                 listOf("1.0" to "1x", "1.1" to "1,1x", "1.2" to "1,2x", "1.3" to "1,3x", "1.5" to "1,5x"),
                 pr.velocidade,
                 explicacoes = mapOf(
-                    "1.0" to "Velocidade normal, do jeito que você gravou.",
-                    "1.1" to "Um pouquinho mais rápido. Quase ninguém percebe.",
-                    "1.2" to "Deixa a fala mais dinâmica sem ficar estranha. A mais usada.",
-                    "1.3" to "Rápido. Bom para quem fala devagar.",
-                    "1.5" to "Bem rápido. A voz começa a ficar diferente.",
+                    "1.0" to tr("Velocidade normal, do jeito que você gravou."),
+                    "1.1" to tr("Um pouquinho mais rápido. Quase ninguém percebe."),
+                    "1.2" to tr("Deixa a fala mais dinâmica sem ficar estranha. A mais usada."),
+                    "1.3" to tr("Rápido. Bom para quem fala devagar."),
+                    "1.5" to tr("Bem rápido. A voz começa a ficar diferente."),
                 ),
             ) { pr.velocidade = it }
         }
 
         Ferramenta.Formato -> {
-            RotuloPainel("Formato")
+            RotuloPainel(tr("Formato"))
             Pilulas(
-                listOf("9:16" to "9:16 Reels/TikTok", "1:1" to "1:1 Feed", "4:5" to "4:5 Retrato", "16:9" to "16:9 YouTube"),
+                listOf("9:16" to tr("9:16 Reels/TikTok"), "1:1" to tr("1:1 Feed"), "4:5" to tr("4:5 Retrato"), "16:9" to tr("16:9 YouTube")),
                 pr.formato,
                 explicacoes = mapOf(
-                    "9:16" to "Em pé, tela cheia no celular. Para Reels, TikTok e Shorts.",
-                    "1:1" to "Quadrado, para o feed do Instagram.",
-                    "4:5" to "Retrato, ocupa mais espaço no feed do Instagram.",
-                    "16:9" to "Deitado, para YouTube e computador.",
+                    "9:16" to tr("Em pé, tela cheia no celular. Para Reels, TikTok e Shorts."),
+                    "1:1" to tr("Quadrado, para o feed do Instagram."),
+                    "4:5" to tr("Retrato, ocupa mais espaço no feed do Instagram."),
+                    "16:9" to tr("Deitado, para YouTube e computador."),
                 ),
             ) { pr.formato = it }
-            RotuloPainel("Quando o vídeo não for do mesmo formato")
+            RotuloPainel(tr("Quando o vídeo não for do mesmo formato"))
             Pilulas(
                 listOf(
-                    "desfocado" to "Fundo desfocado",
-                    "preto" to "Fundo preto",
-                    "rosto" to "Cortar e seguir o rosto",
+                    "desfocado" to tr("Fundo desfocado"),
+                    "preto" to tr("Fundo preto"),
+                    "rosto" to tr("Cortar e seguir o rosto"),
                 ),
                 pr.fundoFormato,
                 explicacoes = mapOf(
-                    "desfocado" to "O vídeo inteiro aparece no meio e as sobras são preenchidas com ele mesmo borrado.",
-                    "preto" to "O vídeo inteiro aparece no meio, com faixas pretas nas sobras.",
-                    "rosto" to "Corta as laterais para preencher a tela toda e a imagem acompanha o seu rosto. Ótimo para vídeo deitado virar Reels.",
+                    "desfocado" to tr("O vídeo inteiro aparece no meio e as sobras são preenchidas com ele mesmo borrado."),
+                    "preto" to tr("O vídeo inteiro aparece no meio, com faixas pretas nas sobras."),
+                    "rosto" to tr("Corta as laterais para preencher a tela toda e a imagem acompanha o seu rosto. Ótimo para vídeo deitado virar Reels."),
                 ),
             ) { pr.fundoFormato = it }
             if (!pr.seguirRosto) PainelVariasPessoas(pr)
         }
 
         Ferramenta.Marca -> {
-            LinhaSwitch("Marca d'água", "Seu @ no canto do vídeo", pr.marca) { pr.marca = it }
+            LinhaSwitch(tr("Marca d'água"), tr("Seu @ no canto do vídeo"), pr.marca) { pr.marca = it }
             if (pr.marca) {
-                CampoTexto(pr.textoMarca, "@seuperfil") { pr.textoMarca = it }
+                CampoTexto(pr.textoMarca, tr("@seuperfil")) { pr.textoMarca = it }
                 LinhaSegmentos(
-                    "Posição", null,
-                    listOf("cima" to "Em cima", "baixo" to "Embaixo"),
+                    tr("Posição"), null,
+                    listOf("cima" to tr("Em cima"), "baixo" to tr("Embaixo")),
                     pr.posicaoMarca,
                     explicacoes = mapOf(
-                        "cima" to "Seu @ no canto de cima do vídeo.",
-                        "baixo" to "Seu @ no canto de baixo do vídeo.",
+                        "cima" to tr("Seu @ no canto de cima do vídeo."),
+                        "baixo" to tr("Seu @ no canto de baixo do vídeo."),
                     ),
                 ) { pr.posicaoMarca = it }
             }
@@ -1148,6 +1150,6 @@ private fun PainelVariasPessoas(pr: Projeto) {
     val r = pr.rostoPronto // atualiza quando termina de procurar os rostos
     val varias = r >= 0 && pr.cacheRosto?.second?.variasPessoas == true
     Divisor()
-    RotuloPainel(if (varias) "Tem mais de uma pessoa no vídeo. Seguir:" else "Se tiver mais de uma pessoa, seguir:")
+    RotuloPainel(if (varias) tr("Tem mais de uma pessoa no vídeo. Seguir:") else tr("Se tiver mais de uma pessoa, seguir:"))
     Pilulas(Rosto.OPCOES_QUEM, pr.quemSeguir, explicacoes = Rosto.EXPLICA_QUEM) { pr.quemSeguir = it }
 }

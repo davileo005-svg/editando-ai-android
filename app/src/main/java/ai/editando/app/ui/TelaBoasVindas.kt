@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -92,20 +94,20 @@ private data class Opcao(
 
 private val PLATAFORMAS = listOf(
     Opcao("tiktok", "TikTok"),
-    Opcao("reels", "Instagram Reels"),
-    Opcao("shorts", "YouTube Shorts"),
+    Opcao("reels", tr("Instagram Reels")),
+    Opcao("shorts", tr("YouTube Shorts")),
     Opcao("kwai", "Kwai"),
-    Opcao("nenhuma", "Ainda não posto"),
+    Opcao("nenhuma", tr("Ainda não posto")),
 )
 
 /** Tipo de conteúdo -> estilo que o app recomenda. */
 private val NICHOS = listOf(
-    Opcao("humor", "Humor e entretenimento", Icons.Outlined.SentimentVerySatisfied, "Humor pede corte seco e legenda que pula. Vou deixar o estilo Viral pronto."),
-    Opcao("dicas", "Dicas e ensino", Icons.Outlined.School, "Quem ensina precisa de legenda limpa e fácil de ler. Estilo Clean na mão."),
-    Opcao("podcast", "Podcast e entrevistas", Icons.Outlined.Mic, "Cortes de podcast prendem com frase inteira em caixa. Estilo Podcast separado."),
-    Opcao("vendas", "Vender um produto", Icons.Outlined.Campaign, "Vídeo de venda precisa de título e chamada. Estilo Publicitário pronto."),
-    Opcao("vlog", "Vlog e lifestyle", Icons.Outlined.Movie, "Vlog fica lindo com ritmo calmo e cara de filme. Estilo Cinematográfico."),
-    Opcao("games", "Games", Icons.Outlined.SportsEsports, "Gameplay com legenda forte e efeitos. Estilo Viral, que é o mais animado."),
+    Opcao("humor", tr("Humor e entretenimento"), Icons.Outlined.SentimentVerySatisfied, tr("Humor pede corte seco e legenda que pula. Vou deixar o estilo Viral pronto.")),
+    Opcao("dicas", tr("Dicas e ensino"), Icons.Outlined.School, tr("Quem ensina precisa de legenda limpa e fácil de ler. Estilo Clean na mão.")),
+    Opcao("podcast", tr("Podcast e entrevistas"), Icons.Outlined.Mic, tr("Cortes de podcast prendem com frase inteira em caixa. Estilo Podcast separado.")),
+    Opcao("vendas", tr("Vender um produto"), Icons.Outlined.Campaign, tr("Vídeo de venda precisa de título e chamada. Estilo Publicitário pronto.")),
+    Opcao("vlog", tr("Vlog e lifestyle"), Icons.Outlined.Movie, tr("Vlog fica lindo com ritmo calmo e cara de filme. Estilo Cinematográfico.")),
+    Opcao("games", tr("Games"), Icons.Outlined.SportsEsports, tr("Gameplay com legenda forte e efeitos. Estilo Viral, que é o mais animado.")),
 )
 
 private fun estiloDoNicho(nicho: String) = when (nicho) {
@@ -117,18 +119,18 @@ private fun estiloDoNicho(nicho: String) = when (nicho) {
 }
 
 private val DESAFIOS = listOf(
-    Opcao("tempo", "Editar leva horas", Icons.Outlined.AccessTime, "Daqui pra frente é: escolhe o vídeo, toca em criar e pronto."),
-    Opcao("retencao", "As pessoas saem do vídeo cedo", Icons.AutoMirrored.Outlined.TrendingDown, "A Nota do Gancho vai te mostrar se os 3 primeiros segundos prendem."),
-    Opcao("legenda", "Legenda dá muito trabalho", Icons.Outlined.ClosedCaption, "Legenda palavra por palavra, sincronizada sozinha. Esquece isso."),
-    Opcao("visual", "Não sei deixar o vídeo bonito", Icons.Outlined.Palette, "Cor, zoom e efeitos já vêm no ponto em cada estilo."),
-    Opcao("ideias", "Não sei o que postar", Icons.Outlined.Lightbulb, "A Nota do Gancho também te dá ganchos prontos para começar o vídeo."),
+    Opcao("tempo", tr("Editar leva horas"), Icons.Outlined.AccessTime, tr("Daqui pra frente é: escolhe o vídeo, toca em criar e pronto.")),
+    Opcao("retencao", tr("As pessoas saem do vídeo cedo"), Icons.AutoMirrored.Outlined.TrendingDown, tr("A Nota do Gancho vai te mostrar se os 3 primeiros segundos prendem.")),
+    Opcao("legenda", tr("Legenda dá muito trabalho"), Icons.Outlined.ClosedCaption, tr("Legenda palavra por palavra, sincronizada sozinha. Esquece isso.")),
+    Opcao("visual", tr("Não sei deixar o vídeo bonito"), Icons.Outlined.Palette, tr("Cor, zoom e efeitos já vêm no ponto em cada estilo.")),
+    Opcao("ideias", tr("Não sei o que postar"), Icons.Outlined.Lightbulb, tr("A Nota do Gancho também te dá ganchos prontos para começar o vídeo.")),
 )
 
 private val METAS = listOf(
-    Opcao("2", "2", reacao = "Começo firme. Constância vale mais que quantidade."),
-    Opcao("3", "3", reacao = "Ritmo bom para crescer sem se cansar."),
-    Opcao("5", "5", reacao = "Agora sim, ritmo de quem quer crescer de verdade."),
-    Opcao("7", "7", reacao = "Todo dia! O app vai ser seu braço direito."),
+    Opcao("2", "2", reacao = tr("Começo firme. Constância vale mais que quantidade.")),
+    Opcao("3", "3", reacao = tr("Ritmo bom para crescer sem se cansar.")),
+    Opcao("5", "5", reacao = tr("Agora sim, ritmo de quem quer crescer de verdade.")),
+    Opcao("7", "7", reacao = tr("Todo dia! O app vai ser seu braço direito.")),
 )
 
 private const val TOTAL_PERGUNTAS = 5
@@ -226,8 +228,8 @@ private fun ConteudoBoasVindas(prefs: Preferencias, emailSalvo: String, aoTermin
                     when (etapa) {
                         0 -> PerguntaNome(nome, { nome = it }) { avancar() }
                         1 -> Pergunta(
-                            titulo = "Onde você posta seus vídeos?",
-                            subtitulo = "Pode marcar mais de um.",
+                            titulo = tr("Onde você posta seus vídeos?"),
+                            subtitulo = tr("Pode marcar mais de um."),
                         ) {
                             PLATAFORMAS.forEachIndexed { i, o ->
                                 CartaoOpcao(
@@ -247,7 +249,7 @@ private fun ConteudoBoasVindas(prefs: Preferencias, emailSalvo: String, aoTermin
                             Spacer(Modifier.height(10.dp))
                             BotaoContinuar(habilitado = plataformas.isNotEmpty()) { avancar() }
                         }
-                        2 -> Pergunta(titulo = "Que tipo de vídeo é o seu?", reacao = reacao) {
+                        2 -> Pergunta(titulo = tr("Que tipo de vídeo é o seu?"), reacao = reacao) {
                             NICHOS.forEachIndexed { i, o ->
                                 CartaoOpcao(o, selecionada = nicho == o.id, atraso = 70 * i, habilitado = reacao == null) {
                                     nicho = o.id
@@ -255,7 +257,7 @@ private fun ConteudoBoasVindas(prefs: Preferencias, emailSalvo: String, aoTermin
                                 }
                             }
                         }
-                        3 -> Pergunta(titulo = "O que mais te trava hoje?", reacao = reacao) {
+                        3 -> Pergunta(titulo = tr("O que mais te trava hoje?"), reacao = reacao) {
                             DESAFIOS.forEachIndexed { i, o ->
                                 CartaoOpcao(o, selecionada = desafio == o.id, atraso = 70 * i, habilitado = reacao == null) {
                                     desafio = o.id
@@ -277,7 +279,7 @@ private fun ConteudoBoasVindas(prefs: Preferencias, emailSalvo: String, aoTermin
         // Botão da meta fica embaixo (a pergunta da meta não avança sozinha)
         if (passo == 4) {
             Box(Modifier.padding(horizontal = 22.dp, vertical = 14.dp)) {
-                BotaoContinuar(habilitado = meta != null, texto = "Montar meu estúdio") { avancar() }
+                BotaoContinuar(habilitado = meta != null, texto = tr("Montar meu estúdio")) { avancar() }
             }
         }
     }
@@ -304,11 +306,11 @@ private fun Topo(passo: Int, podeVoltar: Boolean, aoVoltar: () -> Unit, aoPular:
                     .toque(habilitado = podeVoltar) { aoVoltar() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar", tint = p.texto)
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Voltar"), tint = p.texto)
             }
             Spacer(Modifier.weight(1f))
             Text(
-                "Pular",
+                tr("Pular"),
                 color = p.textoSuave,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -462,7 +464,7 @@ private fun CartaoOpcao(
 }
 
 @Composable
-private fun BotaoContinuar(habilitado: Boolean, texto: String = "Continuar", aoClicar: () -> Unit) {
+private fun BotaoContinuar(habilitado: Boolean, texto: String = tr("Continuar"), aoClicar: () -> Unit) {
     val p = LocalPaleta.current
     Box(
         Modifier
@@ -483,7 +485,7 @@ private fun PerguntaNome(nome: String, aoMudar: (String) -> Unit, aoContinuar: (
     val foco = LocalFocusManager.current
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 20.dp)) {
         Text(
-            "Bem-vindo ao Editando.ai",
+            tr("Bem-vindo ao Editando.ai"),
             color = p.destaque,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
@@ -491,7 +493,7 @@ private fun PerguntaNome(nome: String, aoMudar: (String) -> Unit, aoContinuar: (
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            "Antes de tudo, como a gente te chama?",
+            tr("Antes de tudo, como a gente te chama?"),
             color = p.texto,
             fontSize = 30.sp,
             lineHeight = 34.sp,
@@ -501,7 +503,7 @@ private fun PerguntaNome(nome: String, aoMudar: (String) -> Unit, aoContinuar: (
             modifier = Modifier.entrada(80),
         )
         Text(
-            "São 5 perguntas rápidas para deixar o app com a sua cara.",
+            tr("São 5 perguntas rápidas para deixar o app com a sua cara."),
             color = p.textoSuave,
             fontSize = 15.sp,
             modifier = Modifier.padding(top = 8.dp).entrada(140),
@@ -511,7 +513,7 @@ private fun PerguntaNome(nome: String, aoMudar: (String) -> Unit, aoContinuar: (
             value = nome,
             onValueChange = { if (it.length <= 24) aoMudar(it) },
             singleLine = true,
-            placeholder = { Text("Seu nome", fontSize = 22.sp) },
+            placeholder = { Text(tr("Seu nome"), fontSize = 22.sp) },
             textStyle = androidx.compose.ui.text.TextStyle(
                 fontSize = 22.sp,
                 fontFamily = FonteTitulo,
@@ -542,8 +544,8 @@ private fun PerguntaNome(nome: String, aoMudar: (String) -> Unit, aoContinuar: (
 private fun PerguntaMeta(meta: String?, reacao: String?, aoEscolher: (Opcao) -> Unit) {
     val p = LocalPaleta.current
     Pergunta(
-        titulo = "Quantos vídeos por semana você quer postar?",
-        subtitulo = "Vira a sua meta no início do app. Dá para mudar depois.",
+        titulo = tr("Quantos vídeos por semana você quer postar?"),
+        subtitulo = tr("Vira a sua meta no início do app. Dá para mudar depois."),
         reacao = reacao,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -570,7 +572,7 @@ private fun PerguntaMeta(meta: String?, reacao: String?, aoEscolher: (Opcao) -> 
                         fontWeight = FontWeight.ExtraBold,
                     )
                     Text(
-                        if (o.id == "7") "todo dia" else "vídeos",
+                        if (o.id == "7") tr("todo dia") else "vídeos",
                         color = if (sel) p.sobreDestaque else p.textoSuave,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -586,10 +588,10 @@ private fun PerguntaMeta(meta: String?, reacao: String?, aoEscolher: (Opcao) -> 
 private fun Montando(nome: String, aoTerminar: () -> Unit) {
     val p = LocalPaleta.current
     val itens = listOf(
-        "Separando o seu estilo de legenda",
-        "Ajustando cortes e efeitos",
-        "Colocando sua meta no início",
-        "Deixando tudo pronto",
+        tr("Separando o seu estilo de legenda"),
+        tr("Ajustando cortes e efeitos"),
+        tr("Colocando sua meta no início"),
+        tr("Deixando tudo pronto"),
     )
     var feitos by remember { mutableIntStateOf(0) }
     val batida = pulso(0.7f, 1.4f, 450)
@@ -607,7 +609,7 @@ private fun Montando(nome: String, aoTerminar: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            if (nome.isNotBlank()) "Segura aí, ${nome.trim()}…" else "Segura aí…",
+            if (nome.isNotBlank()) tr("Segura aí, {0}…", nome.trim()) else tr("Segura aí…"),
             color = p.texto,
             fontSize = 30.sp,
             lineHeight = 34.sp,
@@ -616,7 +618,7 @@ private fun Montando(nome: String, aoTerminar: () -> Unit) {
             modifier = Modifier.entrada(0),
         )
         Text(
-            "Estou montando o seu estúdio.",
+            tr("Estou montando o seu estúdio."),
             color = p.textoSuave,
             fontSize = 16.sp,
             modifier = Modifier.padding(top = 6.dp).entrada(80),
@@ -666,10 +668,10 @@ private fun Pronto(nome: String, nicho: String?, desafio: String?, meta: Int, ao
     val p = LocalPaleta.current
     val estilo = estiloPorId(estiloDoNicho(nicho ?: "humor"))
     val ferramenta = when (desafio) {
-        "retencao", "ideias" -> "Nota do Gancho"
-        "legenda" -> "Legendas automáticas"
-        "visual" -> "Cor e efeitos"
-        else -> "Edição automática"
+        "retencao", "ideias" -> tr("Nota do Gancho")
+        "legenda" -> tr("Legendas automáticas")
+        "visual" -> tr("Cor e efeitos")
+        else -> tr("Edição automática")
     }
     Column(
         Modifier
@@ -681,11 +683,11 @@ private fun Pronto(nome: String, nicho: String?, desafio: String?, meta: Int, ao
         Spacer(Modifier.height(8.dp))
         CelularDemo(
             Modifier.height(250.dp).entrada(0),
-            frases = listOf("tudo pronto", if (nome.isNotBlank()) nome.trim() else "pode gravar", "bora editar"),
+            frases = listOf(tr("tudo pronto"), if (nome.isNotBlank()) nome.trim() else tr("pode gravar"), tr("bora editar")),
         )
         Spacer(Modifier.height(24.dp))
         Text(
-            if (nome.isNotBlank()) "Seu estúdio está pronto, ${nome.trim()}." else "Seu estúdio está pronto.",
+            if (nome.isNotBlank()) tr("Seu estúdio está pronto, {0}.", nome.trim()) else tr("Seu estúdio está pronto."),
             color = p.texto,
             fontSize = 30.sp,
             lineHeight = 34.sp,
@@ -696,13 +698,13 @@ private fun Pronto(nome: String, nicho: String?, desafio: String?, meta: Int, ao
         )
         Spacer(Modifier.height(20.dp))
         Column(Modifier.fillMaxWidth().entrada(220), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            LinhaResumo("Seu estilo", estilo.nome, estilo.cor)
-            LinhaResumo("Em destaque pra você", ferramenta, p.roxo)
-            LinhaResumo("Meta da semana", if (meta >= 7) "Todo dia" else "$meta vídeos", p.destaque)
+            LinhaResumo(tr("Seu estilo"), estilo.nome, estilo.cor)
+            LinhaResumo(tr("Em destaque pra você"), ferramenta, p.roxo)
+            LinhaResumo(tr("Meta da semana"), if (meta >= 7) tr("Todo dia") else tr("{0} vídeos", meta), p.destaque)
         }
         Spacer(Modifier.height(24.dp))
         Box(Modifier.entrada(320)) {
-            BotaoContinuar(habilitado = true, texto = "Começar a editar") { aoTerminar() }
+            BotaoContinuar(habilitado = true, texto = tr("Começar a editar")) { aoTerminar() }
         }
     }
 }

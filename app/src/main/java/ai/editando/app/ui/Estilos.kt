@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -45,11 +47,11 @@ data class Estilo(
 )
 
 val ESTILOS = listOf(
-    Estilo("viral", "Viral", "Palavra por palavra, cortes secos e efeitos", CorEstilo.Viral, true, true, true, true, false, "vibrante"),
-    Estilo("cinematografico", "Cinematográfico", "Ritmo calmo, zoom suave e barras de cinema", CorEstilo.Cinematografico, false, false, true, false, false, "cinema"),
-    Estilo("podcast", "Podcast", "Frase inteira em caixa e voz limpa", CorEstilo.Podcast, true, false, true, false, false, "natural"),
-    Estilo("publicitario", "Publicitário", "Ofertas em destaque, título e chamada", CorEstilo.Publicitario, true, false, true, true, true, "vibrante"),
-    Estilo("clean", "Clean", "Discreto, sem efeitos, entrada suave", CorEstilo.Clean, true, false, false, false, false, "natural"),
+    Estilo("viral", tr("Viral"), tr("Palavra por palavra, cortes secos e efeitos"), CorEstilo.Viral, true, true, true, true, false, "vibrante"),
+    Estilo("cinematografico", tr("Cinematográfico"), tr("Ritmo calmo, zoom suave e barras de cinema"), CorEstilo.Cinematografico, false, false, true, false, false, "cinema"),
+    Estilo("podcast", tr("Podcast"), tr("Frase inteira em caixa e voz limpa"), CorEstilo.Podcast, true, false, true, false, false, "natural"),
+    Estilo("publicitario", tr("Publicitário"), tr("Ofertas em destaque, título e chamada"), CorEstilo.Publicitario, true, false, true, true, true, "vibrante"),
+    Estilo("clean", tr("Clean"), tr("Discreto, sem efeitos, entrada suave"), CorEstilo.Clean, true, false, false, false, false, "natural"),
 )
 
 fun estiloPorId(id: String) = ESTILOS.firstOrNull { it.id == id } ?: ESTILOS.first()
@@ -85,7 +87,7 @@ fun BoxScope.AmostraLegenda(estiloId: String, escala: Float = 1f, posicao: Strin
         when (estiloId) {
             "viral" -> Text(
                 buildAnnotatedString {
-                    append("ISSO VAI ")
+                    append(tr("ISSO VAI "))
                     withStyle(SpanStyle(color = Color(0xFFFFE600))) { append("MUDAR") }
                 },
                 color = Color.White,
@@ -97,9 +99,9 @@ fun BoxScope.AmostraLegenda(estiloId: String, escala: Float = 1f, posicao: Strin
 
             "publicitario" -> Text(
                 buildAnnotatedString {
-                    append("FRETE ")
-                    withStyle(SpanStyle(color = Color(0xFFFF8C00))) { append("GRÁTIS") }
-                    append(" HOJE")
+                    append(tr("FRETE "))
+                    withStyle(SpanStyle(color = Color(0xFFFF8C00))) { append(tr("GRÁTIS")) }
+                    append(tr(" HOJE"))
                 },
                 color = Color.White,
                 fontSize = tam(17),
@@ -110,8 +112,8 @@ fun BoxScope.AmostraLegenda(estiloId: String, escala: Float = 1f, posicao: Strin
 
             "podcast" -> Text(
                 buildAnnotatedString {
-                    withStyle(SpanStyle(color = Color(0xFF4ADE80))) { append("o segredo ") }
-                    append("é começar")
+                    withStyle(SpanStyle(color = Color(0xFF4ADE80))) { append(tr("o segredo ")) }
+                    append(tr("é começar"))
                 },
                 color = Color.White,
                 fontSize = tam(13),
@@ -123,7 +125,7 @@ fun BoxScope.AmostraLegenda(estiloId: String, escala: Float = 1f, posicao: Strin
             )
 
             "cinematografico" -> Text(
-                "e foi ali que tudo começou",
+                tr("e foi ali que tudo começou"),
                 color = Color(0xFFF7F2E8),
                 fontSize = tam(12),
                 fontFamily = FontFamily.Serif,
@@ -133,7 +135,7 @@ fun BoxScope.AmostraLegenda(estiloId: String, escala: Float = 1f, posicao: Strin
             )
 
             else -> Text(
-                "simples e direto ao ponto",
+                tr("simples e direto ao ponto"),
                 color = Color.White,
                 fontSize = tam(13),
                 fontWeight = FontWeight.SemiBold,

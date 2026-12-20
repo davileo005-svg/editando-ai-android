@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -73,7 +75,7 @@ fun TelaGancho(prefs: Preferencias, aoVoltar: () -> Unit) {
         resultado = null
         tarefa.rodar({
             val r = Gancho.analisar(
-                ctx, u, prefs.texto("idioma", "pt"),
+                ctx, u, prefs.texto("idioma", ai.editando.app.Idioma.atual),
                 aoEtapa = { tarefa.etapa(it) },
                 aoProgresso = { tarefa.progresso(it) },
                 cancelado = { tarefa.cancelado },
@@ -86,8 +88,8 @@ fun TelaGancho(prefs: Preferencias, aoVoltar: () -> Unit) {
     }
 
     TelaFerramenta(
-        titulo = "Nota do Gancho",
-        subtitulo = "Descubra se os 3 primeiros segundos do seu vídeo seguram quem está rolando o feed, e receba ganchos prontos para regravar.",
+        titulo = tr("Nota do Gancho"),
+        subtitulo = tr("Descubra se os 3 primeiros segundos do seu vídeo seguram quem está rolando o feed, e receba ganchos prontos para regravar."),
         aoVoltar = { if (tarefa.trabalhando) { tarefa.cancelar(); try { ai.editando.app.Whisper.cancelar() } catch (_: Throwable) {} }; aoVoltar() },
     ) {
         val u = uri
@@ -97,9 +99,9 @@ fun TelaGancho(prefs: Preferencias, aoVoltar: () -> Unit) {
         }
         val r = resultado
         if (u == null || r == null) {
-            TituloKit("Escolha o vídeo")
+            TituloKit(tr("Escolha o vídeo"))
             EscolherArquivo(aceitaAudio = false) { uri = it; analisar(it) }
-            Aviso("O app olha: se você começa falando logo, se a primeira frase cria curiosidade, se a imagem se mexe, se tem texto na tela, se seu rosto aparece e o volume da voz. Funciona sem internet.")
+            Aviso(tr("O app olha: se você começa falando logo, se a primeira frase cria curiosidade, se a imagem se mexe, se tem texto na tela, se seu rosto aparece e o volume da voz. Funciona sem internet."))
             return@TelaFerramenta
         }
 
@@ -113,9 +115,9 @@ fun TelaGancho(prefs: Preferencias, aoVoltar: () -> Unit) {
                     Text(r.veredito, color = p.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text(
                         when {
-                            r.nota >= 8 -> "Os primeiros segundos estão prendendo bem."
-                            r.nota >= 6 -> "Tem coisa boa, mas dá para segurar mais gente."
-                            else -> "Muita gente deve rolar o feed antes do seu vídeo engrenar."
+                            r.nota >= 8 -> tr("Os primeiros segundos estão prendendo bem.")
+                            r.nota >= 6 -> tr("Tem coisa boa, mas dá para segurar mais gente.")
+                            else -> tr("Muita gente deve rolar o feed antes do seu vídeo engrenar.")
                         },
                         color = p.textoSuave, fontSize = 13.sp, lineHeight = 18.sp,
                     )
@@ -131,7 +133,7 @@ fun TelaGancho(prefs: Preferencias, aoVoltar: () -> Unit) {
         }
 
         // Critérios
-        TituloKit("O que eu olhei")
+        TituloKit(tr("O que eu olhei"))
         Cartao {
             r.criterios.forEachIndexed { idx, c ->
                 if (idx > 0) Spacer(Modifier.height(14.dp))
@@ -141,7 +143,7 @@ fun TelaGancho(prefs: Preferencias, aoVoltar: () -> Unit) {
 
         // Primeira frase
         if (r.primeiraFrase.isNotBlank()) {
-            TituloKit("Sua primeira frase")
+            TituloKit(tr("Sua primeira frase"))
             Cartao {
                 Text("“" + r.primeiraFrase + "”", color = p.texto, fontSize = 16.sp, fontStyle = FontStyle.Italic, lineHeight = 22.sp)
                 if (r.bonsFrase.isNotEmpty() || r.ruinsFrase.isNotEmpty()) Spacer(Modifier.height(10.dp))
@@ -151,16 +153,16 @@ fun TelaGancho(prefs: Preferencias, aoVoltar: () -> Unit) {
         }
 
         // Ganchos para regravar
-        TituloKit("Ganchos para regravar")
+        TituloKit(tr("Ganchos para regravar"))
         Cartao {
-            Text("Sobre o que é o seu vídeo?", color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Text("Escreva como uma ação. Ex.: editar vídeo no celular, fazer pão caseiro.", color = p.textoSuave, fontSize = 13.sp)
+            Text(tr("Sobre o que é o seu vídeo?"), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(tr("Escreva como uma ação. Ex.: editar vídeo no celular, fazer pão caseiro."), color = p.textoSuave, fontSize = 13.sp)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = tema,
                 onValueChange = { tema = it.take(60) },
                 singleLine = true,
-                prefix = { Text("Ensinar a ", color = p.textoSuave) },
+                prefix = { Text(tr("Ensinar a "), color = p.textoSuave) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = p.roxo, unfocusedBorderColor = p.bordaCampo,
@@ -170,7 +172,7 @@ fun TelaGancho(prefs: Preferencias, aoVoltar: () -> Unit) {
             val sugestoes = GanchoTexto.sugerir(tema)
             if (sugestoes.isEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Text("Escreva o assunto acima para ver os ganchos.", color = p.textoSuave, fontSize = 13.sp)
+                Text(tr("Escreva o assunto acima para ver os ganchos."), color = p.textoSuave, fontSize = 13.sp)
             }
             sugestoes.forEach { s ->
                 Spacer(Modifier.height(12.dp))
@@ -180,14 +182,14 @@ fun TelaGancho(prefs: Preferencias, aoVoltar: () -> Unit) {
                         Text(s.porque, color = p.textoSuave, fontSize = 13.sp, lineHeight = 18.sp)
                     }
                     IconButton(onClick = { copiar(ctx, s.texto) }) {
-                        Icon(Icons.Outlined.ContentCopy, contentDescription = "Copiar", tint = p.roxoTexto)
+                        Icon(Icons.Outlined.ContentCopy, contentDescription = tr("Copiar"), tint = p.roxoTexto)
                     }
                 }
             }
         }
-        Aviso("Dica: grave o gancho novo e cole no começo do vídeo. Use \"Título\" e \"Legendas\" no editor para ele aparecer escrito também.")
+        Aviso(tr("Dica: grave o gancho novo e cole no começo do vídeo. Use \"Título\" e \"Legendas\" no editor para ele aparecer escrito também."))
 
-        BotaoPrincipal("Analisar outro vídeo") { uri = null; resultado = null; tarefa.estado = "ocioso" }
+        BotaoPrincipal(tr("Analisar outro vídeo")) { uri = null; resultado = null; tarefa.estado = "ocioso" }
     }
 }
 
@@ -257,6 +259,6 @@ private fun ItemPonto(texto: String, bom: Boolean) {
 
 private fun copiar(ctx: Context, texto: String) {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    cm.setPrimaryClip(ClipData.newPlainText("Gancho", texto))
-    Toast.makeText(ctx, "Gancho copiado", Toast.LENGTH_SHORT).show()
+    cm.setPrimaryClip(ClipData.newPlainText(tr("Gancho"), texto))
+    Toast.makeText(ctx, tr("Gancho copiado"), Toast.LENGTH_SHORT).show()
 }

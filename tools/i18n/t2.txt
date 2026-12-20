@@ -1,0 +1,291 @@
+301|Gameplay with bold captions and effects. Viral style, the most energetic.|Gameplay con subtítulos fuertes y efectos. Estilo Viral, el más animado.|Gameplay avec sous-titres forts et effets. Style Viral, le plus dynamique.
+302|Editing takes hours|Editar lleva horas|Monter prend des heures
+303|From now on: pick the video, tap create, done.|De ahora en adelante: eliges el video, tocas crear y listo.|Désormais : tu choisis la vidéo, tu touches créer, c'est fait.
+304|People leave the video early|La gente se va del video temprano|Les gens quittent la vidéo trop tôt
+305|The Hook Score will show you if the first 3 seconds grab attention.|La Nota del Gancho te mostrará si los 3 primeros segundos atrapan.|La Note d'accroche te montrera si les 3 premières secondes captent.
+306|Captions are too much work|Los subtítulos dan mucho trabajo|Les sous-titres, c'est trop de travail
+307|Word-by-word captions, synced automatically. Forget about it.|Subtítulos palabra por palabra, sincronizados solos. Olvídate de eso.|Sous-titres mot par mot, synchronisés tout seuls. Oublie ça.
+308|I don't know how to make videos look good|No sé dejar el video lindo|Je ne sais pas rendre mes vidéos belles
+309|Color, zoom and effects come ready in each style.|Color, zoom y efectos vienen listos en cada estilo.|Couleur, zoom et effets sont prêts dans chaque style.
+310|I don't know what to post|No sé qué publicar|Je ne sais pas quoi publier
+311|The Hook Score also gives you ready-made hooks to start your video.|La Nota del Gancho también te da ganchos listos para empezar.|La Note d'accroche te donne aussi des accroches toutes prêtes.
+312|Solid start. Consistency beats quantity.|Buen comienzo. La constancia vale más que la cantidad.|Bon début. La régularité compte plus que la quantité.
+313|Good pace to grow without burning out.|Buen ritmo para crecer sin cansarte.|Bon rythme pour grandir sans s'épuiser.
+314|Now that's the pace of someone serious about growing.|Ahora sí, ritmo de quien quiere crecer de verdad.|Voilà le rythme de quelqu'un qui veut vraiment grandir.
+315|Every day! The app will be your right hand.|¡Todos los días! La app será tu mano derecha.|Tous les jours ! L'appli sera ton bras droit.
+316|Where do you post your videos?|¿Dónde publicas tus videos?|Où publies-tu tes vidéos ?
+317|You can pick more than one.|Puedes marcar más de uno.|Tu peux en choisir plusieurs.
+318|What kind of videos do you make?|¿Qué tipo de video haces?|Quel type de vidéo fais-tu ?
+319|What holds you back the most today?|¿Qué es lo que más te frena hoy?|Qu'est-ce qui te bloque le plus aujourd'hui ?
+320|Set up my studio|Armar mi estudio|Préparer mon studio
+321|Skip|Saltar|Passer
+322|Continue|Continuar|Continuer
+323|Welcome to Editando.ai|Bienvenido a Editando.ai|Bienvenue sur Editando.ai
+324|First things first, what should we call you?|Antes que nada, ¿cómo te llamamos?|Avant tout, comment on t'appelle ?
+325|5 quick questions to make the app yours.|Son 5 preguntas rápidas para dejar la app a tu gusto.|5 questions rapides pour personnaliser l'appli.
+326|Your name|Tu nombre|Ton prénom
+327|How many videos a week do you want to post?|¿Cuántos videos por semana quieres publicar?|Combien de vidéos par semaine veux-tu publier ?
+328|It becomes your goal on the home screen. You can change it later.|Será tu meta en el inicio de la app. Puedes cambiarla después.|Ça devient ton objectif sur l'accueil. Modifiable ensuite.
+329|every day|todos los días|tous les jours
+330|Picking your caption style|Separando tu estilo de subtítulos|Choix de ton style de sous-titres
+331|Tuning cuts and effects|Ajustando cortes y efectos|Réglage des coupes et effets
+332|Putting your goal on the home screen|Poniendo tu meta en el inicio|Ajout de ton objectif à l'accueil
+333|Getting everything ready|Dejando todo listo|Préparation de tout
+334|Hang on, {0}…|Espera un poco, {0}…|Patiente, {0}…
+335|Hang on…|Espera un poco…|Patiente…
+336|I'm setting up your studio.|Estoy armando tu estudio.|Je prépare ton studio.
+337|Hook Score|Nota del Gancho|Note d'accroche
+338|Automatic captions|Subtítulos automáticos|Sous-titres automatiques
+339|Color and effects|Color y efectos|Couleur et effets
+340|Automatic editing|Edición automática|Montage automatique
+341|all set|todo listo|tout est prêt
+342|start recording|puedes grabar|tu peux filmer
+343|let's edit|a editar|on monte
+344|Your studio is ready, {0}.|Tu estudio está listo, {0}.|Ton studio est prêt, {0}.
+345|Your studio is ready.|Tu estudio está listo.|Ton studio est prêt.
+346|Your style|Tu estilo|Ton style
+347|Featured for you|Destacado para ti|À la une pour toi
+348|Weekly goal|Meta de la semana|Objectif de la semaine
+349|{0} videos|{0} videos|{0} vidéos
+350|Start editing|Empezar a editar|Commencer à monter
+351|Does my video go to a server?|¿Mi video va a algún servidor?|Ma vidéo part-elle sur un serveur ?
+352|No. Editing happens on your own phone and the video stays with you.|No. La edición se hace en tu propio teléfono y el video queda solo contigo.|Non. Le montage se fait sur ton téléphone et la vidéo reste chez toi.
+353|How do I update the app?|¿Cómo actualizo la app?|Comment mettre à jour l'appli ?
+354|Through the Play Store, like any other app. Keep auto-update on.|Por la Play Store, como cualquier app. Deja la actualización automática activada.|Via le Play Store, comme n'importe quelle appli. Laisse la mise à jour auto activée.
+355|I forgot my password|Olvidé mi contraseña|J'ai oublié mon mot de passe
+356|On the sign-in screen, tap \"Forgot my password\" and we'll email you a link. If you signed in with Google, just tap Continue with Google.|En la pantalla de entrar, toca \"Olvidé mi contraseña\" y te mandamos un enlace al correo. Si entraste con Google, toca Continuar con Google.|Sur l'écran de connexion, touche \"Mot de passe oublié\" et on t'envoie un lien par e-mail. Si tu t'es connecté avec Google, touche Continuer avec Google.
+357|How do I delete my account?|¿Cómo borro mi cuenta?|Comment supprimer mon compte ?
+358|Right here, at the bottom of this screen, under \"Delete my account\". It erases your signup (email, WhatsApp and name) from our servers.|Aquí mismo, al final de esta pantalla, en \"Eliminar mi cuenta\". Borra tu registro (correo, WhatsApp y nombre) de nuestros servidores.|Ici même, en bas de cet écran, dans \"Supprimer mon compte\". Ça efface ton inscription (e-mail, WhatsApp et prénom) de nos serveurs.
+359|Do my videos disappear if I sign out?|¿Mis videos desaparecen si salgo?|Mes vidéos disparaissent si je me déconnecte ?
+360|No. The videos stay in your phone gallery, even after signing out.|No. Los videos quedan en la galería del teléfono, aunque salgas de la cuenta.|Non. Les vidéos restent dans la galerie, même déconnecté.
+361|My account|Mi cuenta|Mon compte
+362|Google account|Cuenta de Google|Compte Google
+363|Email account|Cuenta con correo|Compte e-mail
+364|Contact and support|Contacto y soporte|Contact et support
+365|Social media|Redes sociales|Réseaux sociaux
+366|Instagram, TikTok and news|Instagram, TikTok y novedades|Instagram, TikTok et nouveautés
+367|Report a problem|Reportar un problema|Signaler un problème
+368|Sends the device details via WhatsApp|Envía los datos del teléfono por WhatsApp|Envoie les infos de l'appareil par WhatsApp
+369|Customer report|Reporte del cliente|Rapport du client
+370|What happened: |Qué pasó: |Ce qui s'est passé :
+371|Privacy policy|Política de privacidad|Politique de confidentialité
+372|What data we use and why|Qué datos usamos y por qué|Quelles données on utilise et pourquoi
+373|Terms of use|Términos de uso|Conditions d'utilisation
+374|The rules for using the app|Las reglas para usar la app|Les règles d'utilisation de l'appli
+375|Credits and licenses|Créditos y licencias|Crédits et licences
+376|Open-source software used in the app|Programas abiertos usados en la app|Logiciels libres utilisés dans l'appli
+377|Frequently asked questions|Preguntas frecuentes|Questions fréquentes
+378|Sign out|Cerrar sesión|Se déconnecter
+379|Delete my account|Eliminar mi cuenta|Supprimer mon compte
+380|Delete your account?|¿Eliminar tu cuenta?|Supprimer ton compte ?
+381|This permanently erases your signup from our servers (email, WhatsApp and name). |Esto borra para siempre tu registro de nuestros servidores (correo, WhatsApp y nombre). |Cela efface définitivement ton inscription de nos serveurs (e-mail, WhatsApp et prénom).
+382|Videos in your phone gallery stay with you. This can't be undone.|Los videos en la galería del teléfono se quedan contigo. No se puede deshacer.|Les vidéos de ta galerie restent chez toi. Action irréversible.
+383|Deleting…|Eliminando…|Suppression…
+384|Delete forever|Eliminar para siempre|Supprimer définitivement
+385|Sign out?|¿Cerrar sesión?|Se déconnecter ?
+386|To sign in again, use your email and password, or Google.|Para entrar de nuevo, usa tu correo y contraseña, o Google.|Pour te reconnecter, utilise ton e-mail et ton mot de passe, ou Google.
+387|Sign out|Salir|Déconnexion
+388|Couldn't open this file. Try another video or audio.|No pude abrir este archivo. Prueba otro video o audio.|Impossible d'ouvrir ce fichier. Essaie une autre vidéo ou un autre audio.
+389|Converter|Convertidor|Convertisseur
+390|Extract a video's audio as MP3, shrink a video or make a GIF. All on your phone, no ads and nothing sent to any website.|Saca el audio de un video en MP3, achica un video o haz un GIF. Todo en tu teléfono, sin anuncios y sin enviar a ningún sitio.|Extrais l'audio d'une vidéo en MP3, réduis une vidéo ou fais un GIF. Tout sur ton téléphone, sans pub et sans rien envoyer.
+391|1. Choose the file|1. Elige el archivo|1. Choisis le fichier
+392|1. File|1. Archivo|1. Fichier
+393|Convert another file|Convertir otro archivo|Convertir un autre fichier
+394|2. What do you want to do?|2. ¿Qué quieres hacer?|2. Que veux-tu faire ?
+395|Extract audio|Sacar el audio|Extraire l'audio
+396|Save the sound as MP3, WAV or M4A.|Guarda el sonido en MP3, WAV o M4A.|Enregistre le son en MP3, WAV ou M4A.
+397|This file has no sound.|Este archivo no tiene sonido.|Ce fichier n'a pas de son.
+398|Shrink the video|Reducir el tamaño del video|Réduire la taille de la vidéo
+399|To send on WhatsApp or post without lag.|Para mandar por WhatsApp o publicar sin trabas.|Pour envoyer sur WhatsApp ou publier sans bug.
+400|Make a GIF|Hacer un GIF|Faire un GIF
+401|A short looping clip of the video.|Un trozo corto del video que se repite solo.|Un court extrait qui tourne en boucle.
+402|3. Settings|3. Ajustes|3. Réglages
+404|Format|Formato|Format
+405|Plays anywhere: phone, car, computer.|Suena en cualquier lado: teléfono, auto, computadora.|Se lit partout : téléphone, voiture, ordinateur.
+406|Same sound as MP3 with a smaller file. Plays on iPhone and Android.|El mismo sonido del MP3 con un archivo más chico. Suena en iPhone y Android.|Même son que le MP3 avec un fichier plus petit. Lu sur iPhone et Android.
+407|No compression at all. The file is much bigger.|Sin compresión. El archivo queda mucho más grande.|Aucune compression. Le fichier est bien plus lourd.
+408|Copies the sound exactly as it is in the video, losing nothing. Ready instantly.|Copia el sonido tal como está en el video, sin perder nada. Listo al instante.|Copie le son tel quel, sans perte. Prêt tout de suite.
+409|Maximum quality.|Máxima calidad.|Qualité maximale.
+412|Approximate size: |Tamaño aproximado: |Taille approximative :
+413|The original sound is about {0} kbps. Converting at {1} kbps won't make it sound better than the original, just bigger.|El sonido original tiene unos {0} kbps. Convertir a {1} kbps no lo mejora, solo agranda el archivo.|Le son d'origine fait environ {0} kbps. Convertir en {1} kbps ne l'améliore pas, ça alourdit juste le fichier.
+414|For WhatsApp|Para WhatsApp|Pour WhatsApp
+415|Light, up to 720p. Opens fast on any phone.|Liviano, hasta 720p. Abre rápido en cualquier teléfono.|Léger, jusqu'à 720p. S'ouvre vite sur tout téléphone.
+416|For Instagram and TikTok|Para Instagram y TikTok|Pour Instagram et TikTok
+417|1080p in high quality, without being too heavy.|1080p en alta calidad, sin pesar demasiado.|1080p en haute qualité, sans trop peser.
+418|Fit a size|Caber en un tamaño|Tenir dans une taille
+419|You choose the maximum file size.|Tú eliges el tamaño máximo del archivo.|Tu choisis la taille maximale du fichier.
+420|Before: |Antes: |Avant :
+421|After: about |Después: unos |Après : environ
+422|This video is already light. Shrinking more may hurt the image without saving much space.|Este video ya es liviano. Achicarlo más puede empeorar la imagen sin ganar mucho espacio.|Cette vidéo est déjà légère. La réduire encore peut abîmer l'image pour peu de gain.
+423|Small is better for sending in chats.|Pequeño es mejor para mandar en conversaciones.|Petit, c'est mieux pour envoyer en discussion.
+424|Small|Pequeño|Petit
+425|Medium|Mediano|Moyen
+426|Convert audio|Convertir audio|Convertir l'audio
+427|Shrink video|Reducir video|Réduire la vidéo
+428|Make GIF|Hacer GIF|Faire le GIF
+429|Copying the original sound|Copiando el sonido original|Copie du son d'origine
+430|Converting the audio|Convirtiendo el audio|Conversion de l'audio
+431|Audio ready (|Audio listo (|Audio prêt (
+432|Making the GIF|Haciendo el GIF|Création du GIF
+433|GIF ready|GIF listo|GIF prêt
+434|Shrinking the video|Reduciendo el video|Réduction de la vidéo
+435|the phone couldn't compress this video (|el teléfono no pudo comprimir este video (|le téléphone n'a pas pu compresser cette vidéo (
+436|Video ready|Video listo|Vidéo prête
+437|Cuts|Cortes|Coupes
+438|Titles|Títulos|Titres
+439|Effects|Efectos|Effets
+441|Speed|Velocidad|Vitesse
+442|Brand|Marca|Marque
+443|Follow for more tips|Sigue para más tips|Abonne-toi pour plus d'astuces
+444|Re-edit video|Reeditar video|Remonter la vidéo
+445|New project|Nuevo proyecto|Nouveau projet
+446|Export|Exportar|Exporter
+447|Change video|Cambiar video|Changer de vidéo
+448|Choose the original video again|Elige el video original de nuevo|Choisis à nouveau la vidéo d'origine
+449|Couldn't open this project's original video (it may have been deleted or moved). |No pude abrir el video original de este proyecto (puede haber sido borrado o movido). |Impossible d'ouvrir la vidéo d'origine de ce projet (elle a peut-être été supprimée ou déplacée).
+450|Choose the same video again: the captions you already fixed are still saved.|Elige el mismo video de nuevo: los subtítulos que corregiste siguen guardados.|Choisis la même vidéo : les sous-titres corrigés sont toujours enregistrés.
+451|Choose video|Elegir video|Choisir une vidéo
+452|Gallery|Galería|Galerie
+453|Your videos and Google Photos|Tus videos y Google Fotos|Tes vidéos et Google Photos
+454|Phone files|Archivos del teléfono|Fichiers du téléphone
+455|Faster: only what's already on the device|Más rápido: solo lo que ya está en el teléfono|Plus rapide : seulement ce qui est sur l'appareil
+456|If the gallery gets stuck on \"Preparing media\" and fails, the video is only in the Google Photos cloud. |Si la galería se queda en \"Preparando el contenido\" y falla, el video está solo en la nube de Google Fotos. |Si la galerie reste sur \"Préparation du média\" et échoue, la vidéo est seulement dans le cloud Google Photos.
+457|Open it in Google Photos, tap ⋮ and Download. Then choose it from \"Phone files\".|Ábrelo en Google Fotos, toca ⋮ y Descargar. Luego elígelo en \"Archivos del teléfono\".|Ouvre-la dans Google Photos, touche ⋮ puis Télécharger. Ensuite choisis-la dans \"Fichiers du téléphone\".
+458|from the gallery|de la galería|de la galerie
+459|Automatic title|Título automático|Titre automatique
+460|Animated captions|Subtítulos animados|Sous-titres animés
+461|Turn captions on or off. They appear with the speech, word by word.|Activa o desactiva los subtítulos. Aparecen con el habla, palabra por palabra.|Active ou désactive les sous-titres. Ils apparaissent avec la parole, mot par mot.
+462|Caption look|Estilo del subtítulo|Look des sous-titres
+463|One word at a time|Una palabra a la vez|Un mot à la fois
+464|Magazine|Revista|Magazine
+465|Box on the word|Caja en la palabra|Encadré sur le mot
+466|The caption of your chosen style: a few words at a time, and the spoken word changes color.|El subtítulo del estilo elegido: algunas palabras a la vez y la palabra dicha cambia de color.|Les sous-titres du style choisi : quelques mots à la fois, le mot prononcé change de couleur.
+467|Shows just ONE word at a time, big in the middle, popping in. Keywords get colored. Very common in fast videos.|Muestra solo UNA palabra a la vez, grande en el centro, con un saltito. Las palabras clave tienen color. Muy usado en videos rápidos.|Affiche UN seul mot à la fois, en grand au centre, avec un petit saut. Mots-clés en couleur. Très utilisé dans les vidéos rapides.
+468|Common words appear small in italics and the main word is huge and colored below. Elegant, magazine look.|Las palabras comunes salen pequeñas en itálica y la principal enorme y con color abajo. Elegante, de revista.|Les mots courants en petit italique et le mot principal énorme et coloré en dessous. Élégant, style magazine.
+469|The whole sentence shows and the spoken word gets a colored box behind it, like karaoke.|La frase aparece entera y la palabra dicha gana una caja de color detrás, como karaoke.|La phrase entière s'affiche et le mot prononcé a un encadré coloré, comme au karaoké.
+470|Captions at the top. Good when you appear from the waist down.|Subtítulo arriba. Bueno cuando apareces de la cintura para abajo.|Sous-titres en haut. Bien quand on te voit de la taille aux pieds.
+471|Right in the center, most eye-catching.|Justo en el centro, llama más la atención.|Pile au centre, le plus visible.
+472|Mid-height, against the left side. Use when you're on the right of the video.|A media altura, pegado a la izquierda. Úsalo cuando estás a la derecha del video.|À mi-hauteur, côté gauche. Utilise-le si tu es à droite de la vidéo.
+473|Mid-height, against the right side. Use when you're on the left of the video.|A media altura, pegado a la derecha. Úsalo cuando estás a la izquierda del video.|À mi-hauteur, côté droit. Utilise-le si tu es à gauche de la vidéo.
+474|Between middle and bottom: doesn't cover the face and stays clear of Reels and TikTok buttons.|Entre el medio y abajo: no tapa la cara y queda lejos de los botones de Reels y TikTok.|Entre le milieu et le bas : ne cache pas le visage et évite les boutons de Reels et TikTok.
+475|At the bottom, like movie subtitles.|Abajo, como subtítulo de película.|En bas, comme au cinéma.
+476|The smallest: subtle, barely covers the video.|La más pequeña: discreta, casi no tapa el video.|La plus petite : discrète, cache à peine la vidéo.
+477|Small, for videos with a lot on screen.|Pequeña, para videos con muchas cosas en pantalla.|Petite, pour les vidéos chargées.
+478|Standard size, easy to read on a phone.|Tamaño estándar, fácil de leer en el teléfono.|Taille standard, facile à lire sur téléphone.
+479|Big, to grab a lot of attention.|Grande, para llamar mucho la atención.|Grande, pour attirer l'attention.
+480|Highlight color|Color de resaltado|Couleur de surbrillance
+481|Yellow|Amarillo|Jaune
+482|Orange|Naranja|Orange
+483|Green|Verde|Vert
+484|Pink|Rosa|Rose
+485|Purple|Morado|Violet
+486|White|Blanco|Blanc
+487|The color that matches the chosen style. The others change the color of the spoken word and keywords.|El color que combina con el estilo. Los otros cambian el color de la palabra dicha y las clave.|La couleur du style choisi. Les autres changent la couleur du mot prononcé et des mots-clés.
+488|All caps|Mayúsculas|Majuscules
+489|Writes the whole caption in CAPITAL LETTERS.|Escribe todo el subtítulo en MAYÚSCULAS.|Écrit tous les sous-titres en MAJUSCULES.
+490|Highlighted keywords|Palabras clave destacadas|Mots-clés en avant
+491|Numbers, prices and strong words get color|Números, precios y palabras fuertes tienen color|Chiffres, prix et mots forts en couleur
+492|Automatic emojis|Emojis automáticos|Emojis automatiques
+493|Adds an emoji to the strongest lines|Pone un emoji en las frases más fuertes|Ajoute un emoji aux phrases fortes
+494|Cut pauses|Cortar pausas|Couper les pauses
+495|Removes silences for a fast pace|Quita los silencios y deja el ritmo rápido|Enlève les silences pour un rythme rapide
+496|Remove \"uh\", \"um\" and \"like\"|Quitar \"eh\", \"mmm\" y \"o sea\"|Enlever \"euh\", \"hum\" et \"genre\"
+497|Removes filler words|Quita las muletillas|Enlève les mots de remplissage
+498|Remove repetitions|Quitar repeticiones|Enlever les répétitions
+499|Removes stutters like \"I I\"|Quita tartamudeos como \"yo yo\"|Enlève les bégaiements comme \"je je\"
+500|Cut intensity|Intensidad de los cortes|Intensité des coupes
+501|Strong|Fuerte|Forte
+502|Cuts only long pauses. The video feels more natural.|Corta solo las pausas largas. El video queda más natural.|Coupe seulement les longues pauses. Plus naturel.
+503|Cuts regular pauses. Good pace for Reels and TikTok.|Corta las pausas comunes. Buen ritmo para Reels y TikTok.|Coupe les pauses normales. Bon rythme pour Reels et TikTok.
+504|Cuts even short pauses. Very fast, no breathing room.|Corta hasta las pausas cortas. Muy rápido, sin respiro.|Coupe même les petites pauses. Très rapide, sans respiration.
+505|Title at the start|Título al inicio|Titre au début
+506|Shows in the first seconds to grab attention|Aparece en los primeros segundos para atrapar la atención|Apparaît dans les premières secondes pour capter l'attention
+507|Leave empty to use the start of the speech|Déjalo vacío para usar el inicio del habla|Laisse vide pour utiliser le début de la parole
+508|Call to action at the end|Llamada al final|Appel à l'action à la fin
+509|E.g.: \"Follow for more tips\"|Ej.: \"Sigue para más tips\"|Ex. : \"Abonne-toi pour plus d'astuces\"
+510|Call to action text|Texto de la llamada|Texte de l'appel
+511|Sound effects|Efectos de sonido|Effets sonores
+512|Sounds on transitions and strong moments|Sonidos en las transiciones y momentos fuertes|Sons sur les transitions et les moments forts
+513|Effects volume|Volumen de los efectos|Volume des effets
+514|Transitions (whoosh)|Transiciones (whoosh)|Transitions (whoosh)
+515|A \"whoosh\" on cuts and scene changes.|Un \"whoosh\" en los cortes y cambios de escena.|Un \"whoosh\" sur les coupes et changements de scène.
+516|Impact on highlights|Impacto en los destaques|Impact sur les temps forts
+517|A hit on the strong moments of the speech.|Un golpe en los momentos fuertes del habla.|Un coup sur les moments forts de la parole.
+518|Word clicks|Clic en las palabras|Clics sur les mots
+519|A soft click when a keyword appears.|Un clic suave cuando aparece una palabra clave.|Un petit clic quand un mot-clé apparaît.
+520|Removes hiss, fan and background noise|Quita siseo, ventilador y ruido de fondo|Enlève souffle, ventilateur et bruit de fond
+521|Volume matching social media|Volumen igual al de las redes sociales|Volume aligné sur les réseaux sociaux
+522|Remove echo|Quitar eco|Enlever l'écho
+523|For recordings in empty rooms|Para grabaciones en lugares vacíos|Pour les enregistrements dans des pièces vides
+524|Auto correction|Corrección automática|Correction automatique
+525|Fixes brightness, contrast and iPhone (HDR) video|Arregla brillo, contraste y video de iPhone (HDR)|Corrige luminosité, contraste et vidéo iPhone (HDR)
+526|Filter|Filtro|Filtre
+528|Vibrant|Vibrante|Vif
+529|Cinema|Cine|Cinéma
+530|Warm|Cálido|Chaud
+531|Cool|Frío|Froid
+532|Black and white|Blanco y negro|Noir et blanc
+533|No filter: the colors as you recorded them.|Sin filtro: los colores como los grabaste.|Sans filtre : les couleurs telles que filmées.
+534|Brighter, stronger colors. Stands out in the feed.|Colores más vivos y fuertes. Llama la atención en el feed.|Couleurs plus vives. Se remarque dans le fil.
+535|Film tones: bluish shadows and warm skin.|Tonos de película: sombras azuladas y piel cálida.|Tons de film : ombres bleutées et peau chaude.
+536|Leans orange: late-afternoon mood.|Tira al naranja: clima de atardecer.|Tire vers l'orange : ambiance fin d'après-midi.
+537|Leans blue: clean, modern look.|Tira al azul: aspecto limpio y moderno.|Tire vers le bleu : look net et moderne.
+538|Black and white.|Blanco y negro.|Noir et blanc.
+539|Intensity|Intensidad|Intensité
+540|Dynamic zoom|Zoom dinámico|Zoom dynamique
+541|Changes the framing to the rhythm of the speech|Cambia el encuadre al ritmo del habla|Change le cadrage au rythme de la parole
+542|Camera follows the face|La cámara sigue la cara|La caméra suit le visage
+543|The zoom closes in on your face and follows when you move (applies to the exported video)|El zoom se acerca a tu cara y te sigue cuando te mueves (vale en el video exportado)|Le zoom se resserre sur ton visage et te suit (sur la vidéo exportée)
+544|Soft|Suave|Doux
+545|Zooms in just a little. Barely noticeable, but adds movement.|Acerca un poquito. Casi no se nota, pero da movimiento.|Zoome un tout petit peu. À peine visible, mais ça bouge.
+546|Noticeable zoom, without overdoing it.|Acercamiento que se nota, sin exagerar.|Zoom visible, sans exagérer.
+547|Zooms in a lot: strong effect on key moments.|Acerca bastante: efecto fuerte en los momentos importantes.|Zoome beaucoup : effet fort sur les moments clés.
+548|Shake on highlights|Temblor en los destaques|Secousse sur les temps forts
+549|A slight shake on strong moments|Un leve temblor en los momentos fuertes|Une légère secousse sur les moments forts
+550|Video speed|Velocidad del video|Vitesse de la vidéo
+551|Normal speed, as you recorded it.|Velocidad normal, como la grabaste.|Vitesse normale, comme tu l'as filmée.
+552|A tiny bit faster. Almost nobody notices.|Un poquito más rápido. Casi nadie lo nota.|Un tout petit peu plus rapide. Presque personne ne le remarque.
+553|Makes speech more dynamic without sounding weird. The most used.|Hace el habla más dinámica sin sonar raro. La más usada.|Rend la parole plus dynamique sans sonner bizarre. La plus utilisée.
+554|Fast. Good for slow talkers.|Rápido. Bueno para quien habla despacio.|Rapide. Bien pour ceux qui parlent lentement.
+555|Very fast. The voice starts to sound different.|Muy rápido. La voz empieza a sonar distinta.|Très rapide. La voix commence à changer.
+558|4:5 Portrait|4:5 Retrato|4:5 Portrait
+560|Vertical, full screen on phones. For Reels, TikTok and Shorts.|Vertical, pantalla completa en el teléfono. Para Reels, TikTok y Shorts.|Vertical, plein écran sur téléphone. Pour Reels, TikTok et Shorts.
+561|Square, for the Instagram feed.|Cuadrado, para el feed de Instagram.|Carré, pour le fil Instagram.
+562|Portrait, takes more space in the Instagram feed.|Retrato, ocupa más espacio en el feed de Instagram.|Portrait, prend plus de place dans le fil Instagram.
+563|Horizontal, for YouTube and computers.|Horizontal, para YouTube y computadora.|Horizontal, pour YouTube et ordinateur.
+564|When the video isn't the same format|Cuando el video no es del mismo formato|Quand la vidéo n'a pas le même format
+565|Blurred background|Fondo desenfocado|Fond flou
+566|Black background|Fondo negro|Fond noir
+567|Crop and follow the face|Recortar y seguir la cara|Recadrer et suivre le visage
+568|The whole video shows in the middle and the leftover space is filled with a blurred copy of it.|El video entero aparece en el medio y los espacios se llenan con él mismo desenfocado.|La vidéo entière au centre, les bords remplis par elle-même floutée.
+569|The whole video shows in the middle, with black bars on the sides.|El video entero aparece en el medio, con franjas negras.|La vidéo entière au centre, avec des bandes noires.
+570|Crops the sides to fill the screen and the image follows your face. Great for turning horizontal video into Reels.|Recorta los lados para llenar la pantalla y la imagen sigue tu cara. Ideal para pasar video horizontal a Reels.|Recadre les côtés pour remplir l'écran et suit ton visage. Idéal pour passer une vidéo horizontale en Reels.
+571|Your @ in the video corner|Tu @ en la esquina del video|Ton @ dans le coin de la vidéo
+572|Your @ in the top corner of the video.|Tu @ en la esquina de arriba del video.|Ton @ dans le coin supérieur.
+573|Your @ in the bottom corner of the video.|Tu @ en la esquina de abajo del video.|Ton @ dans le coin inférieur.
+574|There's more than one person in the video. Follow:|Hay más de una persona en el video. Seguir:|Il y a plusieurs personnes dans la vidéo. Suivre :
+575|If there's more than one person, follow:|Si hay más de una persona, seguir:|S'il y a plusieurs personnes, suivre :
+576|Done! The pack is in your WhatsApp. Open a chat and tap the stickers icon.|¡Listo! El paquete está en tu WhatsApp. Abre un chat y toca el ícono de stickers.|C'est fait ! Le pack est dans ton WhatsApp. Ouvre une discussion et touche l'icône des stickers.
+577|WhatsApp didn't accept the pack: {0}|WhatsApp no aceptó el paquete: {0}|WhatsApp n'a pas accepté le pack : {0}
+578|Stickers|Stickers|Stickers
+579|Turn a photo or video into a WhatsApp sticker, in any shape. Videos become animated stickers.|Convierte una foto o video en sticker de WhatsApp, con la forma que quieras. El video se vuelve sticker animado.|Transforme une photo ou une vidéo en sticker WhatsApp, de la forme que tu veux. Les vidéos deviennent animées.
+580|1. Choose the photo or video|1. Elige la foto o el video|1. Choisis la photo ou la vidéo
+581|Photo|Foto|Photo
+582|Still sticker|Sticker fijo|Sticker fixe
+583|Video|Video|Vidéo
+584|Animated sticker|Sticker animado|Sticker animé
+585|Is the video in the cloud? Choose it from the phone files|¿El video está en la nube? Elígelo en los archivos del teléfono|La vidéo est dans le cloud ? Choisis-la dans les fichiers du téléphone
+586|Opening…|Abriendo…|Ouverture…
+587|2. Sticker shape|2. Forma del sticker|2. Forme du sticker
+588|Round, the most used.|Redondo, el más usado.|Rond, le plus utilisé.
+589|Square, with the image filling it all.|Cuadrado, con la imagen llenando todo.|Carré, l'image remplit tout.
+590|Square with rounded corners.|Cuadrado con esquinas redondeadas.|Carré aux coins arrondis.
+591|Star shaped.|En forma de estrella.|En forme d'étoile.
+592|Heart shaped.|En forma de corazón.|En forme de cœur.
+593|Hexagon, sticker style.|Hexágono, estilo calcomanía.|Hexagone, style autocollant.
+594|The whole image, uncropped, in its original shape.|La imagen entera, sin recortar, en su forma original.|L'image entière, sans recadrage, dans sa forme d'origine.
+595|White outline|Contorno blanco|Contour blanc
+596|The white border of a real sticker|El borde blanco de un sticker de verdad|La bordure blanche d'un vrai sticker
+597|3. Adjust|3. Ajuste|3. Ajuster
+598|Drag to move and use two fingers to zoom in or out.|Arrastra para mover y usa dos dedos para acercar o alejar.|Fais glisser pour déplacer et utilise deux doigts pour zoomer.
+599|Center again|Centrar de nuevo|Recentrer

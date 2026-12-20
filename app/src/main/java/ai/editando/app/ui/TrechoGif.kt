@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
@@ -195,7 +197,7 @@ fun EscolherTrecho(
                     Modifier.size(64.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = "Tocar o trecho", tint = Color.White, modifier = Modifier.size(38.dp))
+                    Icon(Icons.Filled.PlayArrow, contentDescription = tr("Tocar o trecho"), tint = Color.White, modifier = Modifier.size(38.dp))
                 }
             }
             Text(
@@ -314,17 +316,17 @@ fun EscolherTrecho(
 
         // --- tempos
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            ColunaTempo("Começa", tempoDecimo(inicio))
-            ColunaTempo("Duração", "%.1f s".format(fim - inicio).replace('.', ','), destaque = true)
-            ColunaTempo("Termina", tempoDecimo(fim))
+            ColunaTempo(tr("Começa"), tempoDecimo(inicio))
+            ColunaTempo(tr("Duração"), "%.1f s".format(fim - inicio).replace('.', ','), destaque = true)
+            ColunaTempo(tr("Termina"), tempoDecimo(fim))
         }
 
         // --- ajuste fino (0,1 s)
-        Text("Ajuste fino", color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 14.dp))
+        Text(tr("Ajuste fino"), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 14.dp))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f)) {
-                Pilulas(listOf("inicio" to "Começo", "fim" to "Fim"), alvoFino) { alvoFino = it }
+                Pilulas(listOf("inicio" to tr("Começo"), "fim" to tr("Fim")), alvoFino) { alvoFino = it }
             }
             listOf(-0.1 to "−0,1 s", 0.1 to "+0,1 s").forEach { (passo, rotulo) ->
                 Text(
@@ -347,8 +349,8 @@ fun EscolherTrecho(
             }
         }
         Text(
-            "Arraste as bordas roxas para marcar o começo e o fim. Arraste o meio para mudar o trecho de lugar. " +
-                "Toque no vídeo para pausar. Máximo de ${maximoS.toInt()} segundos.",
+            tr("Arraste as bordas roxas para marcar o começo e o fim. Arraste o meio para mudar o trecho de lugar. ") +
+                tr("Toque no vídeo para pausar. Máximo de {0} segundos.", maximoS.toInt()),
             color = p.textoSuave, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp),
         )
     }

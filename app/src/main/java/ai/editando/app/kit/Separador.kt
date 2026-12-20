@@ -1,5 +1,7 @@
 package ai.editando.app.kit
 
+import ai.editando.app.tr
+
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
@@ -47,6 +49,18 @@ class Separador(private val ctx: Context) {
 
     val arquivoModelo = File(ctx.filesDir, "uvr_mdx_inst_hq3.onnx")
 
+    /** Quantos núcleos "rápidos" o processador tem (nos celulares, metade costuma ser de economia). */
+    private fun nucleosRapidos(): Int {
+        val total = Runtime.getRuntime().availableProcessors()
+        return try {
+            val freqs = (0 until total).mapNotNull { i ->
+                File("/sys/devices/system/cpu/cpu$i/cpufreq/cpuinfo_max_freq").takeIf { it.exists() }?.readText()?.trim()?.toLongOrNull()
+            }
+            if (freqs.size < total) total.coerceIn(2, 4)
+            else { val max = freqs.max(); freqs.count { it >= max * 0.75 }.coerceIn(2, 6) }
+        } catch (_: Exception) { total.coerceIn(2, 4) }
+    }
+
     fun modeloPronto() = arquivoModelo.exists() && arquivoModelo.length() == TAMANHO_MODELO
 
     /** Deixa o modelo aceitar pedaços menores (menos memória). Só mexe se ainda estiver no formato original. */
@@ -58,7 +72,7 @@ class Separador(private val ctx: Context) {
                 when {
                     atual.contentEquals(BYTES_LIVRE) -> {}
                     atual.contentEquals(BYTES_ORIGINAIS) -> { raf.seek(pos); raf.write(BYTES_LIVRE) }
-                    else -> { arquivoModelo.delete(); throw IOException("o separador de voz baixado está diferente do esperado. Tente de novo.") }
+                    else -> { arquivoModelo.delete(); throw IOException(tr("o separador de voz baixado está diferente do esperado. Tente de novo.")) }
                 }
             }
         }
@@ -78,7 +92,7 @@ class Separador(private val ctx: Context) {
         try {
             val cod = con.responseCode
             if (cod == 200) feito = 0 // servidor não aceitou continuar: começa do zero
-            else if (cod != 206) throw IOException("erro $cod")
+            else if (cod != 206) throw IOException(tr("erro {0}", cod))
             con.inputStream.use { entrada ->
                 java.io.FileOutputStream(parcial, feito > 0).use { saida ->
                     val buf = ByteArray(256 * 1024)
@@ -95,13 +109,13 @@ class Separador(private val ctx: Context) {
         } catch (e: CanceladoException) {
             throw e
         } catch (e: IOException) {
-            throw IOException("sem internet para baixar o separador de voz (" + (e.message ?: "erro") + "). Tente de novo: o download continua de onde parou.")
+            throw IOException(tr("sem internet para baixar o separador de voz (") + (e.message ?: "erro") + tr("). Tente de novo: o download continua de onde parou."))
         } finally {
             con.disconnect()
         }
         if (parcial.length() != TAMANHO_MODELO || sha256(parcial) != SHA_MODELO) {
             parcial.delete()
-            throw IOException("o download do separador de voz veio incompleto. Tente de novo.")
+            throw IOException(tr("o download do separador de voz veio incompleto. Tente de novo."))
         }
         parcial.renameTo(arquivoModelo)
     }
@@ -158,7 +172,7 @@ class Separador(private val ctx: Context) {
         cancelado: () -> Boolean,
     ): Resultado {
         // 1) Lê o áudio para um arquivo (floats estéreo, 44,1 kHz).
-        aoEtapa("Lendo o áudio")
+        aoEtapa(tr("Lendo o áudio"))
         val arqMix = File(pasta, "mix.f32")
         var quadros = 0L
         RandomAccessFile(arqMix, "rw").use { raf ->
@@ -173,7 +187,7 @@ class Separador(private val ctx: Context) {
                 bb.flip()
                 while (bb.hasRemaining()) canal.write(bb)
                 quadros += n
-                if (quadros > MAX_MINUTOS * 60L * TAXA) throw IllegalStateException("o arquivo passa de $MAX_MINUTOS minutos. Corte um trecho menor e tente de novo.")
+                if (quadros > MAX_MINUTOS * 60L * TAXA) throw IllegalStateException(tr("o arquivo passa de {0} minutos. Corte um trecho menor e tente de novo.", MAX_MINUTOS))
             }
             Midia.decodificar(ctx, uri, aoProgresso, cancelado) { e, d, n, taxa ->
                 val r = reamostrador ?: Reamostrador(taxa, TAXA, 2).also { reamostrador = it }
@@ -190,28 +204,78 @@ class Separador(private val ctx: Context) {
                 }
             }
         }
-        if (quadros < TAXA / 2) throw IllegalStateException("o áudio é curto demais para separar (menos de meio segundo)")
+        if (quadros < TAXA / 2) throw IllegalStateException(tr("o áudio é curto demais para separar (menos de meio segundo)"))
 
         // 2) Separa em blocos com o modelo.
-        aoEtapa("Separando a voz da música")
+        aoEtapa(tr("Separando a voz da música"))
         aoProgresso(0f)
         ajustarModelo()
         val env = OrtEnvironment.getEnvironment()
-        val opcoes = OrtSession.SessionOptions().apply {
-            setIntraOpNumThreads(Runtime.getRuntime().availableProcessors().coerceIn(2, 4))
-            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-            // Sem "reserva" de memória do ONNX Runtime: ele guardava mais de 1 GB à toa.
-            setCPUArenaAllocator(false)
-            setMemoryPatternOptimization(false)
+        val nucleos = nucleosRapidos()
+        fun criarSessao(xnn: Boolean): OrtSession {
+            val opcoes = OrtSession.SessionOptions().apply {
+                setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+                // Sem "reserva" de memória do ONNX Runtime: ele guardava mais de 1 GB à toa.
+                setCPUArenaAllocator(false)
+                setMemoryPatternOptimization(false)
+                if (xnn) {
+                    // XNNPACK: acelerador de redes neurais para processadores ARM (mesma conta, mesma qualidade).
+                    addXnnpack(mapOf("intra_op_num_threads" to nucleos.toString()))
+                    setIntraOpNumThreads(1)
+                } else setIntraOpNumThreads(nucleos)
+            }
+            return env.createSession(arquivoModelo.absolutePath, opcoes)
         }
-        val sessao = env.createSession(arquivoModelo.absolutePath, opcoes)
-        val nomeEntrada = sessao.inputNames.first()
+        // Na 1ª separação o app mede qual jeito é mais rápido neste celular e guarda a escolha.
+        val pref = ctx.getSharedPreferences("separador", android.content.Context.MODE_PRIVATE)
+        val escolhido = pref.getString("motor", "")
+        val sessoes = HashMap<String, OrtSession>()
+        fun sessao(qual: String): OrtSession = sessoes.getOrPut(qual) { criarSessao(qual == "xnn") }
+        var atual = when (escolhido) { "cpu" -> "cpu"; "xnn" -> "xnn"; else -> "xnn" }
+        try { sessao(atual) } catch (_: Throwable) { atual = "cpu"; pref.edit().putString("motor", "cpu").apply() }
+        var medindo = escolhido.isNullOrEmpty() && atual == "xnn"
+        var tempoXnn = 0L
+        var chamadas = 0
+        val nomeEntrada = sessao(atual).inputNames.first()
         val forma = longArrayOf(1, 4, 3072, DIM_T.toLong())
         val espectro = EspectroMdx(dimT = DIM_T)
         val demix = DemixMdx(espectro, sobreposicao = SOBREPOSICAO, rodar = { entrada, saida ->
-            OnnxTensor.createTensor(env, FloatBuffer.wrap(entrada), forma).use { t ->
-                sessao.run(mapOf(nomeEntrada to t)).use { r ->
-                    (r.get(0) as OnnxTensor).floatBuffer.get(saida)
+            // trecho em silêncio: não precisa da IA (o resultado seria silêncio de qualquer jeito)
+            var pico = 0f
+            for (v in entrada) { val a = if (v < 0) -v else v; if (a > pico) pico = a }
+            if (pico < 1e-5f) {
+                java.util.Arrays.fill(saida, 0f)
+            } else {
+                val ini = System.nanoTime()
+                fun rodarCom(q: String) = OnnxTensor.createTensor(env, FloatBuffer.wrap(entrada), forma).use { t ->
+                    sessao(q).run(mapOf(nomeEntrada to t)).use { r ->
+                        (r.get(0) as OnnxTensor).floatBuffer.get(saida)
+                    }
+                }
+                try {
+                    rodarCom(atual)
+                } catch (e: Throwable) {
+                    if (atual != "xnn") throw e
+                    // o acelerador não funcionou neste aparelho: volta para o jeito normal e lembra disso
+                    atual = "cpu"
+                    pref.edit().putString("motor", "cpu").apply()
+                    try { sessoes.remove("xnn")?.close() } catch (_: Exception) {}
+                    rodarCom(atual)
+                }
+                val gasto = System.nanoTime() - ini
+                if (medindo && atual == "cpu" && chamadas < 2) medindo = false
+                if (medindo) {
+                    chamadas++
+                    // bloco 2 com XNNPACK, bloco 4 com o normal (o 1º de cada é aquecimento)
+                    when (chamadas) {
+                        2 -> { tempoXnn = gasto; atual = "cpu" }
+                        4 -> {
+                            val melhor = if (tempoXnn <= gasto) "xnn" else "cpu"
+                            atual = melhor
+                            pref.edit().putString("motor", melhor).apply()
+                            sessoes.keys.filter { it != melhor }.forEach { k -> try { sessoes.remove(k)?.close() } catch (_: Exception) {} }
+                        }
+                    }
                 }
             }
         })
@@ -235,7 +299,7 @@ class Separador(private val ctx: Context) {
                         if (!ok) throw CanceladoException()
 
                         // 3) Monta o instrumental e a voz (voz = mistura - instrumental).
-                        aoEtapa("Finalizando")
+                        aoEtapa(tr("Finalizando"))
                         val arqInst = File(pasta, "instrumental.f32")
                         val arqVoz = File(pasta, "voz.f32")
                         RandomAccessFile(arqInst, "rw").use { ri ->
@@ -259,7 +323,7 @@ class Separador(private val ctx: Context) {
                 }
             }
         } finally {
-            try { sessao.close() } catch (_: Exception) {}
+            sessoes.values.forEach { try { it.close() } catch (_: Exception) {} }
             arqRes.delete(); arqDiv.delete()
         }
     }

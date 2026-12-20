@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.content.Context
 import android.media.MediaPlayer
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -35,7 +37,7 @@ data class Musica(val id: String, val nome: String, val clima: String, val url: 
 object Musicas {
     private const val CATALOGO = "https://raw.githubusercontent.com/davileo005-svg/editando-ai-android/main/musicas.json"
     val CLIMAS = listOf(
-        "animada" to "Animada", "calma" to "Calma", "epica" to "Épica", "lofi" to "Lo-fi", "motivacional" to "Motivacional",
+        "animada" to tr("Animada"), "calma" to tr("Calma"), "epica" to tr("Épica"), "lofi" to tr("Lo-fi"), "motivacional" to tr("Motivacional"),
     )
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("musicas", Context.MODE_PRIVATE)
@@ -99,7 +101,7 @@ object Musicas {
                 erro = e
             }
         }
-        throw erro ?: java.io.IOException("música indisponível")
+        throw erro ?: java.io.IOException(tr("música indisponível"))
     }
 
     /** Música escolhida (ou sorteada sem repetir a última) já baixada no aparelho. */
@@ -128,7 +130,7 @@ object Musicas {
 fun PainelMusica(pr: Projeto) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
-    LinhaSwitch("Música de fundo", "Trilhas livres de direitos autorais", pr.musica) { pr.musica = it }
+    LinhaSwitch(tr("Música de fundo"), tr("Trilhas livres de direitos autorais"), pr.musica) { pr.musica = it }
     if (!pr.musica) return
 
     var catalogo by remember { mutableStateOf(Musicas.salvas(ctx)) }
@@ -153,16 +155,16 @@ fun PainelMusica(pr: Projeto) {
         }
     }
 
-    Text("Clima", color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
+    Text(tr("Clima"), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
     Pilulas(Musicas.CLIMAS, pr.climaMusica) {
         pr.climaMusica = it
         if (pr.faixaMusica != "importada") pr.faixaMusica = "auto"
         parar()
     }
-    Text("Música", color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
+    Text(tr("Música"), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
     val opcoes = buildList {
-        add("auto" to "Surpresa (não repete)")
-        if (temImportada) add("importada" to "Minha música")
+        add("auto" to tr("Surpresa (não repete)"))
+        if (temImportada) add("importada" to tr("Minha música"))
         catalogo.filter { it.clima == pr.climaMusica }.forEach { add(it.id to it.nome) }
     }
     Pilulas(opcoes, pr.faixaMusica) {
@@ -171,7 +173,7 @@ fun PainelMusica(pr: Projeto) {
     }
     val escopo = rememberCoroutineScope()
     var aviso by remember { mutableStateOf("") }
-    val carregando = "Carregando a música..."
+    val carregando = tr("Carregando a música...")
     Row {
         TextButton(onClick = {
             if (tocador != null || aviso == carregando) {
@@ -189,7 +191,7 @@ fun PainelMusica(pr: Projeto) {
                     }
                     if (aviso != carregando) return@launch
                     if (arq == null) {
-                        aviso = "Não deu para carregar a música. Confira a internet."
+                        aviso = tr("Não deu para carregar a música. Confira a internet.")
                         return@launch
                     }
                     try {
@@ -202,14 +204,14 @@ fun PainelMusica(pr: Projeto) {
                         aviso = ""
                     } catch (_: Exception) {
                         parar()
-                        aviso = "Não deu para tocar esta música."
+                        aviso = tr("Não deu para tocar esta música.")
                     }
                 }
             }
-        }) { Text(if (tocador != null) "Parar" else if (aviso == carregando) "Cancelar" else "Ouvir", color = p.roxoTexto) }
-        TextButton(onClick = { importar.launch("audio/*") }) { Text("Importar do celular", color = p.roxoTexto) }
+        }) { Text(if (tocador != null) tr("Parar") else if (aviso == carregando) tr("Cancelar") else tr("Ouvir"), color = p.roxoTexto) }
+        TextButton(onClick = { importar.launch("audio/*") }) { Text(tr("Importar do celular"), color = p.roxoTexto) }
     }
     if (aviso.isNotEmpty()) Text(aviso, color = p.textoSuave, fontSize = 13.sp)
-    LinhaSlider("Volume da música", pr.volumeMusica, { pr.volumeMusica = it })
-    LinhaSwitch("Abaixar quando falar", "A música fica baixinha enquanto você fala", pr.abaixarMusica) { pr.abaixarMusica = it }
+    LinhaSlider(tr("Volume da música"), pr.volumeMusica, { pr.volumeMusica = it })
+    LinhaSwitch(tr("Abaixar quando falar"), tr("A música fica baixinha enquanto você fala"), pr.abaixarMusica) { pr.abaixarMusica = it }
 }

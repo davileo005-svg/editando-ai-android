@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -67,12 +69,12 @@ fun TelaSeparador(aoVoltar: () -> Unit) {
         info = null; miniatura = null; erroArquivo = ""; prontos.clear()
         val i = withContext(Dispatchers.IO) { try { Midia.info(ctx, u) } catch (_: Exception) { null } }
         if (i == null || !i.temAudio) {
-            erroArquivo = if (i != null) "Esse arquivo não tem som para separar." else "Não consegui abrir esse arquivo. Tente outro."
+            erroArquivo = if (i != null) tr("Esse arquivo não tem som para separar.") else tr("Não consegui abrir esse arquivo. Tente outro.")
             uri = null
             return@LaunchedEffect
         }
         if (i.duracaoS > Separador.MAX_MINUTOS * 60) {
-            erroArquivo = "Esse arquivo tem ${tempoTexto(i.duracaoS)}. O separador aceita até ${Separador.MAX_MINUTOS} minutos: corte um trecho menor."
+            erroArquivo = tr("Esse arquivo tem {0}. O separador aceita até {1} minutos: corte um trecho menor.", tempoTexto(i.duracaoS), Separador.MAX_MINUTOS)
             uri = null
             return@LaunchedEffect
         }
@@ -86,47 +88,47 @@ fun TelaSeparador(aoVoltar: () -> Unit) {
     }
 
     TelaFerramenta(
-        titulo = "Separar voz e música",
-        subtitulo = "Tire a voz de uma música, deixe só a voz, ou tire a música de fundo do seu vídeo. A inteligência artificial roda no seu celular.",
+        titulo = tr("Separar voz e música"),
+        subtitulo = tr("Tire a voz de uma música, deixe só a voz, ou tire a música de fundo do seu vídeo. A inteligência artificial roda no seu celular."),
         aoVoltar = { if (tarefa.trabalhando) tarefa.cancelar(); aoVoltar() },
     ) {
         val i = info
         if (uri == null || i == null) {
             if (erroArquivo.isNotEmpty()) Aviso(erroArquivo)
-            TituloKit("1. Escolha a música ou o vídeo")
+            TituloKit(tr("1. Escolha a música ou o vídeo"))
             EscolherArquivo(aceitaAudio = true) { uri = it }
-            if (!modeloPronto) Aviso("Na primeira vez, o app baixa o separador de voz (67 MB). Use o Wi‑Fi. Depois disso funciona sem internet.")
+            if (!modeloPronto) Aviso(tr("Na primeira vez, o app baixa o separador de voz (67 MB). Use o Wi‑Fi. Depois disso funciona sem internet."))
             return@TelaFerramenta
         }
 
-        TituloKit("1. Arquivo")
+        TituloKit(tr("1. Arquivo"))
         CartaoArquivo(i, miniatura, if (tarefa.trabalhando) null else ({ uri = null; info = null; prontos.clear(); tarefa.estado = "ocioso" }))
 
         if (tarefa.estado == "pronto" && prontos.isNotEmpty()) {
-            TituloKit("Pronto!")
+            TituloKit(tr("Pronto!"))
             prontos.forEach { (titulo, a) -> CartaoPronto(titulo, a) }
-            BotaoPrincipal("Separar outro arquivo") { uri = null; info = null; prontos.clear(); tarefa.estado = "ocioso" }
+            BotaoPrincipal(tr("Separar outro arquivo")) { uri = null; info = null; prontos.clear(); tarefa.estado = "ocioso" }
             return@TelaFerramenta
         }
 
-        TituloKit("2. O que você quer?")
+        TituloKit(tr("2. O que você quer?"))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (i.temVideo) {
                 OpcaoGrande(
-                    "Tirar a música de fundo do vídeo", "O vídeo continua igual, só com a sua voz. Bom para trocar a música depois.",
+                    tr("Tirar a música de fundo do vídeo"), tr("O vídeo continua igual, só com a sua voz. Bom para trocar a música depois."),
                     modo == "video", Icons.Outlined.MusicOff, habilitada = !tarefa.trabalhando,
                 ) { modo = "video" }
             }
-            OpcaoGrande("Tirar a voz (instrumental)", "Só a música, sem ninguém cantando. Para karaokê, cover ou fundo de vídeo.", modo == "instrumental", Icons.Outlined.LibraryMusic, habilitada = !tarefa.trabalhando) { modo = "instrumental" }
-            OpcaoGrande("Deixar só a voz", "A voz sozinha, sem a música (acapella).", modo == "voz", Icons.Outlined.MicExternalOn, habilitada = !tarefa.trabalhando) { modo = "voz" }
-            OpcaoGrande("Os dois separados", "Um arquivo com a voz e outro com o instrumental.", modo == "ambos", Icons.Outlined.Splitscreen, habilitada = !tarefa.trabalhando) { modo = "ambos" }
+            OpcaoGrande(tr("Tirar a voz (instrumental)"), tr("Só a música, sem ninguém cantando. Para karaokê, cover ou fundo de vídeo."), modo == "instrumental", Icons.Outlined.LibraryMusic, habilitada = !tarefa.trabalhando) { modo = "instrumental" }
+            OpcaoGrande(tr("Deixar só a voz"), tr("A voz sozinha, sem a música (acapella)."), modo == "voz", Icons.Outlined.MicExternalOn, habilitada = !tarefa.trabalhando) { modo = "voz" }
+            OpcaoGrande(tr("Os dois separados"), tr("Um arquivo com a voz e outro com o instrumental."), modo == "ambos", Icons.Outlined.Splitscreen, habilitada = !tarefa.trabalhando) { modo = "ambos" }
         }
 
         if (modo != "video") {
-            TituloKit("3. Formato do arquivo")
+            TituloKit(tr("3. Formato do arquivo"))
             Cartao {
                 LinhaSegmentos(
-                    "Salvar como", if (formato == "mp3") "MP3 320 kbps: toca em qualquer lugar." else "WAV: sem compressão, arquivo grande.",
+                    tr("Salvar como"), if (formato == "mp3") tr("MP3 320 kbps: toca em qualquer lugar.") else tr("WAV: sem compressão, arquivo grande."),
                     listOf("mp3" to "MP3", "wav" to "WAV"), formato,
                 ) { if (!tarefa.trabalhando) formato = it }
             }
@@ -138,10 +140,10 @@ fun TelaSeparador(aoVoltar: () -> Unit) {
             else -> {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Leva mais ou menos 1 minuto para cada minuto de áudio (depende do celular). Esse tem ${tempoTexto(i.duracaoS)}.",
+                    tr("Leva mais ou menos 1 minuto para cada minuto de áudio (depende do celular). Esse tem {0}.", tempoTexto(i.duracaoS)),
                     color = p.textoSuave, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier,
                 )
-                BotaoPrincipal("Separar") {
+                BotaoPrincipal(tr("Separar")) {
                     val u = uri ?: return@BotaoPrincipal
                     val pasta = Galeria.temporaria(ctx, "separador")
                     val base = i.nome.substringBeforeLast('.').take(40).ifBlank { "Editando.ai" }
@@ -150,7 +152,7 @@ fun TelaSeparador(aoVoltar: () -> Unit) {
                     prontos.clear()
                     tarefa.rodar({
                         if (!separador.modeloPronto()) {
-                            tarefa.etapa("Baixando o separador (só na primeira vez)")
+                            tarefa.etapa(tr("Baixando o separador (só na primeira vez)"))
                             separador.baixarModelo({ tarefa.progresso(it) }, { tarefa.cancelado })
                             modeloPronto = true
                         }
@@ -158,12 +160,12 @@ fun TelaSeparador(aoVoltar: () -> Unit) {
                             u, pasta,
                             aoEtapa = { tarefa.etapa(it) },
                             aoProgresso = { tarefa.progresso(it) },
-                            aoEstimativa = { s -> tarefa.detalhe(if (s < 60) "falta menos de 1 min" else "faltam uns ${(s + 30) / 60} min") },
+                            aoEstimativa = { s -> tarefa.detalhe(if (s < 60) tr("falta menos de 1 min") else tr("faltam uns {0} min", (s + 30) / 60)) },
                             cancelado = { tarefa.cancelado },
                         )
                         val resultados = ArrayList<Pair<String, ArquivoSalvo>>()
                         fun exportarAudio(qual: File, titulo: String, sufixo: String) {
-                            tarefa.etapa("Salvando: " + titulo.lowercase())
+                            tarefa.etapa(tr("Salvando: ") + titulo.lowercase())
                             val arq = File(pasta, sufixo + "." + f)
                             val saida = if (f == "wav") SaidaWav(arq, Separador.TAXA) else SaidaMp3(arq, Separador.TAXA, 320)
                             try {
@@ -173,14 +175,14 @@ fun TelaSeparador(aoVoltar: () -> Unit) {
                             resultados += titulo to Galeria.salvar(ctx, arq, "$base ($sufixo).$f", TipoArquivo.Audio, if (f == "wav") "audio/wav" else "audio/mpeg")
                         }
                         when (m) {
-                            "instrumental" -> exportarAudio(res.instrumental, "Instrumental (sem voz)", "instrumental")
-                            "voz" -> exportarAudio(res.voz, "Só a voz", "voz")
+                            "instrumental" -> exportarAudio(res.instrumental, tr("Instrumental (sem voz)"), "instrumental")
+                            "voz" -> exportarAudio(res.voz, tr("Só a voz"), "voz")
                             "ambos" -> {
-                                exportarAudio(res.voz, "Só a voz", "voz")
-                                exportarAudio(res.instrumental, "Instrumental (sem voz)", "instrumental")
+                                exportarAudio(res.voz, tr("Só a voz"), "voz")
+                                exportarAudio(res.instrumental, tr("Instrumental (sem voz)"), "instrumental")
                             }
                             else -> {
-                                tarefa.etapa("Montando o vídeo só com a voz")
+                                tarefa.etapa(tr("Montando o vídeo só com a voz"))
                                 val m4a = File(pasta, "voz.m4a")
                                 val aac = SaidaAac(m4a, Separador.TAXA, 192)
                                 try {
@@ -190,7 +192,7 @@ fun TelaSeparador(aoVoltar: () -> Unit) {
                                 val mp4 = File(pasta, "video.mp4")
                                 Midia.trocarAudioDoVideo(ctx, u, m4a, mp4) { tarefa.cancelado }
                                 tarefa.progresso(1f)
-                                resultados += "Vídeo sem a música de fundo" to Galeria.salvar(ctx, mp4, "$base (so voz).mp4", TipoArquivo.Video, "video/mp4")
+                                resultados += tr("Vídeo sem a música de fundo") to Galeria.salvar(ctx, mp4, "$base (so voz).mp4", TipoArquivo.Video, "video/mp4")
                             }
                         }
                         res.instrumental.delete(); res.voz.delete()

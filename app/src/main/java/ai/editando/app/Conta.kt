@@ -32,9 +32,9 @@ class Conta(context: Context) {
     suspend fun cadastrar(emailDigitado: String, senha: String, whatsapp: String, nome: String): Resultado {
         val e = emailDigitado.trim().lowercase()
         validarEmail(e)?.let { return Resultado.Erro(it) }
-        if (senha.length < 6) return Resultado.Erro("A senha precisa ter pelo menos 6 caracteres.")
+        if (senha.length < 6) return Resultado.Erro(tr("A senha precisa ter pelo menos 6 caracteres."))
         val zap = whatsapp.filter { it.isDigit() }
-        if (zap.length < 10) return Resultado.Erro("Digite o seu WhatsApp com DDD.")
+        if (zap.length < 10) return Resultado.Erro(tr("Digite o seu WhatsApp com DDD."))
         val numero = if (zap.startsWith("55") && zap.length >= 12) "+$zap" else "+55$zap"
         val corpo = JSONObject()
             .put("email", e)
@@ -43,9 +43,9 @@ class Conta(context: Context) {
         return pedirSessao("/auth/v1/signup", corpo, "email") { codigo, erro ->
             when {
                 erro.contains("already", true) || erro.contains("registered", true) ->
-                    "Esse e-mail já tem conta. Toque em \"Já tenho conta\" para entrar."
+                    tr("Esse e-mail já tem conta. Toque em \"Já tenho conta\" para entrar.")
                 erro.contains("password", true) -> "Senha fraca: use pelo menos 6 caracteres, misturando letras e números."
-                codigo == 429 -> "Muitas tentativas. Espere alguns minutos e tente de novo."
+                codigo == 429 -> tr("Muitas tentativas. Espere alguns minutos e tente de novo.")
                 else -> null
             }
         }
@@ -54,13 +54,13 @@ class Conta(context: Context) {
     suspend fun entrar(emailDigitado: String, senha: String): Resultado {
         val e = emailDigitado.trim().lowercase()
         validarEmail(e)?.let { return Resultado.Erro(it) }
-        if (senha.isEmpty()) return Resultado.Erro("Digite a sua senha.")
+        if (senha.isEmpty()) return Resultado.Erro(tr("Digite a sua senha."))
         val corpo = JSONObject().put("email", e).put("password", senha)
         return pedirSessao("/auth/v1/token?grant_type=password", corpo, "email") { codigo, erro ->
             when {
                 erro.contains("invalid", true) -> "E-mail ou senha errados."
                 erro.contains("not confirmed", true) -> "Confirme o seu e-mail antes de entrar."
-                codigo == 429 -> "Muitas tentativas. Espere alguns minutos e tente de novo."
+                codigo == 429 -> tr("Muitas tentativas. Espere alguns minutos e tente de novo.")
                 else -> null
             }
         }
@@ -79,8 +79,8 @@ class Conta(context: Context) {
         return try {
             val (codigo, _) = chamar("POST", "/auth/v1/recover?redirect_to=$PAGINA_NOVA_SENHA", JSONObject().put("email", e), null)
             if (codigo in 200..299) Resultado.Ok
-            else if (codigo == 429) Resultado.Erro("Já mandamos um e-mail há pouco. Espere alguns minutos.")
-            else Resultado.Erro("Não deu para mandar o e-mail agora. Fale com o suporte pelo WhatsApp.")
+            else if (codigo == 429) Resultado.Erro(tr("Já mandamos um e-mail há pouco. Espere alguns minutos."))
+            else Resultado.Erro(tr("Não deu para mandar o e-mail agora. Fale com o suporte pelo WhatsApp."))
         } catch (_: IOException) {
             Resultado.Erro(SEM_INTERNET)
         }
@@ -116,7 +116,7 @@ class Conta(context: Context) {
         if (renovar.isBlank()) throw ContaInvalida()
         val (codigo, json) = chamar("POST", "/auth/v1/token?grant_type=refresh_token", JSONObject().put("refresh_token", renovar), null)
         if (codigo in 400..499) throw ContaInvalida()
-        if (codigo !in 200..299) throw IOException("HTTP $codigo")
+        if (codigo !in 200..299) throw IOException("HTTP ${codigo}")
         salvarSessao(json, prefs.getString(K_PROVEDOR, "email") ?: "email")
         return json.optString("access_token")
     }
@@ -146,7 +146,7 @@ class Conta(context: Context) {
                 limpar()
                 Resultado.Ok
             } else {
-                Resultado.Erro("Não deu para excluir a conta agora. Tente de novo ou fale com o suporte.")
+                Resultado.Erro(tr("Não deu para excluir a conta agora. Tente de novo ou fale com o suporte."))
             }
         } catch (_: ContaInvalida) {
             limpar()
@@ -174,11 +174,11 @@ class Conta(context: Context) {
                 salvarSessao(json, provedor)
                 Resultado.Ok
             } else if (codigo in 200..299) {
-                Resultado.Erro("Conta criada! Confirme o seu e-mail e depois toque em \"Já tenho conta\".")
+                Resultado.Erro(tr("Conta criada! Confirme o seu e-mail e depois toque em \"Já tenho conta\"."))
             } else {
                 val erro = listOf("msg", "error_description", "message", "error", "error_code")
                     .map { json.optString(it) }.firstOrNull { it.isNotBlank() } ?: ""
-                Resultado.Erro(traduzir(codigo, erro) ?: "Não deu certo agora ($codigo). Tente de novo.")
+                Resultado.Erro(traduzir(codigo, erro) ?: tr("Não deu certo agora ({0}). Tente de novo.", codigo))
             }
         } catch (_: IOException) {
             Resultado.Erro(SEM_INTERNET)

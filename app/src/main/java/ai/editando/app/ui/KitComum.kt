@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.app.Activity
 import android.media.MediaPlayer
 import android.net.Uri
@@ -103,7 +105,7 @@ class Tarefa {
         if (trabalhando) return
         cancelado = false
         estado = "trabalhando"
-        etapa = "Preparando"; detalhe = ""; progresso = 0f; erro = ""
+        etapa = tr("Preparando"); detalhe = ""; progresso = 0f; erro = ""
         inicio = System.currentTimeMillis()
         Thread {
             try {
@@ -150,7 +152,7 @@ fun TelaFerramenta(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = aoVoltar) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar", tint = p.texto)
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Voltar"), tint = p.texto)
             }
             Text(titulo, color = p.texto, fontSize = 22.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp)
         }
@@ -174,15 +176,15 @@ fun EscolherArquivo(aceitaAudio: Boolean, aceitaVideo: Boolean = true, aoEscolhe
     val arquivos = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> u?.let(aoEscolher) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
         if (aceitaVideo) {
-            BotaoEscolha(Icons.Outlined.VideoLibrary, "Escolher vídeo da galeria", "Vídeos do celular") {
+            BotaoEscolha(Icons.Outlined.VideoLibrary, tr("Escolher vídeo da galeria"), tr("Vídeos do celular")) {
                 galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
             }
         }
         if (aceitaAudio) {
             BotaoEscolha(
                 if (aceitaVideo) Icons.Outlined.FolderOpen else Icons.Outlined.AudioFile,
-                if (aceitaVideo) "Escolher arquivo de áudio ou vídeo" else "Escolher arquivo de áudio",
-                "MP3, M4A, WAV, OGG, MP4, MOV…",
+                if (aceitaVideo) tr("Escolher arquivo de áudio ou vídeo") else tr("Escolher arquivo de áudio"),
+                tr("MP3, M4A, WAV, OGG, MP4, MOV…"),
             ) {
                 arquivos.launch(if (aceitaVideo) arrayOf("audio/*", "video/*") else arrayOf("audio/*"))
             }
@@ -237,11 +239,11 @@ fun CartaoArquivo(info: InfoMidia, miniatura: android.graphics.Bitmap?, aoTrocar
                     add(tempoTexto(info.duracaoS))
                     if (info.tamanhoBytes > 0) add(tamanhoTexto(info.tamanhoBytes))
                     if (info.temVideo) add("${info.larguraTela}×${info.alturaTela}")
-                    else if (info.temAudio && info.kbpsAudio > 0) add("${info.kbpsAudio} kbps")
+                    else if (info.temAudio && info.kbpsAudio > 0) add(tr("{0} kbps", info.kbpsAudio))
                 }
                 Text(partes.joinToString(" · "), color = p.textoSuave, fontSize = 13.sp)
             }
-            if (aoTrocar != null) TextButton(onClick = aoTrocar) { Text("Trocar", color = p.roxoTexto) }
+            if (aoTrocar != null) TextButton(onClick = aoTrocar) { Text(tr("Trocar"), color = p.roxoTexto) }
         }
     }
 }
@@ -350,13 +352,13 @@ fun CartaoProgresso(t: Tarefa) {
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                (if (porcento < 1) "Trabalhando…" else "$porcento%") + " · " + tempo +
+                (if (porcento < 1) tr("Trabalhando…") else "$porcento%") + " · " + tempo +
                     if (t.detalhe.isNotEmpty()) " · " + t.detalhe else "",
                 color = p.textoSuave, fontSize = 13.sp, modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { t.cancelar() }) { Text("Cancelar", color = p.erroTexto) }
+            TextButton(onClick = { t.cancelar() }) { Text(tr("Cancelar"), color = p.erroTexto) }
         }
-        Text("Deixe o app aberto até terminar.", color = p.textoSuave, fontSize = 12.sp)
+        Text(tr("Deixe o app aberto até terminar."), color = p.textoSuave, fontSize = 12.sp)
     }
 }
 
@@ -374,11 +376,11 @@ fun CartaoErro(texto: String, aoTentar: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = p.erroTexto)
             Spacer(Modifier.width(10.dp))
-            Text("Não deu certo", color = p.erroTexto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Não deu certo"), color = p.erroTexto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(6.dp))
         Text(texto, color = p.texto, fontSize = 14.sp, lineHeight = 19.sp)
-        TextButton(onClick = aoTentar) { Text("Tentar de novo", color = p.roxoTexto) }
+        TextButton(onClick = aoTentar) { Text(tr("Tentar de novo"), color = p.roxoTexto) }
     }
 }
 
@@ -393,7 +395,7 @@ fun CartaoPronto(titulo: String, a: ArquivoSalvo) {
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(titulo, color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text(tamanhoTexto(a.tamanho) + " · salvo em " + a.ondeFica, color = p.textoSuave, fontSize = 13.sp)
+                Text(tamanhoTexto(a.tamanho) + tr(" · salvo em ") + a.ondeFica, color = p.textoSuave, fontSize = 13.sp)
             }
         }
         if (a.mime.startsWith("audio/")) {
@@ -405,7 +407,7 @@ fun CartaoPronto(titulo: String, a: ArquivoSalvo) {
             OutlinedButton(onClick = { Galeria.abrir(ctx, a) }, modifier = Modifier.weight(1f)) {
                 Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = p.roxoTexto, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Abrir", color = p.roxoTexto)
+                Text(tr("Abrir"), color = p.roxoTexto)
             }
             Button(
                 onClick = { Galeria.compartilhar(ctx, a) },
@@ -414,7 +416,7 @@ fun CartaoPronto(titulo: String, a: ArquivoSalvo) {
             ) {
                 Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Enviar")
+                Text(tr("Enviar"))
             }
         }
     }
@@ -452,7 +454,7 @@ fun TocadorAudio(uri: Uri) {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (tocando) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, contentDescription = if (tocando) "Pausar" else "Ouvir", tint = Color.White)
+            Icon(if (tocando) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, contentDescription = if (tocando) tr("Pausar") else tr("Ouvir"), tint = Color.White)
         }
         Spacer(Modifier.width(12.dp))
         LinearProgressIndicator(

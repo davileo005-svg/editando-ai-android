@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Public
@@ -67,20 +70,20 @@ private const val CREDITOS = """O Editando.ai usa estes programas abertos. Obrig
 • Fontes Manrope (The Manrope Project Authors) e Bricolage Grotesque (AteliER Triay). SIL Open Font License 1.1."""
 
 private val PERGUNTAS = listOf(
-    "Meu vídeo vai para algum servidor?" to
-        "Não. A edição é feita no seu próprio celular e o vídeo fica só com você.",
-    "Como atualizo o app?" to
-        "Pela Play Store, como qualquer outro app. Deixe a atualização automática ligada.",
-    "Esqueci a minha senha" to
-        "Na tela de entrar, toque em \"Esqueci minha senha\" e mandamos um link para o seu e-mail. Se entrou com o Google, é só tocar em Continuar com Google.",
-    "Como apago a minha conta?" to
-        "Aqui mesmo, no fim desta tela, em \"Excluir minha conta\". Apaga o seu cadastro (e-mail, WhatsApp e nome) dos nossos servidores.",
-    "Os vídeos que eu fiz somem se eu sair?" to
-        "Não. Os vídeos ficam na galeria do seu celular, mesmo saindo da conta.",
+    tr("Meu vídeo vai para algum servidor?") to
+        tr("Não. A edição é feita no seu próprio celular e o vídeo fica só com você."),
+    tr("Como atualizo o app?") to
+        tr("Pela Play Store, como qualquer outro app. Deixe a atualização automática ligada."),
+    tr("Esqueci a minha senha") to
+        tr("Na tela de entrar, toque em \"Esqueci minha senha\" e mandamos um link para o seu e-mail. Se entrou com o Google, é só tocar em Continuar com Google."),
+    tr("Como apago a minha conta?") to
+        tr("Aqui mesmo, no fim desta tela, em \"Excluir minha conta\". Apaga o seu cadastro (e-mail, WhatsApp e nome) dos nossos servidores."),
+    tr("Os vídeos que eu fiz somem se eu sair?") to
+        tr("Não. Os vídeos ficam na galeria do seu celular, mesmo saindo da conta."),
 )
 
 @Composable
-fun TelaConta(conta: Conta, aoSair: () -> Unit, aoExcluida: () -> Unit) {
+fun TelaConta(conta: Conta, aoSair: () -> Unit, aoExcluida: () -> Unit, aoAjustes: () -> Unit = {}) {
     val p = LocalPaleta.current
     val contexto = LocalContext.current
     val escopo = rememberCoroutineScope()
@@ -97,7 +100,7 @@ fun TelaConta(conta: Conta, aoSair: () -> Unit, aoExcluida: () -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp),
     ) {
-        Cabecalho("Minha conta")
+        Cabecalho(tr("Minha conta"))
 
         Column(Modifier.padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(12.dp))
@@ -117,7 +120,7 @@ fun TelaConta(conta: Conta, aoSair: () -> Unit, aoExcluida: () -> Unit) {
                         Text(email, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            if (conta.entrouComGoogle) "Conta Google" else "Conta com e-mail",
+                            if (conta.entrouComGoogle) tr("Conta Google") else tr("Conta com e-mail"),
                             color = p.verde,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -130,39 +133,44 @@ fun TelaConta(conta: Conta, aoSair: () -> Unit, aoExcluida: () -> Unit) {
                 }
             }
 
-            TituloSecao("Contato e suporte")
+            TituloSecao(ai.editando.app.tr("Preferências"))
+            Cartao {
+                Item(Icons.Outlined.Settings, ai.editando.app.tr("Ajustes"), ai.editando.app.tr("Padrões dos vídeos, idioma, tema e notificações")) { aoAjustes() }
+            }
+
+            TituloSecao(tr("Contato e suporte"))
             Cartao {
                 Item(Icons.AutoMirrored.Outlined.Chat, "WhatsApp", "+55 61 99398-5303") {
                     abrirLink(contexto, WHATSAPP_SUPORTE)
                 }
                 Divisor()
-                Item(Icons.Outlined.Email, "E-mail", "editando.ai.00@gmail.com") {
+                Item(Icons.Outlined.Email, tr("E-mail"), "editando.ai.00@gmail.com") {
                     abrirLink(contexto, EMAIL_SUPORTE)
                 }
                 Divisor()
-                Item(Icons.Outlined.Public, "Redes sociais", "Instagram, TikTok e novidades") {
+                Item(Icons.Outlined.Public, tr("Redes sociais"), tr("Instagram, TikTok e novidades")) {
                     abrirLink(contexto, "https://linktr.ee/editando.ai.00")
                 }
                 Divisor()
-                Item(Icons.Outlined.Build, "Relatar um problema", "Manda os dados do aparelho pelo WhatsApp") {
+                Item(Icons.Outlined.Build, tr("Relatar um problema"), tr("Manda os dados do aparelho pelo WhatsApp")) {
                     ai.editando.app.Erros.enviarWhatsApp(
                         contexto,
-                        ai.editando.app.Erros.montar(contexto, "Relato do cliente", "O que aconteceu: "),
+                        ai.editando.app.Erros.montar(contexto, tr("Relato do cliente"), tr("O que aconteceu: ")),
                     )
                 }
                 Divisor()
-                Item(Icons.Outlined.Lock, "Política de privacidade", "Quais dados usamos e por quê") {
+                Item(Icons.Outlined.Lock, tr("Política de privacidade"), tr("Quais dados usamos e por quê")) {
                     abrirLink(contexto, LINK_PRIVACIDADE)
                 }
                 Divisor()
-                Item(Icons.Outlined.Info, "Termos de uso", "As regras para usar o app") {
+                Item(Icons.Outlined.Info, tr("Termos de uso"), tr("As regras para usar o app")) {
                     abrirLink(contexto, LINK_TERMOS)
                 }
                 Divisor()
-                Item(Icons.Outlined.Info, "Créditos e licenças", "Programas abertos usados no app") { creditos = true }
+                Item(Icons.Outlined.Info, tr("Créditos e licenças"), tr("Programas abertos usados no app")) { creditos = true }
             }
 
-            TituloSecao("Perguntas frequentes")
+            TituloSecao(tr("Perguntas frequentes"))
             Cartao {
                 PERGUNTAS.forEachIndexed { i, (pergunta, resposta) ->
                     if (i > 0) Divisor()
@@ -175,14 +183,14 @@ fun TelaConta(conta: Conta, aoSair: () -> Unit, aoExcluida: () -> Unit) {
                 onClick = { confirmarSaida = true },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Sair da conta", color = p.erroTexto)
+                Text(tr("Sair da conta"), color = p.erroTexto)
             }
             Spacer(Modifier.height(8.dp))
             TextButton(
                 onClick = { erroExclusao = null; confirmarExclusao = true },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Excluir minha conta", color = p.textoSuave, fontSize = 13.sp)
+                Text(tr("Excluir minha conta"), color = p.textoSuave, fontSize = 13.sp)
             }
         }
     }
@@ -190,12 +198,12 @@ fun TelaConta(conta: Conta, aoSair: () -> Unit, aoExcluida: () -> Unit) {
     if (confirmarExclusao) {
         AlertDialog(
             onDismissRequest = { if (!excluindo) confirmarExclusao = false },
-            title = { Text("Excluir a sua conta?") },
+            title = { Text(tr("Excluir a sua conta?")) },
             text = {
                 Column {
                     Text(
-                        "Isso apaga para sempre o seu cadastro nos nossos servidores (e-mail, WhatsApp e nome). " +
-                            "Os vídeos que estão na galeria do celular continuam com você. Não dá para desfazer.",
+                        tr("Isso apaga para sempre o seu cadastro nos nossos servidores (e-mail, WhatsApp e nome). ") +
+                            tr("Os vídeos que estão na galeria do celular continuam com você. Não dá para desfazer."),
                     )
                     erroExclusao?.let { Text(it, color = p.erroTexto, modifier = Modifier.padding(top = 10.dp)) }
                 }
@@ -213,10 +221,10 @@ fun TelaConta(conta: Conta, aoSair: () -> Unit, aoExcluida: () -> Unit) {
                             excluindo = false
                         }
                     },
-                ) { Text(if (excluindo) "Excluindo…" else "Excluir para sempre", color = p.erroTexto) }
+                ) { Text(if (excluindo) tr("Excluindo…") else tr("Excluir para sempre"), color = p.erroTexto) }
             },
             dismissButton = {
-                TextButton(enabled = !excluindo, onClick = { confirmarExclusao = false }) { Text("Cancelar", color = p.roxoTexto) }
+                TextButton(enabled = !excluindo, onClick = { confirmarExclusao = false }) { Text(tr("Cancelar"), color = p.roxoTexto) }
             },
             containerColor = p.superficie,
             titleContentColor = p.texto,
@@ -227,14 +235,14 @@ fun TelaConta(conta: Conta, aoSair: () -> Unit, aoExcluida: () -> Unit) {
     if (creditos) {
         AlertDialog(
             onDismissRequest = { creditos = false },
-            title = { Text("Créditos e licenças") },
+            title = { Text(tr("Créditos e licenças")) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(CREDITOS, fontSize = 13.sp, lineHeight = 18.sp)
                 }
             },
             confirmButton = {
-                TextButton(onClick = { creditos = false }) { Text("Fechar", color = p.roxoTexto) }
+                TextButton(onClick = { creditos = false }) { Text(tr("Fechar"), color = p.roxoTexto) }
             },
             containerColor = p.superficie,
             titleContentColor = p.texto,
@@ -245,15 +253,15 @@ fun TelaConta(conta: Conta, aoSair: () -> Unit, aoExcluida: () -> Unit) {
     if (confirmarSaida) {
         AlertDialog(
             onDismissRequest = { confirmarSaida = false },
-            title = { Text("Sair da conta?") },
-            text = { Text("Para entrar de novo, use o seu e-mail e senha, ou o Google.") },
+            title = { Text(tr("Sair da conta?")) },
+            text = { Text(tr("Para entrar de novo, use o seu e-mail e senha, ou o Google.")) },
             confirmButton = {
                 TextButton(onClick = { confirmarSaida = false; aoSair() }) {
-                    Text("Sair", color = p.erroTexto)
+                    Text(tr("Sair"), color = p.erroTexto)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmarSaida = false }) { Text("Cancelar", color = p.roxoTexto) }
+                TextButton(onClick = { confirmarSaida = false }) { Text(tr("Cancelar"), color = p.roxoTexto) }
             },
             containerColor = p.superficie,
             titleContentColor = p.texto,

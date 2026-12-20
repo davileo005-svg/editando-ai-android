@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
@@ -135,7 +137,7 @@ fun Abertura(curta: Boolean = false, aoTerminar: () -> Unit) {
             modifier = Modifier.graphicsLayer { alpha = cena.value },
         ) {
             Text(
-                "seu vídeo,",
+                tr("seu vídeo,"),
                 color = Color.White,
                 fontSize = 34.sp,
                 fontFamily = FonteSerifa,
@@ -216,7 +218,7 @@ private fun Faixa(desloc: Float, entrada: Float, contorno: Boolean, opacidade: F
         TextStyle()
     }
     Text(
-        "EDITANDO  EDITANDO  EDITANDO",
+        tr("EDITANDO  EDITANDO  EDITANDO"),
         color = Color.White.copy(alpha = opacidade),
         fontSize = 96.sp,
         lineHeight = 92.sp,

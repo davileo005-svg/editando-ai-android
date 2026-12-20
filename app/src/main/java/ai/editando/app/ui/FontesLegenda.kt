@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.content.Context
 import android.graphics.Typeface
 import java.io.File
@@ -16,15 +18,17 @@ object FontesLegenda {
     private const val CDN = "https://cdn.jsdelivr.net/npm/@expo-google-fonts"
 
     val OPCOES = listOf(
-        Opcao("padrao", "Do estilo", "Usa a fonte que combina com o estilo escolhido.", "", ""),
-        Opcao("bricolage", "Bricolage", "Moderna e marcante, a mesma do app.", "bricolage_800", "bricolage-grotesque@0.4.2/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf"),
-        Opcao("montserrat", "Montserrat", "Grossa e redonda, clássica dos vídeos virais.", "montserrat_900", "montserrat@0.4.2/900Black/Montserrat_900Black.ttf"),
-        Opcao("poppins", "Poppins", "Limpa e geométrica, ótima para dicas e tutoriais.", "poppins_800", "poppins@0.4.1/800ExtraBold/Poppins_800ExtraBold.ttf"),
-        Opcao("anton", "Anton", "Alta e estreita, cabe mais texto e chama atenção.", "anton_400", "anton@0.4.2/400Regular/Anton_400Regular.ttf"),
-        Opcao("bebas", "Bebas Neue", "Só maiúsculas, estilo cartaz e esporte.", "bebas_400", "bebas-neue@0.4.1/400Regular/BebasNeue_400Regular.ttf"),
-        Opcao("inter", "Inter", "Discreta e muito legível, boa para podcast.", "inter_800", "inter@0.4.3/800ExtraBold/Inter_800ExtraBold.ttf"),
-        Opcao("playfair", "Playfair", "Serifada e elegante, ar de revista.", "playfair_700i", "playfair-display@0.4.2/700Bold_Italic/PlayfairDisplay_700Bold_Italic.ttf"),
-        Opcao("instrument", "Instrument", "Itálico fino, o \"toque de revista\" que está em alta.", "instrument_italic", "instrument-serif@0.4.1/400Regular_Italic/InstrumentSerif_400Regular_Italic.ttf"),
+        Opcao("padrao", tr("Do estilo"), tr("Usa a fonte que combina com o estilo escolhido."), "", ""),
+        Opcao("bricolage", tr("Bricolage"), tr("Moderna e marcante, a mesma do app."), "bricolage_800", "bricolage-grotesque@0.4.2/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf"),
+        Opcao("montserrat", tr("Montserrat"), tr("Grossa e redonda, clássica dos vídeos virais."), "montserrat_900", "montserrat@0.4.2/900Black/Montserrat_900Black.ttf"),
+        Opcao("poppins", tr("Poppins"), tr("Limpa e geométrica, ótima para dicas e tutoriais."), "poppins_800", "poppins@0.4.1/800ExtraBold/Poppins_800ExtraBold.ttf"),
+        Opcao("anton", tr("Anton"), tr("Alta e estreita, cabe mais texto e chama atenção."), "anton_400", "anton@0.4.2/400Regular/Anton_400Regular.ttf"),
+        Opcao("bebas", tr("Bebas Neue"), tr("Só maiúsculas, estilo cartaz e esporte."), "bebas_400", "bebas-neue@0.4.1/400Regular/BebasNeue_400Regular.ttf"),
+        Opcao("inter", tr("Inter"), tr("Discreta e muito legível, boa para podcast."), "inter_800", "inter@0.4.3/800ExtraBold/Inter_800ExtraBold.ttf"),
+        Opcao("playfair", tr("Playfair"), tr("Serifada e elegante, ar de revista."), "playfair_700i", "playfair-display@0.4.2/700Bold_Italic/PlayfairDisplay_700Bold_Italic.ttf"),
+        Opcao("instrument", tr("Instrument"), tr("Itálico fino, o \"toque de revista\" que está em alta."), "instrument_italic", "instrument-serif@0.4.1/400Regular_Italic/InstrumentSerif_400Regular_Italic.ttf"),
+        Opcao("caveat", tr("Caveat"), tr("Letra de mão, com cara de bilhete e diário."), "caveat_700", "caveat@0.4.2/700Bold/Caveat_700Bold.ttf"),
+        Opcao("courier", tr("Courier"), tr("Máquina de escrever, nostálgica."), "courier_700", "courier-prime@0.4.1/700Bold/CourierPrime_700Bold.ttf"),
     )
 
     @Volatile var pasta: File? = null

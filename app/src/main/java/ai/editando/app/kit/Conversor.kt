@@ -1,5 +1,7 @@
 package ai.editando.app.kit
 
+import ai.editando.app.tr
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaFormat
@@ -38,7 +40,7 @@ object Conversor {
         aoProgresso: (Float) -> Unit,
         cancelado: () -> Boolean,
     ): Pair<File, String> {
-        if (!info.temAudio) throw IllegalStateException("esse arquivo não tem áudio")
+        if (!info.temAudio) throw IllegalStateException(tr("esse arquivo não tem áudio"))
         if (formato == "original") {
             val f = File(pasta, "audio.m4a")
             if (Midia.extrairAacSemPerda(ctx, uri, f, cancelado, aoProgresso)) return f to "audio/mp4"
@@ -60,7 +62,7 @@ object Conversor {
                 }.also { saida = it }
                 s.escrever(e, d, n)
             }
-            (saida ?: throw IllegalStateException("não foi possível ler o áudio desse arquivo")).fechar()
+            (saida ?: throw IllegalStateException(tr("não foi possível ler o áudio desse arquivo"))).fechar()
         } catch (e: Exception) {
             saida?.descartar()
             throw e
@@ -83,7 +85,7 @@ object Conversor {
             else -> {
                 val total = alvoMb * 8.0 * 1024 * 1024 * 0.95 / dur / 1000 // kbps
                 val v = (total - audio).roundToInt()
-                if (v < 250) aviso = "O vídeo é longo para caber em $alvoMb MB: a imagem vai ficar com qualidade baixa."
+                if (v < 250) aviso = tr("O vídeo é longo para caber em {0} MB: a imagem vai ficar com qualidade baixa.", alvoMb)
                 val vv = v.coerceAtLeast(250)
                 (when { vv >= 3500 -> 1080; vv >= 1200 -> 720; else -> 480 }) to vv
             }
@@ -226,7 +228,7 @@ object Conversor {
                     e.quadro(px)
                     aoProgresso((i + 1).toFloat() / total)
                 }
-                (enc ?: throw IllegalStateException("não foi possível ler as imagens desse trecho")).terminar()
+                (enc ?: throw IllegalStateException(tr("não foi possível ler as imagens desse trecho"))).terminar()
             }
         } catch (e: Exception) {
             arq.delete()

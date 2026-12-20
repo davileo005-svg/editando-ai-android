@@ -52,23 +52,33 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.editando.app.Conta
+import ai.editando.app.tr
+import ai.editando.app.modelos.Modelo
+import ai.editando.app.modelos.TelaModelos
+import ai.editando.app.modelos.TelaUsarModelo
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.IconButton
 import ai.editando.app.Preferencias
 
-private enum class Aba(val rotulo: String, val icone: ImageVector) {
-    Inicio("Início", Icons.Outlined.Home),
-    Historico("Histórico", Icons.Outlined.History),
-    Ajustes("Ajustes", Icons.Outlined.Tune),
-    Conta("Conta", Icons.Outlined.Person),
+private enum class Aba(val rotuloPt: String, val icone: ImageVector) {
+    Inicio(tr("Início"), Icons.Outlined.Home),
+    Modelos(tr("Modelos"), Icons.Outlined.AutoAwesome),
+    Historico(tr("Histórico"), Icons.Outlined.History),
+    Conta(tr("Conta"), Icons.Outlined.Person);
+    val rotulo: String get() = tr(rotuloPt)
 }
 
 /** Ferramentas do Kit do Criador (abrem em tela cheia). */
-enum class Kit { Conversor, Separador, Gancho, Figurinhas }
+enum class Kit { Conversor, Separador, Gancho, Figurinhas, Reenquadrar, Radar, Dicas }
 
 /** O que está aberto em tela cheia por cima das abas. */
 private sealed interface Aberto {
     data object Nada : Aberto
     data class Editor(val estilo: String, val ferramenta: Ferramenta?, val projetoSalvo: String? = null) : Aberto
     data class DoKit(val kit: Kit) : Aberto
+    data class DoModelo(val modelo: Modelo) : Aberto
+    data object Ajustes : Aberto
 }
 
 @Composable
@@ -115,7 +125,12 @@ fun AppPrincipal(conta: Conta, prefs: Preferencias, aoSair: () -> Unit, aoExclui
                 Kit.Separador -> TelaSeparador(aoVoltar = fechar)
                 Kit.Gancho -> TelaGancho(prefs, aoVoltar = fechar)
                 Kit.Figurinhas -> TelaFigurinhas(aoVoltar = fechar)
+                Kit.Reenquadrar -> TelaReenquadrar(prefs, aoVoltar = fechar)
+                Kit.Radar -> TelaRadar(aoVoltar = fechar, aoAbrirModelo = { aberto = Aberto.DoModelo(it) })
+                Kit.Dicas -> TelaDicas(aoVoltar = fechar)
             }
+            is Aberto.DoModelo -> TelaUsarModelo(a.modelo, prefs, aoVoltar = fechar)
+            Aberto.Ajustes -> TelaCheia(tr("Ajustes"), aoVoltar = fechar) { TelaAjustes(prefs) }
             Aberto.Nada -> Column(
                 Modifier
                     .fillMaxSize()
@@ -143,8 +158,8 @@ fun AppPrincipal(conta: Conta, prefs: Preferencias, aoSair: () -> Unit, aoExclui
                             aoNovoVideo = { abrirEditor(estiloPadrao, null) },
                             aoReeditar = { chave -> aberto = Aberto.Editor(estiloPadrao, null, chave) },
                         )
-                        Aba.Ajustes -> TelaAjustes(prefs)
-                        Aba.Conta -> TelaConta(conta, aoSair, aoExcluida)
+                        Aba.Modelos -> TelaModelos(aoAbrir = { aberto = Aberto.DoModelo(it) })
+                        Aba.Conta -> TelaConta(conta, aoSair, aoExcluida, aoAjustes = { aberto = Aberto.Ajustes })
                     }
                 }
 
@@ -173,7 +188,7 @@ private fun BarraInferior(aba: Aba, aoEscolher: (Aba) -> Unit, aoCriar: () -> Un
             horizontalArrangement = Arrangement.SpaceAround,
         ) {
             ItemBarra(Aba.Inicio, aba == Aba.Inicio) { aoEscolher(Aba.Inicio) }
-            ItemBarra(Aba.Historico, aba == Aba.Historico) { aoEscolher(Aba.Historico) }
+            ItemBarra(Aba.Modelos, aba == Aba.Modelos) { aoEscolher(Aba.Modelos) }
             // Criar
             Box(
                 Modifier
@@ -183,9 +198,9 @@ private fun BarraInferior(aba: Aba, aoEscolher: (Aba) -> Unit, aoCriar: () -> Un
                     .toque { aoCriar() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.Add, contentDescription = "Criar vídeo", tint = Color.White, modifier = Modifier.size(28.dp))
+                Icon(Icons.Outlined.Add, contentDescription = tr("Criar vídeo"), tint = Color.White, modifier = Modifier.size(28.dp))
             }
-            ItemBarra(Aba.Ajustes, aba == Aba.Ajustes) { aoEscolher(Aba.Ajustes) }
+            ItemBarra(Aba.Historico, aba == Aba.Historico) { aoEscolher(Aba.Historico) }
             ItemBarra(Aba.Conta, aba == Aba.Conta) { aoEscolher(Aba.Conta) }
         }
     }
@@ -252,5 +267,19 @@ fun Cabecalho(titulo: String, subtitulo: String? = null) {
                 modifier = Modifier.padding(top = 4.dp).entrada(60, 20f),
             )
         }
+    }
+}
+
+/** Tela cheia com barra de voltar (para abrir uma aba como tela, ex.: Ajustes a partir da Conta). */
+@Composable
+fun TelaCheia(titulo: String, aoVoltar: () -> Unit, conteudo: @Composable () -> Unit) {
+    val p = LocalPaleta.current
+    androidx.activity.compose.BackHandler { aoVoltar() }
+    Column(Modifier.fillMaxSize().background(p.fundo).statusBarsPadding().navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = aoVoltar) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("Voltar"), tint = p.texto) }
+            Text(titulo, color = p.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+        Box(Modifier.weight(1f)) { conteudo() }
     }
 }

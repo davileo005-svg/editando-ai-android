@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -25,21 +27,21 @@ fun AvisoErroAnterior() {
     }
     AlertDialog(
         onDismissRequest = fechar,
-        title = { Text("O app fechou da última vez") },
+        title = { Text(tr("O app fechou da última vez")) },
         text = {
             Text(
-                "Desculpa por isso! Se você mandar o relatório, a gente descobre o que aconteceu e corrige " +
-                    "na próxima atualização. Ele leva só o modelo do celular e o erro técnico, nunca o seu vídeo.",
+                tr("Desculpa por isso! Se você mandar o relatório, a gente descobre o que aconteceu e corrige ") +
+                    tr("na próxima atualização. Ele leva só o modelo do celular e o erro técnico, nunca o seu vídeo."),
             )
         },
         confirmButton = {
             Row {
                 TextButton(onClick = { Erros.enviarWhatsApp(ctx, r); fechar() }) { Text("WhatsApp", color = p.roxoTexto) }
-                TextButton(onClick = { Erros.enviarEmail(ctx, r); fechar() }) { Text("E-mail", color = p.roxoTexto) }
+                TextButton(onClick = { Erros.enviarEmail(ctx, r); fechar() }) { Text(tr("E-mail"), color = p.roxoTexto) }
             }
         },
         dismissButton = {
-            TextButton(onClick = fechar) { Text("Agora não", color = p.textoSuave) }
+            TextButton(onClick = fechar) { Text(tr("Agora não"), color = p.textoSuave) }
         },
         containerColor = p.superficie,
         titleContentColor = p.texto,

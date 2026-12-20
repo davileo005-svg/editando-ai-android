@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -54,8 +56,8 @@ class PreparoLegenda {
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 Text(
-                    if (estado == "erro") "Sem internet para preparar a legenda. Vamos tentar de novo sozinhos."
-                    else "Preparando a legenda precisa… ${(progresso * 100).toInt()}%",
+                    if (estado == "erro") tr("Sem internet para preparar a legenda. Vamos tentar de novo sozinhos.")
+                    else tr("Preparando a legenda precisa… {0}%", (progresso * 100).toInt()),
                     color = p.texto,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -69,7 +71,7 @@ class PreparoLegenda {
                         modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(50)),
                     )
                     Text(
-                        "Só desta vez (cerca de 190 MB). Dá para ir usando o app.",
+                        tr("Só desta vez (cerca de 190 MB). Dá para ir usando o app."),
                         color = p.textoSuave,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(top = 6.dp),

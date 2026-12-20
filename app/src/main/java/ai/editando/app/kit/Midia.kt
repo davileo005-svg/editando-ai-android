@@ -1,5 +1,7 @@
 package ai.editando.app.kit
 
+import ai.editando.app.tr
+
 import android.content.Context
 import android.media.AudioFormat
 import android.media.MediaCodec
@@ -106,7 +108,7 @@ object Midia {
             ex.setDataSource(ctx, uri, null)
             val faixa = (0 until ex.trackCount).firstOrNull {
                 ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-            } ?: throw IllegalStateException("esse arquivo não tem áudio")
+            } ?: throw IllegalStateException(tr("esse arquivo não tem áudio"))
             ex.selectTrack(faixa)
             val formato = ex.getTrackFormat(faixa)
             val duracao = if (formato.containsKey(MediaFormat.KEY_DURATION)) formato.getLong(MediaFormat.KEY_DURATION) else 0L
@@ -240,7 +242,7 @@ object Midia {
             ev.setDataSource(ctx, video, null)
             ea.setDataSource(audioM4a.absolutePath)
             val fv = (0 until ev.trackCount).firstOrNull { ev.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
-                ?: throw IllegalStateException("esse arquivo não tem imagem de vídeo")
+                ?: throw IllegalStateException(tr("esse arquivo não tem imagem de vídeo"))
             ev.selectTrack(fv)
             ea.selectTrack(0)
             val formatoV = ev.getTrackFormat(fv)
@@ -419,5 +421,5 @@ fun tamanhoTexto(b: Long): String = when {
     b >= 1L shl 30 -> "%.1f GB".format(b / 1073741824.0).replace('.', ',')
     b >= 1L shl 20 -> "%.1f MB".format(b / 1048576.0).replace('.', ',')
     b >= 1L shl 10 -> "%d KB".format(b / 1024)
-    else -> "$b bytes"
+    else -> "${b} bytes"
 }

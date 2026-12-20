@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -86,10 +88,10 @@ fun RevisarEdicao(projeto: Projeto, video: String, aoFechar: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = aoFechar) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar", tint = p.texto)
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Voltar"), tint = p.texto)
             }
             Text(
-                "Arrumar a legenda",
+                tr("Arrumar a legenda"),
                 color = p.texto,
                 fontSize = 18.sp,
                 fontFamily = FonteTitulo,
@@ -97,7 +99,7 @@ fun RevisarEdicao(projeto: Projeto, video: String, aoFechar: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "Pronto",
+                tr("Pronto"),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
@@ -149,7 +151,7 @@ private fun AbaLegenda(projeto: Projeto) {
 
     if (palavras.isEmpty()) {
         Text(
-            "Ainda não tem legenda para arrumar. Toque em \"Ver prévia com legendas\" ou exporte o vídeo primeiro.",
+            tr("Ainda não tem legenda para arrumar. Toque em \"Ver prévia com legendas\" ou exporte o vídeo primeiro."),
             color = p.textoSuave,
             fontSize = 15.sp,
             modifier = Modifier.padding(24.dp),
@@ -164,7 +166,7 @@ private fun AbaLegenda(projeto: Projeto) {
     ) {
         item {
             Text(
-                "Toque na palavra que saiu errada para corrigir.",
+                tr("Toque na palavra que saiu errada para corrigir."),
                 color = p.textoSuave,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
@@ -213,7 +215,7 @@ private fun AbaLegenda(projeto: Projeto) {
         var todas by remember(editando) { mutableStateOf(repeticoes > 1) }
         AlertDialog(
             onDismissRequest = { editando = -1 },
-            title = { Text("Corrigir palavra") },
+            title = { Text(tr("Corrigir palavra")) },
             text = {
                 Column {
                     OutlinedTextField(
@@ -232,11 +234,11 @@ private fun AbaLegenda(projeto: Projeto) {
                                 onCheckedChange = { todas = it },
                                 colors = CheckboxDefaults.colors(checkedColor = p.roxo),
                             )
-                            Text("Corrigir as $repeticoes vezes que aparece", color = p.texto, fontSize = 14.sp)
+                            Text(tr("Corrigir as {0} vezes que aparece", repeticoes), color = p.texto, fontSize = 14.sp)
                         }
                     }
                     Text(
-                        "Dica: dá para escrever mais de uma palavra, por exemplo um nome com sobrenome.",
+                        tr("Dica: dá para escrever mais de uma palavra, por exemplo um nome com sobrenome."),
                         color = p.textoSuave,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(top = 8.dp),
@@ -258,10 +260,10 @@ private fun AbaLegenda(projeto: Projeto) {
                         }
                     }
                     editando = -1
-                }) { Text("Salvar", color = p.roxoTexto, fontWeight = FontWeight.Bold) }
+                }) { Text(tr("Salvar"), color = p.roxoTexto, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { editando = -1 }) { Text("Cancelar", color = p.textoSuave) }
+                TextButton(onClick = { editando = -1 }) { Text(tr("Cancelar"), color = p.textoSuave) }
             },
             containerColor = p.superficie,
             titleContentColor = p.texto,
@@ -270,13 +272,13 @@ private fun AbaLegenda(projeto: Projeto) {
 }
 
 private fun descricao(c: Cena): Pair<ImageVector, String> = when (c.tipo) {
-    "numero" -> Icons.Outlined.Numbers to "Número subindo: ${c.prefixo} ${if (c.valor == Math.floor(c.valor)) c.valor.toLong() else c.valor} ${c.sufixo}".replace("  ", " ").trim()
-    "comparacao" -> Icons.Outlined.CompareArrows to "Cartões ${c.esquerda} / ${c.direita}"
-    "dinheiro" -> Icons.Outlined.AttachMoney to "Dinheiro voando: ${c.rotulo}"
-    "processo" -> Icons.Outlined.Settings to "Engrenagens: ${c.rotulo}"
-    "icone" -> Icons.Outlined.AutoAwesome to "Ícone: ${c.rotulo}"
-    "impacto" -> Icons.Outlined.Bolt to "Frase de impacto: " + c.palavras.joinToString(" ") { it.texto.trim() }
-    else -> Icons.Outlined.ShortText to "Tela de frase: " + c.palavras.joinToString(" ") { it.texto.trim() }
+    "numero" -> Icons.Outlined.Numbers to tr("Número subindo: {0} {1} {2}", c.prefixo, if (c.valor == Math.floor(c.valor)) c.valor.toLong() else c.valor, c.sufixo).replace("  ", " ").trim()
+    "comparacao" -> Icons.Outlined.CompareArrows to tr("Cartões {0} / {1}", c.esquerda, c.direita)
+    "dinheiro" -> Icons.Outlined.AttachMoney to tr("Dinheiro voando: {0}", c.rotulo)
+    "processo" -> Icons.Outlined.Settings to tr("Engrenagens: {0}", c.rotulo)
+    "icone" -> Icons.Outlined.AutoAwesome to tr("Ícone: {0}", c.rotulo)
+    "impacto" -> Icons.Outlined.Bolt to tr("Frase de impacto: ") + c.palavras.joinToString(" ") { it.texto.trim() }
+    else -> Icons.Outlined.ShortText to tr("Tela de frase: ") + c.palavras.joinToString(" ") { it.texto.trim() }
 }
 
 @Composable
@@ -316,8 +318,8 @@ private fun AbaAnimacoes(projeto: Projeto, video: String) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Animações da fala", color = p.texto, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text("Desligue as que não gostou", color = p.textoSuave, fontSize = 13.sp)
+                Text(tr("Animações da fala"), color = p.texto, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(tr("Desligue as que não gostou"), color = p.textoSuave, fontSize = 13.sp)
             }
             Switch(
                 checked = projeto.motion,
@@ -328,7 +330,7 @@ private fun AbaAnimacoes(projeto: Projeto, video: String) {
 
         if (palavras == null || duracao <= 0.0) {
             Text(
-                if (palavras == null) "Gere a prévia ou exporte o vídeo primeiro para ver as animações." else "Carregando…",
+                if (palavras == null) tr("Gere a prévia ou exporte o vídeo primeiro para ver as animações.") else tr("Carregando…"),
                 color = p.textoSuave,
                 fontSize = 15.sp,
                 modifier = Modifier.padding(top = 16.dp, start = 4.dp),
@@ -350,7 +352,7 @@ private fun AbaAnimacoes(projeto: Projeto, video: String) {
         }
         if (cenas.isEmpty()) {
             Text(
-                "Nenhuma animação neste vídeo. Fale de números, dinheiro, dicas ou use frases fortes que o app cria as animações.",
+                tr("Nenhuma animação neste vídeo. Fale de números, dinheiro, dicas ou use frases fortes que o app cria as animações."),
                 color = p.textoSuave,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(top = 16.dp, start = 4.dp),

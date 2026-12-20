@@ -561,7 +561,9 @@ private fun CampoLogin(
         keyboardOptions = teclado,
         keyboardActions = acoes,
         visualTransformation = if (senha && !mostrar) PasswordVisualTransformation() else VisualTransformation.None,
-        prefix = prefixo?.let { { Text(it, color = p.textoSuave) } },
+        prefix = if (prefixo != null) {
+            { Text(prefixo, color = p.textoSuave) }
+        } else null,
         trailingIcon = if (senha) {
             {
                 Icon(

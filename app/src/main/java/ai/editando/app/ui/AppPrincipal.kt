@@ -51,8 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ai.editando.app.Atualizacao
-import ai.editando.app.Licenca
+import ai.editando.app.Conta
 import ai.editando.app.Preferencias
 
 private enum class Aba(val rotulo: String, val icone: ImageVector) {
@@ -73,19 +72,18 @@ private sealed interface Aberto {
 }
 
 @Composable
-fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
+fun AppPrincipal(conta: Conta, prefs: Preferencias, aoSair: () -> Unit, aoExcluida: () -> Unit) {
     val p = LocalPaleta.current
     val contexto = LocalContext.current
     var aba by rememberSaveable { mutableStateOf(Aba.Inicio) }
     var aberto by remember { mutableStateOf<Aberto>(Aberto.Nada) }
-    var novaVersao by remember { mutableStateOf<Atualizacao.Info?>(null) }
-
     PedirNotificacoes(prefs)
     LaunchedEffect(Unit) {
-        agendarNovidades(contexto.applicationContext, prefs.ligado("notif_novidades", true))
-        novaVersao = Atualizacao.procurar(contexto)
-        novaVersao?.let { avisarNovidade(contexto, prefs, it.numero, it.nome) }
+        // Atualizações agora vêm só pela Play Store: desliga a busca antiga no GitHub.
+        agendarNovidades(contexto.applicationContext, false)
     }
+    // Legenda precisa para todo mundo: baixa o reconhecimento de voz sozinho, uma vez.
+    val preparo = rememberPreparoLegenda()
 
     val estiloPadrao = prefs.texto("estilo_padrao", "viral")
     val abrirEditor: (String, Ferramenta?) -> Unit = { estilo, f -> aberto = Aberto.Editor(estilo, f) }
@@ -124,7 +122,7 @@ fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
                     .background(p.fundo),
             ) {
                 Box(Modifier.statusBarsPadding())
-                if (novaVersao != null) BannerAtualizacao()
+                preparo.Faixa()
 
                 AnimatedContent(
                     targetState = aba,
@@ -135,7 +133,7 @@ fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
                     when (atual) {
                         Aba.Inicio -> TelaInicio(
                             prefs = prefs,
-                            email = licenca.emailSalvo,
+                            email = conta.email,
                             aoCriar = abrirEditor,
                             aoVerHistorico = { aba = Aba.Historico },
                             aoAbrirKit = { aberto = Aberto.DoKit(it) },
@@ -146,7 +144,7 @@ fun AppPrincipal(licenca: Licenca, prefs: Preferencias, aoSair: () -> Unit) {
                             aoReeditar = { chave -> aberto = Aberto.Editor(estiloPadrao, null, chave) },
                         )
                         Aba.Ajustes -> TelaAjustes(prefs)
-                        Aba.Conta -> TelaConta(licenca, aoSair)
+                        Aba.Conta -> TelaConta(conta, aoSair, aoExcluida)
                     }
                 }
 

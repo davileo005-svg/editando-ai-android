@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
         Erros.instalar(applicationContext)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val licenca = Licenca(applicationContext)
+        val conta = Conta(applicationContext)
         val prefs = Preferencias(applicationContext)
         val primeiraAbertura = savedInstanceState == null
         Fontes.carregar(applicationContext)
@@ -45,18 +45,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             TemaEditando(prefs.tema) {
                 var abertura by remember { mutableStateOf(primeiraAbertura) }
-                // Abre direto se já entrou neste aparelho e a licença foi confirmada há pouco.
-                var logado by remember {
-                    mutableStateOf(licenca.temSessao && licenca.dentroDoPrazoOffline)
-                }
+                // Abre direto se já entrou na conta neste aparelho.
+                var logado by remember { mutableStateOf(conta.logado) }
 
                 var boasVindasOk by remember { mutableStateOf(prefs.ligado("boas_vindas_ok", false)) }
 
                 // Qual tela mostrar agora
                 val tela = when {
                     abertura -> "abertura"
-                    !logado -> "login"
                     !boasVindasOk -> "boas_vindas"
+                    !logado -> "login"
                     else -> "app"
                 }
 
@@ -73,14 +71,13 @@ class MainActivity : ComponentActivity() {
                 // Fontes do visual novo: baixa uma vez só (se ainda não tiver) e as telas trocam sozinhas.
                 LaunchedEffect(Unit) { Fontes.baixar(applicationContext) }
 
-                // Ao abrir, confere de novo no servidor (compra reembolsada sai do app).
+                // Ao abrir, renova a sessão (conta excluída ou bloqueada sai do app).
                 LaunchedEffect(Unit) {
-                    if (logado) {
-                        val r = licenca.reverificar()
-                        if (r is Licenca.Resultado.Invalida || r is Licenca.Resultado.CodigoNecessario) {
-                            logado = false
-                        }
-                    }
+                    if (logado && !conta.conferir()) logado = false
+                }
+                // Depois de entrar, guarda na conta o nome das perguntas do começo.
+                LaunchedEffect(logado) {
+                    if (logado) conta.salvarNome(prefs.texto("perfil_nome", ""))
                 }
 
                 Box(Modifier.fillMaxSize().background(PretoMarca)) {
@@ -97,15 +94,15 @@ class MainActivity : ComponentActivity() {
                                 prefs.mudar("abertura_vista", true)
                                 abertura = false
                             }
-                            "login" -> TelaLogin(licenca, prefs, aoEntrar = { logado = true })
-                            "boas_vindas" -> TelaBoasVindas(prefs, licenca.emailSalvo) {
+                            "login" -> TelaLogin(conta, prefs, aoEntrar = { logado = true })
+                            "boas_vindas" -> TelaBoasVindas(prefs, conta.email) {
                                 prefs.mudar("boas_vindas_ok", true)
                                 boasVindasOk = true
                             }
-                            else -> AppPrincipal(licenca, prefs, aoSair = {
-                                licenca.sair()
+                            else -> AppPrincipal(conta, prefs, aoSair = {
+                                conta.sair()
                                 logado = false
-                            })
+                            }, aoExcluida = { logado = false })
                         }
                     }
                 }

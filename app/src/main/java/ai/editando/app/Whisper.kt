@@ -23,9 +23,25 @@ object Whisper {
     private fun arquivoModelo(ctx: Context, preciso: Boolean) =
         File(ctx.filesDir, if (preciso) "ggml-small-q5_1.bin" else "ggml-base-q5_1.bin")
 
-    /** Baixa o modelo de voz uma única vez (60 MB no modo rápido, 190 MB no preciso). */
-    private fun baixarModelo(ctx: Context, preciso: Boolean, aoProgresso: (Float) -> Unit): File {
-        val destino = arquivoModelo(ctx, preciso)
+    private val trava = Any()
+
+    /** O reconhecimento de voz (preciso) já está baixado neste aparelho? */
+    fun modeloPronto(ctx: Context): Boolean = arquivoModelo(ctx, true).let { it.exists() && it.length() > 1_000_000 }
+
+    /** Baixa o reconhecimento de voz preciso (~190 MB) e apaga o antigo "rápido", se tiver. */
+    fun prepararModelo(ctx: Context, aoProgresso: (Float) -> Unit) {
+        baixarModelo(ctx, true, aoProgresso)
+        arquivoModelo(ctx, false).delete()
+    }
+
+    /** Baixa o modelo de voz uma única vez (~190 MB). Só um download por vez. */
+    private fun baixarModelo(ctx: Context, @Suppress("UNUSED_PARAMETER") preciso: Boolean, aoProgresso: (Float) -> Unit): File = synchronized(trava) {
+        baixarModeloSemTrava(ctx, aoProgresso)
+    }
+
+    private fun baixarModeloSemTrava(ctx: Context, aoProgresso: (Float) -> Unit): File {
+        // Sempre o preciso: o rápido errava demais.
+        val destino = arquivoModelo(ctx, true)
         if (destino.exists() && destino.length() > 1_000_000) return destino
         val parcial = File(destino.path + ".part")
         val con = URL("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/" + destino.name)

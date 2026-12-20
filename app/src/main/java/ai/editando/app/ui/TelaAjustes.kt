@@ -32,9 +32,6 @@ fun TelaAjustes(prefs: Preferencias) {
     val p = LocalPaleta.current
     val contexto = LocalContext.current
     val escopo = rememberCoroutineScope()
-    var procurando by remember { mutableStateOf(false) }
-    var resultado by remember { mutableStateOf<String?>(null) }
-    var temNova by remember { mutableStateOf(false) }
     var limpeza by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -112,11 +109,6 @@ fun TelaAjustes(prefs: Preferencias) {
                     listOf("pt" to "Português", "en" to "Inglês", "es" to "Espanhol", "auto" to "Detectar"),
                     prefs.texto("idioma", "pt"),
                 ) { prefs.mudar("idioma", it) }
-                LinhaSegmentos(
-                    "Precisão", "Precisa baixa ~190 MB e demora mais em celular simples.",
-                    listOf("rapida" to "Rápida (60 MB)", "precisa" to "Precisa"),
-                    prefs.texto("qualidade", "rapida"),
-                ) { prefs.mudar("qualidade", it) }
                 var posicao by remember { mutableStateOf(prefs.texto("leg_posicao", "meio_baixo")) }
                 var tamanho by remember { mutableStateOf(prefs.texto("leg_tamanho", "m")) }
                 Text("Posição", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = LocalPaleta.current.texto, modifier = Modifier.padding(top = 8.dp))
@@ -180,10 +172,6 @@ fun TelaAjustes(prefs: Preferencias) {
                     "Avisar quando o vídeo ficar pronto", null,
                     prefs.ligado("notif_pronto", true),
                 ) { prefs.mudar("notif_pronto", it) }
-                LinhaSwitch(
-                    "Avisar sobre novidades do app", null,
-                    prefs.ligado("notif_novidades", true),
-                ) { prefs.mudar("notif_novidades", it) }
             }
 
             TituloSecao("Armazenamento")
@@ -208,7 +196,7 @@ fun TelaAjustes(prefs: Preferencias) {
                 }) { Text("Limpar arquivos temporários", color = p.roxoTexto) }
             }
 
-            TituloSecao("Atualizações")
+            TituloSecao("Sobre")
             Cartao {
                 Text(
                     "Editando.ai ${Atualizacao.nomeAtual(contexto)} (versão ${Atualizacao.numeroAtual(contexto)})",
@@ -216,32 +204,12 @@ fun TelaAjustes(prefs: Preferencias) {
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
                 )
-                resultado?.let {
-                    Text(it, color = p.textoSuave, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
-                }
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = {
-                        if (temNova) {
-                            abrirLink(contexto, Atualizacao.LINK_APK)
-                        } else {
-                            procurando = true
-                            escopo.launch {
-                                val nova = Atualizacao.procurar(contexto)
-                                temNova = nova != null
-                                resultado = if (nova != null) "Saiu a ${nova.nome}." else "Você já está na versão mais nova."
-                                procurando = false
-                            }
-                        }
-                    },
-                    enabled = !procurando,
-                ) {
-                    if (procurando) {
-                        CircularProgressIndicator(strokeWidth = 2.dp, color = p.roxo, modifier = Modifier.height(18.dp))
-                    } else {
-                        Text(if (temNova) "Baixar atualização" else "Procurar atualização", color = p.roxoTexto)
-                    }
-                }
+                Text(
+                    "As atualizações chegam pela Play Store.",
+                    color = p.textoSuave,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
         }
     }

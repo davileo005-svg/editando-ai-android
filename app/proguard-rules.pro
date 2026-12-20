@@ -16,3 +16,9 @@
 
 # Kit do Criador: codificador de MP3 (JNI)
 -keep class ai.editando.app.kit.Mp3 { *; }
+
+# Login com o Google (Credential Manager)
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** {
+  *;
+}

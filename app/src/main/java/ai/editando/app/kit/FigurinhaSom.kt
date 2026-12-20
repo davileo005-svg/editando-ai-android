@@ -1,5 +1,7 @@
 package ai.editando.app.kit
 
+import ai.editando.app.tr
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -37,7 +39,7 @@ import java.util.concurrent.TimeUnit
  */
 object FigurinhaSom {
     const val MAX_SEGUNDOS = 5.0
-    val FUNDOS = listOf("branco" to "Fundo branco", "preto" to "Fundo preto")
+    val FUNDOS = listOf("branco" to tr("Fundo branco"), "preto" to tr("Fundo preto"))
 
     fun corFundo(id: String): Int = if (id == "preto") android.graphics.Color.BLACK else android.graphics.Color.WHITE
 
@@ -90,8 +92,8 @@ object FigurinhaSom {
             val editado = EditedMediaItem.Builder(item).setEffects(Effects(listOf(), efeitos)).build()
             Composition.Builder(EditedMediaItemSequence.Builder(editado).build()).build()
         } else {
-            val img = imagem ?: throw IllegalStateException("Escolha uma foto.")
-            val som = audio ?: throw IllegalStateException("Escolha um áudio para a figurinha.")
+            val img = imagem ?: throw IllegalStateException(tr("Escolha uma foto."))
+            val som = audio ?: throw IllegalStateException(tr("Escolha um áudio para a figurinha."))
             // a figurinha já montada, em cima da cor de fundo (vídeo não tem transparência)
             val quadro = Bitmap.createBitmap(Figurinhas.TAMANHO, Figurinhas.TAMANHO, Bitmap.Config.ARGB_8888)
             Canvas(quadro).apply {
@@ -168,7 +170,7 @@ object FigurinhaSom {
         }
         if (erro != null) {
             saida.delete()
-            throw IllegalStateException("Não deu para fazer a figurinha com som neste celular (${erro?.message ?: "erro no vídeo"}).")
+            throw IllegalStateException(tr("Não deu para fazer a figurinha com som neste celular ({0}).", erro?.message ?: "erro no vídeo"))
         }
     }
 }

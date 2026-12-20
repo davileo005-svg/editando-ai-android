@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -67,7 +69,7 @@ fun TelaHistorico(aoNovoVideo: () -> Unit, aoReeditar: (String) -> Unit = {}) {
     var apagar by remember { mutableStateOf<VideoSalvo?>(null) }
 
     Column(Modifier.fillMaxSize()) {
-        Cabecalho("Histórico", "Os vídeos que você editar aparecem aqui.")
+        Cabecalho(tr("Histórico"), tr("Os vídeos que você editar aparecem aqui."))
 
         if (lista.isEmpty()) {
             Vazio(aoNovoVideo)
@@ -94,17 +96,17 @@ fun TelaHistorico(aoNovoVideo: () -> Unit, aoReeditar: (String) -> Unit = {}) {
     apagar?.let { v ->
         AlertDialog(
             onDismissRequest = { apagar = null },
-            title = { Text("Apagar vídeo?") },
-            text = { Text("O vídeo sai do histórico e da galeria. Não dá para desfazer.") },
+            title = { Text(tr("Apagar vídeo?")) },
+            text = { Text(tr("O vídeo sai do histórico e da galeria. Não dá para desfazer.")) },
             confirmButton = {
                 TextButton(onClick = {
                     Historico.remover(ctx, v)
                     ProjetosSalvos.apagar(ctx, v.uri)
                     lista = Historico.listar(ctx)
                     apagar = null
-                }) { Text("Apagar", color = p.erroTexto) }
+                }) { Text(tr("Apagar"), color = p.erroTexto) }
             },
-            dismissButton = { TextButton(onClick = { apagar = null }) { Text("Cancelar", color = p.roxoTexto) } },
+            dismissButton = { TextButton(onClick = { apagar = null }) { Text(tr("Cancelar"), color = p.roxoTexto) } },
             containerColor = p.superficie,
             titleContentColor = p.texto,
             textContentColor = p.textoSuave,
@@ -139,7 +141,7 @@ private fun ItemVideo(
         }
     }
     val estilo = estiloPorId(v.estilo)
-    val data = SimpleDateFormat("dd/MM 'às' HH:mm", Locale("pt", "BR")).format(Date(v.data))
+    val data = SimpleDateFormat(tr("dd/MM 'às' HH:mm"), Locale("pt", "BR")).format(Date(v.data))
     val dur = "%d:%02d".format(v.duracaoMs / 60000, (v.duracaoMs / 1000) % 60)
 
     Row(
@@ -175,7 +177,7 @@ private fun ItemVideo(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                "Vídeo ${estilo.nome}",
+                tr("Vídeo {0}", estilo.nome),
                 color = p.texto,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -202,15 +204,15 @@ private fun ItemVideo(
                 ) {
                     Icon(Icons.Outlined.Edit, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text("Reeditar", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Reeditar"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
         IconButton(onClick = aoCompartilhar) {
-            Icon(Icons.Outlined.Share, contentDescription = "Compartilhar", tint = p.roxoTexto)
+            Icon(Icons.Outlined.Share, contentDescription = tr("Compartilhar"), tint = p.roxoTexto)
         }
         IconButton(onClick = aoApagar) {
-            Icon(Icons.Outlined.DeleteOutline, contentDescription = "Apagar", tint = p.textoSuave)
+            Icon(Icons.Outlined.DeleteOutline, contentDescription = tr("Apagar"), tint = p.textoSuave)
         }
     }
 }
@@ -251,10 +253,10 @@ private fun Vazio(aoNovoVideo: () -> Unit) {
                 .size(36.dp),
         )
         Spacer(Modifier.height(16.dp))
-        Text("Nenhum vídeo ainda", color = p.texto, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Nenhum vídeo ainda"), color = p.texto, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
         Text(
-            "Quando você exportar um vídeo, ele fica guardado aqui para assistir, compartilhar ou apagar.",
+            tr("Quando você exportar um vídeo, ele fica guardado aqui para assistir, compartilhar ou apagar."),
             color = p.textoSuave,
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
@@ -264,6 +266,6 @@ private fun Vazio(aoNovoVideo: () -> Unit) {
         Button(
             onClick = aoNovoVideo,
             colors = ButtonDefaults.buttonColors(containerColor = p.roxo, contentColor = Color.White),
-        ) { Text("Editar meu primeiro vídeo") }
+        ) { Text(tr("Editar meu primeiro vídeo")) }
     }
 }

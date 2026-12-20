@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Matrix
@@ -47,18 +49,18 @@ object Rosto {
 
     /** Quem a câmera segue quando aparece mais de uma pessoa. */
     val OPCOES_QUEM = listOf(
-        "fala" to "Quem está falando",
-        "todos" to "Mostrar todos",
-        "maior" to "O mais perto",
-        "esquerda" to "Pessoa da esquerda",
-        "direita" to "Pessoa da direita",
+        "fala" to tr("Quem está falando"),
+        "todos" to tr("Mostrar todos"),
+        "maior" to tr("O mais perto"),
+        "esquerda" to tr("Pessoa da esquerda"),
+        "direita" to tr("Pessoa da direita"),
     )
     val EXPLICA_QUEM = mapOf(
-        "fala" to "A câmera vai para a pessoa que está falando e troca de pessoa quando a outra começa a falar, como num podcast com várias câmeras.",
-        "todos" to "Enquadra todo mundo junto, centralizando o grupo. Não aproxima.",
-        "maior" to "Segue sempre o rosto mais perto da câmera (o maior na tela).",
-        "esquerda" to "Segue sempre quem está do lado esquerdo do vídeo.",
-        "direita" to "Segue sempre quem está do lado direito do vídeo.",
+        "fala" to tr("A câmera vai para a pessoa que está falando e troca de pessoa quando a outra começa a falar, como num podcast com várias câmeras."),
+        "todos" to tr("Enquadra todo mundo junto, centralizando o grupo. Não aproxima."),
+        "maior" to tr("Segue sempre o rosto mais perto da câmera (o maior na tela)."),
+        "esquerda" to tr("Segue sempre quem está do lado esquerdo do vídeo."),
+        "direita" to tr("Segue sempre quem está do lado direito do vídeo."),
     )
 
     fun rastrear(

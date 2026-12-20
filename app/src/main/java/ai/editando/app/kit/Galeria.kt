@@ -1,5 +1,7 @@
 package ai.editando.app.kit
 
+import ai.editando.app.tr
+
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -30,9 +32,9 @@ object Galeria {
     fun salvar(ctx: Context, arq: File, nome: String, tipo: TipoArquivo, mime: String): ArquivoSalvo {
         val tamanho = arq.length()
         val pastaTexto = when (tipo) {
-            TipoArquivo.Audio -> "Música › Editando.ai"
-            TipoArquivo.Video -> "Filmes › Editando.ai"
-            TipoArquivo.Imagem -> "Imagens › Editando.ai"
+            TipoArquivo.Audio -> tr("Música › Editando.ai")
+            TipoArquivo.Video -> tr("Filmes › Editando.ai")
+            TipoArquivo.Imagem -> tr("Imagens › Editando.ai")
         }
         val uri: Uri = if (Build.VERSION.SDK_INT >= 29) {
             val cr = ctx.contentResolver
@@ -47,7 +49,7 @@ object Galeria {
                 put(MediaStore.MediaColumns.RELATIVE_PATH, tipo.pasta + "/Editando.ai")
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
-            val u = cr.insert(colecao, v) ?: throw IllegalStateException("não foi possível criar o arquivo no celular")
+            val u = cr.insert(colecao, v) ?: throw IllegalStateException(tr("não foi possível criar o arquivo no celular"))
             try {
                 cr.openOutputStream(u)!!.use { o -> arq.inputStream().use { it.copyTo(o, 1 shl 16) } }
             } catch (e: Exception) {
@@ -74,7 +76,7 @@ object Galeria {
             .putExtra(Intent.EXTRA_STREAM, a.uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
-            ctx.startActivity(Intent.createChooser(envio, "Enviar para").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            ctx.startActivity(Intent.createChooser(envio, tr("Enviar para")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
         }
     }
@@ -92,5 +94,5 @@ object Galeria {
 
     /** Pasta de trabalho temporária (apagada quando a ferramenta fecha). */
     fun temporaria(ctx: Context, nome: String): File =
-        File(ctx.cacheDir, "kit/$nome").apply { deleteRecursively(); mkdirs() }
+        File(ctx.cacheDir, "kit/${nome}").apply { deleteRecursively(); mkdirs() }
 }

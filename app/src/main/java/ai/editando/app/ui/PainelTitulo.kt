@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,54 +32,54 @@ import kotlin.math.roundToInt
 @Composable
 fun AjustesTitulo(cfg: ConfigTitulo, chamada: Boolean) {
     if (chamada) {
-        LinhaSegundos("Aparece antes do fim", cfg.inicio, 1f..15f) { cfg.inicio = it; if (cfg.duracao > it) cfg.duracao = it }
-        LinhaSegundos("Fica na tela por", cfg.duracao, 0.5f..maxOf(0.5f, cfg.inicio)) { cfg.duracao = it }
-        Explicacao("A chamada aparece ${seg(cfg.inicio)} antes do vídeo acabar e some depois de ${seg(cfg.duracao)}.")
+        LinhaSegundos(tr("Aparece antes do fim"), cfg.inicio, 1f..15f) { cfg.inicio = it; if (cfg.duracao > it) cfg.duracao = it }
+        LinhaSegundos(tr("Fica na tela por"), cfg.duracao, 0.5f..maxOf(0.5f, cfg.inicio)) { cfg.duracao = it }
+        Explicacao(tr("A chamada aparece {0} antes do vídeo acabar e some depois de {1}.", seg(cfg.inicio), seg(cfg.duracao)))
     } else {
-        LinhaSegundos("Aparece no segundo", cfg.inicio, 0f..15f) { cfg.inicio = it }
-        LinhaSegundos("Fica na tela por", cfg.duracao, 0.5f..15f) { cfg.duracao = it }
-        Explicacao("O título aparece em ${seg(cfg.inicio)} e some em ${seg(cfg.inicio + cfg.duracao)}.")
+        LinhaSegundos(tr("Aparece no segundo"), cfg.inicio, 0f..15f) { cfg.inicio = it }
+        LinhaSegundos(tr("Fica na tela por"), cfg.duracao, 0.5f..15f) { cfg.duracao = it }
+        Explicacao(tr("O título aparece em {0} e some em {1}.", seg(cfg.inicio), seg(cfg.inicio + cfg.duracao)))
     }
 
-    RotuloPainel("Fonte")
+    RotuloPainel(tr("Fonte"))
     Pilulas(
-        FontesLegenda.OPCOES.map { it.id to (if (it.id == "padrao") "Padrão" else it.nome) },
+        FontesLegenda.OPCOES.map { it.id to (if (it.id == "padrao") tr("Padrão") else it.nome) },
         cfg.fonte,
         explicacoes = FontesLegenda.OPCOES.associate {
-            it.id to (if (it.id == "padrao") "A fonte grossa padrão dos títulos." else it.explicacao)
+            it.id to (if (it.id == "padrao") tr("A fonte grossa padrão dos títulos.") else it.explicacao)
         },
     ) { cfg.fonte = it }
 
-    RotuloPainel("Posição")
+    RotuloPainel(tr("Posição"))
     Pilulas(
-        listOf("topo" to "Em cima", "meio" to "No meio", "baixo" to "Embaixo"),
+        listOf("topo" to tr("Em cima"), "meio" to tr("No meio"), "baixo" to tr("Embaixo")),
         cfg.posicao,
         explicacoes = mapOf(
-            "topo" to "Na parte de cima do vídeo, longe da legenda. O mais usado.",
-            "meio" to "No meio da tela: chama muita atenção, mas cobre o rosto.",
-            "baixo" to "Embaixo. Se a legenda também estiver embaixo, os dois podem se encostar.",
+            "topo" to tr("Na parte de cima do vídeo, longe da legenda. O mais usado."),
+            "meio" to tr("No meio da tela: chama muita atenção, mas cobre o rosto."),
+            "baixo" to tr("Embaixo. Se a legenda também estiver embaixo, os dois podem se encostar."),
         ),
     ) { cfg.posicao = it }
 
-    RotuloPainel("Fundo")
+    RotuloPainel(tr("Fundo"))
     Pilulas(
-        listOf("caixa" to "Caixa", "faixa" to "Faixa inteira", "nenhum" to "Sem fundo"),
+        listOf("caixa" to tr("Caixa"), "faixa" to tr("Faixa inteira"), "nenhum" to tr("Sem fundo")),
         cfg.fundo,
         explicacoes = mapOf(
-            "caixa" to "Uma caixa com cantos arredondados do tamanho do texto.",
-            "faixa" to "Uma faixa de um lado ao outro do vídeo, estilo telejornal.",
-            "nenhum" to "Só o texto, com um contorno para dar para ler em cima do vídeo.",
+            "caixa" to tr("Uma caixa com cantos arredondados do tamanho do texto."),
+            "faixa" to tr("Uma faixa de um lado ao outro do vídeo, estilo telejornal."),
+            "nenhum" to tr("Só o texto, com um contorno para dar para ler em cima do vídeo."),
         ),
     ) { cfg.fundo = it }
     if (cfg.fundo != "nenhum") {
-        RotuloPainel("Cor do fundo")
+        RotuloPainel(tr("Cor do fundo"))
         BolinhasCor(CoresTitulo.FUNDO, cfg.corFundo) { cfg.corFundo = it }
-        LinhaSlider("Força do fundo", cfg.opacidade, { cfg.opacidade = it }, 15f..100f)
+        LinhaSlider(tr("Força do fundo"), cfg.opacidade, { cfg.opacidade = it }, 15f..100f)
     }
 
-    RotuloPainel("Cor do texto")
+    RotuloPainel(tr("Cor do texto"))
     BolinhasCor(CoresTitulo.TEXTO, cfg.corTexto) { cfg.corTexto = it }
-    if (cfg.corTexto == "auto") Explicacao("Automática: branco ou preto, o que der para ler melhor em cima do fundo.")
+    if (cfg.corTexto == "auto") Explicacao(tr("Automática: branco ou preto, o que der para ler melhor em cima do fundo."))
 }
 
 private fun seg(v: Float): String {
@@ -131,7 +133,7 @@ private fun BolinhasCor(cores: List<Pair<String, Int>>, escolhida: String, aoEsc
                 } else {
                     androidx.compose.foundation.layout.Box(base.background(Color(cor)))
                 }
-                if (cor == 0) Text("Auto", color = p.textoSuave, fontSize = 11.sp)
+                if (cor == 0) Text(tr("Auto"), color = p.textoSuave, fontSize = 11.sp)
             }
         }
     }

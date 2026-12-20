@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
         val prefs = Preferencias(applicationContext)
         val primeiraAbertura = savedInstanceState == null
         Fontes.carregar(applicationContext)
+        Idioma.iniciar(applicationContext, prefs.texto("idioma_app", "auto"))
 
         setContent {
             TemaEditando(prefs.tema) {

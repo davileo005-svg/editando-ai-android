@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.Manifest
 import android.app.Activity
 import android.app.NotificationChannel
@@ -158,7 +160,7 @@ fun compartilharVideo(ctx: Context, uri: String) {
         .putExtra(Intent.EXTRA_STREAM, Uri.parse(uri))
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     try {
-        ctx.startActivity(Intent.createChooser(envio, "Compartilhar vídeo"))
+        ctx.startActivity(Intent.createChooser(envio, tr("Compartilhar vídeo")))
     } catch (_: Exception) {
     }
 }
@@ -233,7 +235,7 @@ private fun ehHdr(ctx: Context, uri: Uri): Boolean = try {
 class Exportacao(private val ctx: Context) {
     // preparando, baixando, transcrevendo, exportando, salvando, pronto, erro
     var estado by mutableStateOf("preparando")
-    var etapa by mutableStateOf("Preparando")
+    var etapa by mutableStateOf(tr("Preparando"))
     var progresso by mutableFloatStateOf(0f)
     var erro by mutableStateOf("")
     var relatorio by mutableStateOf("")
@@ -268,9 +270,9 @@ class Exportacao(private val ctx: Context) {
         if (!seguro) {
             seguro = true
             montar(pr, prefs, p)
-            etapa = "Exportando em modo compatível"
+            etapa = tr("Exportando em modo compatível")
         } else {
-            falhar("a exportação travou neste aparelho. Tente de novo ou use um vídeo mais leve.")
+            falhar(tr("a exportação travou neste aparelho. Tente de novo ou use um vídeo mais leve."))
         }
     }
 
@@ -324,7 +326,7 @@ class Exportacao(private val ctx: Context) {
         estado = "erro"
         erro = motivo
         relatorio = try {
-            ai.editando.app.Erros.registrar(ctx, "Falha ao exportar", "Motivo: $motivo\n$resumo", e)
+            ai.editando.app.Erros.registrar(ctx, tr("Falha ao exportar"), tr("Motivo: {0}\n{1}", motivo, resumo), e)
         } catch (_: Throwable) {
             motivo
         }
@@ -333,8 +335,8 @@ class Exportacao(private val ctx: Context) {
     fun iniciar(pr: Projeto, video: String, prefs: Preferencias) {
         if (iniciado) return
         iniciado = true
-        resumo = "Estilo: ${pr.estilo} · Filtro: ${pr.filtro} · Música: ${pr.musica} · Efeitos: ${pr.sfx} · Gráficos: ${pr.graficos}" +
-            " · Motion: ${pr.motion} · Legenda: ${pr.visualLegenda} · Rosto: ${pr.seguirRosto}/${pr.fundoFormato}/${pr.quemSeguir}"
+        resumo = tr("Estilo: {0} · Filtro: {1} · Música: {2} · Efeitos: {3} · Gráficos: {4}", pr.estilo, pr.filtro, pr.musica, pr.sfx, pr.graficos) +
+            tr(" · Motion: {0} · Legenda: {1} · Rosto: {2}/{3}/{4}", pr.motion, pr.visualLegenda, pr.seguirRosto, pr.fundoFormato, pr.quemSeguir)
         handler.post(acompanhar)
         Thread {
             try {
@@ -369,7 +371,7 @@ class Exportacao(private val ctx: Context) {
             pr.graficos || pr.motion || (pr.titulo && pr.textoTitulo.isBlank()) || (pr.sfx && (pr.sfxTransicoes || pr.sfxCliques))
         val usaAudio = usaTexto || pr.nivelarVolume || pr.reduzirRuido || pr.removerEco || (pr.musica && pr.abaixarMusica)
 
-        mudar("Lendo o áudio do vídeo")
+        mudar(tr("Lendo o áudio do vídeo"))
         // O áudio lido fica guardado no projeto: a próxima exportação do mesmo vídeo não lê de novo.
         val guardado = pr.cacheAudio
         val audio = if (!usaAudio) FloatArray(0)
@@ -378,13 +380,13 @@ class Exportacao(private val ctx: Context) {
         var palavras = emptyList<Whisper.Palavra>()
         val jaReconhecido = pr.palavras
         if (usaTexto && pr.videoTranscrito == video && jaReconhecido != null) {
-            mudar("Usando a fala já reconhecida (com as suas correções)")
+            mudar(tr("Usando a fala já reconhecida (com as suas correções)"))
             palavras = jaReconhecido
         } else if (usaTexto && audio.size > 8000) {
             palavras = Whisper.transcreverPalavras(
-                ctx, audio, prefs.texto("idioma", "pt"), true,
-                aoBaixar = { mudar("Baixando o reconhecimento de voz (só na primeira vez)", "baixando", it) },
-                aoComecar = { mudar("Reconhecendo a fala", "transcrevendo") },
+                ctx, audio, prefs.texto("idioma", ai.editando.app.Idioma.atual), true,
+                aoBaixar = { mudar(tr("Baixando o reconhecimento de voz (só na primeira vez)"), "baixando", it) },
+                aoComecar = { mudar(tr("Reconhecendo a fala"), "transcrevendo") },
                 corrigir = prefs.ligado("leg_corrigir", true),
             )
             // Guarda no projeto: "Arrumar a edição" e a próxima exportação usam sem reconhecer de novo.
@@ -400,7 +402,7 @@ class Exportacao(private val ctx: Context) {
         if (pr.fonteLegenda != "padrao") FontesLegenda.baixar(ctx, pr.fonteLegenda)
         if (pr.titulo && pr.configTitulo.fonte != "padrao") FontesLegenda.baixar(ctx, pr.configTitulo.fonte)
         if (pr.chamadaFinal && pr.configChamada.fonte != "padrao") FontesLegenda.baixar(ctx, pr.configChamada.fonte)
-        mudar("Montando cortes, legendas e efeitos")
+        mudar(tr("Montando cortes, legendas e efeitos"))
         val (plano, mantidas) = Analise.planejar(palavras, duracaoMs / 1000.0, pr, velocidade)
         val frases = Analise.frases(mantidas, plano, estiloDasFrases(pr))
         val destaques = Analise.destaques(frases, pr)
@@ -410,7 +412,7 @@ class Exportacao(private val ctx: Context) {
         }
         val ganho = if (pr.nivelarVolume && audio.isNotEmpty()) Audio.ganhoNivelar(audio, 16000) else 1f
         val piso = if (audio.isNotEmpty()) Audio.pisoRuido(audio, 16000) else 0.005f
-        mudar("Tratando o áudio")
+        mudar(tr("Tratando o áudio"))
         var vozNaFaixa = false
         val sons = try {
             montarSons(pr, plano, frases, destaques, titulo, uri, ganho, piso, velocidade, cenas) { vozNaFaixa = it }
@@ -428,7 +430,7 @@ class Exportacao(private val ctx: Context) {
                 val rostoGuardado = pr.cacheRosto
                 val amostras = if (rostoGuardado != null && rostoGuardado.first == video) rostoGuardado.second
                 else {
-                    mudar("Encontrando o seu rosto no vídeo", "preparando", 0f)
+                    mudar(tr("Encontrando o seu rosto no vídeo"), "preparando", 0f)
                     Rosto.amostrar(ctx, uri, duracaoMs, { progresso = it }, { cancelado }).also { pr.cacheRosto = video to it }
                 }
                 amostras?.let { Rosto.trilha(it, plano, pr.quemSeguir) }
@@ -549,10 +551,10 @@ class Exportacao(private val ctx: Context) {
             }
         }
         if (pr.musica) {
-            mudar("Baixando a música")
+            mudar(tr("Baixando a música"))
             val arq = Musicas.obter(ctx, pr)
             if (arq != null) {
-                mudar("Preparando a música")
+                mudar(tr("Preparando a música"))
                 val m = Audio.deArquivo(arq, taxa)
                 mix.musica(m, pr.volumeMusica / 100f * 0.6f, frases.map { it.inicio to it.fim }, pr.abaixarMusica)
             }
@@ -675,7 +677,7 @@ class Exportacao(private val ctx: Context) {
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         estado = "salvando"
-                        etapa = "Salvando"
+                        etapa = tr("Salvando")
                         progresso = 1f
                         Thread { guardar(saida, pr, (p.plano.duracaoSaida * 1000).toLong(), prefs) }.start()
                     }
@@ -686,7 +688,7 @@ class Exportacao(private val ctx: Context) {
                             // 1ª tentativa falhou: exporta de novo em modo compatível
                             // (animações mais leves, sem corte seguindo o rosto, sem desfoque e sem HDR).
                             seguro = true
-                            etapa = "Exportando em modo compatível"
+                            etapa = tr("Exportando em modo compatível")
                             montar(pr, prefs, p)
                             return
                         }
@@ -695,12 +697,12 @@ class Exportacao(private val ctx: Context) {
                             montar(pr, prefs, p.semSons())
                             return
                         }
-                        falhar(exportException.message ?: "erro desconhecido", exportException)
+                        falhar(exportException.message ?: tr("erro desconhecido"), exportException)
                     }
                 })
                 .build()
             transformer = t
-            etapa = "Exportando o vídeo"
+            etapa = tr("Exportando o vídeo")
             estado = "exportando"
             progresso = 0f
             t.start(composicao, saida.absolutePath)
@@ -722,7 +724,7 @@ class Exportacao(private val ctx: Context) {
                     put(MediaStore.Video.Media.IS_PENDING, 1)
                 }
                 val u = cr.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v)
-                    ?: throw IllegalStateException("não foi possível criar o arquivo na galeria")
+                    ?: throw IllegalStateException(tr("não foi possível criar o arquivo na galeria"))
                 cr.openOutputStream(u)!!.use { o -> arq.inputStream().use { it.copyTo(o) } }
                 v.clear()
                 v.put(MediaStore.Video.Media.IS_PENDING, 0)
@@ -745,7 +747,7 @@ class Exportacao(private val ctx: Context) {
                 estado = "pronto"
             }
         } catch (e: Exception) {
-            handler.post { falhar(e.message ?: "não foi possível salvar", e) }
+            handler.post { falhar(e.message ?: tr("não foi possível salvar"), e) }
         }
     }
 
@@ -765,8 +767,8 @@ class Exportacao(private val ctx: Context) {
             }
             val n = NotificationCompat.Builder(ctx, "pronto")
                 .setSmallIcon(R.drawable.ic_launcher_foreground)
-                .setContentTitle("Seu vídeo está pronto")
-                .setContentText("Ele está na galeria e no Histórico do Editando.ai.")
+                .setContentTitle(tr("Seu vídeo está pronto"))
+                .setContentText(tr("Ele está na galeria e no Histórico do Editando.ai."))
                 .setContentIntent(abrir)
                 .setAutoCancel(true)
                 .build()
@@ -829,9 +831,9 @@ fun DialogoExportar(
         title = {
             Text(
                 when (exp.estado) {
-                    "pronto" -> "Vídeo pronto!"
-                    "erro" -> "Não deu para exportar"
-                    else -> "Editando seu vídeo"
+                    "pronto" -> tr("Vídeo pronto!")
+                    "erro" -> tr("Não deu para exportar")
+                    else -> tr("Editando seu vídeo")
                 },
             )
         },
@@ -840,18 +842,18 @@ fun DialogoExportar(
                 when (exp.estado) {
                     "pronto" -> Column {
                         Text(
-                            if (prefs.ligado("salvar_galeria", true)) "Salvo na galeria, na pasta Editando.ai, e no Histórico."
-                            else "Salvo no Histórico do app.",
+                            if (prefs.ligado("salvar_galeria", true)) tr("Salvo na galeria, na pasta Editando.ai, e no Histórico.")
+                            else tr("Salvo no Histórico do app."),
                         )
                         Spacer(Modifier.height(14.dp))
                         Text(
-                            "Alguma palavra da legenda saiu errada?",
+                            tr("Alguma palavra da legenda saiu errada?"),
                             color = p.texto,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "Arrumar a legenda",
+                            tr("Arrumar a legenda"),
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
@@ -863,7 +865,7 @@ fun DialogoExportar(
                                 .padding(vertical = 13.dp),
                         )
                     }
-                    "erro" -> Text("Motivo: " + exp.erro + "\n\nTente de novo. Se continuar, mande o relatório para o suporte: ele mostra o que aconteceu, sem o seu vídeo.")
+                    "erro" -> Text(tr("Motivo: ") + exp.erro + tr("\n\nTente de novo. Se continuar, mande o relatório para o suporte: ele mostra o que aconteceu, sem o seu vídeo."))
                     else -> {
                         Text(exp.etapa)
                         Spacer(Modifier.height(12.dp))
@@ -880,7 +882,7 @@ fun DialogoExportar(
                             LinearProgressIndicator(color = p.roxo, trackColor = p.borda, modifier = Modifier.fillMaxWidth())
                         }
                         Spacer(Modifier.height(8.dp))
-                        Text("Deixe o app aberto até terminar.")
+                        Text(tr("Deixe o app aberto até terminar."))
                     }
                 }
             }
@@ -890,21 +892,21 @@ fun DialogoExportar(
             if (exp.estado == "erro" && exp.relatorio.isNotBlank()) {
                 Row {
                     TextButton(onClick = { ai.editando.app.Erros.enviarWhatsApp(ctx, exp.relatorio) }) { Text("WhatsApp", color = p.roxoTexto) }
-                    TextButton(onClick = { ai.editando.app.Erros.enviarEmail(ctx, exp.relatorio) }) { Text("E-mail", color = p.roxoTexto) }
+                    TextButton(onClick = { ai.editando.app.Erros.enviarEmail(ctx, exp.relatorio) }) { Text(tr("E-mail"), color = p.roxoTexto) }
                 }
             }
             if (exp.estado == "pronto" && salvo != null) {
                 Row {
-                    TextButton(onClick = { compartilharVideo(ctx, salvo.uri) }) { Text("Compartilhar", color = p.roxoTexto) }
-                    TextButton(onClick = { assistirVideo(ctx, salvo.uri) }) { Text("Assistir", color = p.roxoTexto) }
+                    TextButton(onClick = { compartilharVideo(ctx, salvo.uri) }) { Text(tr("Compartilhar"), color = p.roxoTexto) }
+                    TextButton(onClick = { assistirVideo(ctx, salvo.uri) }) { Text(tr("Assistir"), color = p.roxoTexto) }
                 }
             }
         },
         dismissButton = {
             if (exp.trabalhando) {
-                TextButton(onClick = { exp.cancelar(); aoFechar() }) { Text("Cancelar", color = p.textoSuave) }
+                TextButton(onClick = { exp.cancelar(); aoFechar() }) { Text(tr("Cancelar"), color = p.textoSuave) }
             } else {
-                TextButton(onClick = aoFechar) { Text("Fechar", color = p.textoSuave) }
+                TextButton(onClick = aoFechar) { Text(tr("Fechar"), color = p.textoSuave) }
             }
         },
         containerColor = p.superficie,

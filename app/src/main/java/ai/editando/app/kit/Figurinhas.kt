@@ -1,5 +1,7 @@
 package ai.editando.app.kit
 
+import ai.editando.app.tr
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -39,13 +41,13 @@ object Figurinhas {
     const val MAX_SEGUNDOS = 6.0
 
     val FORMAS = listOf(
-        "circulo" to "Redondo",
-        "quadrado" to "Quadrado",
-        "arredondado" to "Arredondado",
-        "estrela" to "Estrela",
-        "coracao" to "Coração",
-        "hexagono" to "Hexágono",
-        "livre" to "Inteira",
+        "circulo" to tr("Redondo"),
+        "quadrado" to tr("Quadrado"),
+        "arredondado" to tr("Arredondado"),
+        "estrela" to tr("Estrela"),
+        "coracao" to tr("Coração"),
+        "hexagono" to tr("Hexágono"),
+        "livre" to tr("Inteira"),
     )
 
     /** O desenho do formato dentro de [r]. */
@@ -250,7 +252,7 @@ object Figurinhas {
             }
             // 1) testa a qualidade em 3 quadros e estima o tamanho final
             val amostras = listOf(0.0, dur / 2, dur * 0.9).mapNotNull { pegar(it) }
-            if (amostras.isEmpty()) throw IllegalStateException("Não deu para ler esse vídeo.")
+            if (amostras.isEmpty()) throw IllegalStateException(tr("Não deu para ler esse vídeo."))
             var fps = if (dur <= 3.0) 12 else 10
             var qualidade = 20
             escolha@ while (true) {
@@ -279,7 +281,7 @@ object Figurinhas {
                 }
                 aoProgresso(0.08f + 0.9f * (k + 1) / n)
             }
-            if (quadros.isEmpty()) throw IllegalStateException("Não deu para ler esse vídeo.")
+            if (quadros.isEmpty()) throw IllegalStateException(tr("Não deu para ler esse vídeo."))
             // 3) se ainda passou do limite, tira um quadro sim, outro não
             var lista: List<ByteArray> = quadros
             var duracao = passoMs
@@ -346,9 +348,9 @@ object Pacotes {
         var p = existentes.lastOrNull()
         if (p == null || p.arquivos.size >= MAXIMO) {
             val num = existentes.size + 1
-            val id = "editando_${tipo}_$num"
+            val id = "editando_${tipo}_${num}"
             val pasta = File(raiz(ctx), id).apply { mkdirs() }
-            val nome = (if (animada) "Editando.ai animadas" else "Editando.ai") + (if (num > 1) " $num" else "")
+            val nome = (if (animada) tr("Editando.ai animadas") else "Editando.ai") + (if (num > 1) " $num" else "")
             p = Pacote(id, nome, animada, 0, emptyList(), pasta)
         }
         val nomeArq = "f_${System.currentTimeMillis()}.webp"

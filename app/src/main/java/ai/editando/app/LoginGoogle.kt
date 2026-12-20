@@ -36,16 +36,16 @@ object LoginGoogle {
             if (c is CustomCredential && c.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 Resposta.Ok(GoogleIdTokenCredential.createFrom(c.data).idToken, bruto)
             } else {
-                Resposta.Erro("O Google não devolveu a conta. Tente de novo.")
+                Resposta.Erro(tr("O Google não devolveu a conta. Tente de novo."))
             }
         } catch (_: GetCredentialCancellationException) {
             Resposta.Cancelou
         } catch (_: NoCredentialException) {
-            Resposta.Erro("Nenhuma conta Google neste aparelho. Adicione uma nas configurações do Android ou crie a conta com e-mail.")
+            Resposta.Erro(tr("Nenhuma conta Google neste aparelho. Adicione uma nas configurações do Android ou crie a conta com e-mail."))
         } catch (e: GetCredentialException) {
-            Resposta.Erro("Não deu para entrar com o Google agora. Tente de novo ou crie a conta com e-mail.")
+            Resposta.Erro(tr("Não deu para entrar com o Google agora. Tente de novo ou crie a conta com e-mail."))
         } catch (e: Exception) {
-            Resposta.Erro("Não deu para entrar com o Google agora. Tente de novo ou crie a conta com e-mail.")
+            Resposta.Erro(tr("Não deu para entrar com o Google agora. Tente de novo ou crie a conta com e-mail."))
         }
     }
 }

@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -108,8 +110,8 @@ fun avisarNovidade(ctx: Context, prefs: Preferencias, numero: Long, nome: String
         )
         val n = NotificationCompat.Builder(ctx, "novidades")
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Nova versão do Editando.ai")
-            .setContentText(nome + " chegou com novidades.")
+            .setContentTitle(tr("Nova versão do Editando.ai"))
+            .setContentText(nome + tr(" chegou com novidades."))
             .setContentIntent(abrir)
             .setAutoCancel(true)
             .build()
@@ -171,8 +173,8 @@ fun RecentesInicio(aoVerHistorico: () -> Unit) {
                 Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = p.roxoTexto)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Nenhum vídeo ainda", color = p.texto, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Text("Seus vídeos editados ficam aqui.", color = p.textoSuave, fontSize = 13.sp)
+                    Text(tr("Nenhum vídeo ainda"), color = p.texto, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(tr("Seus vídeos editados ficam aqui."), color = p.textoSuave, fontSize = 13.sp)
                 }
             }
         }
@@ -184,7 +186,7 @@ fun RecentesInicio(aoVerHistorico: () -> Unit) {
             LinhaRecente(v)
         }
         TextButton(onClick = aoVerHistorico, modifier = Modifier.align(Alignment.End)) {
-            Text("Ver todos", color = p.roxoTexto, fontWeight = FontWeight.SemiBold)
+            Text(tr("Ver todos"), color = p.roxoTexto, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -228,9 +230,9 @@ private fun LinhaRecente(v: VideoSalvo) {
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("Vídeo " + estiloPorId(v.estilo).nome, color = p.texto, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Text(tr("Vídeo ") + estiloPorId(v.estilo).nome, color = p.texto, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             Text(
-                SimpleDateFormat("dd/MM 'às' HH:mm", Locale("pt", "BR")).format(Date(v.data)) + "  •  " +
+                SimpleDateFormat(tr("dd/MM 'às' HH:mm"), Locale("pt", "BR")).format(Date(v.data)) + "  •  " +
                     "%d:%02d".format(v.duracaoMs / 60000, (v.duracaoMs / 1000) % 60),
                 color = p.textoSuave,
                 fontSize = 13.sp,
@@ -255,7 +257,7 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
     // Começa a reconhecer a fala (sozinho, logo depois de escolher o vídeo, ou pelo botão).
     fun comecar() {
             estado = "rodando"
-            texto = "Lendo o áudio..."
+            texto = tr("Lendo o áudio...")
             progresso = 0f
             projeto.reconhecendo = true
             escopo.launch {
@@ -264,13 +266,13 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
                         // guarda o áudio no projeto: a exportação usa sem ler de novo
                         val audio = Audio.deUri(ctx, Uri.parse(video), 16000).also { projeto.cacheAudio = video to it }
                         Whisper.transcreverPalavras(
-                            ctx, audio, prefs.texto("idioma", "pt"), true,
+                            ctx, audio, prefs.texto("idioma", ai.editando.app.Idioma.atual), true,
                             aoBaixar = {
-                                texto = "Baixando o reconhecimento de voz (só na primeira vez)..."
+                                texto = tr("Baixando o reconhecimento de voz (só na primeira vez)...")
                                 progresso = it
                             },
                             aoComecar = {
-                                texto = "Reconhecendo a fala..."
+                                texto = tr("Reconhecendo a fala...")
                                 progresso = 0f
                             },
                             corrigir = prefs.ligado("leg_corrigir", true),
@@ -280,7 +282,7 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
                     projeto.videoTranscrito = video
                     estado = "pronto"
                 } catch (e: Throwable) {
-                    texto = "Não deu para gerar a prévia: " + (e.message ?: e.javaClass.simpleName)
+                    texto = tr("Não deu para gerar a prévia: ") + (e.message ?: e.javaClass.simpleName)
                     estado = "erro"
                 } finally {
                     projeto.reconhecendo = false
@@ -294,7 +296,7 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
 
     LaunchedEffect(estado) {
         while (estado == "rodando") {
-            if (texto.startsWith("Reconhecendo")) {
+            if (texto.startsWith(tr("Reconhecendo"))) {
                 try {
                     progresso = Whisper.progresso() / 100f
                 } catch (_: Throwable) {
@@ -325,7 +327,7 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
                 ) {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Ver prévia com legendas", fontWeight = FontWeight.SemiBold)
+                    Text(tr("Ver prévia com legendas"), fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -613,7 +615,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
             }
             if (procurandoRosto) {
                 Text(
-                    "Procurando o seu rosto…",
+                    tr("Procurando o seu rosto…"),
                     color = Color.White,
                     fontSize = 12.sp,
                     modifier = Modifier

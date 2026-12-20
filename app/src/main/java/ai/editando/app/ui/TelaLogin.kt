@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import ai.editando.app.tr
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
@@ -167,7 +169,7 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
         carregando = "senha"
         escopo.launch {
             when (val r = conta.recuperarSenha(email)) {
-                Conta.Resultado.Ok -> aviso = "Pronto! Mandamos um link para o seu e-mail para você criar uma senha nova. Olhe também o spam."
+                Conta.Resultado.Ok -> aviso = tr("Pronto! Mandamos um link para o seu e-mail para você criar uma senha nova. Olhe também o spam.")
                 is Conta.Resultado.Erro -> erro = r.mensagem
             }
             carregando = null
@@ -199,7 +201,7 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                     if (modo != Modo.Inicio) {
                         Icon(
                             Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = "Voltar",
+                            contentDescription = tr("Voltar"),
                             tint = p.texto,
                             modifier = Modifier
                                 .clip(CircleShape)
@@ -223,7 +225,7 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                         CelularDemo(
                             Modifier.height(236.dp),
                             frases = if (primeiroNome.isNotBlank()) {
-                                listOf("bem-vindo $primeiroNome", "seu estúdio está pronto", "falta só a sua conta")
+                                listOf(tr("bem-vindo {0}", primeiroNome), tr("seu estúdio está pronto"), tr("falta só a sua conta"))
                             } else FRASES_DEMO,
                         )
                     }
@@ -252,12 +254,12 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                                     Box(Modifier.weight(1f).height(1.dp).background(p.borda))
                                 }
                                 Spacer(Modifier.height(16.dp))
-                                BotaoContorno("Criar conta com e-mail", Icons.Outlined.Email, carregando == null) { trocar(Modo.Cadastro) }
+                                BotaoContorno(tr("Criar conta com e-mail"), Icons.Outlined.Email, carregando == null) { trocar(Modo.Cadastro) }
                                 Spacer(Modifier.height(18.dp))
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                                    Text("Já tem conta? ", color = p.textoSuave, fontSize = 15.sp)
+                                    Text(tr("Já tem conta? "), color = p.textoSuave, fontSize = 15.sp)
                                     Text(
-                                        "Entrar",
+                                        tr("Entrar"),
                                         color = p.destaque,
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
@@ -267,7 +269,7 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                             }
                             else -> {
                                 CampoLogin(
-                                    rotulo = "E-mail",
+                                    rotulo = tr("E-mail"),
                                     valor = email,
                                     dica = "seuemail@gmail.com",
                                     aoMudar = { email = it.trim(); erro = null },
@@ -276,9 +278,9 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                                 )
                                 Spacer(Modifier.height(12.dp))
                                 CampoLogin(
-                                    rotulo = if (m == Modo.Cadastro) "Crie uma senha" else "Senha",
+                                    rotulo = if (m == Modo.Cadastro) tr("Crie uma senha") else tr("Senha"),
                                     valor = senha,
-                                    dica = if (m == Modo.Cadastro) "Pelo menos 6 caracteres" else "Sua senha",
+                                    dica = if (m == Modo.Cadastro) tr("Pelo menos 6 caracteres") else tr("Sua senha"),
                                     aoMudar = { senha = it; erro = null },
                                     teclado = KeyboardOptions(
                                         keyboardType = KeyboardType.Password,
@@ -291,7 +293,7 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                                 if (m == Modo.Cadastro) {
                                     Spacer(Modifier.height(12.dp))
                                     CampoLogin(
-                                        rotulo = "WhatsApp com DDD",
+                                        rotulo = tr("WhatsApp com DDD"),
                                         valor = formatarZap(zap),
                                         dica = "(61) 99999-9999",
                                         aoMudar = { zap = it.filter { c -> c.isDigit() }.take(11); erro = null },
@@ -301,14 +303,14 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                                         prefixo = "+55 ",
                                     )
                                     Text(
-                                        "Para o suporte falar com você se precisar. Não mandamos spam.",
+                                        tr("Para o suporte falar com você se precisar. Não mandamos spam."),
                                         color = p.textoSuave,
                                         fontSize = 12.sp,
                                         modifier = Modifier.padding(start = 4.dp, top = 8.dp),
                                     )
                                 } else {
                                     Text(
-                                        if (carregando == "senha") "Mandando…" else "Esqueci minha senha",
+                                        if (carregando == "senha") tr("Mandando…") else tr("Esqueci minha senha"),
                                         color = p.roxoTexto,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.SemiBold,
@@ -324,15 +326,15 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                                 val pode = carregando == null && email.isNotBlank() && senha.isNotEmpty() &&
                                     (m == Modo.Entrar || zap.length >= 10)
                                 BotaoPrincipalLogin(
-                                    if (m == Modo.Cadastro) "Criar minha conta" else "Entrar",
+                                    if (m == Modo.Cadastro) tr("Criar minha conta") else tr("Entrar"),
                                     habilitado = pode,
                                     carregando = carregando == "email",
                                 ) { enviar() }
                                 Spacer(Modifier.height(16.dp))
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                                    Text(if (m == Modo.Cadastro) "Já tem conta? " else "Ainda não tem conta? ", color = p.textoSuave, fontSize = 15.sp)
+                                    Text(if (m == Modo.Cadastro) tr("Já tem conta? ") else tr("Ainda não tem conta? "), color = p.textoSuave, fontSize = 15.sp)
                                     Text(
-                                        if (m == Modo.Cadastro) "Entrar" else "Criar conta",
+                                        if (m == Modo.Cadastro) tr("Entrar") else tr("Criar conta"),
                                         color = p.destaque,
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
@@ -364,7 +366,7 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                 Spacer(Modifier.height(24.dp))
                 // Termos
                 Text(
-                    "Ao continuar, você concorda com os",
+                    tr("Ao continuar, você concorda com os"),
                     color = p.textoSuave,
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center,
@@ -372,7 +374,7 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     Text(
-                        "Termos de uso",
+                        tr("Termos de uso"),
                         color = p.roxoTexto,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -380,7 +382,7 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                     )
                     Text(" e a ", color = p.textoSuave, fontSize = 12.sp)
                     Text(
-                        "Política de privacidade",
+                        tr("Política de privacidade"),
                         color = p.roxoTexto,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -389,9 +391,9 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    Text("Precisa de ajuda? ", color = p.textoSuave, fontSize = 13.sp)
+                    Text(tr("Precisa de ajuda? "), color = p.textoSuave, fontSize = 13.sp)
                     Text(
-                        "Falar no WhatsApp",
+                        tr("Falar no WhatsApp"),
                         color = p.roxoTexto,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -417,12 +419,12 @@ private fun TituloLogin(m: Modo, primeiroNome: String) {
     val p = LocalPaleta.current
     val (antes, destaque, sub) = when (m) {
         Modo.Inicio -> Triple(
-            "Falta só\n",
-            if (primeiroNome.isNotBlank()) "sua conta, $primeiroNome." else "a sua conta.",
-            "Seus vídeos, estilos e ajustes ficam guardados nela. Leva 10 segundos.",
+            tr("Falta só\n"),
+            if (primeiroNome.isNotBlank()) tr("sua conta, {0}.", primeiroNome) else tr("a sua conta."),
+            tr("Seus vídeos, estilos e ajustes ficam guardados nela. Leva 10 segundos."),
         )
-        Modo.Cadastro -> Triple("Criar\n", "sua conta.", "E-mail, uma senha e o seu WhatsApp. Só isso.")
-        Modo.Entrar -> Triple("Que bom\n", "te ver de novo.", "Entre com o e-mail e a senha da sua conta.")
+        Modo.Cadastro -> Triple(tr("Criar\n"), tr("sua conta."), tr("E-mail, uma senha e o seu WhatsApp. Só isso."))
+        Modo.Entrar -> Triple(tr("Que bom\n"), tr("te ver de novo."), tr("Entre com o e-mail e a senha da sua conta."))
     }
     Text(
         buildAnnotatedString {
@@ -475,7 +477,7 @@ private fun BotaoGoogle(carregando: Boolean, habilitado: Boolean, aoClicar: () -
         } else {
             LogoG(Modifier.size(20.dp))
             Spacer(Modifier.width(12.dp))
-            Text("Continuar com Google", color = Color(0xFF1F1F1F), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Continuar com Google"), color = Color(0xFF1F1F1F), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -568,7 +570,7 @@ private fun CampoLogin(
             {
                 Icon(
                     if (mostrar) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                    contentDescription = if (mostrar) "Esconder a senha" else "Mostrar a senha",
+                    contentDescription = if (mostrar) tr("Esconder a senha") else tr("Mostrar a senha"),
                     tint = p.textoSuave,
                     modifier = Modifier.clip(CircleShape).toque { mostrar = !mostrar }.padding(8.dp),
                 )
@@ -649,7 +651,7 @@ fun CelularDemo(modifier: Modifier = Modifier, frases: List<String> = FRASES_DEM
 }
 
 val FRASES_DEMO = listOf(
-    "esse vídeo foi editado sozinho",
-    "legenda cortes e efeitos",
-    "em poucos minutos",
+    tr("esse vídeo foi editado sozinho"),
+    tr("legenda cortes e efeitos"),
+    tr("em poucos minutos"),
 )

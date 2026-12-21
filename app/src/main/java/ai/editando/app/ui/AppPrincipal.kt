@@ -70,7 +70,7 @@ private enum class Aba(val rotuloPt: String, val icone: ImageVector) {
 }
 
 /** Ferramentas do Kit do Criador (abrem em tela cheia). */
-enum class Kit { Conversor, Separador, Gancho, Figurinhas, Reenquadrar, Radar, Dicas }
+enum class Kit { Conversor, Separador, Gancho, Figurinhas, Radar }
 
 /** O que está aberto em tela cheia por cima das abas. */
 private sealed interface Aberto {
@@ -125,9 +125,7 @@ fun AppPrincipal(conta: Conta, prefs: Preferencias, aoSair: () -> Unit, aoExclui
                 Kit.Separador -> TelaSeparador(aoVoltar = fechar)
                 Kit.Gancho -> TelaGancho(prefs, aoVoltar = fechar)
                 Kit.Figurinhas -> TelaFigurinhas(aoVoltar = fechar)
-                Kit.Reenquadrar -> TelaReenquadrar(prefs, aoVoltar = fechar)
                 Kit.Radar -> TelaRadar(aoVoltar = fechar, aoAbrirModelo = { aberto = Aberto.DoModelo(it) })
-                Kit.Dicas -> TelaDicas(aoVoltar = fechar)
             }
             is Aberto.DoModelo -> TelaUsarModelo(a.modelo, prefs, aoVoltar = fechar)
             Aberto.Ajustes -> TelaCheia(tr("Ajustes"), aoVoltar = fechar) { TelaAjustes(prefs) }

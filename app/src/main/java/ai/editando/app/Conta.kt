@@ -18,6 +18,19 @@ import java.net.URL
 class Conta(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("conta", Context.MODE_PRIVATE)
 
+    init {
+        // Versões antigas guardavam os códigos da sessão sem criptografia: regrava cifrado.
+        val ed = prefs.edit()
+        var mudou = false
+        for (k in listOf(K_ACESSO, K_RENOVAR)) {
+            val v = prefs.getString(k, null)
+            if (!v.isNullOrEmpty() && !Cofre.cifrado(v)) { ed.putString(k, Cofre.fechar(v)); mudou = true }
+        }
+        if (mudou) ed.apply()
+    }
+
+    private fun lerSegredo(k: String): String = Cofre.abrir(prefs.getString(k, null)).orEmpty()
+
     sealed class Resultado {
         data object Ok : Resultado()
         data class Erro(val mensagem: String) : Resultado()
@@ -32,7 +45,7 @@ class Conta(context: Context) {
     suspend fun cadastrar(emailDigitado: String, senha: String, whatsapp: String, nome: String): Resultado {
         val e = emailDigitado.trim().lowercase()
         validarEmail(e)?.let { return Resultado.Erro(it) }
-        if (senha.length < 6) return Resultado.Erro(tr("A senha precisa ter pelo menos 6 caracteres."))
+        senhaFraca(senha)?.let { return Resultado.Erro(it) }
         val zap = whatsapp.filter { it.isDigit() }
         if (zap.length < 10) return Resultado.Erro(tr("Digite o seu WhatsApp com DDD."))
         val numero = if (zap.startsWith("55") && zap.length >= 12) "+$zap" else "+55$zap"
@@ -44,7 +57,7 @@ class Conta(context: Context) {
             when {
                 erro.contains("already", true) || erro.contains("registered", true) ->
                     tr("Esse e-mail já tem conta. Toque em \"Já tenho conta\" para entrar.")
-                erro.contains("password", true) -> "Senha fraca: use pelo menos 6 caracteres, misturando letras e números."
+                erro.contains("password", true) -> tr("Senha fraca: use 8 caracteres ou mais, com letras e números.")
                 codigo == 429 -> tr("Muitas tentativas. Espere alguns minutos e tente de novo.")
                 else -> null
             }
@@ -109,10 +122,10 @@ class Conta(context: Context) {
 
     /** Token de acesso válido (renova se estiver vencendo). */
     private suspend fun tokenValido(): String {
-        val atual = prefs.getString(K_ACESSO, "") ?: ""
+        val atual = lerSegredo(K_ACESSO)
         val expira = prefs.getLong(K_EXPIRA, 0L)
         if (atual.isNotBlank() && System.currentTimeMillis() / 1000 < expira - 60) return atual
-        val renovar = prefs.getString(K_RENOVAR, "") ?: ""
+        val renovar = lerSegredo(K_RENOVAR)
         if (renovar.isBlank()) throw ContaInvalida()
         val (codigo, json) = chamar("POST", "/auth/v1/token?grant_type=refresh_token", JSONObject().put("refresh_token", renovar), null)
         if (codigo in 400..499) throw ContaInvalida()
@@ -132,7 +145,7 @@ class Conta(context: Context) {
     }
 
     fun sair() {
-        val t = prefs.getString(K_ACESSO, "") ?: ""
+        val t = lerSegredo(K_ACESSO)
         if (t.isNotBlank()) Thread { runCatching { chamar("POST", "/auth/v1/logout", JSONObject(), t) } }.start()
         limpar()
     }
@@ -189,8 +202,8 @@ class Conta(context: Context) {
         val usuario = json.optJSONObject("user")
         val agora = System.currentTimeMillis() / 1000
         prefs.edit()
-            .putString(K_ACESSO, json.optString("access_token"))
-            .putString(K_RENOVAR, json.optString("refresh_token"))
+            .putString(K_ACESSO, Cofre.fechar(json.optString("access_token")))
+            .putString(K_RENOVAR, Cofre.fechar(json.optString("refresh_token")))
             .putLong(K_EXPIRA, json.optLong("expires_at", agora + json.optLong("expires_in", 3600)))
             .putString(K_PROVEDOR, provedor)
             .apply {
@@ -222,6 +235,12 @@ class Conta(context: Context) {
         } finally {
             c.disconnect()
         }
+    }
+
+    private fun senhaFraca(senha: String): String? = when {
+        senha.length < 8 -> tr("A senha precisa ter pelo menos 8 caracteres.")
+        senha.none { it.isLetter() } || senha.none { it.isDigit() } -> tr("A senha precisa ter letras e números.")
+        else -> null
     }
 
     private fun validarEmail(e: String): String? =

@@ -11,7 +11,7 @@ modelo("retrospectiva", T("Retrospectiva {ano}", "{ano} recap", "Resumen {ano}",
        [cena(2, m, e) for m, e in [("zoom_batida", "flash"), ("tremer", "zoom"), ("zoom_batida", "flash"), ("giro3d", "corte"), ("pulso", "flash"),
                                    ("deslizar_esq", "zoom"), ("zoom_batida", "flash"), ("tremer", "giro")]] +
        [cena(6, "zoom_in", "flash", quadro="confete", textos=[tx(T("Que venha {ano_que_vem} ✨", "Bring on {ano_que_vem} ✨", "Que venga {ano_que_vem} ✨", "Vivement {ano_que_vem} ✨"), "caixa", "meio_baixo", "pop", ini=0.2)])],
-       ["#FFD400", "#14112A", "#FF4F8B"], "vibrante", seed=11, alta=True, novo=True,
+       ["#FFD400", "#14112A", "#FF4F8B"], "vibrante", seed=11, alta=True,
        dica=T("Coloque as fotos em ordem do começo ao fim do ano.", "Put your photos in order from start to end of the year.", "Ordena las fotos del inicio al final del año.", "Mets tes photos dans l'ordre de l'année."))
 
 modelo("obrigado-ano", T("Obrigado, {ano}", "Thank you, {ano}", "Gracias, {ano}", "Merci, {ano}"),
@@ -23,7 +23,7 @@ modelo("obrigado-ano", T("Obrigado, {ano}", "Thank you, {ano}", "Gracias, {ano}"
         cena(4, "ken_burns", "fade", quadro="granulado", textos=[tx(T("pelas pessoas que ficaram", "for the people who stayed", "por la gente que se quedó", "pour ceux qui sont restés"), "manuscrito", "meio_baixo", "maquina")]),
         cena(4, "zoom_out", "fade", quadro="granulado", textos=[tx(T("e pelos sonhos que começaram", "and for the dreams that began", "y por los sueños que empezaron", "et pour les rêves qui ont commencé"), "manuscrito", "meio_baixo", "maquina")]),
         cena(6, "zoom_in", "brilho", quadro="brilhos", textos=[tx(T("{ano_que_vem}, estou pronto(a)", "{ano_que_vem}, I'm ready", "{ano_que_vem}, estoy listo(a)", "{ano_que_vem}, je suis prêt(e)"), "manuscrito", "centro", "fade", tam=1.2)])],
-       ["#F2C14E", "#1B1B1F", "#F7EFD8"], "desbotado", seed=5, alta=True, novo=True)
+       ["#F2C14E", "#1B1B1F", "#F7EFD8"], "desbotado", seed=5, alta=True)
 
 modelo("natal-familia", T("Natal em família", "Family Christmas", "Navidad en familia", "Noël en famille"),
        T("Fotos de polaroid com neve caindo.", "Polaroid photos with falling snow.", "Fotos polaroid con nieve.", "Photos polaroid sous la neige."),
@@ -42,14 +42,14 @@ modelo("contagem", T("Contagem regressiva", "Countdown", "Cuenta regresiva", "Co
        ["fim-de-ano"], "epica",
        [cena(2, "zoom_batida", "flash", textos=[tx(n, "impacto", "centro", "zoom", tam=3.0)]) for n in ["5", "4", "3", "2", "1"]] +
        [cena(8, "zoom_in", "flash", quadro="confete", textos=[tx(T("FELIZ {ano_que_vem}!", "HAPPY {ano_que_vem}!", "¡FELIZ {ano_que_vem}!", "BONNE ANNÉE {ano_que_vem} !"), "titulo3d", "centro", "pop", fundo="#FFD400", tam=1.1)])],
-       ["#FFD400", "#0B0A1F", "#7B5CFF"], "contraste", seed=9, alta=True, novo=True)
+       ["#FFD400", "#0B0A1F", "#7B5CFF"], "contraste", seed=9, alta=True)
 
 modelo("metas", T("Metas para {ano_que_vem}", "Goals for {ano_que_vem}", "Metas para {ano_que_vem}", "Objectifs {ano_que_vem}"),
        T("Sua lista de metas, uma por cena.", "Your goals list, one per scene.", "Tu lista de metas, una por escena.", "Ta liste d'objectifs, un par scène."),
        ["fim-de-ano", "motivacao"], "lofi",
        [cena(4, "ken_burns", "fade", textos=[tx(T("metas para {ano_que_vem}", "goals for {ano_que_vem}", "metas para {ano_que_vem}", "objectifs {ano_que_vem}"), "caixa", "topo_meio", "pop")])] +
        [cena(4, mv, "fade", textos=[tx("{meta%d}" % (i + 1), "caixa", "meio_baixo", "pop"), tx("%d/4" % (i + 1), "carimbo", "topo", "fade")]) for i, mv in enumerate(["zoom_in", "deslizar_esq", "zoom_out", "subir"])],
-       ["#B8F2E6", "#22223B", "#FFA69E"], "sonho", seed=4, novo=True,
+       ["#B8F2E6", "#22223B", "#FFA69E"], "sonho", seed=4,
        campos=[campo("meta1", T("Meta 1"), T("ler 12 livros", "read 12 books", "leer 12 libros", "lire 12 livres")),
                campo("meta2", T("Meta 2"), T("guardar dinheiro", "save money", "ahorrar dinero", "économiser")),
                campo("meta3", T("Meta 3"), T("viajar mais", "travel more", "viajar más", "voyager plus")),

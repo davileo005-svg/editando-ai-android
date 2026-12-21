@@ -74,8 +74,10 @@ class FigurinhasProvider : ContentProvider() {
         val nome = seg[2]
         // só arquivos de dentro da pasta do pacote
         if (id.contains('/') || id.contains("..") || nome.contains('/') || nome.contains("..")) throw FileNotFoundException(uri.toString())
-        val f = File(File(Pacotes.raiz(ctx), id), nome)
-        if (!f.exists()) throw FileNotFoundException(uri.toString())
+        if (!(nome.endsWith(".webp") || nome.endsWith(".png"))) throw FileNotFoundException(uri.toString())
+        val raiz = Pacotes.raiz(ctx).canonicalFile
+        val f = File(File(raiz, id), nome).canonicalFile
+        if (!f.path.startsWith(raiz.path + File.separator) || !f.isFile) throw FileNotFoundException(uri.toString())
         return AssetFileDescriptor(ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY), 0, f.length())
     }
 

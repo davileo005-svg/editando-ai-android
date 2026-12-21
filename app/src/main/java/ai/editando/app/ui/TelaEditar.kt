@@ -193,6 +193,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var intensidadeZoom by mutableStateOf("medio")
     var tremida by mutableStateOf(false)
     var seguirRosto by mutableStateOf(false)
+    /** Como a câmera segue o rosto: suave, medio ou forte. */
+    var nivelRosto by mutableStateOf("medio")
     /** Quem seguir quando tem mais de uma pessoa: fala, todos, maior, esquerda, direita. */
     var quemSeguir by mutableStateOf("fala")
 
@@ -252,6 +254,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         o.put("zoom", zoom)
         o.put("tremida", tremida)
         o.put("seguirRosto", seguirRosto)
+        o.put("nivelRosto", nivelRosto)
         o.put("quemSeguir", quemSeguir)
         o.put("marca", marca)
         o.put("volumeSfx", volumeSfx)
@@ -303,6 +306,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         if (o.has("zoom")) zoom = o.optBoolean("zoom", zoom)
         if (o.has("tremida")) tremida = o.optBoolean("tremida", tremida)
         if (o.has("seguirRosto")) seguirRosto = o.optBoolean("seguirRosto", seguirRosto)
+        if (o.has("nivelRosto")) nivelRosto = o.optString("nivelRosto", nivelRosto)
         if (o.has("quemSeguir")) quemSeguir = o.optString("quemSeguir", quemSeguir)
         if (o.has("marca")) marca = o.optBoolean("marca", marca)
         if (o.has("volumeSfx")) volumeSfx = o.optDouble("volumeSfx", volumeSfx.toDouble()).toFloat()
@@ -996,9 +1000,26 @@ private fun PainelFerramenta(f: Ferramenta, pr: Projeto) {
             LinhaSwitch(tr("Zoom dinâmico"), tr("Troca o enquadramento no ritmo da fala"), pr.zoom) { pr.zoom = it }
             LinhaSwitch(
                 tr("Câmera segue o rosto"),
-                tr("O zoom fecha no seu rosto e acompanha quando você se mexe (vale no vídeo exportado)"),
+                tr("O rosto fica sempre no centro, a câmera anda junto com você. Dá para ver na prévia lá em cima."),
                 pr.seguirRosto,
             ) { pr.seguirRosto = it }
+            if (pr.seguirRosto) {
+                LinhaSegmentos(
+                    tr("Como a câmera segue"), null,
+                    listOf("suave" to tr("Suave"), "medio" to tr("Médio"), "forte" to tr("Forte")),
+                    pr.nivelRosto,
+                    explicacoes = mapOf(
+                        "suave" to tr("Aproxima pouco e a câmera anda devagar, com cara de filme. Bom para vídeos calmos."),
+                        "medio" to tr("Aproxima mais e acompanha cada movimento sem tranco. O mais usado."),
+                        "forte" to tr("Rosto grande e travado no centro, sempre do mesmo tamanho, mesmo se você chegar perto ou se afastar."),
+                    ),
+                ) { pr.nivelRosto = it }
+                if (pr.rostoPronto >= 0 && pr.cacheRosto == null) {
+                    Text(tr("Procurando o seu rosto no vídeo… a prévia lá em cima já vai mostrar."), color = LocalPaleta.current.textoSuave, fontSize = 13.sp)
+                } else if (pr.rostoPronto >= 0 && pr.cacheRosto?.second == null) {
+                    Text(tr("Não achei um rosto nesse vídeo. A câmera fica parada."), color = LocalPaleta.current.textoSuave, fontSize = 13.sp)
+                }
+            }
             PainelVariasPessoas(pr)
             if (pr.zoom) {
                 LinhaSegmentos(

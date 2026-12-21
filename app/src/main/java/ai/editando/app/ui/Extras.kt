@@ -53,6 +53,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -363,6 +364,29 @@ private fun matrizDeCor(pr: Projeto): android.graphics.ColorMatrix {
     return m
 }
 
+/** Pede um instante do vídeo por vez ao tocador (vários pedidos seguidos travam a imagem). */
+private class BuscaPrevia {
+    var alvo = 0.0
+        private set
+    private var pedidoEm = 0L
+    @Volatile private var esperando = false
+
+    fun livre() = !esperando || android.os.SystemClock.uptimeMillis() - pedidoEm > 800
+    fun chegou() { esperando = false }
+
+    fun ir(mp: android.media.MediaPlayer, segundos: Double) {
+        alvo = segundos
+        pedidoEm = android.os.SystemClock.uptimeMillis()
+        esperando = true
+        try {
+            val ms = (segundos * 1000).toLong()
+            if (Build.VERSION.SDK_INT >= 26) mp.seekTo(ms, android.media.MediaPlayer.SEEK_CLOSEST) else mp.seekTo(ms.toInt())
+        } catch (_: Exception) {
+            esperando = false
+        }
+    }
+}
+
 private class MontagemPrevia(
     val plano: Plano,
     val desenhista: Desenhista,
@@ -467,15 +491,45 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
             tocador = null
         }
     }
-    // velocidade igual à do vídeo final
-    LaunchedEffect(projeto.velocidade, pronto) {
+    val mudo = EstadoPrevia.mudo
+    // Controles: tocar/pausar, som e arrastar para voltar ou avançar
+    var tocar by remember(video) { mutableStateOf(true) }
+    var arrastando by remember(video) { mutableStateOf(false) }
+    var pedido by remember(video) { mutableStateOf<Double?>(null) } // para onde ir, em segundos do vídeo FINAL
+    var posSaida by remember(video) { mutableStateOf(0.0) }
+    val busca = remember(video) { BuscaPrevia() }
+    val montagemAtual by rememberUpdatedState(montagem)
+    val mudoAtual by rememberUpdatedState(mudo)
+    val velAtual by rememberUpdatedState(projeto.velocidade.toFloatOrNull() ?: 1f)
+
+    // janela por cima (exportando, por exemplo) ou fora do app: a prévia para
+    val comFoco = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(comFoco) { if (!comFoco) tocar = false }
+    val dono = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(dono) {
+        val ouvinte = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
+                tocar = false
+                try { tocador?.let { if (it.isPlaying) it.pause() } } catch (_: Exception) {}
+            }
+        }
+        dono.lifecycle.addObserver(ouvinte)
+        onDispose { dono.lifecycle.removeObserver(ouvinte) }
+    }
+
+    LaunchedEffect(tocar, arrastando, mudo, projeto.velocidade, pronto) {
         val mp = tocador ?: return@LaunchedEffect
         if (!pronto) return@LaunchedEffect
         try {
-            val vel = projeto.velocidade.toFloatOrNull() ?: 1f
-            val tocando = mp.isPlaying
-            mp.playbackParams = mp.playbackParams.setSpeed(vel)
-            if (!tocando) mp.pause()
+            val v = if (mudo) 0f else 1f
+            mp.setVolume(v, v)
+            if (tocar && !arrastando) {
+                // velocidade igual à do vídeo final (mudar a velocidade parado faria o vídeo tocar)
+                try { mp.playbackParams = mp.playbackParams.setSpeed(velAtual) } catch (_: Exception) {}
+                if (!mp.isPlaying) mp.start()
+            } else if (mp.isPlaying) {
+                mp.pause()
+            }
         } catch (_: Exception) {
         }
     }
@@ -485,19 +539,23 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         while (true) {
             val mp = tocador
             if (mp != null && pronto) {
-                val posMs = try { mp.currentPosition } catch (_: Exception) { 0 }
-                val pos = posMs / 1000.0
+                val destino = pedido
+                if (destino != null && busca.livre()) {
+                    busca.ir(mp, montagem.plano.paraEntrada(destino))
+                    if (pedido == destino) pedido = null
+                }
+                val pos = when {
+                    destino != null -> montagem.plano.paraEntrada(destino)
+                    !busca.livre() -> busca.alvo
+                    else -> try { mp.currentPosition / 1000.0 } catch (_: Exception) { 0.0 }
+                }
                 val trechos = montagem.plano.trechos
                 // pula os pedaços que os cortes tiram (como no vídeo final)
-                if (trechos.isNotEmpty() && trechos.none { pos >= it.inicio - 0.02 && pos <= it.fim }) {
+                if (!arrastando && destino == null && busca.livre() && trechos.isNotEmpty() && trechos.none { pos >= it.inicio - 0.02 && pos <= it.fim }) {
                     val proximo = trechos.firstOrNull { it.inicio > pos } ?: trechos.first()
-                    try {
-                        val alvo = (proximo.inicio * 1000).toLong()
-                        if (android.os.Build.VERSION.SDK_INT >= 26) mp.seekTo(alvo, android.media.MediaPlayer.SEEK_CLOSEST)
-                        else mp.seekTo(alvo.toInt())
-                    } catch (_: Exception) {
-                    }
+                    busca.ir(mp, proximo.inicio)
                 }
+                posSaida = montagem.plano.paraSaida(pos)
                 val us = (montagem.plano.paraSaida(pos) * 1_000_000).toLong()
                 camada = montagem.desenhista.quadro(us)
                 val m = montagem.zoom?.getMatrix(us)
@@ -516,10 +574,19 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
     }
 
     val largura = if (prop < 1f) Modifier.heightIn(max = 380.dp) else Modifier.fillMaxWidth()
+    val duracaoFinal = montagem.plano.duracaoSaida
+    val irPara: (Double) -> Unit = { s ->
+        val alvo = s.coerceIn(0.0, (duracaoFinal - 0.05).coerceAtLeast(0.0))
+        arrastando = true
+        pedido = alvo
+        posSaida = alvo
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
     Box(
         Modifier
+            .weight(1f, fill = false)
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -573,11 +640,12 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                                             mp.setSurface(android.view.Surface(st))
                                             mp.setOnPreparedListener { p ->
                                                 p.isLooping = true
-                                                try {
-                                                    p.playbackParams = p.playbackParams.setSpeed(projeto.velocidade.toFloatOrNull() ?: 1f)
-                                                } catch (_: Exception) {
-                                                }
-                                                p.start()
+                                                val som = if (mudoAtual) 0f else 1f
+                                                p.setVolume(som, som)
+                                                p.setOnSeekCompleteListener { busca.chegou() }
+                                                // volta para onde estava (ou mostra o começo) antes de tocar
+                                                busca.ir(p, montagemAtual.plano.paraEntrada(posSaida))
+                                                // quem toca é o efeito lá de cima, respeitando o "pausado"
                                                 pronto = true
                                             }
                                             mp.prepareAsync()
@@ -626,6 +694,26 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
+            ToquePrevia(
+                tocando = tocar,
+                arrastando = arrastando,
+                posicao = posSaida,
+                duracao = duracaoFinal,
+                aoTocar = { tocar = !tocar },
+                aoArrastar = irPara,
+                aoSoltar = { arrastando = false },
+            )
         }
+    }
+    BarraPrevia(
+        tocando = tocar,
+        mudo = mudo,
+        posicao = posSaida,
+        duracao = duracaoFinal,
+        aoTocar = { tocar = !tocar },
+        aoMudo = { EstadoPrevia.mudo = !EstadoPrevia.mudo },
+        aoArrastar = irPara,
+        aoSoltar = { arrastando = false },
+    )
     }
 }

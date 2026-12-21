@@ -19,6 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,8 +27,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -408,14 +411,27 @@ fun TutorialPrimeiroVideo(aoFechar: () -> Unit, aoComecar: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Box(Modifier.height(300.dp), contentAlignment = Alignment.Center) {
-                    when (k) {
-                        0 -> IlustraEscolher()
-                        1 -> CelularDemo(Modifier.height(290.dp))
-                        else -> IlustraPronto()
+                // O desenho encolhe conforme o espaço que sobra: o texto nunca fica atrás do botão.
+                BoxWithConstraints(
+                    Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(max = 300.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val escala = (maxHeight / 300.dp).coerceIn(0f, 1f)
+                    if (escala > 0.25f) {
+                        Box(
+                            Modifier.requiredHeight(300.dp).graphicsLayer { scaleX = escala; scaleY = escala },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            when (k) {
+                                0 -> IlustraEscolher()
+                                1 -> CelularDemo(Modifier.height(290.dp))
+                                else -> IlustraPronto()
+                            }
+                        }
                     }
                 }
-                Spacer(Modifier.height(30.dp))
+                Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.height(18.dp))
                 Text(
                     tr("PASSO {0} DE 3", PASSOS[k].numero),
                     color = p.roxoTexto,
@@ -443,6 +459,8 @@ fun TutorialPrimeiroVideo(aoFechar: () -> Unit, aoComecar: () -> Unit) {
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 6.dp),
                 )
+                Spacer(Modifier.height(16.dp))
+                }
             }
         }
 

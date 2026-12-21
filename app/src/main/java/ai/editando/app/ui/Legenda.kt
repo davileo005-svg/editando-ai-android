@@ -181,6 +181,30 @@ class Desenhista(
         else -> h * 0.76f - barra * 0.5f
     }
 
+    // ---- Zona segura: a legenda nunca passa da borda do vídeo nem fica por baixo
+    // dos botões do TikTok/Reels, em qualquer posição, tamanho, zoom ou câmera seguindo o rosto.
+    private val seguroTopo: Float get() = h * 0.07f + barra
+    private val seguroBase: Float get() = h * 0.86f - barra
+    /** Altura máxima do bloco de legenda (se passar, as letras diminuem). */
+    private val alturaMaxLegenda: Float get() = (seguroBase - seguroTopo) * (if (lateral) 0.8f else 0.42f)
+    /** Centro da legenda empurrado para dentro da zona segura. */
+    private fun centroSeguro(centro: Float, altura: Float): Float {
+        val meia = altura / 2f
+        val lo = seguroTopo + meia
+        val hi = seguroBase - meia
+        return if (lo > hi) (seguroTopo + seguroBase) / 2f else centro.coerceIn(lo, hi)
+    }
+    /** Quebra as palavras em linhas que cabem na largura. */
+    private fun quebrar(larg: List<Float>, espaco: Float, max: Float): List<MutableList<Int>> {
+        val linhas = mutableListOf(mutableListOf<Int>())
+        var lw = 0f
+        for (i in larg.indices) {
+            val soma = larg[i] + if (linhas.last().isEmpty()) 0f else espaco
+            if (lw + soma > max && linhas.last().isNotEmpty()) { linhas += mutableListOf(i); lw = larg[i] } else { linhas.last() += i; lw += soma }
+        }
+        return linhas
+    }
+
     private fun corChave(): Int = if (pr.corDestaque == "padrao") LIMAO_LEG else corDestaque
 
     /** Visual "Uma palavra por vez": só a palavra falada, enorme, com um pulo ao entrar. */
@@ -197,11 +221,12 @@ class Desenhista(
             textSize = u * 0.09f * escala * (if (chave) 1.15f else 1f)
             textAlign = Paint.Align.CENTER
         }
-        val larg = p.measureText(txt)
-        val maxPalavra = larguraMaxLegenda() * 1.04f
+        // sobra espaço para o contorno e para o "pulo" da palavra ao entrar
+        val larg = p.measureText(txt) + p.textSize * 0.15f
+        val maxPalavra = larguraMaxLegenda() * 0.96f
         if (larg > maxPalavra) p.textSize = p.textSize * maxPalavra / larg
         val cx = xCentroLegenda()
-        val y = centroLegenda() + p.textSize * 0.35f
+        val y = centroSeguro(centroLegenda(), p.textSize * 1.45f) + p.textSize * 0.35f
         val pulo = floatArrayOf(1.28f, 1.12f, 1.03f, 1f)[popPasso]
         c.save()
         c.scale(pulo, pulo, cx, y - p.textSize * 0.35f)
@@ -254,10 +279,15 @@ class Desenhista(
             if (maior > maxW) tp.textSize = tp.textSize * maxW / maior
         }
         val cx = xCentroLegenda()
-        val hs = serifa.textSize * 1.18f
-        val hg = grande.textSize * 0.95f
-        val total = (if (antes.isNotEmpty()) hs else 0f) + hg + (if (depois.isNotEmpty()) hs else 0f)
-        var y = centroLegenda() - total / 2f
+        var hs = serifa.textSize * 1.18f
+        var hg = grande.textSize * 0.95f
+        var total = (if (antes.isNotEmpty()) hs else 0f) + hg + (if (depois.isNotEmpty()) hs else 0f)
+        if (total > alturaMaxLegenda) {
+            val f = alturaMaxLegenda / total
+            serifa.textSize *= f; grande.textSize *= f
+            hs *= f; hg *= f; total *= f
+        }
+        var y = centroSeguro(centroLegenda(), total + grande.textSize * 0.2f) - total / 2f
         if (antes.isNotEmpty()) {
             y += hs
             c.drawText(antes, cx, y - serifa.textSize * 0.2f, serifa)
@@ -273,22 +303,29 @@ class Desenhista(
     /** Visual "Caixa na palavra": a palavra falada ganha uma caixa colorida atrás. */
     private fun desenharCaixa(c: Canvas, f: Frase, atual: Int) {
         val escala = escalaLegenda()
-        val tam = u * 0.068f * escala
+        var tam = u * 0.068f * escala
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = fonteLegenda(TiposMotion.titulo())
             textSize = tam
         }
         val textos = f.palavras.map { val s = it.texto.trim(); if (pr.caixaAlta) s.uppercase() else s }
-        val esp = p.measureText(" ") + tam * 0.12f
-        val larg = textos.map { p.measureText(it) }
-        val linhas = mutableListOf(mutableListOf<Int>())
-        var lw = 0f
-        for (i in textos.indices) {
-            val soma = larg[i] + if (linhas.last().isEmpty()) 0f else esp
-            if (lw + soma > larguraMaxLegenda() && linhas.last().isNotEmpty()) { linhas += mutableListOf(i); lw = larg[i] } else { linhas.last() += i; lw += soma }
+        var esp = 0f
+        var larg: List<Float> = emptyList()
+        var linhas: List<MutableList<Int>> = emptyList()
+        // diminui as letras até caber (palavra comprida ou frase longa) dentro da zona segura
+        for (tentativa in 0 until 6) {
+            p.textSize = tam
+            esp = p.measureText(" ") + tam * 0.12f
+            larg = textos.map { p.measureText(it) }
+            val max = larguraMaxLegenda() - tam * 0.4f
+            linhas = quebrar(larg, esp, max)
+            val maior = larg.maxOrNull() ?: 0f
+            val fator = minOf(if (maior > max) max / maior else 1f, alturaMaxLegenda / (tam * 1.3f * linhas.size))
+            if (fator >= 0.999f) break
+            tam *= fator.coerceAtLeast(0.7f)
         }
         val alt = tam * 1.3f
-        var y = centroLegenda() - alt * linhas.size / 2f + tam * 0.95f
+        var y = centroSeguro(centroLegenda(), alt * linhas.size) - alt * linhas.size / 2f + tam * 0.95f
         val cor = corChave()
         val claro = Color.red(cor) * 0.299 + Color.green(cor) * 0.587 + Color.blue(cor) * 0.114 > 160
         for (linha in linhas) {
@@ -322,7 +359,7 @@ class Desenhista(
             "caixa" -> { desenharCaixa(c, f, atual); return }
         }
         val escala = escalaLegenda()
-        val tam = u * escala * when (estilo) {
+        var tam = u * escala * when (estilo) {
             "viral" -> 0.078f
             "publicitario" -> 0.074f
             "podcast" -> 0.052f
@@ -346,23 +383,24 @@ class Desenhista(
             )
         }
         // Espaço entre palavras: maior nos estilos com contorno grosso, para não grudar.
-        val espaco = p.measureText(" ") + tam * (if (estilo == "viral" || estilo == "publicitario") 0.09f else 0.04f)
-        val larg = textos.map { p.measureText(it) }
-        val maxLinha = larguraMaxLegenda()
-        val linhas = mutableListOf(mutableListOf<Int>())
-        var lw = 0f
-        for (i in textos.indices) {
-            val soma = larg[i] + if (linhas.last().isEmpty()) 0f else espaco
-            if (lw + soma > maxLinha && linhas.last().isNotEmpty()) {
-                linhas += mutableListOf(i)
-                lw = larg[i]
-            } else {
-                linhas.last() += i
-                lw += soma
-            }
+        var espaco = 0f
+        var larg: List<Float> = emptyList()
+        var linhas: List<MutableList<Int>> = emptyList()
+        // diminui as letras até caber (palavra comprida ou frase longa) dentro da zona segura;
+        // a folga na largura cobre o contorno, a caixa e o "crescer" da palavra falada
+        for (tentativa in 0 until 6) {
+            p.textSize = tam
+            espaco = p.measureText(" ") + tam * (if (estilo == "viral" || estilo == "publicitario") 0.09f else 0.04f)
+            larg = textos.map { p.measureText(it) }
+            val maxLinha = larguraMaxLegenda() - tam * (if (estilo == "podcast") 0.9f else 0.4f)
+            linhas = quebrar(larg, espaco, maxLinha)
+            val maior = larg.maxOrNull() ?: 0f
+            val fator = minOf(if (maior > maxLinha) maxLinha / maior else 1f, alturaMaxLegenda / (tam * 1.22f * linhas.size))
+            if (fator >= 0.999f) break
+            tam *= fator.coerceAtLeast(0.7f)
         }
         val alturaLinha = tam * 1.22f
-        val centroY = centroLegenda()
+        val centroY = centroSeguro(centroLegenda(), alturaLinha * linhas.size + tam * 0.4f)
         val topo = centroY - alturaLinha * linhas.size / 2f
         if (estilo == "podcast") {
             val maior = linhas.maxOf { l -> l.sumOf { larg[it].toDouble() }.toFloat() + espaco * (l.size - 1) }

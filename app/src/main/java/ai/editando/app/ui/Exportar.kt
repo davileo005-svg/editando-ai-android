@@ -433,7 +433,7 @@ class Exportacao(private val ctx: Context) {
                     mudar(tr("Encontrando o seu rosto no vídeo"), "preparando", 0f)
                     Rosto.amostrar(ctx, uri, duracaoMs, { progresso = it }, { cancelado }).also { pr.cacheRosto = video to it }
                 }
-                amostras?.let { Rosto.trilha(it, plano, pr.quemSeguir) }
+                amostras?.let { Rosto.trilha(it, plano, pr.quemSeguir, pr.nivelRosto) }
             } catch (_: Throwable) {
                 null
             }

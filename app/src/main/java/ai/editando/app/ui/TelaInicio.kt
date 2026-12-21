@@ -237,8 +237,6 @@ fun TelaInicio(
                     .border(1.dp, p.borda, RoundedCornerShape(22.dp)),
             ) {
                 LinhaKit(Icons.Outlined.Whatshot, tr("Radar de trends"), tr("O que está bombando no TikTok, Reels, Shorts e Kwai"), Color(0xFFFF3D6E), Color.White) { aoAbrirKit(Kit.Radar) }
-                LinhaFina()
-                LinhaKit(Icons.Outlined.Lightbulb, tr("Dicas para viralizar"), tr("Gancho, retenção, trends e postagem"), Color(0xFFFFD400), PretoMarca) { aoAbrirKit(Kit.Dicas) }
             }
 
             // Ferramentas extras
@@ -259,8 +257,6 @@ fun TelaInicio(
                 LinhaKit(Icons.Outlined.SwapHoriz, tr("Conversor"), tr("Vídeo para MP3, vídeo leve ou GIF"), Color(0xFFFF8A3D), PretoMarca) { aoAbrirKit(Kit.Conversor) }
                 LinhaFina()
                 LinhaKit(Icons.Outlined.EmojiEmotions, tr("Figurinhas"), tr("Foto ou vídeo vira figurinha do WhatsApp"), Color(0xFF25D366), PretoMarca) { aoAbrirKit(Kit.Figurinhas) }
-                LinhaFina()
-                LinhaKit(Icons.Outlined.CropRotate, tr("Reenquadrar"), tr("Muda o formato seguindo o rosto (9:16, 1:1, 4:5, 16:9)"), Color(0xFF7B5CFF), Color.White) { aoAbrirKit(Kit.Reenquadrar) }
             }
 
             // Recentes

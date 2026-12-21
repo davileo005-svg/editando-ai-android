@@ -19,15 +19,15 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Caminho da "câmera" que segue o rosto, já no tempo do vídeo final.
- * x e y vão de 0 a 1 (0,0 = canto de cima à esquerda da imagem original).
+ * Caminho da "câmera" que segue o rosto, já no tempo do vídeo final (30 pontos por segundo).
+ * x e y vão de 0 a 1 (0,0 = canto de cima à esquerda da imagem original); tam = altura do rosto (fração da imagem).
  */
-class TrilhaRosto(private val tempos: DoubleArray, private val xs: FloatArray, private val ys: FloatArray) {
+class TrilhaRosto(private val tempos: DoubleArray, private val xs: FloatArray, private val ys: FloatArray, private val tams: FloatArray = FloatArray(xs.size) { 0.25f }) {
     fun em(t: Double): FloatArray {
-        if (tempos.isEmpty()) return floatArrayOf(0.5f, 0.42f)
-        if (t <= tempos[0]) return floatArrayOf(xs[0], ys[0])
+        if (tempos.isEmpty()) return floatArrayOf(0.5f, 0.42f, 0.25f)
+        if (t <= tempos[0]) return floatArrayOf(xs[0], ys[0], tams[0])
         val ult = tempos.size - 1
-        if (t >= tempos[ult]) return floatArrayOf(xs[ult], ys[ult])
+        if (t >= tempos[ult]) return floatArrayOf(xs[ult], ys[ult], tams[ult])
         var lo = 0
         var hi = ult
         while (hi - lo > 1) {
@@ -36,7 +36,7 @@ class TrilhaRosto(private val tempos: DoubleArray, private val xs: FloatArray, p
         }
         val span = tempos[hi] - tempos[lo]
         val f = if (span > 0) ((t - tempos[lo]) / span).toFloat() else 0f
-        return floatArrayOf(xs[lo] + (xs[hi] - xs[lo]) * f, ys[lo] + (ys[hi] - ys[lo]) * f)
+        return floatArrayOf(xs[lo] + (xs[hi] - xs[lo]) * f, ys[lo] + (ys[hi] - ys[lo]) * f, tams[lo] + (tams[hi] - tams[lo]) * f)
     }
 }
 
@@ -89,8 +89,8 @@ object Rosto {
     ): Amostras? {
         val dur = duracaoMs / 1000.0
         if (dur <= 0.5) return null
-        // A cada 0,4 s (no máximo 120 olhadas), em imagem pequena.
-        val passo = max(0.4, dur / 120.0)
+        // A cada 0,25 s (no máximo 240 olhadas), em imagem pequena: a câmera precisa saber bem onde o rosto está.
+        val passo = max(0.25, dur / 240.0)
         val amostrasT = ArrayList<Double>()
         val amostrasR = ArrayList<List<FloatArray>>()
         val r = MediaMetadataRetriever()
@@ -176,78 +176,117 @@ object Rosto {
         return Amostras(amostrasT, amostrasR, dur)
     }
 
-    /** Monta o caminho suave da câmera para o vídeo final (depois dos cortes). Rápido. */
-    fun trilha(a: Amostras, plano: Plano, quem: String = "fala"): TrilhaRosto? {
-        val amostrasT = a.tempos
-        val dur = a.duracao
+    /** Níveis de "câmera segue o rosto". */
+    val NIVEIS = listOf("suave" to "Suave", "medio" to "Médio", "forte" to "Forte")
+
+    /** Quanto tempo (s) a câmera "olha para a frente e para trás" para suavizar o caminho. */
+    private fun suavidade(nivel: String) = when (nivel) { "suave" -> 0.85; "forte" -> 0.2; else -> 0.4 }
+
+    /** Altura do rosto escolhido numa olhada (para o nível Forte manter o rosto sempre do mesmo tamanho). */
+    private fun tamanhoEm(a: Amostras, i: Int, x: Float, y: Float, todos: Boolean): Float {
+        val l = a.rostos[i]
+        if (l.isEmpty()) return 0.25f
+        if (todos) return (l.maxOf { it[1] + it[3] / 2 } - l.minOf { it[1] - it[3] / 2 }).coerceIn(0.05f, 1f)
+        val r = l.minByOrNull { abs(it[0] - x) + abs(it[1] - y) }!!
+        return r[3].coerceIn(0.03f, 1f)
+    }
+
+    /**
+     * Monta o caminho da câmera para o vídeo final (depois dos cortes).
+     * Como o app conhece o vídeo inteiro, a câmera não "corre atrás" do rosto: ela anda junto,
+     * com um caminho suavizado para a frente e para trás no tempo (sem atraso e sem tranco).
+     * Quando muda a pessoa que fala, a câmera corta seco para a outra (como troca de câmera).
+     */
+    fun trilha(a: Amostras, plano: Plano, quem: String = "fala", nivel: String = "medio"): TrilhaRosto? {
+        val tAm = a.tempos
+        val n = tAm.size
+        if (n == 0) return null
         val escolha = escolherAlvo(a, quem)
-        val amostrasX = escolha.xs
-        val amostrasY = escolha.ys
-        val salto = escolha.saltos
+        // mediana de 3 tira detecções erradas soltas
+        val mx = FloatArray(n) { i -> mediana(escolha.xs, i) }
+        val my = FloatArray(n) { i -> mediana(escolha.ys, i) }
+        val mt = FloatArray(n) { i -> tamanhoEm(a, i, escolha.xs[i], escolha.ys[i], quem == "todos") }
+        // trechos sem troca de pessoa
+        val inicioSeg = IntArray(n)
+        var seg = 0
+        for (i in 0 until n) { if (escolha.saltos[i] && i > 0) seg = i; inicioSeg[i] = seg }
+        val sigma = suavidade(nivel)
+        val sigmaTam = max(0.8, sigma)
 
-        // Mediana de 3 para tirar detecções erradas soltas (não mexe nas trocas de pessoa).
-        val n = amostrasT.size
-        val mx = FloatArray(n) { i -> mediana(amostrasX, i) }
-        val my = FloatArray(n) { i -> mediana(amostrasY, i) }
-        var saltoFeito = -1
+        fun suavizar(t: Double, v: FloatArray, sg: Double, de: Int, ate: Int): Float {
+            var soma = 0.0; var pesos = 0.0
+            val lim = 3 * sg
+            for (k in de..ate) {
+                val d = tAm[k] - t
+                if (d < -lim) continue
+                if (d > lim) break
+                val w = kotlin.math.exp(-(d * d) / (2 * sg * sg))
+                soma += w * v[k]; pesos += w
+            }
+            if (pesos < 1e-9) {
+                // longe de qualquer olhada: usa a mais perto
+                var melhor = de; var dist = Double.MAX_VALUE
+                for (k in de..ate) { val d = abs(tAm[k] - t); if (d < dist) { dist = d; melhor = k } }
+                return v[melhor]
+            }
+            return (soma / pesos).toFloat()
+        }
 
-        // "Cinegrafista": a 15 quadros por segundo, a câmera só anda quando o rosto sai
-        // de uma zona morta, e anda com mola amortecida (sem tremer, sem tranco).
-        val hz = 15.0
+        val hz = 30.0
+        val dur = a.duracao
         val passos = (dur * hz).toInt() + 1
-        var camX = mx[0]
-        var camY = my[0]
-        var velX = 0f
-        var velY = 0f
-        var andandoX = false
-        var andandoY = false
-        val dt = (1.0 / hz).toFloat()
-        val rigidez = 28f
-        val amortece = 2f * kotlin.math.sqrt(rigidez) // amortecimento crítico
-        val outT = ArrayList<Double>()
-        val outX = ArrayList<Float>()
-        val outY = ArrayList<Float>()
+        val outT = ArrayList<Double>(passos)
+        val outX = ArrayList<Float>(passos)
+        val outY = ArrayList<Float>(passos)
+        val outS = ArrayList<Float>(passos)
+        val gX = FloatArray(passos); val gY = FloatArray(passos); val gS = FloatArray(passos); val gSeg = IntArray(passos)
         var j = 0
         for (s in 0 until passos) {
             val ts = s / hz
-            while (j < n - 2 && amostrasT[j + 1] <= ts) j++
-            val alvoX: Float
-            val alvoY: Float
-            if (ts <= amostrasT[0]) { alvoX = mx[0]; alvoY = my[0] }
-            else if (ts >= amostrasT[n - 1]) { alvoX = mx[n - 1]; alvoY = my[n - 1] }
-            else if (salto[j + 1]) {
-                // antes de trocar de pessoa a câmera fica parada na pessoa atual
-                alvoX = mx[j]; alvoY = my[j]
-            } else {
-                val f = ((ts - amostrasT[j]) / (amostrasT[j + 1] - amostrasT[j])).toFloat().coerceIn(0f, 1f)
-                alvoX = mx[j] + (mx[j + 1] - mx[j]) * f
-                alvoY = my[j] + (my[j + 1] - my[j]) * f
+            // olhada mais perto (no passado) para saber em que trecho de pessoa estamos
+            while (j < n - 1 && tAm[j + 1] <= ts) j++
+            // a troca de pessoa acontece no instante da olhada que trocou
+            val k = if (j < n - 1 && ts >= tAm[j + 1]) j + 1 else j
+            val de = inicioSeg[k]
+            var ate = k
+            while (ate + 1 < n && inicioSeg[ate + 1] == de) ate++
+            val x = suavizar(ts, mx, sigma, de, ate)
+            val y = suavizar(ts, my, sigma, de, ate)
+            val tam = suavizar(ts, mt, sigmaTam, de, ate)
+            gX[s] = x; gY[s] = y; gS[s] = tam; gSeg[s] = de
+        }
+        // Estabilizador: tremidinhas menores que a "zona morta" não mexem a câmera (ela fica firme
+        // com a pessoa parada); movimento de verdade move na hora. Depois arredonda as arrancadas.
+        val zona = when (nivel) { "suave" -> 0.02f; "forte" -> 0.011f; else -> 0.015f }
+        val cX = FloatArray(passos); val cY = FloatArray(passos)
+        for (s in 0 until passos) {
+            if (s == 0 || gSeg[s] != gSeg[s - 1]) { cX[s] = gX[s]; cY[s] = gY[s]; continue }
+            cX[s] = gX[s] - (gX[s] - cX[s - 1]).coerceIn(-zona, zona)
+            cY[s] = gY[s] - (gY[s] - cY[s - 1]).coerceIn(-zona, zona)
+        }
+        val raio = 4 // ~0,13 s
+        for (s in 0 until passos) {
+            var sx = 0f; var sy = 0f; var sw = 0f
+            for (d in -raio..raio) {
+                val q = s + d
+                if (q < 0 || q >= passos || gSeg[q] != gSeg[s]) continue
+                val w = kotlin.math.exp(-(d * d) / 8.0).toFloat()
+                sx += cX[q] * w; sy += cY[q] * w; sw += w
             }
-            // troca de pessoa = corte seco para a outra (como troca de câmera), não uma panorâmica
-            val k = if (ts >= amostrasT[j + 1].coerceAtMost(amostrasT[n - 1])) min(j + 1, n - 1) else j
-            if (salto[k] && saltoFeito != k && ts >= amostrasT[k]) {
-                saltoFeito = k
-                camX = mx[k]; camY = my[k]; velX = 0f; velY = 0f; andandoX = false; andandoY = false
-            }
-            val dx = alvoX - camX
-            val dy = alvoY - camY
-            if (abs(dx) > 0.035f) andandoX = true else if (abs(dx) < 0.01f && abs(velX) < 0.02f) andandoX = false
-            if (abs(dy) > 0.035f) andandoY = true else if (abs(dy) < 0.01f && abs(velY) < 0.02f) andandoY = false
-            if (andandoX) { velX += (rigidez * dx - amortece * velX) * dt; camX += velX * dt } else velX = 0f
-            if (andandoY) { velY += (rigidez * dy - amortece * velY) * dt; camY += velY * dt } else velY = 0f
-            // só guarda os instantes que ficam no vídeo final (depois dos cortes)
+            val ts = s / hz
             val dentro = plano.trechos.any { ts >= it.inicio && ts <= it.fim }
             if (dentro) {
                 outT += plano.paraSaida(ts)
-                outX += camX.coerceIn(0f, 1f)
-                outY += camY.coerceIn(0f, 1f)
+                outX += (sx / sw).coerceIn(0f, 1f)
+                outY += (sy / sw).coerceIn(0f, 1f)
+                outS += gS[s]
             }
         }
         if (outT.size < 2) return null
-        return TrilhaRosto(outT.toDoubleArray(), outX.toFloatArray(), outY.toFloatArray())
+        return TrilhaRosto(outT.toDoubleArray(), outX.toFloatArray(), outY.toFloatArray(), outS.toFloatArray())
     }
 
-    private class Alvo(val xs: List<Float>, val ys: List<Float>, val saltos: BooleanArray)
+    private class Alvo(val xs: List<Float>, val ys: List<Float>, val saltos: BooleanArray, val tams: List<Float> = emptyList())
 
     /**
      * Decide para onde a câmera olha em cada olhada quando há várias pessoas.

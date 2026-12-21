@@ -280,7 +280,7 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                                 CampoLogin(
                                     rotulo = if (m == Modo.Cadastro) tr("Crie uma senha") else tr("Senha"),
                                     valor = senha,
-                                    dica = if (m == Modo.Cadastro) tr("Pelo menos 6 caracteres") else tr("Sua senha"),
+                                    dica = if (m == Modo.Cadastro) tr("8 ou mais, com letras e números") else tr("Sua senha"),
                                     aoMudar = { senha = it; erro = null },
                                     teclado = KeyboardOptions(
                                         keyboardType = KeyboardType.Password,

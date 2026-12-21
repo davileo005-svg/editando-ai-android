@@ -12,6 +12,7 @@ from base import MODELOS, CATEGORIAS
 import parte1  # noqa: F401
 import parte2  # noqa: F401
 import parte3  # noqa: F401
+import parte_20261221  # noqa: F401
 
 TRENDS_EXISTENTES = {"retrospectiva": "retrospectiva-ano", "nosso-filme": "montagem-casal", "pov": "pov-texto", "photo-dump": "retrospectiva-ano", "minha-rotina": "um-dia-em", "um-dia-comigo": "um-dia-em", "relembre": "2026-novo-2016"}
 for _m in MODELOS:

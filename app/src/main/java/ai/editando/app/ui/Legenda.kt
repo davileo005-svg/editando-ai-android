@@ -572,7 +572,12 @@ fun criarZoom(
     if (!pr.zoom && rosto == null) return null
     // Seguindo o rosto, o vídeo fica sempre um pouco mais perto: sobra espaço para a câmera andar.
     // seguir uma pessoa: aproxima para ter espaço de acompanhar; "mostrar todos" não aproxima
-    val base = if (rosto != null && pr.quemSeguir != "todos") 1.2f else 1f
+    val seguir = rosto != null && pr.quemSeguir != "todos"
+    // Quanto a câmera aproxima para ter espaço de seguir: Suave pouco, Forte bastante (rosto grande na tela).
+    val base = if (!seguir) 1f else when (pr.nivelRosto) { "suave" -> 1.15f; "forte" -> 1.45f; else -> 1.28f }
+    // Onde o rosto fica na tela (como nos vídeos de referência: centralizado e na parte de cima).
+    // Em coordenadas da GPU (y para cima): 0,22 ≈ olhos a 39% da altura, a partir do topo.
+    val alvoY = if (seguir) 0.22f else 0f
     val nivel = when (pr.intensidadeZoom) { "suave" -> 1.06f; "forte" -> 1.18f; else -> 1.11f }
     val cinema = pr.estilo == "cinematografico"
     val inicios = mutableListOf<Double>()
@@ -611,14 +616,18 @@ fun criarZoom(
         var tremor = -1.0
         for (d in tremer) if (t >= d && t < d + 0.3) tremor = d
         if (tremor >= 0) z = maxOf(z, 1.05f)
-        z *= base
+        val r = rosto?.em(t)
+        var zb = base
+        // Forte: o rosto fica sempre do mesmo tamanho (aproxima quando a pessoa se afasta e vice-versa)
+        if (seguir && r != null && pr.nivelRosto == "forte") zb = (0.34f / (r[2] / fy).coerceAtLeast(0.05f)).coerceIn(1.3f, 1.9f)
+        z *= zb
         m.postScale(z, z)
-        // Câmera que segue o rosto: arrasta a imagem para o rosto ficar no centro,
+        // Câmera que segue o rosto: arrasta a imagem para o rosto ficar no ponto certo da tela,
         // até o limite do zoom (nunca mostra borda preta).
-        if (rosto != null) {
-            val p = Rosto.pontoSaida(rosto.em(t), fx, fy)
+        if (r != null) {
+            val p = Rosto.pontoSaida(r, fx, fy)
             val lim = z - 1f
-            m.postTranslate((-z * p[0]).coerceIn(-lim, lim), (-z * p[1]).coerceIn(-lim, lim))
+            m.postTranslate((-z * p[0]).coerceIn(-lim, lim), (alvoY - z * p[1]).coerceIn(-lim, lim))
         }
         if (tremor >= 0) {
             val dt = t - tremor

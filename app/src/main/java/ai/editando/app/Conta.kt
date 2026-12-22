@@ -194,6 +194,8 @@ class Conta(context: Context) {
             val (codigo, _) = chamar("POST", "/functions/v1/excluir-conta", JSONObject(), t)
             if (codigo in 200..299) {
                 limpar()
+                // Conta apagada: não deixa o e-mail nem o código dela no aparelho.
+                prefs.edit().remove(K_EMAIL).remove(K_ID).apply()
                 Resultado.Ok
             } else {
                 Resultado.Erro(tr("Não deu para excluir a conta agora. Tente de novo ou fale com o suporte."))
@@ -224,7 +226,7 @@ class Conta(context: Context) {
                 salvarSessao(json, provedor)
                 Resultado.Ok
             } else if (codigo in 200..299) {
-                Resultado.Erro(tr("Conta criada! Confirme o seu e-mail e depois toque em \"Já tenho conta\"."))
+                Resultado.Erro(tr("Conta criada! Confirme o seu e-mail e depois toque em \"Entrar\"."))
             } else {
                 traduzir(codigo, textoErro(json)) ?: Resultado.Erro(tr("Não deu certo agora ({0}). Tente de novo.", codigo))
             }

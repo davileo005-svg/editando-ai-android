@@ -160,8 +160,8 @@ fun TelaConta(conta: Conta, aoSair: () -> Unit, aoExcluida: () -> Unit, aoAjuste
                     abrirLink(contexto, EMAIL_SUPORTE)
                 }
                 Divisor()
-                Item(Icons.Outlined.Public, tr("Redes sociais"), tr("Instagram, TikTok e novidades")) {
-                    abrirLink(contexto, "https://linktr.ee/editando.ai.00")
+                Item(Icons.Outlined.Public, tr("Instagram"), "@eai.editando") {
+                    abrirLink(contexto, "https://www.instagram.com/eai.editando/")
                 }
                 Divisor()
                 Item(Icons.Outlined.Build, tr("Relatar um problema"), tr("Manda os dados do aparelho pelo WhatsApp")) {

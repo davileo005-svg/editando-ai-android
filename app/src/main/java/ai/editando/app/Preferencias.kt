@@ -34,6 +34,13 @@ class Preferencias(context: Context) {
         prefs.edit().putFloat(chave, valor).apply()
     }
 
+    /** Grava na hora (para quando o app vai reiniciar logo em seguida). */
+    @android.annotation.SuppressLint("ApplySharedPref")
+    fun mudarAgora(chave: String, valor: String) {
+        valores[chave] = valor
+        prefs.edit().putString(chave, valor).commit()
+    }
+
     /** "auto", "claro" ou "escuro" */
     val tema: String get() = texto("tema", "escuro")
     fun mudarTema(valor: String) = mudar("tema", valor)

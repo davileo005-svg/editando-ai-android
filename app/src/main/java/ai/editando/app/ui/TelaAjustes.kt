@@ -64,7 +64,7 @@ fun TelaAjustes(prefs: Preferencias) {
                     ai.editando.app.Idioma.NOMES.map { (id, nome) -> id to (if (id == "auto") ai.editando.app.tr("Automático") else nome) },
                     prefs.texto("idioma_app", "auto"),
                 ) {
-                    prefs.mudar("idioma_app", it)
+                    prefs.mudarAgora("idioma_app", it)
                     ai.editando.app.Idioma.iniciar(contexto.applicationContext, it)
                     // reinicia o app para todos os textos trocarem de idioma
                     val abrir = contexto.packageManager.getLaunchIntentForPackage(contexto.packageName)

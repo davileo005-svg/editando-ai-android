@@ -60,6 +60,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -117,28 +118,36 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
     val focoSenha = remember { FocusRequester() }
     val focoZap = remember { FocusRequester() }
 
-    var modo by remember { mutableStateOf(Modo.Inicio) }
-    var email by remember { mutableStateOf(conta.email) }
+    var modo by rememberSaveable { mutableStateOf(Modo.Inicio) }
+    var email by rememberSaveable { mutableStateOf(conta.email) }
     var senha by remember { mutableStateOf("") }
-    var zap by remember { mutableStateOf("") }
+    var zap by rememberSaveable { mutableStateOf("") }
     var carregando by remember { mutableStateOf<String?>(null) } // "google", "email" ou "senha"
     var erro by remember { mutableStateOf<String?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
+    var sugerirGoogle by remember { mutableStateOf(false) }
     val primeiroNome = nome.trim().substringBefore(" ")
 
-    fun trocar(m: Modo) { modo = m; erro = null; aviso = null }
+    fun trocar(m: Modo) { modo = m; erro = null; aviso = null; sugerirGoogle = false }
+
+    // O botão de voltar do celular volta para o começo do login em vez de fechar o app.
+    androidx.activity.compose.BackHandler(enabled = modo != Modo.Inicio) {
+        if (carregando == null) trocar(Modo.Inicio)
+    }
 
     fun resultado(r: Conta.Resultado) {
         carregando = null
         when (r) {
             Conta.Resultado.Ok -> aoEntrar()
-            is Conta.Resultado.Erro -> erro = r.mensagem
+            is Conta.Resultado.Erro -> { erro = r.mensagem; sugerirGoogle = r.sugerirGoogle }
         }
     }
 
     fun google() {
         if (carregando != null) return
+        foco.clearFocus()
         erro = null
+        aviso = null
         carregando = "google"
         escopo.launch {
             when (val g = LoginGoogle.pedir(contexto)) {
@@ -165,12 +174,14 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
 
     fun esqueci() {
         if (carregando != null) return
+        foco.clearFocus()
         erro = null
+        aviso = null
         carregando = "senha"
         escopo.launch {
             when (val r = conta.recuperarSenha(email)) {
-                Conta.Resultado.Ok -> aviso = tr("Pronto! Mandamos um link para o seu e-mail para você criar uma senha nova. Olhe também o spam.")
-                is Conta.Resultado.Erro -> erro = r.mensagem
+                Conta.Resultado.Ok -> aviso = tr("Pronto! Se esse e-mail tiver conta, chega nele um link para criar uma senha nova. Olhe também o spam.")
+                is Conta.Resultado.Erro -> { erro = r.mensagem; sugerirGoogle = r.sugerirGoogle }
             }
             carregando = null
         }
@@ -330,6 +341,10 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                                     habilitado = pode,
                                     carregando = carregando == "email",
                                 ) { enviar() }
+                                if (m == Modo.Entrar || sugerirGoogle) {
+                                    Spacer(Modifier.height(12.dp))
+                                    BotaoGoogle(carregando == "google", habilitado = carregando == null) { google() }
+                                }
                                 Spacer(Modifier.height(16.dp))
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                                     Text(if (m == Modo.Cadastro) tr("Já tem conta? ") else tr("Ainda não tem conta? "), color = p.textoSuave, fontSize = 15.sp)

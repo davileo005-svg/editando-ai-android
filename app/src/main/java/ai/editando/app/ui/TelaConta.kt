@@ -75,7 +75,7 @@ private val PERGUNTAS = listOf(
     tr("Como atualizo o app?") to
         tr("Pela Play Store, como qualquer outro app. Deixe a atualização automática ligada."),
     tr("Esqueci a minha senha") to
-        tr("Na tela de entrar, toque em \"Esqueci minha senha\" e mandamos um link para o seu e-mail. Se entrou com o Google, é só tocar em Continuar com Google."),
+        tr("Na tela de entrar, toque em \"Esqueci minha senha\" e mandamos um link para o seu e-mail. Se o seu e-mail é do Google, toque em Continuar com Google e crie uma senha nova aqui na aba Conta."),
     tr("Como apago a minha conta?") to
         tr("Aqui mesmo, no fim desta tela, em \"Excluir minha conta\". Apaga o seu cadastro (e-mail, WhatsApp e nome) dos nossos servidores."),
     tr("Os vídeos que eu fiz somem se eu sair?") to
@@ -91,6 +91,8 @@ fun TelaConta(conta: Conta, aoSair: () -> Unit, aoExcluida: () -> Unit, aoAjuste
     var confirmarExclusao by remember { mutableStateOf(false) }
     var excluindo by remember { mutableStateOf(false) }
     var erroExclusao by remember { mutableStateOf<String?>(null) }
+    var mudarSenha by remember { mutableStateOf(false) }
+    var temSenha by remember { mutableStateOf(conta.temSenha) }
     var creditos by remember { mutableStateOf(false) }
     val email = conta.email
 
@@ -136,6 +138,16 @@ fun TelaConta(conta: Conta, aoSair: () -> Unit, aoExcluida: () -> Unit, aoAjuste
             TituloSecao(ai.editando.app.tr("Preferências"))
             Cartao {
                 Item(Icons.Outlined.Settings, ai.editando.app.tr("Ajustes"), ai.editando.app.tr("Padrões dos vídeos, idioma, tema e notificações")) { aoAjustes() }
+            }
+
+            TituloSecao(tr("Segurança"))
+            Cartao {
+                Item(
+                    Icons.Outlined.Lock,
+                    if (temSenha) tr("Trocar senha") else tr("Criar senha"),
+                    if (temSenha) tr("Escolha uma senha nova para a sua conta")
+                    else tr("Para entrar também com e-mail e senha"),
+                ) { mudarSenha = true }
             }
 
             TituloSecao(tr("Contato e suporte"))
@@ -193,6 +205,14 @@ fun TelaConta(conta: Conta, aoSair: () -> Unit, aoExcluida: () -> Unit, aoAjuste
                 Text(tr("Excluir minha conta"), color = p.textoSuave, fontSize = 13.sp)
             }
         }
+    }
+
+    if (mudarSenha) {
+        DialogoSenha(
+            conta,
+            temSenha,
+            aoFechar = { mudarSenha = false; temSenha = conta.temSenha },
+        )
     }
 
     if (confirmarExclusao) {

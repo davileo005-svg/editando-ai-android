@@ -26,6 +26,7 @@ import ai.editando.app.ui.Abertura
 import ai.editando.app.ui.AvisoErroAnterior
 import ai.editando.app.ui.AppPrincipal
 import ai.editando.app.ui.LocalPaleta
+import ai.editando.app.ui.TelaIdade
 import ai.editando.app.ui.TelaLogin
 import ai.editando.app.ui.TelaBoasVindas
 import ai.editando.app.ui.PretoMarca
@@ -51,10 +52,14 @@ class MainActivity : ComponentActivity() {
 
                 var boasVindasOk by remember { mutableStateOf(prefs.ligado("boas_vindas_ok", false)) }
 
+                // Pergunta de idade: uma vez só, também para quem já tinha conta.
+                var idadeOk by remember { mutableStateOf(prefs.ligado("idade_ok", false)) }
+
                 // Qual tela mostrar agora
                 val tela = when {
                     abertura -> "abertura"
                     !boasVindasOk -> "boas_vindas"
+                    !idadeOk -> "idade"
                     !logado -> "login"
                     else -> "app"
                 }
@@ -95,6 +100,7 @@ class MainActivity : ComponentActivity() {
                                 prefs.mudar("abertura_vista", true)
                                 abertura = false
                             }
+                            "idade" -> TelaIdade(conta, prefs, aoLiberar = { idadeOk = true }, aoExcluida = { logado = false })
                             "login" -> TelaLogin(conta, prefs, aoEntrar = { logado = true })
                             "boas_vindas" -> TelaBoasVindas(prefs, conta.email) {
                                 prefs.mudar("boas_vindas_ok", true)

@@ -261,7 +261,7 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                                 Spacer(Modifier.height(16.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.weight(1f).height(1.dp).background(p.borda))
-                                    Text("ou", color = p.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 12.dp))
+                                    Text(tr("ou"), color = p.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 12.dp))
                                     Box(Modifier.weight(1f).height(1.dp).background(p.borda))
                                 }
                                 Spacer(Modifier.height(16.dp))
@@ -395,7 +395,7 @@ private fun ConteudoLogin(conta: Conta, nome: String, aoEntrar: () -> Unit) {
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.toque { abrirLink(contexto, LINK_TERMOS) },
                     )
-                    Text(" e a ", color = p.textoSuave, fontSize = 12.sp)
+                    Text(tr(" e a "), color = p.textoSuave, fontSize = 12.sp)
                     Text(
                         tr("Política de privacidade"),
                         color = p.roxoTexto,
@@ -516,7 +516,7 @@ private fun LogoG(modifier: Modifier) {
 }
 
 @Composable
-private fun BotaoContorno(texto: String, icone: androidx.compose.ui.graphics.vector.ImageVector, habilitado: Boolean, aoClicar: () -> Unit) {
+internal fun BotaoContorno(texto: String, icone: androidx.compose.ui.graphics.vector.ImageVector, habilitado: Boolean, aoClicar: () -> Unit) {
     val p = LocalPaleta.current
     Row(
         Modifier
@@ -536,7 +536,7 @@ private fun BotaoContorno(texto: String, icone: androidx.compose.ui.graphics.vec
 }
 
 @Composable
-private fun BotaoPrincipalLogin(texto: String, habilitado: Boolean, carregando: Boolean, aoClicar: () -> Unit) {
+internal fun BotaoPrincipalLogin(texto: String, habilitado: Boolean, carregando: Boolean, aoClicar: () -> Unit) {
     val p = LocalPaleta.current
     Box(
         Modifier
@@ -556,7 +556,7 @@ private fun BotaoPrincipalLogin(texto: String, habilitado: Boolean, carregando: 
 }
 
 @Composable
-private fun CampoLogin(
+internal fun CampoLogin(
     rotulo: String,
     valor: String,
     dica: String,

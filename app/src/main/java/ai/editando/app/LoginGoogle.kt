@@ -9,6 +9,8 @@ import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.CancellationException
+import org.json.JSONObject
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -21,6 +23,14 @@ object LoginGoogle {
         data class Ok(val idToken: String, val nonceBruto: String) : Resposta()
         data object Cancelou : Resposta()
         data class Erro(val mensagem: String) : Resposta()
+    }
+
+    /** E-mail que vem dentro do token do Google (só para comparar; quem confere o token é o Supabase). */
+    fun emailDo(idToken: String): String = try {
+        val meio = android.util.Base64.decode(idToken.split(".")[1], android.util.Base64.URL_SAFE)
+        JSONObject(String(meio, Charsets.UTF_8)).optString("email").lowercase()
+    } catch (_: Exception) {
+        ""
     }
 
     /** [ctx] precisa ser a tela (Activity). */
@@ -44,6 +54,8 @@ object LoginGoogle {
             Resposta.Erro(tr("Nenhuma conta Google neste aparelho. Adicione uma nas configurações do Android ou crie a conta com e-mail."))
         } catch (e: GetCredentialException) {
             Resposta.Erro(tr("Não deu para entrar com o Google agora. Tente de novo ou crie a conta com e-mail."))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Resposta.Erro(tr("Não deu para entrar com o Google agora. Tente de novo ou crie a conta com e-mail."))
         }

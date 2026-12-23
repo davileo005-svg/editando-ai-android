@@ -50,7 +50,12 @@ class MainActivity : ComponentActivity() {
                 // Abre direto se já entrou na conta neste aparelho.
                 var logado by remember { mutableStateOf(conta.logado) }
 
-                var boasVindasOk by remember { mutableStateOf(prefs.ligado("boas_vindas_ok", false)) }
+                // Até a versão 131 as perguntas podiam ser puladas sem querer. Quem ficou sem
+                // responder alguma delas vê as perguntas mais uma vez (só uma).
+                var boasVindasOk by remember {
+                    val respondeu = prefs.texto("perfil_nicho", "").isNotBlank() && prefs.texto("perfil_desafio", "").isNotBlank()
+                    mutableStateOf(prefs.ligado("boas_vindas_ok", false) && (respondeu || prefs.ligado("perguntas_revistas", false)))
+                }
 
                 // Pergunta de idade: uma vez só, também para quem já tinha conta.
                 var idadeOk by remember { mutableStateOf(prefs.ligado("idade_ok", false)) }
@@ -104,6 +109,7 @@ class MainActivity : ComponentActivity() {
                             "login" -> TelaLogin(conta, prefs, aoEntrar = { logado = true })
                             "boas_vindas" -> TelaBoasVindas(prefs, conta.email) {
                                 prefs.mudar("boas_vindas_ok", true)
+                                prefs.mudar("perguntas_revistas", true)
                                 boasVindasOk = true
                             }
                             else -> AppPrincipal(conta, prefs, aoSair = {

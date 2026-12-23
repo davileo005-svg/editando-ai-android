@@ -145,7 +145,7 @@ modelo("usando-estilizando", T("Usando vs Estilizando", "Wearing vs Styling", "U
        ["moda-beleza"], "house",
        [cena(8, "respirar", "corte", textos=[tx(T("usando", "wearing", "usando", "porter"), "espacado", "topo_meio", "fade")]),
         cena(8, "zoom_batida", "flash", enfeite="brilhos", textos=[tx(T("estilizando", "styling", "estilizando", "styliser"), "espacado", "topo_meio", "pop")])],
-       ["#F5E6E8", "#141414", "#C9A227"], "rosado", seed=121, novo=True,
+       ["#F5E6E8", "#141414", "#C9A227"], "rosado", seed=121,
        dica=T("Grave do mesmo lugar e na mesma pose nos dois vídeos.", "Film both clips from the same spot and pose.", "Graba ambos clips desde el mismo lugar.", "Filme les deux au même endroit."))
 MODELOS[-1]["trend"] = "usando-estilizando"
 
@@ -154,20 +154,20 @@ modelo("carregando-100", T("Carregando 0 a 100%", "Loading 0 to 100%", "Cargando
        ["moda-beleza", "fitness"], "trap",
        [cena(4, "zoom_in", "flash", textos=[tx(p_, "titulo3d", "topo", "zoom", fundo="#2EE86B", tam=1.2)]) for p_ in ["0%", "25%", "50%", "75%"]] +
        [cena(8, "zoom_out", "flash", enfeite="brilhos", textos=[tx("100% ✨", "titulo3d", "topo", "zoom", fundo="#2EE86B", tam=1.3)])],
-       ["#2EE86B", "#0A0F0B", "#FFFFFF"], "contraste", seed=122, novo=True)
+       ["#2EE86B", "#0A0F0B", "#FFFFFF"], "contraste", seed=122)
 
 modelo("quatro-desejos", T("Gênio: 4 desejos", "Genie: 4 wishes", "Genio: 4 deseos", "Génie : 4 vœux"),
        T("Glow-up contado como conto de fadas: desejo 1, 2, 3 e 4.", "A glow-up told like a fairy tale: wish 1 to 4.", "Un glow-up como cuento de hadas.", "Un glow-up façon conte de fées."),
        ["moda-beleza", "humor"], "pop",
        [cena(6, "zoom_in", "brilho", enfeite="brilhos", textos=[tx(T("gênio, você tem 4 desejos", "genie, you have 4 wishes", "genio, tienes 4 deseos", "génie, tu as 4 vœux"), "fino", "topo_meio", "fade")])] +
        [cena(4, "zoom_batida", "flash", textos=[tx(T("desejo %d" % i, "wish %d" % i, "deseo %d" % i, "vœu %d" % i), "caixa", "topo", "pop")]) for i in range(1, 5)],
-       ["#B388FF", "#120B24", "#FFD400"], "sonho", seed=123, novo=True)
+       ["#B388FF", "#120B24", "#FFD400"], "sonho", seed=123)
 
 modelo("nessa-cidade", T("Nessa cidade todo mundo...", "In this town everyone...", "En este pueblo todos...", "Dans cette ville tout le monde..."),
        T("Meme: todo mundo faz uma coisa, menos você.", "Meme: everyone does something except you.", "Meme: todos hacen algo menos tú.", "Mème : tout le monde sauf toi."),
        ["humor", "dia-a-dia"], "lofi",
        [cena(12, "zoom_in", "corte", textos=[tx(T("nessa cidade todo mundo {acao}, menos eu", "in this town everyone {acao}, except me", "en este pueblo todos {acao}, menos yo", "dans cette ville tout le monde {acao}, sauf moi"), "tiktok", "topo", "nenhuma", tam=0.95)])],
-       ["#FFFFFF", "#000000", "#00C2FF"], "nenhum", seed=124, novo=True,
+       ["#FFFFFF", "#000000", "#00C2FF"], "nenhum", seed=124,
        campos=[campo("acao", T("O que todo mundo faz", "What everyone does", "Lo que todos hacen", "Ce que tout le monde fait"), T("sai pra festa", "goes out partying", "sale de fiesta", "sort faire la fête"), 50)])
 
 modelo("sera", T("Será? 🤔", "Could it be? 🤔", "¿Será? 🤔", "Et si ? 🤔"),
@@ -175,7 +175,7 @@ modelo("sera", T("Será? 🤔", "Could it be? 🤔", "¿Será? 🤔", "Et si ? �
        ["humor"], "epica",
        [cena(6, "zoom_in", "corte", textos=[tx("{fofoca}", "tiktok", "topo", "nenhuma")]),
         cena(6, "zoom_rapido", "flash_preto", quadro="vinheta", filtro="noir", grupo=1, textos=[tx(T("SERÁ?", "COULD IT BE?", "¿SERÁ?", "ET SI ?"), "impacto", "centro", "zoom", tam=1.4)])],
-       ["#FFFFFF", "#000000", "#FFD400"], "nenhum", seed=125, novo=True,
+       ["#FFFFFF", "#000000", "#FFD400"], "nenhum", seed=125,
        campos=[campo("fofoca", T("A fofoca", "The gossip", "El chisme", "Le ragot"), T("meu primo disse que vai começar a academia em janeiro", "my cousin says he'll start the gym in January", "mi primo dice que empieza el gym en enero", "mon cousin dit qu'il commence la salle en janvier"), 90)])
 MODELOS[-1]["cenas"][0]["grupo"] = 1
 
@@ -187,7 +187,7 @@ modelo("antes-agora", T("Crescendo juntos", "Growing up together", "Creciendo ju
         cena(4, "ken_burns", "fade", filtro="retro", quadro="polaroid"),
         cena(4, "ken_burns", "fade", quadro="polaroid"),
         cena(6, "zoom_in", "brilho", enfeite="brilhos", textos=[tx(T("e a gente continua aqui", "and we're still here", "y seguimos aquí", "et on est toujours là"), "serif", "meio_baixo", "fade")])],
-       ["#E9C46A", "#1A1410", "#FFFFFF"], "nenhum", seed=126, alta=True, novo=True,
+       ["#E9C46A", "#1A1410", "#FFFFFF"], "nenhum", seed=126, alta=True,
        dica=T("Alterne: foto antiga, foto de agora, foto antiga, foto de agora.", "Alternate: old photo, new photo, old, new.", "Alterna: antigua, actual, antigua, actual.", "Alterne : ancienne, récente, ancienne, récente."))
 MODELOS[-1]["trend"] = "crescendo-juntos"
 
@@ -196,7 +196,7 @@ modelo("tudo-que-eu-quero", T("Tudo que eu quero no Natal", "All I want for Chri
        ["fim-de-ano", "humor"], "pop",
        [cena(6, "zoom_in", "brilho", enfeite="brilhos", textos=[tx(T("tudo que eu quero no Natal é...", "all I want for Christmas is...", "todo lo que quiero en Navidad es...", "tout ce que je veux pour Noël c'est..."), "caixa", "topo", "maquina")]),
         cena(6, "tremer", "flash", enfeite="confete", textos=[tx("💸 {desejo} 💸", "impacto", "centro", "zoom", tam=1.2, cor="#2EE86B")])],
-       ["#2EE86B", "#0F1A12", "#D7263D"], "quente", seed=127, novo=True,
+       ["#2EE86B", "#0F1A12", "#D7263D"], "quente", seed=127,
        campos=[campo("desejo", T("O desejo", "The wish", "El deseo", "Le souhait"), T("DINHEIRO", "MONEY", "DINERO", "DE L'ARGENT"), 24)])
 MODELOS_FIM = True
 

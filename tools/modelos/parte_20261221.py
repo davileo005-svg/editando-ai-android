@@ -28,7 +28,7 @@ modelo("dezembro-disse", T("Dezembro chegou e disse...", "December really said..
            ("batida_zoom", "zoom", T("confraternização", "office party", "fiesta de la oficina", "pot de fin d'année")),
            ("tremer_forte", "flash", T("o dinheiro sumiu", "the money's gone", "el dinero voló", "l'argent a disparu"))]] +
        [cena(4, "zoom_out", "flash", enfeite="confete", textos=[tx(T("e eu amo 🎄", "and I love it 🎄", "y me encanta 🎄", "et j'adore 🎄"), "impacto", "centro", "zoom", tam=1.2)])],
-       ["#D7263D", "#0E0E0E", "#FFFFFF"], "vibrante", seed=132, novo=True, alta=True)
+       ["#D7263D", "#0E0E0E", "#FFFFFF"], "vibrante", seed=132, novo=True)
 MODELOS[-1]["trend"] = "dezembro-caos"
 
 modelo("monte-o-presente", T("Monte o presente comigo", "Build the gift with me", "Arma el regalo conmigo", "Prépare le cadeau avec moi"),
@@ -58,7 +58,7 @@ modelo("camera-girando", T("Câmera girando", "Spinning camera", "Cámara girand
        ["dia-a-dia", "humor", "transicoes"], "emocional",
        [cena(4, "nenhum", "corte", tipo="video", textos=[tx("{situacao}", "tiktok", "topo", "nenhuma")]),
         cena(12, "giro3d", "fade", tipo="video", vel=0.5, quadro="cinema", filtro="cinema", grupo=1)],
-       ["#FFFFFF", "#0B0B0B", "#8EC5FF"], "nenhum", seed=135, novo=True, alta=True,
+       ["#FFFFFF", "#0B0B0B", "#8EC5FF"], "nenhum", seed=135, novo=True,
        campos=[campo("situacao", T("A situação", "The situation", "La situación", "La situation"), T("eu no meio do caos de dezembro", "me in the middle of december chaos", "yo en el caos de diciembre", "moi dans le chaos de décembre"), 70)],
        dica=T("Peça para alguém andar em círculo com o celular enquanto você fica parado.", "Ask someone to walk in a circle around you with the phone.", "Pide que alguien camine en círculo con el móvil.", "Demande à quelqu'un de tourner autour de toi."))
 MODELOS[-1]["cenas"][0]["grupo"] = 1
@@ -69,7 +69,7 @@ modelo("obcecado", T("Ninguém perguntou, mas...", "Nobody asked, but...", "Nadi
        ["humor"], "lofi",
        [cena(6, "zoom_in", "corte", tipo="video", textos=[tx(T("eu falando de {assunto} pra quem nem perguntou", "me talking about {assunto} to people who didn't ask", "yo hablando de {assunto} a quien no preguntó", "moi parlant de {assunto} à ceux qui n'ont rien demandé"), "tiktok", "topo", "nenhuma", tam=0.95)]),
         cena(6, "zoom_rapido", "flash", tipo="video", grupo=1, textos=[tx(T("e tem mais", "and there's more", "y hay más", "et c'est pas fini"), "meme", "baixo", "batida")])],
-       ["#FFFFFF", "#000000", "#FF5CA8"], "nenhum", seed=136, novo=True,
+       ["#FFFFFF", "#000000", "#FF5CA8"], "nenhum", seed=136, novo=True, alta=True,
        campos=[campo("assunto", T("Seu assunto", "Your topic", "Tu tema", "Ton sujet"), T("meu signo", "my zodiac sign", "mi signo", "mon signe"), 40)])
 MODELOS[-1]["cenas"][0]["grupo"] = 1
 MODELOS[-1]["trend"] = "obcecado-entrevista"
@@ -100,7 +100,7 @@ modelo("arvore-em-cortes", T("Árvore em 10 segundos", "Tree in 10 seconds", "Á
        [cena(4, "zoom_in", "corte", textos=[tx(T("montando a árvore em cima da hora", "last-minute tree decorating", "armando el árbol a última hora", "le sapin à la dernière minute"), "caixa", "topo", "maquina")])] +
        [cena(1, mv, "corte") for mv in ["zoom_batida", "pulso", "zoom_batida", "pulso", "zoom_batida", "pulso", "zoom_batida", "pulso"]] +
        [cena(8, "zoom_out", "brilho", enfeite="brilhos", filtro="dourado", textos=[tx(T("feliz Natal ✨", "merry Christmas ✨", "feliz Navidad ✨", "joyeux Noël ✨"), "elegante", "meio_baixo", "fade", tam=1.2)])],
-       ["#C9A227", "#0F1A12", "#D7263D"], "quente", seed=139, novo=True, alta=True,
+       ["#C9A227", "#0F1A12", "#D7263D"], "quente", seed=139, novo=True,
        dica=T("Deixe o celular parado no mesmo lugar e grave um pedacinho a cada enfeite.", "Keep the phone still and film a bit after each ornament.", "Deja el móvil fijo y graba un poco tras cada adorno.", "Garde le téléphone fixe et filme après chaque décoration."))
 MODELOS[-1]["trend"] = "arvore-rapida"
 

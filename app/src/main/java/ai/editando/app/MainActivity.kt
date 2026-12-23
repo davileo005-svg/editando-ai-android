@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -23,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import ai.editando.app.ui.Abertura
+import ai.editando.app.ui.AvisoAtualizacao
 import ai.editando.app.ui.AvisoErroAnterior
 import ai.editando.app.ui.AppPrincipal
 import ai.editando.app.ui.LocalPaleta
@@ -34,6 +36,15 @@ import ai.editando.app.ui.Fontes
 import ai.editando.app.ui.TemaEditando
 
 class MainActivity : ComponentActivity() {
+    // Se a pessoa cancelar a atualização, o aviso volta na próxima vez que abrir o app.
+    private val telaDaLoja = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+    private val atualizacao by lazy { AtualizacaoPlay(this, telaDaLoja) }
+
+    override fun onResume() {
+        super.onResume()
+        atualizacao.conferir()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         Erros.instalar(applicationContext)
         enableEdgeToEdge()
@@ -121,6 +132,8 @@ class MainActivity : ComponentActivity() {
                 }
                 // Se o app fechou sozinho da última vez, oferece mandar o relatório ao suporte.
                 if (!abertura) AvisoErroAnterior()
+                // Versão nova na Play Store: avisa e atualiza aqui dentro mesmo.
+                if (!abertura) AvisoAtualizacao(atualizacao)
             }
         }
     }

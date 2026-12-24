@@ -64,7 +64,7 @@ fun TelaAjustes(prefs: Preferencias) {
                     ai.editando.app.Idioma.NOMES.map { (id, nome) -> id to (if (id == "auto") ai.editando.app.tr("Automático") else nome) },
                     prefs.texto("idioma_app", "auto"),
                 ) {
-                    prefs.mudar("idioma_app", it)
+                    prefs.mudarAgora("idioma_app", it)
                     ai.editando.app.Idioma.iniciar(contexto.applicationContext, it)
                     // reinicia o app para todos os textos trocarem de idioma
                     val abrir = contexto.packageManager.getLaunchIntentForPackage(contexto.packageName)
@@ -205,8 +205,9 @@ fun TelaAjustes(prefs: Preferencias) {
                 OutlinedButton(onClick = {
                     escopo.launch {
                         val mb = withContext(Dispatchers.IO) {
-                            val tamanho = contexto.cacheDir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
-                            contexto.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+                            val pastas = listOf(contexto.cacheDir, ai.editando.app.Saidas.pasta(contexto))
+                            val tamanho = pastas.sumOf { d -> d.walkBottomUp().filter { it.isFile }.sumOf { it.length() } }
+                            pastas.forEach { d -> d.listFiles()?.forEach { it.deleteRecursively() } }
                             tamanho / (1024.0 * 1024.0)
                         }
                         limpeza = tr("Pronto! %.1f MB liberados.").format(mb)

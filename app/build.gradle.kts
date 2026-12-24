@@ -95,6 +95,8 @@ dependencies {
     implementation("androidx.media3:media3-effect:1.5.1")
     implementation("androidx.media3:media3-common:1.5.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+    // Aviso de versão nova e atualização por dentro do app (Play Store)
+    implementation("com.google.android.play:app-update:2.1.0")
     // Kit do Criador: separador de voz (ONNX Runtime) e leitura de texto/rosto (ML Kit, funciona sem internet)
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
     implementation("com.google.mlkit:text-recognition:16.0.1")

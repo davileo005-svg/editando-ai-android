@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -23,9 +24,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import ai.editando.app.ui.Abertura
+import ai.editando.app.ui.AvisoAtualizacao
 import ai.editando.app.ui.AvisoErroAnterior
 import ai.editando.app.ui.AppPrincipal
 import ai.editando.app.ui.LocalPaleta
+import ai.editando.app.ui.TelaIdade
 import ai.editando.app.ui.TelaLogin
 import ai.editando.app.ui.TelaBoasVindas
 import ai.editando.app.ui.PretoMarca
@@ -33,6 +36,15 @@ import ai.editando.app.ui.Fontes
 import ai.editando.app.ui.TemaEditando
 
 class MainActivity : ComponentActivity() {
+    // Se a pessoa cancelar a atualização, o aviso volta na próxima vez que abrir o app.
+    private val telaDaLoja = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+    private val atualizacao by lazy { AtualizacaoPlay(this, telaDaLoja) }
+
+    override fun onResume() {
+        super.onResume()
+        atualizacao.conferir()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         Erros.instalar(applicationContext)
         enableEdgeToEdge()
@@ -49,12 +61,21 @@ class MainActivity : ComponentActivity() {
                 // Abre direto se já entrou na conta neste aparelho.
                 var logado by remember { mutableStateOf(conta.logado) }
 
-                var boasVindasOk by remember { mutableStateOf(prefs.ligado("boas_vindas_ok", false)) }
+                // Até a versão 131 as perguntas podiam ser puladas sem querer. Quem ficou sem
+                // responder alguma delas vê as perguntas mais uma vez (só uma).
+                var boasVindasOk by remember {
+                    val respondeu = prefs.texto("perfil_nicho", "").isNotBlank() && prefs.texto("perfil_desafio", "").isNotBlank()
+                    mutableStateOf(prefs.ligado("boas_vindas_ok", false) && (respondeu || prefs.ligado("perguntas_revistas", false)))
+                }
+
+                // Pergunta de idade: uma vez só, também para quem já tinha conta.
+                var idadeOk by remember { mutableStateOf(prefs.ligado("idade_ok", false)) }
 
                 // Qual tela mostrar agora
                 val tela = when {
                     abertura -> "abertura"
                     !boasVindasOk -> "boas_vindas"
+                    !idadeOk -> "idade"
                     !logado -> "login"
                     else -> "app"
                 }
@@ -95,9 +116,11 @@ class MainActivity : ComponentActivity() {
                                 prefs.mudar("abertura_vista", true)
                                 abertura = false
                             }
+                            "idade" -> TelaIdade(conta, prefs, aoLiberar = { idadeOk = true }, aoExcluida = { logado = false })
                             "login" -> TelaLogin(conta, prefs, aoEntrar = { logado = true })
                             "boas_vindas" -> TelaBoasVindas(prefs, conta.email) {
                                 prefs.mudar("boas_vindas_ok", true)
+                                prefs.mudar("perguntas_revistas", true)
                                 boasVindasOk = true
                             }
                             else -> AppPrincipal(conta, prefs, aoSair = {
@@ -109,6 +132,8 @@ class MainActivity : ComponentActivity() {
                 }
                 // Se o app fechou sozinho da última vez, oferece mandar o relatório ao suporte.
                 if (!abertura) AvisoErroAnterior()
+                // Versão nova na Play Store: avisa e atualiza aqui dentro mesmo.
+                if (!abertura) AvisoAtualizacao(atualizacao)
             }
         }
     }

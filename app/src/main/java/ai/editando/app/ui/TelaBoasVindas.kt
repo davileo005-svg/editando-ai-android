@@ -2,6 +2,7 @@ package ai.editando.app.ui
 
 import ai.editando.app.tr
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -62,10 +63,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,7 +83,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.editando.app.Preferencias
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** Uma opção de resposta: o que aparece e a "reação" do app quando a pessoa escolhe. */
 private data class Opcao(
@@ -136,7 +136,7 @@ private val METAS = listOf(
 private const val TOTAL_PERGUNTAS = 5
 
 /**
- * Boas-vindas (aparece uma vez, logo depois do primeiro login).
+ * Boas-vindas (aparece uma vez, antes da idade e do login).
  * 5 perguntas rápidas que deixam o app com a cara da pessoa:
  * nome, onde posta, tipo de conteúdo (vira o estilo padrão), maior dificuldade
  * (vira a ferramenta em destaque no início) e meta de vídeos por semana.
@@ -149,50 +149,56 @@ fun TelaBoasVindas(prefs: Preferencias, emailSalvo: String, aoTerminar: () -> Un
 @Composable
 private fun ConteudoBoasVindas(prefs: Preferencias, emailSalvo: String, aoTerminar: () -> Unit) {
     val p = LocalPaleta.current
-    val escopo = rememberCoroutineScope()
 
-    var passo by remember { mutableIntStateOf(0) }       // 0..4 perguntas, 5 montando, 6 pronto
-    var indo by remember { mutableStateOf(true) }        // direção da animação
-    var nome by remember { mutableStateOf(sugestaoNome(emailSalvo)) }
-    val plataformas = remember { mutableStateListOf<String>() }
-    var nicho by remember { mutableStateOf<String?>(null) }
-    var desafio by remember { mutableStateOf<String?>(null) }
-    var meta by remember { mutableStateOf<String?>(null) }
-    var reacao by remember { mutableStateOf<String?>(null) }
+    // Tudo "saveable": girar a tela ou trocar de app não perde a pergunta nem as respostas.
+    // Quem já respondeu alguma coisa antes encontra a resposta marcada.
+    var passo by rememberSaveable { mutableIntStateOf(0) }       // 0..4 perguntas, 5 montando, 6 pronto
+    var indo by remember { mutableStateOf(true) }                // direção da animação
+    var ultimaTroca by remember { mutableLongStateOf(0L) }
+    var nome by rememberSaveable { mutableStateOf(prefs.texto("perfil_nome", "").ifBlank { sugestaoNome(emailSalvo) }) }
+    var plataformasTexto by rememberSaveable { mutableStateOf(prefs.texto("perfil_plataformas", "")) }
+    val plataformas = plataformasTexto.split(",").filter { it.isNotBlank() }
+    var nicho by rememberSaveable {
+        mutableStateOf<String?>(NICHOS.firstOrNull { it.id == prefs.texto("perfil_nicho", "") }?.id)
+    }
+    var desafio by rememberSaveable {
+        mutableStateOf<String?>(DESAFIOS.firstOrNull { it.id == prefs.texto("perfil_desafio", "") }?.id)
+    }
+    var meta by rememberSaveable {
+        mutableStateOf<String?>(METAS.firstOrNull { it.id == prefs.numero("meta_semana", 0f).toInt().toString() }?.id)
+    }
 
-    fun avancar() {
-        reacao = null
+    /**
+     * Vai para a próxima pergunta, uma de cada vez e só quando a pessoa toca.
+     * [de] é a pergunta de onde veio o toque: toque duplo, ou toque na tela que
+     * está saindo, não pula a pergunta seguinte.
+     */
+    fun avancar(de: Int) {
+        val agora = SystemClock.uptimeMillis()
+        if (de != passo || agora - ultimaTroca < 500) return
+        ultimaTroca = agora
         indo = true
-        passo++
+        passo = de + 1
     }
 
     fun voltar() {
         if (passo in 1..TOTAL_PERGUNTAS - 1) {
-            reacao = null
+            ultimaTroca = SystemClock.uptimeMillis()
             indo = false
             passo--
         }
     }
 
-    /** Escolha única: mostra a reação, espera um pouco e vai sozinho para a próxima. */
-    fun escolherEAvancar(texto: String) {
-        reacao = texto
-        escopo.launch {
-            delay(1500)
-            avancar()
-        }
-    }
-
     fun salvar() {
         prefs.mudar("perfil_nome", nome.trim())
-        prefs.mudar("perfil_plataformas", plataformas.joinToString(","))
+        prefs.mudar("perfil_plataformas", plataformasTexto)
         nicho?.let {
+            // Só troca o estilo padrão se a resposta mudou (não desfaz a escolha feita nos ajustes).
+            if (it != prefs.texto("perfil_nicho", "")) prefs.mudar("estilo_padrao", estiloDoNicho(it))
             prefs.mudar("perfil_nicho", it)
-            prefs.mudar("estilo_padrao", estiloDoNicho(it))
         }
         desafio?.let { prefs.mudar("perfil_desafio", it) }
-        prefs.mudar("meta_semana", (meta ?: "3").toFloat())
-        prefs.mudar("boas_vindas_ok", true)
+        prefs.mudar("meta_semana", meta?.toFloat() ?: prefs.numero("meta_semana", 3f))
     }
 
     BackHandler(enabled = passo in 1..TOTAL_PERGUNTAS - 1) { voltar() }
@@ -209,7 +215,7 @@ private fun ConteudoBoasVindas(prefs: Preferencias, emailSalvo: String, aoTermin
                 passo = passo,
                 podeVoltar = passo > 0,
                 aoVoltar = { voltar() },
-                aoPular = { salvar(); aoTerminar() },
+                aoPular = { avancar(passo) }, // pula só esta pergunta
             )
         }
 
@@ -226,7 +232,7 @@ private fun ConteudoBoasVindas(prefs: Preferencias, emailSalvo: String, aoTermin
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 480.dp).fillMaxSize()) {
                     when (etapa) {
-                        0 -> PerguntaNome(nome, { nome = it }) { avancar() }
+                        0 -> PerguntaNome(nome, { nome = it }) { avancar(0) }
                         1 -> Pergunta(
                             titulo = tr("Onde você posta seus vídeos?"),
                             subtitulo = tr("Pode marcar mais de um."),
@@ -238,48 +244,58 @@ private fun ConteudoBoasVindas(prefs: Preferencias, emailSalvo: String, aoTermin
                                     multipla = true,
                                     atraso = 80 * i,
                                 ) {
-                                    if (o.id == "nenhuma") {
-                                        plataformas.clear(); plataformas.add("nenhuma")
-                                    } else {
-                                        plataformas.remove("nenhuma")
-                                        if (o.id in plataformas) plataformas.remove(o.id) else plataformas.add(o.id)
+                                    val novas = when {
+                                        o.id == "nenhuma" -> listOf("nenhuma")
+                                        o.id in plataformas -> plataformas - o.id
+                                        else -> plataformas - "nenhuma" + o.id
                                     }
+                                    plataformasTexto = novas.joinToString(",")
                                 }
                             }
                             Spacer(Modifier.height(10.dp))
-                            BotaoContinuar(habilitado = plataformas.isNotEmpty()) { avancar() }
+                            BotaoContinuar(habilitado = plataformas.isNotEmpty()) { avancar(1) }
                         }
-                        2 -> Pergunta(titulo = tr("Que tipo de vídeo é o seu?"), reacao = reacao) {
+                        2 -> Pergunta(titulo = tr("Que tipo de vídeo é o seu?")) {
                             NICHOS.forEachIndexed { i, o ->
-                                CartaoOpcao(o, selecionada = nicho == o.id, atraso = 70 * i, habilitado = reacao == null) {
+                                CartaoOpcao(o, selecionada = nicho == o.id, atraso = 70 * i) {
                                     nicho = o.id
-                                    escolherEAvancar(o.reacao)
                                 }
                             }
                         }
-                        3 -> Pergunta(titulo = tr("O que mais te trava hoje?"), reacao = reacao) {
+                        3 -> Pergunta(titulo = tr("O que mais te trava hoje?")) {
                             DESAFIOS.forEachIndexed { i, o ->
-                                CartaoOpcao(o, selecionada = desafio == o.id, atraso = 70 * i, habilitado = reacao == null) {
+                                CartaoOpcao(o, selecionada = desafio == o.id, atraso = 70 * i) {
                                     desafio = o.id
-                                    escolherEAvancar(o.reacao)
                                 }
                             }
                         }
-                        4 -> PerguntaMeta(meta, reacao) { o ->
-                            meta = o.id
-                            reacao = o.reacao
-                        }
-                        5 -> Montando(nome) { salvar(); avancar() }
+                        4 -> PerguntaMeta(meta) { o -> meta = o.id }
+                        5 -> Montando(nome) { salvar(); avancar(5) }
                         else -> Pronto(nome, nicho, desafio, (meta ?: "3").toInt(), aoTerminar)
                     }
                 }
             }
         }
 
-        // Botão da meta fica embaixo (a pergunta da meta não avança sozinha)
-        if (passo == 4) {
-            Box(Modifier.padding(horizontal = 22.dp, vertical = 14.dp)) {
-                BotaoContinuar(habilitado = meta != null, texto = tr("Montar meu estúdio")) { avancar() }
+        // Resposta do app e botão sempre visíveis embaixo: nenhuma pergunta avança sozinha.
+        if (passo in 2..4) {
+            val escolhida = when (passo) {
+                2 -> NICHOS.firstOrNull { it.id == nicho }
+                3 -> DESAFIOS.firstOrNull { it.id == desafio }
+                else -> METAS.firstOrNull { it.id == meta }
+            }
+            val aqui = passo
+            Column(
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .widthIn(max = 480.dp)
+                    .padding(horizontal = 22.dp, vertical = 14.dp),
+            ) {
+                BalaoReacao(escolhida?.reacao)
+                BotaoContinuar(
+                    habilitado = escolhida != null,
+                    texto = if (aqui == 4) tr("Montar meu estúdio") else tr("Continuar"),
+                ) { avancar(aqui) }
             }
         }
     }
@@ -347,7 +363,6 @@ private fun Topo(passo: Int, podeVoltar: Boolean, aoVoltar: () -> Unit, aoPular:
 private fun Pergunta(
     titulo: String,
     subtitulo: String? = null,
-    reacao: String? = null,
     conteudo: @Composable () -> Unit,
 ) {
     val p = LocalPaleta.current
@@ -372,7 +387,6 @@ private fun Pergunta(
         }
         Spacer(Modifier.height(20.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { conteudo() }
-        BalaoReacao(reacao)
     }
 }
 
@@ -387,7 +401,7 @@ private fun BalaoReacao(reacao: String?) {
     ) {
         Row(
             Modifier
-                .padding(top = 16.dp)
+                .padding(bottom = 12.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
                 .background(p.roxoClaro)
@@ -541,12 +555,11 @@ private fun PerguntaNome(nome: String, aoMudar: (String) -> Unit, aoContinuar: (
 }
 
 @Composable
-private fun PerguntaMeta(meta: String?, reacao: String?, aoEscolher: (Opcao) -> Unit) {
+private fun PerguntaMeta(meta: String?, aoEscolher: (Opcao) -> Unit) {
     val p = LocalPaleta.current
     Pergunta(
         titulo = tr("Quantos vídeos por semana você quer postar?"),
         subtitulo = tr("Vira a sua meta no início do app. Dá para mudar depois."),
-        reacao = reacao,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             METAS.forEachIndexed { i, o ->

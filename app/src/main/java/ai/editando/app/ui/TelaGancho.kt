@@ -205,7 +205,7 @@ private fun AnelNota(nota: Double) {
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(String.format(java.util.Locale.US, "%.1f", nota).replace('.', ','), color = p.texto, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-            Text("de 10", color = p.textoSuave, fontSize = 11.sp)
+            Text(tr("de 10"), color = p.textoSuave, fontSize = 11.sp)
         }
     }
 }

@@ -39,6 +39,7 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
+import ai.editando.app.Saidas
 import ai.editando.app.ui.Historico
 import ai.editando.app.ui.RelogioTrecho
 import ai.editando.app.ui.VideoSalvo
@@ -138,6 +139,8 @@ class ExportadorModelo(private val ctx: Context) {
     private var transformer: Transformer? = null
     @Volatile private var cancelado = false
     private var tentativa = 0
+    private var saidaAtual: File? = null
+    private var refeito = false
 
     private val acompanhar = object : Runnable {
         override fun run() {
@@ -152,6 +155,7 @@ class ExportadorModelo(private val ctx: Context) {
         cancelado = true
         handler.removeCallbacks(acompanhar)
         try { transformer?.cancel() } catch (_: Exception) {}
+        if (estado != "salvando") saidaAtual?.delete()
         estado = "parado"
     }
 
@@ -170,9 +174,10 @@ class ExportadorModelo(private val ctx: Context) {
         progresso = 0f
         estado = "preparando"
         tentativa = 0
+        refeito = false
         Thread {
             try {
-                val pasta = File(ctx.cacheDir, "modelo").apply { deleteRecursively(); mkdirs() }
+                val pasta = File(Saidas.pasta(ctx), "modelo").apply { deleteRecursively(); mkdirs() }
                 // fotos: giradas e reduzidas; vídeos: ficam como estão
                 val prontas = HashMap<Int, MidiaEscolhida>()
                 var k = 0
@@ -255,7 +260,8 @@ class ExportadorModelo(private val ctx: Context) {
                 sequencias += EditedMediaItemSequence(EditedMediaItem.Builder(mi).build())
             }
             val composicao = Composition.Builder(sequencias).build()
-            val saida = File(ctx.cacheDir, "modelo_" + System.currentTimeMillis() + ".mp4")
+            val saida = Saidas.nova(ctx, "modelo")
+            saidaAtual = saida
             val t = Transformer.Builder(ctx)
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
@@ -269,7 +275,16 @@ class ExportadorModelo(private val ctx: Context) {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         estado = "salvando"
                         progresso = 0.99f
-                        Thread { salvar(saida, modelo) }.start()
+                        Thread {
+                            if (Saidas.existe(saida) || refeito) salvar(saida, modelo)
+                            else handler.post {
+                                // o arquivo pronto sumiu do aparelho: monta de novo uma vez
+                                if (!cancelado) {
+                                    refeito = true
+                                    montar(modelo, midias, valores, musica, idioma, baseIn, fonte)
+                                }
+                            }
+                        }.start()
                     }
 
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
@@ -317,7 +332,13 @@ fun salvarVideoNaGaleria(ctx: Context, arq: File, duracaoMs: Long, formato: Stri
             put(MediaStore.Video.Media.IS_PENDING, 1)
         }
         val u = cr.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v) ?: throw IllegalStateException("sem espaço na galeria")
-        cr.openOutputStream(u)!!.use { o -> arq.inputStream().use { it.copyTo(o) } }
+        try {
+            cr.openOutputStream(u)!!.use { o -> arq.inputStream().use { it.copyTo(o) } }
+        } catch (e: Exception) {
+            try { cr.delete(u, null, null) } catch (_: Exception) {}
+            arq.delete()
+            throw e
+        }
         v.clear(); v.put(MediaStore.Video.Media.IS_PENDING, 0)
         cr.update(u, v, null, null)
         u

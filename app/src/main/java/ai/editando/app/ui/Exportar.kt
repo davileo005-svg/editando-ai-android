@@ -79,6 +79,7 @@ import androidx.media3.transformer.VideoEncoderSettings
 import ai.editando.app.Audio
 import ai.editando.app.Mixagem
 import ai.editando.app.Preferencias
+import ai.editando.app.Saidas
 import ai.editando.app.ProcessadorVoz
 import ai.editando.app.VozDsp
 import ai.editando.app.CorDsp
@@ -258,6 +259,9 @@ class Exportacao(private val ctx: Context) {
     private var preparoAtual: Preparo? = null
     private var projetoAtual: Projeto? = null
     private var prefsAtual: Preferencias? = null
+    // Vídeo que está sendo montado agora, e se já refizemos por ele ter sumido do aparelho.
+    private var saidaAtual: File? = null
+    private var refeito = false
 
     private fun travou() {
         val p = preparoAtual ?: return
@@ -267,6 +271,7 @@ class Exportacao(private val ctx: Context) {
             transformer?.cancel()
         } catch (_: Exception) {
         }
+        saidaAtual?.delete()
         if (!seguro) {
             seguro = true
             montar(pr, prefs, p)
@@ -323,10 +328,11 @@ class Exportacao(private val ctx: Context) {
     }
 
     private fun falhar(motivo: String, e: Throwable? = null) {
+        val livre = Saidas.livreMB(ctx)
         estado = "erro"
-        erro = motivo
+        erro = if (livre in 0L..300L) tr("o celular está quase sem espaço. Apague alguns arquivos e tente de novo.") else motivo
         relatorio = try {
-            ai.editando.app.Erros.registrar(ctx, tr("Falha ao exportar"), tr("Motivo: {0}\n{1}", motivo, resumo), e)
+            ai.editando.app.Erros.registrar(ctx, tr("Falha ao exportar"), tr("Motivo: {0}\n{1}", motivo, resumo) + "\nEspaço livre: $livre MB", e)
         } catch (_: Throwable) {
             motivo
         }
@@ -560,7 +566,7 @@ class Exportacao(private val ctx: Context) {
             }
         }
         if (!mix.usado) return null
-        val f = File(ctx.cacheDir, "sons.wav")
+        val f = File(Saidas.pasta(ctx), "sons.wav")
         mix.salvarWav(f)
         return f
     }
@@ -659,7 +665,8 @@ class Exportacao(private val ctx: Context) {
                 "leve", "baixa" -> 6
                 else -> 10
             } * (when (base) { 720 -> 6; 1440 -> 16; else -> 10 }) / 10
-            val saida = File(ctx.cacheDir, "export_" + System.currentTimeMillis() + ".mp4")
+            val saida = Saidas.nova(ctx, "export")
+            saidaAtual = saida
 
             val t = Transformer.Builder(ctx)
                 // Celular mais fraco pode demorar entre um quadro e outro com as animações:
@@ -679,7 +686,10 @@ class Exportacao(private val ctx: Context) {
                         estado = "salvando"
                         etapa = tr("Salvando")
                         progresso = 1f
-                        Thread { guardar(saida, pr, (p.plano.duracaoSaida * 1000).toLong(), prefs) }.start()
+                        Thread {
+                            if (Saidas.existe(saida)) guardar(saida, pr, (p.plano.duracaoSaida * 1000).toLong(), prefs)
+                            else handler.post { sumiu(pr, prefs, p) }
+                        }.start()
                     }
 
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
@@ -711,7 +721,20 @@ class Exportacao(private val ctx: Context) {
         }
     }
 
+    /** O vídeo ficou pronto, mas o arquivo não está mais no aparelho: monta de novo uma vez, sozinho. */
+    private fun sumiu(pr: Projeto, prefs: Preferencias, p: Preparo) {
+        if (cancelado) return
+        if (refeito) {
+            falhar(tr("não foi possível salvar"), java.io.FileNotFoundException("o arquivo exportado sumiu duas vezes"))
+            return
+        }
+        refeito = true
+        val somSumiu = p.sons != null && !Saidas.existe(p.sons)
+        montar(pr, prefs, if (somSumiu) p.semSons() else p)
+    }
+
     private fun guardar(arq: File, pr: Projeto, duracaoMs: Long, prefs: Preferencias) {
+        var incompleto: Uri? = null // item criado na galeria que ainda não recebeu o vídeo inteiro
         try {
             val galeria = prefs.ligado("salvar_galeria", true)
             val nome = "Editando.ai " + SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(Date()) + ".mp4"
@@ -725,10 +748,12 @@ class Exportacao(private val ctx: Context) {
                 }
                 val u = cr.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v)
                     ?: throw IllegalStateException(tr("não foi possível criar o arquivo na galeria"))
+                incompleto = u
                 cr.openOutputStream(u)!!.use { o -> arq.inputStream().use { it.copyTo(o) } }
                 v.clear()
                 v.put(MediaStore.Video.Media.IS_PENDING, 0)
                 cr.update(u, v, null, null)
+                incompleto = null
                 u
             } else {
                 val pasta = File(ctx.getExternalFilesDir(Environment.DIRECTORY_MOVIES), "Editando.ai").apply { mkdirs() }
@@ -747,6 +772,11 @@ class Exportacao(private val ctx: Context) {
                 estado = "pronto"
             }
         } catch (e: Exception) {
+            try {
+                incompleto?.let { ctx.contentResolver.delete(it, null, null) }
+            } catch (_: Exception) {
+            }
+            arq.delete()
             handler.post { falhar(e.message ?: tr("não foi possível salvar"), e) }
         }
     }
@@ -788,6 +818,7 @@ class Exportacao(private val ctx: Context) {
             transformer?.cancel()
         } catch (_: Exception) {
         }
+        if (estado != "salvando") saidaAtual?.delete()
     }
 }
 

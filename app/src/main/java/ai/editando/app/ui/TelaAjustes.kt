@@ -205,8 +205,9 @@ fun TelaAjustes(prefs: Preferencias) {
                 OutlinedButton(onClick = {
                     escopo.launch {
                         val mb = withContext(Dispatchers.IO) {
-                            val tamanho = contexto.cacheDir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
-                            contexto.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+                            val pastas = listOf(contexto.cacheDir, ai.editando.app.Saidas.pasta(contexto))
+                            val tamanho = pastas.sumOf { d -> d.walkBottomUp().filter { it.isFile }.sumOf { it.length() } }
+                            pastas.forEach { d -> d.listFiles()?.forEach { it.deleteRecursively() } }
                             tamanho / (1024.0 * 1024.0)
                         }
                         limpeza = tr("Pronto! %.1f MB liberados.").format(mb)

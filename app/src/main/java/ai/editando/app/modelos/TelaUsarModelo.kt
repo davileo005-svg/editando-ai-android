@@ -286,7 +286,7 @@ fun TelaUsarModelo(modelo: Modelo, prefs: Preferencias, aoVoltar: () -> Unit) {
     val audio = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { u ->
         if (u != null) escopo.launch {
             val f = withContext(Dispatchers.IO) {
-                try { File(ctx.cacheDir, "musica_modelo").also { d -> ctx.contentResolver.openInputStream(u)?.use { i -> d.outputStream().use { i.copyTo(it) } } } } catch (_: Exception) { null }
+                try { File(ai.editando.app.Saidas.pasta(ctx), "musica_modelo").also { d -> ctx.contentResolver.openInputStream(u)?.use { i -> d.outputStream().use { i.copyTo(it) } } } } catch (_: Exception) { null }
             }
             if (f != null) som = SomModelo.Arquivo(f, tr("Música do celular"))
         }

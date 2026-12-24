@@ -33,4 +33,17 @@ object Saidas {
     } catch (_: Exception) {
         -1L
     }
+
+    class Falta(val precisaMB: Long, val livreMB: Long)
+
+    /**
+     * Confere se cabe o vídeo que vai ser exportado: ele ocupa espaço duas vezes por um instante
+     * (o que está sendo montado e a cópia da galeria), mais uma folga. Devolve null se couber.
+     */
+    fun faltaEspaco(ctx: Context, duracaoS: Double, mbps: Int): Falta? {
+        val livre = livreMB(ctx)
+        if (livre < 0) return null
+        val precisa = (duracaoS * mbps / 8 * 2).toLong() + 300
+        return if (livre < precisa) Falta(precisa, livre) else null
+    }
 }

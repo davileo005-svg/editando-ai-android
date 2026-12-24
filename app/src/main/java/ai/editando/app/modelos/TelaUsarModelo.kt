@@ -82,7 +82,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.editando.app.Idioma
 import ai.editando.app.Preferencias
+import ai.editando.app.Saidas
 import ai.editando.app.tr
+import ai.editando.app.ui.AvisoEspaco
 import ai.editando.app.ui.FonteTitulo
 import ai.editando.app.ui.LocalPaleta
 import ai.editando.app.ui.assistirVideo
@@ -223,6 +225,7 @@ fun TelaUsarModelo(modelo: Modelo, prefs: Preferencias, aoVoltar: () -> Unit) {
     var tocando by remember { mutableStateOf(true) }
     var trocando by remember { mutableStateOf<Int?>(null) }
     val exportador = remember { ExportadorModelo(ctx.applicationContext) }
+    var semEspaco by remember { mutableStateOf<Saidas.Falta?>(null) }
 
     LaunchedEffect(modelo.id) {
         withContext(Dispatchers.IO) { CatalogoModelos.baixarFontes(ctx) }
@@ -360,15 +363,21 @@ fun TelaUsarModelo(modelo: Modelo, prefs: Preferencias, aoVoltar: () -> Unit) {
     val motor = remember(modelo, valores.toMap(), fontesProntas, idioma) {
         Motor(modelo, valores.toMap(), idioma, 540, 540 * tamanhoModelo(modelo.formato, 1080).second / tamanhoModelo(modelo.formato, 1080).first, CatalogoModelos::fonte)
     }
+    val baseSaida = when (prefs.texto("resolucao", "1080")) { "720" -> 720; "1440" -> 1440; else -> 1080 }
+    fun exportar() {
+        tocando = false
+        exportador.iniciar(modelo, escolhidas.toMap(), valores.toMap(), som, idioma, baseSaida, CatalogoModelos::fonte)
+    }
+    semEspaco?.let { f -> AvisoEspaco(f, aoContinuar = { semEspaco = null; exportar() }, aoFechar = { semEspaco = null }) }
     Column(Modifier.fillMaxSize().background(p.fundo).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { etapa = "ver" }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("Voltar"), tint = p.texto) }
             Text(modelo.nome.em(idioma), color = p.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
             Button(
                 onClick = {
-                    tocando = false
-                    val base = when (prefs.texto("resolucao", "1080")) { "720" -> 720; "1440" -> 1440; else -> 1080 }
-                    exportador.iniciar(modelo, escolhidas.toMap(), valores.toMap(), som, idioma, base, CatalogoModelos::fonte)
+                    // confere o espaço do celular antes de começar
+                    val f = Saidas.faltaEspaco(ctx, modelo.duracao, if (baseSaida >= 1080) 12 else 7)
+                    if (f != null) semEspaco = f else exportar()
                 },
                 enabled = escolhidas.size == lugares.size && exportador.estado !in setOf("preparando", "exportando", "salvando"),
                 shape = RoundedCornerShape(50),

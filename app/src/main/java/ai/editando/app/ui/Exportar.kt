@@ -234,7 +234,7 @@ private fun ehHdr(ctx: Context, uri: Uri): Boolean = try {
 } catch (e: Exception) { false }
 
 class Exportacao(private val ctx: Context) {
-    // preparando, baixando, transcrevendo, exportando, salvando, pronto, erro
+    // preparando, baixando, transcrevendo, exportando, salvando, pronto, erro, espaco
     var estado by mutableStateOf("preparando")
     var etapa by mutableStateOf(tr("Preparando"))
     var progresso by mutableFloatStateOf(0f)
@@ -245,7 +245,9 @@ class Exportacao(private val ctx: Context) {
     // vídeo original desta exportação (para guardar o projeto e reeditar pelo Histórico)
     @Volatile private var videoOriginal = ""
     @Volatile private var duracaoOriginalMs = 0L
-    val trabalhando get() = estado != "pronto" && estado != "erro"
+    val trabalhando get() = estado != "pronto" && estado != "erro" && estado != "espaco"
+    // preenchido quando o celular não tem espaço para este vídeo (estado "espaco")
+    var falta by mutableStateOf<Saidas.Falta?>(null)
 
     private var transformer: Transformer? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -338,14 +340,46 @@ class Exportacao(private val ctx: Context) {
         }
     }
 
-    fun iniciar(pr: Projeto, video: String, prefs: Preferencias) {
+    private fun resolucaoBase(prefs: Preferencias) = when (prefs.texto("resolucao", "1080")) {
+        "720" -> 720
+        "1440" -> 1440
+        else -> 1080
+    }
+
+    private fun taxaMbps(prefs: Preferencias) = when (prefs.texto("qualidade_video", "normal")) {
+        "alta", "maxima" -> 16
+        "leve", "baixa" -> 6
+        else -> 10
+    } * (when (resolucaoBase(prefs)) { 720 -> 6; 1440 -> 16; else -> 10 }) / 10
+
+    private fun conferirEspaco(pr: Projeto, video: String, prefs: Preferencias): Saidas.Falta? = try {
+        val segundos = ai.editando.app.modelos.duracaoVideo(ctx, Uri.parse(video)) / (pr.velocidade.toDoubleOrNull() ?: 1.0)
+        Saidas.faltaEspaco(ctx, segundos, taxaMbps(prefs))
+    } catch (_: Exception) {
+        null
+    }
+
+    /** [mesmoAssim]: a pessoa viu o aviso de pouco espaço e quis tentar. */
+    fun iniciar(pr: Projeto, video: String, prefs: Preferencias, mesmoAssim: Boolean = false) {
         if (iniciado) return
         iniciado = true
+        falta = null
+        estado = "preparando"
         resumo = tr("Estilo: {0} · Filtro: {1} · Música: {2} · Efeitos: {3} · Gráficos: {4}", pr.estilo, pr.filtro, pr.musica, pr.sfx, pr.graficos) +
             tr(" · Motion: {0} · Legenda: {1} · Rosto: {2}/{3}/{4}", pr.motion, pr.visualLegenda, pr.seguirRosto, pr.fundoFormato, pr.quemSeguir)
+        handler.removeCallbacks(acompanhar)
         handler.post(acompanhar)
         Thread {
             try {
+                val semEspaco = if (mesmoAssim) null else conferirEspaco(pr, video, prefs)
+                if (semEspaco != null) {
+                    handler.post {
+                        falta = semEspaco
+                        estado = "espaco"
+                        iniciado = false
+                    }
+                    return@Thread
+                }
                 val p = preparar(pr, video, prefs)
                 if (!cancelado) handler.post { montar(pr, prefs, p) }
             } catch (e: Throwable) {
@@ -579,11 +613,7 @@ class Exportacao(private val ctx: Context) {
         ultimoAvanco = android.os.SystemClock.elapsedRealtime()
         try {
             val velocidade = pr.velocidade.toFloatOrNull() ?: 1f
-            val base = when (prefs.texto("resolucao", "1080")) {
-                "720" -> 720
-                "1440" -> 1440
-                else -> 1080
-            }
+            val base = resolucaoBase(prefs)
             val (ow, oh) = tamanhoSaida(pr.formato, base)
             val cenas = Motion.roteiro(p.frases, pr, p.plano.duracaoSaida)
             val desenhista = Desenhista(pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo, cenas, leve = seguro)
@@ -660,11 +690,7 @@ class Exportacao(private val ctx: Context) {
                 if (!seguro && Build.VERSION.SDK_INT >= 29 && ehHdr(ctx, p.uri)) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
             }.build()
 
-            val mbps = when (prefs.texto("qualidade_video", "normal")) {
-                "alta", "maxima" -> 16
-                "leve", "baixa" -> 6
-                else -> 10
-            } * (when (base) { 720 -> 6; 1440 -> 16; else -> 10 }) / 10
+            val mbps = taxaMbps(prefs)
             val saida = Saidas.nova(ctx, "export")
             saidaAtual = saida
 
@@ -855,6 +881,12 @@ fun DialogoExportar(
             janela?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             if (exp.trabalhando) exp.cancelar()
         }
+    }
+
+    val falta = exp.falta
+    if (exp.estado == "espaco" && falta != null) {
+        AvisoEspaco(falta, aoContinuar = { exp.iniciar(projeto, video, prefs, mesmoAssim = true) }, aoFechar = aoFechar)
+        return
     }
 
     AlertDialog(

@@ -11,6 +11,7 @@ import kotlin.math.sin
 object TiposZoom {
     val TODOS = listOf(
         Escolha("fala", tr("Na fala"), tr("Aproxima no começo de algumas frases, segura e volta. O mais usado.")),
+        Escolha("editor", tr("Duas câmeras"), tr("Troca entre plano aberto e fechado nos cortes, e a imagem nunca fica parada. É o que os editores profissionais fazem.")),
         Escolha("corte", tr("A cada corte"), tr("Um pedaço de longe, o outro de perto. Parece que você gravou com duas câmeras.")),
         Escolha("palavra", tr("Na palavra forte"), tr("Dá um pulo de zoom rápido quando sai uma palavra importante.")),
         Escolha("lento", tr("Aproximando"), tr("Chega perto bem devagar o tempo todo, como em filme.")),
@@ -56,7 +57,7 @@ fun criarZoom(
     fx: Float = 1f,
     fy: Float = 1f,
 ): CameraVideo? {
-    val emendas = if (pr.transicaoCorte == "nenhuma") DoubleArray(0) else Transicoes.emendas(plano)
+    val emendas = Transicoes.doProjeto(pr, plano)
     if (!pr.zoom && rosto == null && emendas.isEmpty()) return null
     // Seguindo o rosto, o vídeo fica sempre um pouco mais perto: sobra espaço para a câmera andar.
     // seguir uma pessoa: aproxima para ter espaço de acompanhar; "mostrar todos" não aproxima
@@ -86,23 +87,37 @@ fun criarZoom(
         var soma = 0.0
         for (tr in plano.trechos) {
             val t = soma / plano.velocidade
-            if (t - last() >= 0.9) add(t)
+            if (t - last() >= (if (pr.tipoZoom == "editor") 2.2 else 0.9)) add(t)
             soma += tr.fim - tr.inicio
         }
         // vídeo sem cortes: troca a cada 2 frases, para o efeito existir
-        if (size < 3) frases.forEachIndexed { i, f -> if (i % 2 == 0 && f.inicio - last() >= 1.6) add(f.inicio) }
+        if (size < 3 || pr.tipoZoom == "editor") {
+            // plano que duraria muito também troca, sempre no começo de uma frase
+            val junto = (this + frases.map { it.inicio }).sorted()
+            clear()
+            for (t in junto) if (isEmpty() || t - last() >= (if (pr.tipoZoom == "editor") 3.4 else 2.4)) add(t)
+        }
     }
     val fortes = ArrayList<Double>().apply {
         for (f in frases) for (p in f.palavras) if (p.forte && p.inicio - (lastOrNull() ?: -9.0) >= 2.0) add(p.inicio)
         // fala sem palavra forte: usa o começo de uma frase a cada tanto
         if (isEmpty()) for (f in frases) if (f.inicio - (lastOrNull() ?: -9.0) >= 5.0) add(f.inicio)
     }
-    val tremer = if (pr.tremida) (destaques.map { it.inicio }.ifEmpty { fortes }).toDoubleArray() else DoubleArray(0)
+    // tremer demais cansa: no máximo uma vez a cada 5 segundos
+    val tremer = if (pr.tremida) ArrayList<Double>().apply { for (t in destaques.map { it.inicio }.ifEmpty { fortes }) if (t - (lastOrNull() ?: -9.0) >= 5.0) add(t) }.toDoubleArray() else DoubleArray(0)
 
     fun zoomEm(t: Double): Float {
         if (!pr.zoom) return 1f
         if (cinema) return 1f + (nivel - 1f) * suave(1.0 - kotlin.math.abs((t % 16.0) / 8.0 - 1.0))
         return when (pr.tipoZoom) {
+            "editor" -> {
+                val i = pedacos.indexOfLast { t >= it - 0.001 }.coerceAtLeast(0)
+                val fim = pedacos.getOrNull(i + 1) ?: (pedacos[i] + 6.0)
+                // desliza bem devagar enquanto o plano dura: um para dentro, o outro para fora
+                val anda = ((t - pedacos[i]) / maxOf(2.5, fim - pedacos[i])).coerceIn(0.0, 1.0).toFloat()
+                val perto = 1f + (nivel - 1f) * 1.35f
+                if (i % 2 == 0) 1f + (nivel - 1f) * 0.42f * anda else perto + (nivel - 1f) * 0.30f * (1f - anda)
+            }
             "corte" -> if (pedacos.indexOfLast { t >= it - 0.001 } % 2 == 1) nivel + 0.03f else 1f
             "palavra" -> {
                 val i = fortes.indexOfLast { t >= it - 0.05 }
@@ -162,6 +177,9 @@ fun criarZoom(
             val lim = z - 1f
             x = (-z * p[0]).coerceIn(-lim, lim)
             y = (alvoY - z * p[1]).coerceIn(-lim, lim)
+        } else if (z > 1f && aspecto < 1.2f) {
+            // sem seguir o rosto, aproxima para a parte de cima do meio, onde o rosto costuma estar (e não para o peito)
+            y = -(z - 1f) * 0.30f
         }
         if (pr.zoom && pr.tipoZoom == "balanco") {
             // soma de ondas lentas: parece mão, não máquina; sempre dentro da sobra do zoom

@@ -336,6 +336,7 @@ fun TelaEditar(
     estiloInicial: String,
     ferramentaInicial: Ferramenta?,
     projetoSalvo: String? = null,
+    aoOutro: () -> Unit,
     aoVoltar: () -> Unit,
 ) {
     val p = LocalPaleta.current
@@ -641,6 +642,7 @@ fun TelaEditar(
                 exportar = false
                 revisar = true
             },
+            aoOutro = aoOutro,
         ) { exportar = false }
     }
 

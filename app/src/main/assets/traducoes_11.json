@@ -1,0 +1,1847 @@
+{
+"Cartaz": {
+"en": "Poster",
+"es": "Cartel",
+"fr": "Affiche"
+},
+"Vlog": {
+"en": "Vlog",
+"es": "Vlog",
+"fr": "Vlog"
+},
+"Luxo": {
+"en": "Luxury",
+"es": "Lujo",
+"fr": "Luxe"
+},
+"Treino": {
+"en": "Workout",
+"es": "Entreno",
+"fr": "Sport"
+},
+"Zoeira": {
+"en": "Funny",
+"es": "Broma",
+"fr": "Délire"
+},
+"Aula": {
+"en": "Lesson",
+"es": "Clase",
+"fr": "Cours"
+},
+"Loja": {
+"en": "Store",
+"es": "Tienda",
+"fr": "Boutique"
+},
+"Anos 90": {
+"en": "90s",
+"es": "Años 90",
+"fr": "Années 90"
+},
+"História": {
+"en": "Story",
+"es": "Historia",
+"fr": "Histoire"
+},
+"Edições prontas": {
+"en": "Ready-made edits",
+"es": "Ediciones listas",
+"fr": "Montages prêts"
+},
+"Em cima, à esquerda": {
+"en": "Top left",
+"es": "Arriba a la izquierda",
+"fr": "En haut à gauche"
+},
+"Em cima, no meio": {
+"en": "Top center",
+"es": "Arriba al centro",
+"fr": "En haut au centre"
+},
+"Em cima, à direita": {
+"en": "Top right",
+"es": "Arriba a la derecha",
+"fr": "En haut à droite"
+},
+"No meio, à esquerda": {
+"en": "Middle left",
+"es": "Al medio a la izquierda",
+"fr": "Au milieu à gauche"
+},
+"Bem no meio": {
+"en": "Dead center",
+"es": "Justo al centro",
+"fr": "Au centre"
+},
+"No meio, à direita": {
+"en": "Middle right",
+"es": "Al medio a la derecha",
+"fr": "Au milieu à droite"
+},
+"Embaixo, à esquerda": {
+"en": "Bottom left",
+"es": "Abajo a la izquierda",
+"fr": "En bas à gauche"
+},
+"Embaixo, no meio": {
+"en": "Bottom center",
+"es": "Abajo al centro",
+"fr": "En bas au centre"
+},
+"Embaixo, à direita": {
+"en": "Bottom right",
+"es": "Abajo a la derecha",
+"fr": "En bas à droite"
+},
+"Simples": {
+"en": "Simple",
+"es": "Simple",
+"fr": "Simple"
+},
+"Só o texto, com uma sombra leve.": {
+"en": "Just the text with a light shadow.",
+"es": "Solo el texto, con una sombra suave.",
+"fr": "Juste le texte, avec une ombre légère."
+},
+"Com borda": {
+"en": "Outlined",
+"es": "Con borde",
+"fr": "Avec contour"
+},
+"Texto com borda escura: dá para ler em cima de qualquer fundo.": {
+"en": "Text with a dark outline: readable on any background.",
+"es": "Texto con borde oscuro: se lee sobre cualquier fondo.",
+"fr": "Texte à contour sombre : lisible sur tous les fonds."
+},
+"Vidro": {
+"en": "Glass",
+"es": "Vidrio",
+"fr": "Verre"
+},
+"Uma pílula escura e transparente atrás do texto.": {
+"en": "A dark, see-through pill behind the text.",
+"es": "Una píldora oscura y transparente detrás del texto.",
+"fr": "Une pastille sombre et transparente derrière le texte."
+},
+"Etiqueta": {
+"en": "Label",
+"es": "Etiqueta",
+"fr": "Étiquette"
+},
+"Uma etiqueta colorida com o seu @.": {
+"en": "A colored label with your @.",
+"es": "Una etiqueta de color con tu @.",
+"fr": "Une étiquette colorée avec ton @."
+},
+"Perfil": {
+"en": "Profile",
+"es": "Perfil",
+"fr": "Profil"
+},
+"Bolinha com a primeira letra e o @ do lado, como nas redes.": {
+"en": "A dot with your initial and the @ next to it, like on social apps.",
+"es": "Un círculo con la inicial y el @ al lado, como en las redes.",
+"fr": "Une pastille avec l'initiale et le @ à côté, comme sur les réseaux."
+},
+"Preencher a tela": {
+"en": "Fill the screen",
+"es": "Llenar la pantalla",
+"fr": "Remplir l'écran"
+},
+"Corta as sobras e o vídeo ocupa a tela toda, com o centro parado.": {
+"en": "Crops the edges so the video fills the screen, centered.",
+"es": "Recorta lo que sobra y el video ocupa toda la pantalla, centrado.",
+"fr": "Coupe les bords : la vidéo remplit l'écran, centrée."
+},
+"Cor lisa": {
+"en": "Solid color",
+"es": "Color liso",
+"fr": "Couleur unie"
+},
+"As sobras ficam da cor que você escolher.": {
+"en": "The empty areas take the color you choose.",
+"es": "Lo que sobra queda del color que elijas.",
+"fr": "Les zones vides prennent la couleur choisie."
+},
+"Degradê": {
+"en": "Gradient",
+"es": "Degradado",
+"fr": "Dégradé"
+},
+"As sobras passam da cor escolhida para um tom mais escuro.": {
+"en": "The empty areas fade from your color to a darker tone.",
+"es": "Lo que sobra pasa del color elegido a un tono más oscuro.",
+"fr": "Les zones vides passent de la couleur choisie à un ton plus sombre."
+},
+"Listras": {
+"en": "Stripes",
+"es": "Rayas",
+"fr": "Rayures"
+},
+"Listras diagonais na cor escolhida, com cara de promoção.": {
+"en": "Diagonal stripes in your color, sale style.",
+"es": "Rayas diagonales del color elegido, estilo promoción.",
+"fr": "Rayures diagonales de la couleur choisie, façon promo."
+},
+"Bolinhas": {
+"en": "Dots",
+"es": "Lunares",
+"fr": "Pois"
+},
+"Fundo de bolinhas na cor escolhida, divertido.": {
+"en": "A fun dotted background in your color.",
+"es": "Fondo de lunares del color elegido, divertido.",
+"fr": "Fond à pois de la couleur choisie, amusant."
+},
+"A sua voz do jeito que é.": {
+"en": "Your voice as it is.",
+"es": "Tu voz tal como es.",
+"fr": "Ta voix telle quelle."
+},
+"Locutor": {
+"en": "Announcer",
+"es": "Locutor",
+"fr": "Animateur"
+},
+"Mais grave, cheia e perto, como em rádio e podcast.": {
+"en": "Deeper, fuller and closer, like radio and podcasts.",
+"es": "Más grave, llena y cercana, como en radio y podcast.",
+"fr": "Plus grave, pleine et proche, comme à la radio."
+},
+"Grossa": {
+"en": "Deep",
+"es": "Gruesa",
+"fr": "Grave"
+},
+"Voz mais grossa.": {
+"en": "A deeper voice.",
+"es": "Voz más gruesa.",
+"fr": "Voix plus grave."
+},
+"Fina": {
+"en": "High",
+"es": "Fina",
+"fr": "Aiguë"
+},
+"Voz mais fina.": {
+"en": "A higher voice.",
+"es": "Voz más fina.",
+"fr": "Voix plus aiguë."
+},
+"Esquilo": {
+"en": "Chipmunk",
+"es": "Ardilla",
+"fr": "Écureuil"
+},
+"Bem fininha, de desenho animado.": {
+"en": "Very high, like a cartoon.",
+"es": "Muy finita, de dibujos animados.",
+"fr": "Très aiguë, façon dessin animé."
+},
+"Monstro": {
+"en": "Monster",
+"es": "Monstruo",
+"fr": "Monstre"
+},
+"Bem grossa e assustadora. Também serve para esconder quem está falando.": {
+"en": "Very deep and scary. Also hides who is speaking.",
+"es": "Muy gruesa y aterradora. También sirve para ocultar quién habla.",
+"fr": "Très grave et effrayante. Sert aussi à masquer qui parle."
+},
+"Robô": {
+"en": "Robot",
+"es": "Robot",
+"fr": "Robot"
+},
+"Voz metálica de robô.": {
+"en": "Metallic robot voice.",
+"es": "Voz metálica de robot.",
+"fr": "Voix métallique de robot."
+},
+"Telefone": {
+"en": "Phone",
+"es": "Teléfono",
+"fr": "Téléphone"
+},
+"Como se fosse uma ligação.": {
+"en": "Like a phone call.",
+"es": "Como si fuera una llamada.",
+"fr": "Comme un appel."
+},
+"Megafone": {
+"en": "Megaphone",
+"es": "Megáfono",
+"fr": "Mégaphone"
+},
+"Estourada e alta, como em carro de som.": {
+"en": "Loud and distorted, like a loudspeaker.",
+"es": "Saturada y fuerte, como un altavoz.",
+"fr": "Forte et saturée, comme un haut-parleur."
+},
+"Eco": {
+"en": "Echo",
+"es": "Eco",
+"fr": "Écho"
+},
+"A voz se repete ao longe.": {
+"en": "The voice repeats in the distance.",
+"es": "La voz se repite a lo lejos.",
+"fr": "La voix se répète au loin."
+},
+"Sala grande": {
+"en": "Large room",
+"es": "Sala grande",
+"fr": "Grande salle"
+},
+"Um pouco de ambiente, como num auditório.": {
+"en": "A bit of room, like an auditorium.",
+"es": "Un poco de ambiente, como en un auditorio.",
+"fr": "Un peu d'ambiance, comme dans un auditorium."
+},
+"Igreja": {
+"en": "Church",
+"es": "Iglesia",
+"fr": "Église"
+},
+"Muito ambiente, com a voz ecoando no teto.": {
+"en": "Lots of room, with the voice echoing off the ceiling.",
+"es": "Mucho ambiente, con la voz resonando en el techo.",
+"fr": "Beaucoup d'ambiance, la voix résonne au plafond."
+},
+"Debaixo d'água": {
+"en": "Underwater",
+"es": "Bajo el agua",
+"fr": "Sous l'eau"
+},
+"Abafada e balançando.": {
+"en": "Muffled and wobbly.",
+"es": "Apagada y ondulante.",
+"fr": "Étouffée et ondulante."
+},
+"Caixa por linha": {
+"en": "Box per line",
+"es": "Caja por línea",
+"fr": "Boîte par ligne"
+},
+"Cada linha ganha a sua caixa, como a letra com fundo do Instagram.": {
+"en": "Each line gets its own box, like Instagram's background text.",
+"es": "Cada línea tiene su caja, como el texto con fondo de Instagram.",
+"fr": "Chaque ligne a sa boîte, comme le texte à fond d'Instagram."
+},
+"Etiqueta torta": {
+"en": "Tilted label",
+"es": "Etiqueta inclinada",
+"fr": "Étiquette penchée"
+},
+"Uma caixa inclinada com sombra dura, como adesivo de promoção.": {
+"en": "A tilted box with a hard shadow, like a sale sticker.",
+"es": "Una caja inclinada con sombra dura, como pegatina de oferta.",
+"fr": "Une boîte penchée à ombre nette, comme un autocollant promo."
+},
+"A caixa vai de uma cor para um tom mais escuro.": {
+"en": "The box fades from one color to a darker tone.",
+"es": "La caja va de un color a un tono más oscuro.",
+"fr": "La boîte passe d'une couleur à un ton plus sombre."
+},
+"Barra do lado": {
+"en": "Side bar",
+"es": "Barra lateral",
+"fr": "Barre latérale"
+},
+"Um risco colorido do lado esquerdo do texto, estilo reportagem.": {
+"en": "A colored line on the left of the text, news style.",
+"es": "Una línea de color a la izquierda del texto, estilo reportaje.",
+"fr": "Un trait coloré à gauche du texte, façon reportage."
+},
+"Borda grossa": {
+"en": "Thick outline",
+"es": "Borde grueso",
+"fr": "Contour épais"
+},
+"Letras com uma borda bem grossa na cor do fundo, estilo capa de YouTube.": {
+"en": "Letters with a very thick outline, YouTube thumbnail style.",
+"es": "Letras con un borde muy grueso, estilo miniatura de YouTube.",
+"fr": "Lettres à contour très épais, façon miniature YouTube."
+},
+"Sombra dura": {
+"en": "Hard shadow",
+"es": "Sombra dura",
+"fr": "Ombre nette"
+},
+"Letras com uma sombra colorida deslocada, estilo cartaz.": {
+"en": "Letters with an offset colored shadow, poster style.",
+"es": "Letras con una sombra de color desplazada, estilo cartel.",
+"fr": "Lettres avec une ombre colorée décalée, façon affiche."
+},
+"Neon": {
+"en": "Neon",
+"es": "Neón",
+"fr": "Néon"
+},
+"Letras brilhando na cor do fundo, como letreiro.": {
+"en": "Letters glowing like a sign.",
+"es": "Letras que brillan como un letrero.",
+"fr": "Lettres lumineuses comme une enseigne."
+},
+"Pulinho": {
+"en": "Pop",
+"es": "Saltito",
+"fr": "Rebond"
+},
+"Cresce, passa um pouco do tamanho e assenta.": {
+"en": "Grows, overshoots a little and settles.",
+"es": "Crece, se pasa un poco y se asienta.",
+"fr": "Grandit, dépasse un peu et se pose."
+},
+"Subindo": {
+"en": "Rising",
+"es": "Subiendo",
+"fr": "Montée"
+},
+"Sobe e aparece ao mesmo tempo.": {
+"en": "Rises while fading in.",
+"es": "Sube y aparece a la vez.",
+"fr": "Monte en apparaissant."
+},
+"Caindo": {
+"en": "Falling",
+"es": "Cayendo",
+"fr": "Chute"
+},
+"Cai de cima até o lugar.": {
+"en": "Drops from above into place.",
+"es": "Cae desde arriba hasta su lugar.",
+"fr": "Tombe d'en haut jusqu'à sa place."
+},
+"De lado": {
+"en": "From the side",
+"es": "De lado",
+"fr": "De côté"
+},
+"Desliza da esquerda para o lugar.": {
+"en": "Slides in from the left.",
+"es": "Se desliza desde la izquierda.",
+"fr": "Glisse depuis la gauche."
+},
+"De perto": {
+"en": "Close-up",
+"es": "De cerca",
+"fr": "De près"
+},
+"Começa gigante e encolhe até o lugar.": {
+"en": "Starts huge and shrinks into place.",
+"es": "Empieza gigante y se encoge hasta su lugar.",
+"fr": "Commence géant et rétrécit."
+},
+"Digitando": {
+"en": "Typing",
+"es": "Escribiendo",
+"fr": "Saisie"
+},
+"As letras aparecem uma a uma.": {
+"en": "Letters appear one by one.",
+"es": "Las letras aparecen una a una.",
+"fr": "Les lettres apparaissent une à une."
+},
+"Surgindo": {
+"en": "Fade in",
+"es": "Apareciendo",
+"fr": "Fondu"
+},
+"Aparece suave, sem se mexer.": {
+"en": "Fades in softly, without moving.",
+"es": "Aparece suave, sin moverse.",
+"fr": "Apparaît en douceur, sans bouger."
+},
+"Direto": {
+"en": "Instant",
+"es": "Directo",
+"fr": "Direct"
+},
+"Aparece de uma vez.": {
+"en": "Appears at once.",
+"es": "Aparece de golpe.",
+"fr": "Apparaît d'un coup."
+},
+"Um pouco abaixo": {
+"en": "A bit lower",
+"es": "Un poco más abajo",
+"fr": "Un peu plus bas"
+},
+"Abaixo do topo: não fica escondido pelos botões do TikTok e do Reels.": {
+"en": "Below the top: not hidden by TikTok and Reels buttons.",
+"es": "Debajo del borde: no lo tapan los botones de TikTok y Reels.",
+"fr": "Sous le haut : pas caché par les boutons de TikTok et Reels."
+},
+"Entre o meio e embaixo, na altura do peito.": {
+"en": "Between the middle and bottom, chest height.",
+"es": "Entre el medio y abajo, a la altura del pecho.",
+"fr": "Entre le milieu et le bas, à hauteur de poitrine."
+},
+"Como a frase entra": {
+"en": "How the phrase enters",
+"es": "Cómo entra la frase",
+"fr": "Entrée de la phrase"
+},
+"Palavras por vez": {
+"en": "Words at a time",
+"es": "Palabras a la vez",
+"fr": "Mots à la fois"
+},
+"Até 2": {
+"en": "Up to 2",
+"es": "Hasta 2",
+"fr": "Jusqu'à 2"
+},
+"Até 3": {
+"en": "Up to 3",
+"es": "Hasta 3",
+"fr": "Jusqu'à 3"
+},
+"Até 4": {
+"en": "Up to 4",
+"es": "Hasta 4",
+"fr": "Jusqu'à 4"
+},
+"Até 6": {
+"en": "Up to 6",
+"es": "Hasta 6",
+"fr": "Jusqu'à 6"
+},
+"Frase inteira": {
+"en": "Full sentence",
+"es": "Frase entera",
+"fr": "Phrase entière"
+},
+"Cor das letras": {
+"en": "Letter color",
+"es": "Color de las letras",
+"fr": "Couleur des lettres"
+},
+"Gigante": {
+"en": "Giant",
+"es": "Gigante",
+"fr": "Géant"
+},
+"Enorme: a legenda vira a estrela do vídeo.": {
+"en": "Huge: the captions become the star.",
+"es": "Enorme: el subtítulo es la estrella del video.",
+"fr": "Énorme : le sous-titre devient la vedette."
+},
+"Subir ou descer um pouco": {
+"en": "Move up or down a little",
+"es": "Subir o bajar un poco",
+"fr": "Monter ou descendre un peu"
+},
+"Nenhum corte com estas opções. O vídeo fica com {0}.": {
+"en": "No cuts with these options. The video stays {0}.",
+"es": "Ningún corte con estas opciones. El video queda en {0}.",
+"fr": "Aucune coupe avec ces options. La vidéo dure {0}."
+},
+"{0} cortes: de {1} para {2}.": {
+"en": "{0} cuts: from {1} to {2}.",
+"es": "{0} cortes: de {1} a {2}.",
+"fr": "{0} coupes : de {1} à {2}."
+},
+"Normal": {
+"en": "Normal",
+"es": "Normal",
+"fr": "Normal"
+},
+"Turbo": {
+"en": "Turbo",
+"es": "Turbo",
+"fr": "Turbo"
+},
+"Corta só os silêncios muito longos.": {
+"en": "Only cuts very long silences.",
+"es": "Solo corta los silencios muy largos.",
+"fr": "Coupe seulement les très longs silences."
+},
+"Corta quase todo respiro. Uma fala emenda na outra.": {
+"en": "Cuts almost every breath. Speech runs together.",
+"es": "Corta casi todo respiro. Una frase se une a la otra.",
+"fr": "Coupe presque chaque respiration. Les phrases s'enchaînent."
+},
+"Respiro entre as falas": {
+"en": "Breathing room between lines",
+"es": "Respiro entre frases",
+"fr": "Respiration entre les phrases"
+},
+"Tirar \"né\", \"tá\", \"aí\" e \"então\"": {
+"en": "Remove filler words",
+"es": "Quitar muletillas",
+"fr": "Retirer les tics de langage"
+},
+"Só quando a palavra está solta entre pausas": {
+"en": "Only when the word stands alone between pauses",
+"es": "Solo cuando la palabra está suelta entre pausas",
+"fr": "Seulement quand le mot est isolé entre deux pauses"
+},
+"Transição nos cortes": {
+"en": "Cut transition",
+"es": "Transición en los cortes",
+"fr": "Transition des coupes"
+},
+"Ninguém te conta isso": {
+"en": "Nobody tells you this",
+"es": "Nadie te cuenta esto",
+"fr": "Personne ne te dit ça"
+},
+"Pare de fazer isso agora": {
+"en": "Stop doing this now",
+"es": "Deja de hacer esto ya",
+"fr": "Arrête de faire ça"
+},
+"3 erros que todo mundo comete": {
+"en": "3 mistakes everyone makes",
+"es": "3 errores que todos cometen",
+"fr": "3 erreurs que tout le monde fait"
+},
+"Eu queria saber disso antes": {
+"en": "I wish I knew this sooner",
+"es": "Ojalá lo hubiera sabido antes",
+"fr": "J'aurais aimé le savoir avant"
+},
+"Assista até o final": {
+"en": "Watch till the end",
+"es": "Mira hasta el final",
+"fr": "Regarde jusqu'à la fin"
+},
+"O segredo que mudou tudo": {
+"en": "The secret that changed everything",
+"es": "El secreto que lo cambió todo",
+"fr": "Le secret qui a tout changé"
+},
+"Você está fazendo errado": {
+"en": "You're doing it wrong",
+"es": "Lo estás haciendo mal",
+"fr": "Tu le fais mal"
+},
+"Isso vai te surpreender": {
+"en": "This will surprise you",
+"es": "Esto te va a sorprender",
+"fr": "Ça va te surprendre"
+},
+"Antes e depois": {
+"en": "Before and after",
+"es": "Antes y después",
+"fr": "Avant et après"
+},
+"Parte 1": {
+"en": "Part 1",
+"es": "Parte 1",
+"fr": "Partie 1"
+},
+"Salva para ver depois": {
+"en": "Save it for later",
+"es": "Guárdalo para después",
+"fr": "Enregistre pour plus tard"
+},
+"Comenta EU QUERO": {
+"en": "Comment I WANT IT",
+"es": "Comenta YO QUIERO",
+"fr": "Commente JE VEUX"
+},
+"Link na bio": {
+"en": "Link in bio",
+"es": "Link en la bio",
+"fr": "Lien en bio"
+},
+"Manda para um amigo": {
+"en": "Send it to a friend",
+"es": "Envíalo a un amigo",
+"fr": "Envoie à un ami"
+},
+"Segue para a parte 2": {
+"en": "Follow for part 2",
+"es": "Sígueme para la parte 2",
+"fr": "Abonne-toi pour la partie 2"
+},
+"Chama no WhatsApp": {
+"en": "Message me on WhatsApp",
+"es": "Escríbeme por WhatsApp",
+"fr": "Écris-moi sur WhatsApp"
+},
+"Qual você escolhe?": {
+"en": "Which one do you pick?",
+"es": "¿Cuál eliges?",
+"fr": "Tu choisis lequel ?"
+},
+"Efeito no vídeo": {
+"en": "Video effect",
+"es": "Efecto en el video",
+"fr": "Effet vidéo"
+},
+"Força do efeito": {
+"en": "Effect strength",
+"es": "Fuerza del efecto",
+"fr": "Force de l'effet"
+},
+"Barra de progresso": {
+"en": "Progress bar",
+"es": "Barra de progreso",
+"fr": "Barre de progression"
+},
+"Sem barra": {
+"en": "No bar",
+"es": "Sin barra",
+"fr": "Sans barre"
+},
+"Uma barra que enche conforme o vídeo passa. Ajuda a pessoa a ficar até o fim.": {
+"en": "A bar that fills as the video plays. Helps people stay to the end.",
+"es": "Una barra que se llena mientras avanza el video. Ayuda a que se queden hasta el final.",
+"fr": "Une barre qui se remplit pendant la vidéo. Aide à rester jusqu'à la fin."
+},
+"Pacote de sons": {
+"en": "Sound pack",
+"es": "Paquete de sonidos",
+"fr": "Pack de sons"
+},
+"Ouvir este pacote": {
+"en": "Listen to this pack",
+"es": "Escuchar este paquete",
+"fr": "Écouter ce pack"
+},
+"Quantidade": {
+"en": "Amount",
+"es": "Cantidad",
+"fr": "Quantité"
+},
+"Poucos": {
+"en": "Few",
+"es": "Pocos",
+"fr": "Peu"
+},
+"Muitos": {
+"en": "Many",
+"es": "Muchos",
+"fr": "Beaucoup"
+},
+"Preparando…": {
+"en": "Preparing…",
+"es": "Preparando…",
+"fr": "Préparation…"
+},
+"Não deu para tocar. Tentar de novo": {
+"en": "Couldn't play. Try again",
+"es": "No se pudo reproducir. Reintentar",
+"fr": "Lecture impossible. Réessayer"
+},
+"Voz": {
+"en": "Voice",
+"es": "Voz",
+"fr": "Voix"
+},
+"Ouvir a minha voz assim": {
+"en": "Hear my voice like this",
+"es": "Escuchar mi voz así",
+"fr": "Écouter ma voix ainsi"
+},
+"Na prévia lá em cima toca o som original. A voz tratada entra no vídeo pronto.": {
+"en": "The preview above plays the original sound. The processed voice goes into the final video.",
+"es": "La vista previa de arriba usa el sonido original. La voz tratada va en el video final.",
+"fr": "L'aperçu joue le son d'origine. La voix traitée est dans la vidéo finale."
+},
+"Com a voz em 0%, o som gravado some do vídeo e ficam só a música e os efeitos.": {
+"en": "With voice at 0%, the recorded sound is removed and only music and effects remain.",
+"es": "Con la voz en 0 %, desaparece el sonido grabado y quedan solo la música y los efectos.",
+"fr": "À 0 %, le son enregistré disparaît : il ne reste que la musique et les effets."
+},
+"Força da limpeza": {
+"en": "Cleaning strength",
+"es": "Fuerza de la limpieza",
+"fr": "Force du nettoyage"
+},
+"Para gravação que já está boa: tira só um chiado.": {
+"en": "For good recordings: removes only light hiss.",
+"es": "Para grabaciones ya buenas: quita solo un siseo.",
+"fr": "Pour un bon enregistrement : retire juste un souffle."
+},
+"Tira ventilador e barulho de rua sem mexer na voz.": {
+"en": "Removes fans and street noise without touching the voice.",
+"es": "Quita ventilador y ruido de calle sin tocar la voz.",
+"fr": "Retire ventilateur et bruit de rue sans toucher la voix."
+},
+"Para lugar muito barulhento. A voz pode mudar um pouquinho.": {
+"en": "For very noisy places. The voice may change slightly.",
+"es": "Para lugares muy ruidosos. La voz puede cambiar un poco.",
+"fr": "Pour un lieu très bruyant. La voix peut changer un peu."
+},
+"Brilho": {
+"en": "Brightness",
+"es": "Brillo",
+"fr": "Luminosité"
+},
+"Contraste": {
+"en": "Contrast",
+"es": "Contraste",
+"fr": "Contraste"
+},
+"Saturação": {
+"en": "Saturation",
+"es": "Saturación",
+"fr": "Saturation"
+},
+"Temperatura (frio e quente)": {
+"en": "Temperature (cool and warm)",
+"es": "Temperatura (frío y cálido)",
+"fr": "Température (froid et chaud)"
+},
+"Desbotar": {
+"en": "Fade",
+"es": "Desvanecer",
+"fr": "Délaver"
+},
+"Bordas escuras": {
+"en": "Dark edges",
+"es": "Bordes oscuros",
+"fr": "Bords sombres"
+},
+"Tipo de zoom": {
+"en": "Zoom type",
+"es": "Tipo de zoom",
+"fr": "Type de zoom"
+},
+"Máximo": {
+"en": "Maximum",
+"es": "Máximo",
+"fr": "Maximum"
+},
+"Bem de perto. Para vídeo engraçado ou de impacto.": {
+"en": "Very close. For funny or high-impact videos.",
+"es": "Muy de cerca. Para videos graciosos o de impacto.",
+"fr": "Très près. Pour une vidéo drôle ou percutante."
+},
+"Câmera lenta: metade da velocidade.": {
+"en": "Slow motion: half speed.",
+"es": "Cámara lenta: mitad de velocidad.",
+"fr": "Ralenti : moitié de la vitesse."
+},
+"Um pouco lento, bom para mostrar um detalhe.": {
+"en": "A little slow, good to show a detail.",
+"es": "Un poco lento, bueno para mostrar un detalle.",
+"fr": "Un peu lent, bien pour montrer un détail."
+},
+"Quase normal, para quem fala muito rápido.": {
+"en": "Almost normal, for fast talkers.",
+"es": "Casi normal, para quien habla muy rápido.",
+"fr": "Presque normal, pour ceux qui parlent vite."
+},
+"Bem dinâmico, no limite do confortável para ouvir.": {
+"en": "Very dynamic, at the limit of comfortable listening.",
+"es": "Muy dinámico, al límite de lo cómodo.",
+"fr": "Très dynamique, à la limite du confort."
+},
+"Muito rápido, para resumo e bastidores.": {
+"en": "Very fast, for recaps and behind the scenes.",
+"es": "Muy rápido, para resúmenes y detrás de cámaras.",
+"fr": "Très rapide, pour résumés et coulisses."
+},
+"O dobro da velocidade. Bom para mostrar um processo.": {
+"en": "Double speed. Good to show a process.",
+"es": "El doble de velocidad. Bueno para mostrar un proceso.",
+"fr": "Vitesse double. Bien pour montrer un processus."
+},
+"Acelerado, como receita e faça você mesmo.": {
+"en": "Sped up, like recipes and DIY.",
+"es": "Acelerado, como recetas y manualidades.",
+"fr": "Accéléré, comme recettes et bricolage."
+},
+"Bem acelerado. A fala já não dá para entender direito.": {
+"en": "Very fast. Speech is hard to understand.",
+"es": "Muy acelerado. Ya cuesta entender lo que se dice.",
+"fr": "Très accéléré. La parole devient difficile à comprendre."
+},
+"Duração: de {0} para {1}": {
+"en": "Length: from {0} to {1}",
+"es": "Duración: de {0} a {1}",
+"fr": "Durée : de {0} à {1}"
+},
+"Manter o tom da voz": {
+"en": "Keep voice pitch",
+"es": "Mantener el tono de voz",
+"fr": "Garder le ton de la voix"
+},
+"Desligado, a voz afina quando acelera e engrossa quando fica lento": {
+"en": "When off, the voice gets higher when faster and deeper when slower",
+"es": "Apagado, la voz se afina al acelerar y se engrosa al ir lento",
+"fr": "Désactivé, la voix monte en accéléré et descend au ralenti"
+},
+"3:4 Grade do Instagram": {
+"en": "3:4 Instagram grid",
+"es": "3:4 Cuadrícula de Instagram",
+"fr": "3:4 Grille Instagram"
+},
+"2:3 Pinterest": {
+"en": "2:3 Pinterest",
+"es": "2:3 Pinterest",
+"fr": "2:3 Pinterest"
+},
+"21:9 Cinema": {
+"en": "21:9 Cinema",
+"es": "21:9 Cine",
+"fr": "21:9 Cinéma"
+},
+"O formato das miniaturas do perfil novo do Instagram: não corta na grade.": {
+"en": "The new Instagram profile thumbnail shape: no cropping in the grid.",
+"es": "El formato de las miniaturas del nuevo perfil de Instagram: no se recorta.",
+"fr": "Le format des miniatures du nouveau profil Instagram : pas de recadrage."
+},
+"Em pé, do jeito que o Pinterest gosta.": {
+"en": "Vertical, the way Pinterest likes it.",
+"es": "Vertical, como le gusta a Pinterest.",
+"fr": "Vertical, comme Pinterest aime."
+},
+"Bem largo, como tela de cinema.": {
+"en": "Very wide, like a movie screen.",
+"es": "Muy ancho, como pantalla de cine.",
+"fr": "Très large, comme au cinéma."
+},
+"Não deu para abrir esta imagem.": {
+"en": "Couldn't open this image.",
+"es": "No se pudo abrir esta imagen.",
+"fr": "Impossible d'ouvrir cette image."
+},
+"Seu @ ou a sua logo no vídeo": {
+"en": "Your @ or logo on the video",
+"es": "Tu @ o tu logo en el video",
+"fr": "Ton @ ou ton logo sur la vidéo"
+},
+"Colocar minha logo": {
+"en": "Add my logo",
+"es": "Poner mi logo",
+"fr": "Ajouter mon logo"
+},
+"Trocar a logo": {
+"en": "Change logo",
+"es": "Cambiar el logo",
+"fr": "Changer le logo"
+},
+"Tirar a logo": {
+"en": "Remove logo",
+"es": "Quitar el logo",
+"fr": "Retirer le logo"
+},
+"Toque onde ela deve ficar": {
+"en": "Tap where it should go",
+"es": "Toca donde debe ir",
+"fr": "Touche l'endroit voulu"
+},
+"Passear pelos cantos": {
+"en": "Move around the corners",
+"es": "Pasear por las esquinas",
+"fr": "Se déplacer dans les coins"
+},
+"Troca de canto a cada 5 segundos: fica difícil alguém cortar o seu @": {
+"en": "Changes corner every 5 seconds: harder for anyone to crop out your @",
+"es": "Cambia de esquina cada 5 segundos: es difícil que recorten tu @",
+"fr": "Change de coin toutes les 5 secondes : difficile de couper ton @"
+},
+"Visual": {
+"en": "Look",
+"es": "Visual",
+"fr": "Style"
+},
+"Transparência (100% = cheia)": {
+"en": "Opacity (100% = solid)",
+"es": "Opacidad (100 % = sólida)",
+"fr": "Opacité (100 % = pleine)"
+},
+"Karaokê": {
+"en": "Karaoke",
+"es": "Karaoke",
+"fr": "Karaoké"
+},
+"A cor vai enchendo cada palavra no tempo exato da fala.": {
+"en": "Color fills each word exactly in time with the speech.",
+"es": "El color va llenando cada palabra al ritmo exacto de la voz.",
+"fr": "La couleur remplit chaque mot au rythme exact de la voix."
+},
+"Empilhada": {
+"en": "Stacked",
+"es": "Apilada",
+"fr": "Empilé"
+},
+"Uma palavra embaixo da outra, todas da mesma largura, como capa de cartaz.": {
+"en": "One word under another, all the same width, like a poster.",
+"es": "Una palabra debajo de otra, todas del mismo ancho, como un cartel.",
+"fr": "Un mot sous l'autre, tous de même largeur, comme une affiche."
+},
+"Fita": {
+"en": "Tape",
+"es": "Cinta",
+"fr": "Bande"
+},
+"Texto numa tira colorida, como a letra com fundo do Instagram e do TikTok.": {
+"en": "Text on a colored strip, like Instagram and TikTok background text.",
+"es": "Texto en una tira de color, como el texto con fondo de Instagram y TikTok.",
+"fr": "Texte sur une bande colorée, comme sur Instagram et TikTok."
+},
+"Marca-texto": {
+"en": "Highlighter",
+"es": "Resaltador",
+"fr": "Surligneur"
+},
+"Passa uma caneta marca-texto na palavra falada e nas palavras fortes.": {
+"en": "Runs a highlighter over the spoken word and strong words.",
+"es": "Pasa un resaltador sobre la palabra dicha y las palabras fuertes.",
+"fr": "Passe un surligneur sur le mot prononcé et les mots forts."
+},
+"Sublinhado": {
+"en": "Underline",
+"es": "Subrayado",
+"fr": "Souligné"
+},
+"Um risco colorido cresce embaixo da palavra enquanto ela é falada.": {
+"en": "A colored line grows under the word as it is spoken.",
+"es": "Una línea de color crece bajo la palabra mientras se dice.",
+"fr": "Un trait coloré grandit sous le mot pendant qu'il est dit."
+},
+"Letras de letreiro aceso. A palavra falada brilha mais.": {
+"en": "Neon sign letters. The spoken word glows brighter.",
+"es": "Letras de letrero encendido. La palabra dicha brilla más.",
+"fr": "Lettres d'enseigne. Le mot prononcé brille davantage."
+},
+"Letras com volume, que saltam da tela.": {
+"en": "Letters with depth that pop off the screen.",
+"es": "Letras con volumen que saltan de la pantalla.",
+"fr": "Lettres en relief qui sortent de l'écran."
+},
+"Adesivo": {
+"en": "Sticker",
+"es": "Pegatina",
+"fr": "Autocollant"
+},
+"Letra colorida com borda branca grossa e um pouco torta, como figurinha.": {
+"en": "Colored letters with a thick white border, slightly tilted, like a sticker.",
+"es": "Letra de color con borde blanco grueso y algo inclinada, como pegatina.",
+"fr": "Lettres colorées à gros bord blanc, un peu penchées, comme un autocollant."
+},
+"Vazado": {
+"en": "Hollow",
+"es": "Calado",
+"fr": "Évidé"
+},
+"Só o contorno das letras, e a palavra falada fica cheia de cor.": {
+"en": "Only the letter outlines; the spoken word fills with color.",
+"es": "Solo el contorno de las letras; la palabra dicha se llena de color.",
+"fr": "Seulement le contour ; le mot prononcé se remplit de couleur."
+},
+"Letras que vão do branco para a cor escolhida.": {
+"en": "Letters that go from white to your color.",
+"es": "Letras que van del blanco al color elegido.",
+"fr": "Lettres du blanc vers la couleur choisie."
+},
+"Duas cores": {
+"en": "Two colors",
+"es": "Dos colores",
+"fr": "Deux couleurs"
+},
+"Metade da frase branca e metade colorida.": {
+"en": "Half the phrase white, half colored.",
+"es": "Mitad de la frase blanca y mitad de color.",
+"fr": "Moitié de la phrase blanche, moitié colorée."
+},
+"Balão de conversa": {
+"en": "Chat bubble",
+"es": "Globo de chat",
+"fr": "Bulle de message"
+},
+"A fala aparece num balão de mensagem.": {
+"en": "Speech appears in a message bubble.",
+"es": "Lo que dices aparece en un globo de mensaje.",
+"fr": "La parole apparaît dans une bulle de message."
+},
+"Máquina de escrever": {
+"en": "Typewriter",
+"es": "Máquina de escribir",
+"fr": "Machine à écrire"
+},
+"As letras são digitadas uma a uma, com o cursor piscando.": {
+"en": "Letters are typed one by one, with a cursor.",
+"es": "Las letras se escriben una a una, con el cursor.",
+"fr": "Les lettres sont tapées une à une, avec un curseur."
+},
+"Discreta": {
+"en": "Subtle",
+"es": "Discreta",
+"fr": "Discret"
+},
+"Letra pequena, fina e minúscula. Para vídeo calmo e elegante.": {
+"en": "Small, thin, lowercase letters. For calm, elegant videos.",
+"es": "Letra pequeña, fina y minúscula. Para videos tranquilos y elegantes.",
+"fr": "Petites lettres fines en minuscules. Pour une vidéo calme et élégante."
+},
+"Sem entrada": {
+"en": "No entrance",
+"es": "Sin entrada",
+"fr": "Sans entrée"
+},
+"A frase aparece direto.": {
+"en": "The phrase appears directly.",
+"es": "La frase aparece directo.",
+"fr": "La phrase apparaît directement."
+},
+"A frase entra crescendo e assenta, como uma mola.": {
+"en": "The phrase grows in and settles like a spring.",
+"es": "La frase entra creciendo y se asienta, como un resorte.",
+"fr": "La phrase grandit et se pose, comme un ressort."
+},
+"A frase sobe e aparece ao mesmo tempo.": {
+"en": "The phrase rises while fading in.",
+"es": "La frase sube y aparece a la vez.",
+"fr": "La phrase monte en apparaissant."
+},
+"A frase desliza da esquerda.": {
+"en": "The phrase slides in from the left.",
+"es": "La frase se desliza desde la izquierda.",
+"fr": "La phrase glisse depuis la gauche."
+},
+"Balançando": {
+"en": "Wobble",
+"es": "Balanceo",
+"fr": "Balancement"
+},
+"Entra balançando de um lado para o outro.": {
+"en": "Enters swinging side to side.",
+"es": "Entra balanceándose de un lado a otro.",
+"fr": "Entre en se balançant."
+},
+"Junto com a voz": {
+"en": "With the voice",
+"es": "Junto con la voz",
+"fr": "Avec la voix"
+},
+"Cada palavra só aparece na hora em que é falada.": {
+"en": "Each word appears only when spoken.",
+"es": "Cada palabra aparece solo cuando se dice.",
+"fr": "Chaque mot n'apparaît qu'au moment où il est dit."
+},
+"Gravadas por artistas de verdade e livres para postar": {
+"en": "Recorded by real artists and free to post",
+"es": "Grabadas por artistas de verdad y libres para publicar",
+"fr": "Enregistrées par de vrais artistes et libres de droits"
+},
+"Trazendo a música…": {
+"en": "Importing the music…",
+"es": "Trayendo la música…",
+"fr": "Import de la musique…"
+},
+"Não deu para abrir este arquivo.": {
+"en": "Couldn't open this file.",
+"es": "No se pudo abrir este archivo.",
+"fr": "Impossible d'ouvrir ce fichier."
+},
+"Todas": {
+"en": "All",
+"es": "Todas",
+"fr": "Toutes"
+},
+"Estilo da música": {
+"en": "Music style",
+"es": "Estilo de música",
+"fr": "Style de musique"
+},
+"Surpresa": {
+"en": "Surprise",
+"es": "Sorpresa",
+"fr": "Surprise"
+},
+"O app escolhe uma deste estilo, sem repetir a última": {
+"en": "The app picks one in this style, never repeating the last",
+"es": "La app elige una de este estilo, sin repetir la última",
+"fr": "L'appli en choisit une de ce style, sans répéter la dernière"
+},
+"Do seu celular": {
+"en": "From your phone",
+"es": "De tu celular",
+"fr": "De ton téléphone"
+},
+"Ver mais músicas ({0})": {
+"en": "See more songs ({0})",
+"es": "Ver más músicas ({0})",
+"fr": "Voir plus de musiques ({0})"
+},
+"Música do celular": {
+"en": "Music from phone",
+"es": "Música del celular",
+"fr": "Musique du téléphone"
+},
+"Som de um vídeo": {
+"en": "Sound from a video",
+"es": "Sonido de un video",
+"fr": "Son d'une vidéo"
+},
+"Começar a música em": {
+"en": "Start the music at",
+"es": "Empezar la música en",
+"fr": "Démarrer la musique à"
+},
+"Voltar para a melhor parte": {
+"en": "Back to the best part",
+"es": "Volver a la mejor parte",
+"fr": "Revenir au meilleur passage"
+},
+"Quer o som que está bombando?": {
+"en": "Want the trending sound?",
+"es": "¿Quieres el sonido que está de moda?",
+"fr": "Tu veux le son du moment ?"
+},
+"Música famosa tem dono, e o vídeo pode ficar mudo se vier com ela colada. Exporte sem música e escolha o som dentro do TikTok ou do Instagram na hora de postar: lá é liberado e ainda ajuda a entregar.": {
+"en": "Famous songs have owners, and the video may be muted if one is baked in. Export without music and pick the sound inside TikTok or Instagram when posting: it's allowed there and helps reach.",
+"es": "La música famosa tiene dueño, y el video puede quedar mudo si viene pegada. Exporta sin música y elige el sonido dentro de TikTok o Instagram al publicar: ahí está permitido y ayuda al alcance.",
+"fr": "Les tubes ont des ayants droit, et la vidéo peut être rendue muette. Exporte sans musique et choisis le son dans TikTok ou Instagram au moment de publier : c'est autorisé et ça aide la portée."
+},
+"Ver sons em alta no TikTok": {
+"en": "See trending sounds on TikTok",
+"es": "Ver sonidos de moda en TikTok",
+"fr": "Voir les sons tendance sur TikTok"
+},
+"Clássico": {
+"en": "Classic",
+"es": "Clásico",
+"fr": "Classique"
+},
+"Vush nos cortes, batida nos momentos fortes e sininho no final.": {
+"en": "Whoosh on cuts, hits on strong moments and a bell at the end.",
+"es": "Zumbido en los cortes, golpe en los momentos fuertes y campanita al final.",
+"fr": "Whoosh sur les coupes, impact aux moments forts et clochette à la fin."
+},
+"Grave": {
+"en": "Deep bass",
+"es": "Grave",
+"fr": "Grave"
+},
+"Batidas graves e fortes, estilo trailer e vídeo de treino.": {
+"en": "Strong, deep hits, trailer and workout style.",
+"es": "Golpes graves y fuertes, estilo tráiler y entreno.",
+"fr": "Impacts graves et puissants, façon bande-annonce et sport."
+},
+"Estalinhos": {
+"en": "Clicks",
+"es": "Chasquidos",
+"fr": "Petits clics"
+},
+"Sons curtos e secos de tela, estilo tutorial e tecnologia.": {
+"en": "Short, dry interface sounds, tutorial and tech style.",
+"es": "Sonidos cortos y secos de pantalla, estilo tutorial y tecnología.",
+"fr": "Sons courts et secs d'interface, façon tuto et tech."
+},
+"Vidro, brilho e notinhas. Bom para beleza, moda e produto.": {
+"en": "Glass, sparkle and little notes. Good for beauty, fashion and products.",
+"es": "Vidrio, brillo y notitas. Bueno para belleza, moda y producto.",
+"fr": "Verre, éclat et petites notes. Pour beauté, mode et produit."
+},
+"Joguinho": {
+"en": "Game",
+"es": "Jueguito",
+"fr": "Jeu vidéo"
+},
+"Sons de videogame: tapa, ponto e confirmação.": {
+"en": "Video game sounds: slap, point and confirm.",
+"es": "Sonidos de videojuego: golpe, punto y confirmación.",
+"fr": "Sons de jeu vidéo : claque, point et validation."
+},
+"Tapa, arranhão de disco, sineta e latinha. Para vídeo engraçado.": {
+"en": "Slap, record scratch, cowbell and soda can. For funny videos.",
+"es": "Bofetada, rayón de disco, cencerro y lata. Para videos graciosos.",
+"fr": "Claque, scratch, cloche et canette. Pour les vidéos drôles."
+},
+"Isso": {
+"en": "This",
+"es": "Esto",
+"fr": "Ça"
+},
+"vai": {
+"en": "will",
+"es": "va a",
+"fr": "va"
+},
+"mudar": {
+"en": "change",
+"es": "cambiar",
+"fr": "changer"
+},
+"Olha isso": {
+"en": "Look at this",
+"es": "Mira esto",
+"fr": "Regarde ça"
+},
+"Zerar": {
+"en": "Reset",
+"es": "Poner en cero",
+"fr": "Remettre à zéro"
+},
+"Na fala": {
+"en": "With speech",
+"es": "Con la voz",
+"fr": "Avec la parole"
+},
+"Aproxima no começo de algumas frases, segura e volta. O mais usado.": {
+"en": "Zooms in at the start of some phrases, holds and returns. Most used.",
+"es": "Acerca al inicio de algunas frases, mantiene y vuelve. El más usado.",
+"fr": "Zoome au début de certaines phrases, tient et revient. Le plus utilisé."
+},
+"A cada corte": {
+"en": "On every cut",
+"es": "En cada corte",
+"fr": "À chaque coupe"
+},
+"Um pedaço de longe, o outro de perto. Parece que você gravou com duas câmeras.": {
+"en": "One piece wide, the next close. Looks like two cameras.",
+"es": "Un trozo de lejos, el otro de cerca. Parece grabado con dos cámaras.",
+"fr": "Un passage large, le suivant serré. On dirait deux caméras."
+},
+"Na palavra forte": {
+"en": "On strong words",
+"es": "En la palabra fuerte",
+"fr": "Sur le mot fort"
+},
+"Dá um pulo de zoom rápido quando sai uma palavra importante.": {
+"en": "A quick zoom jump when an important word is said.",
+"es": "Da un salto de zoom rápido cuando sale una palabra importante.",
+"fr": "Un coup de zoom rapide sur un mot important."
+},
+"Aproximando": {
+"en": "Moving in",
+"es": "Acercando",
+"fr": "En approche"
+},
+"Chega perto bem devagar o tempo todo, como em filme.": {
+"en": "Slowly moves closer the whole time, like in a movie.",
+"es": "Se acerca muy despacio todo el tiempo, como en el cine.",
+"fr": "S'approche très lentement, comme au cinéma."
+},
+"Afastando": {
+"en": "Moving out",
+"es": "Alejando",
+"fr": "En recul"
+},
+"Começa a frase de perto e vai abrindo.": {
+"en": "Starts the phrase close and opens up.",
+"es": "Empieza la frase de cerca y va abriendo.",
+"fr": "Commence serré et s'élargit."
+},
+"Vai e vem": {
+"en": "Back and forth",
+"es": "Vaivén",
+"fr": "Va-et-vient"
+},
+"Aproxima e afasta sem parar, bem suave.": {
+"en": "Zooms in and out continuously, very gently.",
+"es": "Acerca y aleja sin parar, muy suave.",
+"fr": "Zoome et dézoome sans arrêt, tout en douceur."
+},
+"Câmera na mão": {
+"en": "Handheld",
+"es": "Cámara en mano",
+"fr": "Caméra à l'épaule"
+},
+"Balança de leve, como se alguém estivesse segurando a câmera.": {
+"en": "Sways slightly, as if someone were holding the camera.",
+"es": "Se mueve un poco, como si alguien sostuviera la cámara.",
+"fr": "Bouge légèrement, comme tenue à la main."
+},
+"Bem grossa e reta, estilo manchete.": {
+"en": "Very bold and straight, headline style.",
+"es": "Muy gruesa y recta, estilo titular.",
+"fr": "Très grasse et droite, façon gros titre."
+},
+"Gordinha de cantos arredondados, simpática.": {
+"en": "Chunky with rounded corners, friendly.",
+"es": "Gordita y redondeada, simpática.",
+"fr": "Ronde et épaisse, sympathique."
+},
+"Estreita e forte, cara de jornal e esporte.": {
+"en": "Narrow and strong, news and sports feel.",
+"es": "Estrecha y fuerte, estilo periódico y deporte.",
+"fr": "Étroite et forte, façon presse et sport."
+},
+"Moderna, com cara de tecnologia.": {
+"en": "Modern, tech feel.",
+"es": "Moderna, con aire de tecnología.",
+"fr": "Moderne, esprit techno."
+},
+"Larga e diferente, de moda e arte.": {
+"en": "Wide and different, fashion and art.",
+"es": "Ancha y diferente, de moda y arte.",
+"fr": "Large et originale, mode et art."
+},
+"Redondinha e fofa, para criança e pet.": {
+"en": "Round and cute, for kids and pets.",
+"es": "Redondita y tierna, para niños y mascotas.",
+"fr": "Ronde et mignonne, pour enfants et animaux."
+},
+"Letra de gibi, para vídeo engraçado.": {
+"en": "Comic book letters, for funny videos.",
+"es": "Letra de cómic, para videos graciosos.",
+"fr": "Lettres de BD, pour vidéos drôles."
+},
+"Gorda e divertida, estilo capa de YouTube.": {
+"en": "Fat and fun, YouTube thumbnail style.",
+"es": "Gorda y divertida, estilo miniatura de YouTube.",
+"fr": "Grosse et fun, façon miniature YouTube."
+},
+"Curvas dos anos 70.": {
+"en": "70s curves.",
+"es": "Curvas de los años 70.",
+"fr": "Courbes des années 70."
+},
+"Serifada e forte, para luxo e notícia.": {
+"en": "Strong serif, for luxury and news.",
+"es": "Con serifa y fuerte, para lujo y noticias.",
+"fr": "Serif puissante, pour luxe et actualité."
+},
+"Pincel atômico": {
+"en": "Marker",
+"es": "Marcador",
+"fr": "Marqueur"
+},
+"Escrita com canetão na hora.": {
+"en": "Handwritten with a marker.",
+"es": "Escrita con marcador al momento.",
+"fr": "Écrite au marqueur."
+},
+"Manuscrita de praia e verão.": {
+"en": "Beachy summer script.",
+"es": "Manuscrita de playa y verano.",
+"fr": "Manuscrite, plage et été."
+},
+"Letra de placa de lanchonete.": {
+"en": "Diner sign lettering.",
+"es": "Letra de cartel de cafetería.",
+"fr": "Lettres d'enseigne de diner."
+},
+"Videogame": {
+"en": "Video game",
+"es": "Videojuego",
+"fr": "Jeu vidéo"
+},
+"Pontinhos de jogo antigo.": {
+"en": "Old game pixels.",
+"es": "Puntitos de juego antiguo.",
+"fr": "Pixels de vieux jeu."
+},
+"Cor do detalhe": {
+"en": "Accent color",
+"es": "Color del detalle",
+"fr": "Couleur du détail"
+},
+"Como aparece": {
+"en": "How it appears",
+"es": "Cómo aparece",
+"fr": "Apparition"
+},
+"Nenhum": {
+"en": "None",
+"es": "Ninguno",
+"fr": "Aucun"
+},
+"O vídeo limpo, sem efeito por cima.": {
+"en": "Clean video, no effect on top.",
+"es": "El video limpio, sin efecto encima.",
+"fr": "Vidéo nue, sans effet."
+},
+"Grão de filme": {
+"en": "Film grain",
+"es": "Grano de película",
+"fr": "Grain de film"
+},
+"Aquele chuvisco fininho de câmera de cinema.": {
+"en": "That fine grain of a cinema camera.",
+"es": "Ese granito fino de cámara de cine.",
+"fr": "Le grain fin d'une caméra de cinéma."
+},
+"Filme antigo": {
+"en": "Old film",
+"es": "Película antigua",
+"fr": "Vieux film"
+},
+"Riscos, poeira e luz tremendo, como cinema antigo.": {
+"en": "Scratches, dust and flicker, like old cinema.",
+"es": "Rayas, polvo y luz temblorosa, como cine antiguo.",
+"fr": "Rayures, poussière et scintillement, comme au vieux cinéma."
+},
+"Fita VHS": {
+"en": "VHS tape",
+"es": "Cinta VHS",
+"fr": "Cassette VHS"
+},
+"Linhas, chuvisco e o PLAY no canto, como fita dos anos 90.": {
+"en": "Lines, noise and PLAY in the corner, like a 90s tape.",
+"es": "Líneas, ruido y el PLAY en la esquina, como cinta de los 90.",
+"fr": "Lignes, bruit et PLAY dans le coin, comme une cassette des années 90."
+},
+"Câmera gravando": {
+"en": "Camera recording",
+"es": "Cámara grabando",
+"fr": "Caméra en marche"
+},
+"Moldura de câmera com o ponto vermelho e o tempo correndo.": {
+"en": "Camera frame with the red dot and running time.",
+"es": "Marco de cámara con el punto rojo y el tiempo corriendo.",
+"fr": "Cadre de caméra avec point rouge et chrono."
+},
+"Vazamento de luz": {
+"en": "Light leak",
+"es": "Fuga de luz",
+"fr": "Fuite de lumière"
+},
+"Manchas de luz quente passando devagar pelas bordas.": {
+"en": "Warm light drifting slowly along the edges.",
+"es": "Manchas de luz cálida que pasan despacio por los bordes.",
+"fr": "Taches de lumière chaude glissant sur les bords."
+},
+"Luzes desfocadas": {
+"en": "Blurred lights",
+"es": "Luces desenfocadas",
+"fr": "Lumières floues"
+},
+"Bolas de luz flutuando, clima de festa ou noite.": {
+"en": "Floating light orbs, party or night mood.",
+"es": "Bolas de luz flotando, ambiente de fiesta o noche.",
+"fr": "Boules de lumière flottantes, ambiance fête ou nuit."
+},
+"Brilhos": {
+"en": "Sparkles",
+"es": "Destellos",
+"fr": "Étincelles"
+},
+"Estrelinhas piscando. Bom para produto, beleza e antes e depois.": {
+"en": "Twinkling stars. Good for products, beauty and before/after.",
+"es": "Estrellitas que parpadean. Bueno para producto, belleza y antes y después.",
+"fr": "Petites étoiles scintillantes. Pour produit, beauté et avant/après."
+},
+"Pó dourado": {
+"en": "Gold dust",
+"es": "Polvo dorado",
+"fr": "Poussière d'or"
+},
+"Pontinhos dourados subindo, com cara de premiação.": {
+"en": "Golden specks rising, awards feel.",
+"es": "Puntitos dorados que suben, estilo premios.",
+"fr": "Particules dorées qui montent, façon cérémonie."
+},
+"Confete": {
+"en": "Confetti",
+"es": "Confeti",
+"fr": "Confettis"
+},
+"Papel picado caindo. Para comemorar, promoção e aniversário.": {
+"en": "Falling confetti. For celebrations, sales and birthdays.",
+"es": "Papel picado que cae. Para celebrar, promociones y cumpleaños.",
+"fr": "Confettis qui tombent. Pour fêter, promos et anniversaires."
+},
+"Corações": {
+"en": "Hearts",
+"es": "Corazones",
+"fr": "Cœurs"
+},
+"Corações subindo, como nas lives.": {
+"en": "Hearts rising, like in live streams.",
+"es": "Corazones que suben, como en los lives.",
+"fr": "Cœurs qui montent, comme dans les lives."
+},
+"Neve": {
+"en": "Snow",
+"es": "Nieve",
+"fr": "Neige"
+},
+"Neve caindo devagar.": {
+"en": "Snow falling slowly.",
+"es": "Nieve cayendo despacio.",
+"fr": "Neige qui tombe doucement."
+},
+"Chuva": {
+"en": "Rain",
+"es": "Lluvia",
+"fr": "Pluie"
+},
+"Chuva fina caindo, clima triste ou de suspense.": {
+"en": "Light rain, sad or suspenseful mood.",
+"es": "Lluvia fina, ambiente triste o de suspenso.",
+"fr": "Pluie fine, ambiance triste ou de suspense."
+},
+"Linhas de anime": {
+"en": "Anime lines",
+"es": "Líneas de anime",
+"fr": "Lignes d'anime"
+},
+"Riscos de velocidade saindo do centro, como nos animes.": {
+"en": "Speed lines from the center, like in anime.",
+"es": "Líneas de velocidad desde el centro, como en el anime.",
+"fr": "Lignes de vitesse depuis le centre, comme dans les animes."
+},
+"Moldura branca": {
+"en": "White frame",
+"es": "Marco blanco",
+"fr": "Cadre blanc"
+},
+"Borda branca de foto em volta do vídeo.": {
+"en": "White photo border around the video.",
+"es": "Borde blanco de foto alrededor del video.",
+"fr": "Bord blanc de photo autour de la vidéo."
+},
+"Corte seco": {
+"en": "Hard cut",
+"es": "Corte seco",
+"fr": "Coupe franche"
+},
+"Um pedaço cola direto no outro.": {
+"en": "One piece goes straight into the next.",
+"es": "Un trozo se une directo al otro.",
+"fr": "Un passage s'enchaîne directement au suivant."
+},
+"Soco de zoom": {
+"en": "Zoom punch",
+"es": "Golpe de zoom",
+"fr": "Coup de zoom"
+},
+"A imagem chega de perto e assenta. Esconde o pulo do corte.": {
+"en": "The image comes in close and settles. Hides the jump cut.",
+"es": "La imagen entra de cerca y se asienta. Oculta el salto del corte.",
+"fr": "L'image arrive de près et se pose. Cache la coupe."
+},
+"Empurrão": {
+"en": "Push",
+"es": "Empujón",
+"fr": "Poussée"
+},
+"A cena nova entra empurrando de lado.": {
+"en": "The new scene pushes in from the side.",
+"es": "La escena nueva entra empujando de lado.",
+"fr": "La nouvelle scène entre en poussant de côté."
+},
+"Subida": {
+"en": "Slide up",
+"es": "Subida",
+"fr": "Montée rapide"
+},
+"A cena nova sobe de baixo, bem rápido.": {
+"en": "The new scene slides up quickly.",
+"es": "La escena nueva sube desde abajo, muy rápido.",
+"fr": "La nouvelle scène monte du bas, très vite."
+},
+"Giro": {
+"en": "Spin",
+"es": "Giro",
+"fr": "Rotation"
+},
+"A imagem entra girando um pouco e para no lugar.": {
+"en": "The image rotates in slightly and stops.",
+"es": "La imagen entra girando un poco y se detiene.",
+"fr": "L'image entre en tournant un peu et s'arrête."
+},
+"Flash": {
+"en": "Flash",
+"es": "Flash",
+"fr": "Flash"
+},
+"Um clarão branco rápido, como foto.": {
+"en": "A quick white flash, like a photo.",
+"es": "Un destello blanco rápido, como una foto.",
+"fr": "Un éclair blanc rapide, comme une photo."
+},
+"Piscar escuro": {
+"en": "Dark blink",
+"es": "Parpadeo oscuro",
+"fr": "Clignement sombre"
+},
+"Escurece e volta, como um piscar de olhos.": {
+"en": "Darkens and returns, like a blink.",
+"es": "Se oscurece y vuelve, como un parpadeo.",
+"fr": "S'assombrit et revient, comme un clin d'œil."
+},
+"Rajada de luz": {
+"en": "Light burst",
+"es": "Ráfaga de luz",
+"fr": "Rafale de lumière"
+},
+"Uma luz quente atravessa a tela na troca.": {
+"en": "A warm light sweeps across the screen.",
+"es": "Una luz cálida cruza la pantalla en el cambio.",
+"fr": "Une lumière chaude traverse l'écran."
+},
+"Falha digital": {
+"en": "Glitch",
+"es": "Falla digital",
+"fr": "Glitch"
+},
+"A imagem treme com faixas coloridas, como defeito de TV.": {
+"en": "The image shakes with colored bands, like a broken TV.",
+"es": "La imagen tiembla con franjas de color, como una TV dañada.",
+"fr": "L'image tremble avec des bandes colorées, comme une TV en panne."
+},
+"Misturar": {
+"en": "Mix",
+"es": "Mezclar",
+"fr": "Mélanger"
+},
+"Troca o tipo a cada corte, para não repetir.": {
+"en": "Changes type on each cut, so it never repeats.",
+"es": "Cambia de tipo en cada corte, para no repetir.",
+"fr": "Change de type à chaque coupe, pour ne pas répéter."
+},
+"Pôr do sol": {
+"en": "Sunset",
+"es": "Atardecer",
+"fr": "Coucher de soleil"
+},
+"Luz dourada de fim de tarde. Lindo em rosto e paisagem.": {
+"en": "Golden late-afternoon light. Lovely on faces and landscapes.",
+"es": "Luz dorada de la tarde. Lindo en rostros y paisajes.",
+"fr": "Lumière dorée de fin de journée. Superbe sur visages et paysages."
+},
+"Luz macia": {
+"en": "Soft light",
+"es": "Luz suave",
+"fr": "Lumière douce"
+},
+"Suaviza as sombras e dá um toque de cor no rosto.": {
+"en": "Softens shadows and adds a touch of color to the face.",
+"es": "Suaviza las sombras y da un toque de color al rostro.",
+"fr": "Adoucit les ombres et ajoute une touche de couleur au visage."
+},
+"Claro e limpo": {
+"en": "Bright and clean",
+"es": "Claro y limpio",
+"fr": "Clair et net"
+},
+"Mais luz e branco mais branco. Bom para loja, comida e beleza.": {
+"en": "More light and whiter whites. Good for stores, food and beauty.",
+"es": "Más luz y blancos más blancos. Bueno para tienda, comida y belleza.",
+"fr": "Plus de lumière et des blancs plus blancs. Pour boutique, cuisine et beauté."
+},
+"Drama": {
+"en": "Drama",
+"es": "Drama",
+"fr": "Drame"
+},
+"Contraste forte e pouca cor. Bom para treino e história séria.": {
+"en": "Strong contrast and little color. Good for workouts and serious stories.",
+"es": "Contraste fuerte y poco color. Bueno para entreno e historias serias.",
+"fr": "Contraste fort et peu de couleur. Pour sport et récits sérieux."
+},
+"Vintage": {
+"en": "Vintage",
+"es": "Vintage",
+"fr": "Vintage"
+},
+"Cor de foto antiga, quente e um pouco apagada.": {
+"en": "Old photo color, warm and slightly faded.",
+"es": "Color de foto antigua, cálido y algo apagado.",
+"fr": "Couleur de vieille photo, chaude et un peu passée."
+},
+"Cor de fita antiga: esverdeado nas sombras e rosado nas luzes.": {
+"en": "Old tape color: greenish shadows and pinkish lights.",
+"es": "Color de cinta antigua: sombras verdosas y luces rosadas.",
+"fr": "Couleur de vieille cassette : ombres vertes et lumières rosées."
+},
+"Polaroid": {
+"en": "Polaroid",
+"es": "Polaroid",
+"fr": "Polaroid"
+},
+"Foto instantânea: clara, com sombras azuladas.": {
+"en": "Instant photo: bright, with bluish shadows.",
+"es": "Foto instantánea: clara, con sombras azuladas.",
+"fr": "Photo instantanée : claire, ombres bleutées."
+},
+"Desbotado": {
+"en": "Faded",
+"es": "Desteñido",
+"fr": "Délavé"
+},
+"Pretos viram cinza e as cores descansam. Visual de revista.": {
+"en": "Blacks turn gray and colors relax. Magazine look.",
+"es": "Los negros se vuelven grises y los colores descansan. Estilo revista.",
+"fr": "Les noirs deviennent gris et les couleurs s'apaisent. Style magazine."
+},
+"Pastel": {
+"en": "Pastel",
+"es": "Pastel",
+"fr": "Pastel"
+},
+"Cores claras e suaves, com clima doce.": {
+"en": "Light, soft colors with a sweet mood.",
+"es": "Colores claros y suaves, ambiente dulce.",
+"fr": "Couleurs claires et douces."
+},
+"Rosado": {
+"en": "Pinkish",
+"es": "Rosado",
+"fr": "Rosé"
+},
+"Um toque de rosa em tudo. Bom para moda e beleza.": {
+"en": "A touch of pink on everything. Good for fashion and beauty.",
+"es": "Un toque de rosa en todo. Bueno para moda y belleza.",
+"fr": "Une touche de rose partout. Pour mode et beauté."
+},
+"Roxo nas sombras e azul nas luzes, cara de balada.": {
+"en": "Purple shadows and blue lights, nightclub feel.",
+"es": "Sombras moradas y luces azules, estilo discoteca.",
+"fr": "Ombres violettes et lumières bleues, ambiance boîte de nuit."
+},
+"Escurece e azula, como se fosse gravado à noite.": {
+"en": "Darkens and cools, as if shot at night.",
+"es": "Oscurece y azulea, como grabado de noche.",
+"fr": "Assombrit et bleuit, comme filmé de nuit."
+},
+"Suspense": {
+"en": "Suspense",
+"es": "Suspenso",
+"fr": "Suspense"
+},
+"Verde escuro de filme de suspense.": {
+"en": "Dark green thriller look.",
+"es": "Verde oscuro de película de suspenso.",
+"fr": "Vert sombre de thriller."
+},
+"Sépia": {
+"en": "Sepia",
+"es": "Sepia",
+"fr": "Sépia"
+},
+"Marrom de foto do tempo da vovó.": {
+"en": "Brown like grandma's photos.",
+"es": "Marrón de foto de la abuela.",
+"fr": "Brun des photos de grand-mère."
+},
+"Preto e branco forte": {
+"en": "Strong black and white",
+"es": "Blanco y negro fuerte",
+"fr": "Noir et blanc intense"
+},
+"Preto bem preto e branco bem branco. Fica marcante.": {
+"en": "Deep blacks and bright whites. Striking.",
+"es": "Negro bien negro y blanco bien blanco. Impactante.",
+"fr": "Noirs profonds et blancs éclatants. Marquant."
+},
+"Dançante": {
+"en": "Dance",
+"es": "Bailable",
+"fr": "Dansant"
+},
+"Funk e groove": {
+"en": "Funk and groove",
+"es": "Funk y groove",
+"fr": "Funk et groove"
+},
+"Latina e mundo": {
+"en": "Latin and world",
+"es": "Latina y mundo",
+"fr": "Latine et monde"
+},
+"Engraçada": {
+"en": "Funny",
+"es": "Divertida",
+"fr": "Drôle"
+},
+"Natural": {
+"en": "Natural",
+"es": "Natural",
+"fr": "Naturel"
+}
+}

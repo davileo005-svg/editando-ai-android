@@ -3,28 +3,29 @@ package ai.editando.app.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.text.Layout
-import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.compose.ui.graphics.toArgb
 import androidx.media3.effect.BitmapOverlay
-import androidx.media3.effect.MatrixTransformation
-import kotlin.math.cos
-import kotlin.math.sin
 
 private const val ROXO = 0xFF6F3FF5.toInt()
 private const val LIMAO_LEG = 0xFFD7FF3A.toInt()
 
 /** Os visuais "palavra" e "revista" pedem frases de outro tamanho do que o estilo. */
 fun estiloDasFrases(pr: Projeto): String = when (pr.visualLegenda) {
-    "revista" -> "clean"
+    // "n:4" = até 4 palavras por frase, escolhido pela pessoa ou pelo visual
     "palavra" -> "viral"
-    else -> pr.estilo
+    "revista" -> "clean"
+    else -> when {
+        pr.palavrasPorVez != "auto" -> "n:" + pr.palavrasPorVez
+        pr.visualLegenda == "empilhada" -> "n:4"
+        pr.visualLegenda == "balao" || pr.visualLegenda == "maquina" -> "n:8"
+        pr.visualLegenda == "duas_cores" || pr.visualLegenda == "minimo" -> "n:6"
+        else -> pr.estilo
+    }
 }
 
 /**
@@ -41,6 +42,10 @@ class Desenhista(
     private val titulo: String,
     private val cenas: List<Cena> = emptyList(),
     private val leve: Boolean = false,
+    /** Emendas dos cortes que recebem transição, em segundos do vídeo final. */
+    private val emendas: DoubleArray = DoubleArray(0),
+    /** Largura dividida pela altura do vídeo original (0 = não sei): diz onde a imagem fica quando sobram faixas. */
+    aOrigem: Float = 0f,
 ) {
     private val estilo = pr.estilo
     /**
@@ -49,17 +54,20 @@ class Desenhista(
      */
     private val u: Float = minOf(w.toFloat(), h * 0.62f)
     private val corEstilo = estiloPorId(estilo).cor.toArgb()
-    private val corDestaque = when (pr.corDestaque) {
-        "amarelo" -> 0xFFFFD400.toInt()
-        "laranja" -> 0xFFFF8A00.toInt()
-        "verde" -> 0xFF2EE86B.toInt()
-        "rosa" -> 0xFFFF4FA3.toInt()
-        "roxo" -> 0xFF8B5CFF.toInt()
-        "branco" -> Color.WHITE
-        else -> if (estilo == "viral") 0xFFFFD400.toInt() else corEstilo
-    }
+    private val corDestaque = VisuaisLegenda.cor(pr.corDestaque).let { if (it != 0) it else if (estilo == "viral") 0xFFFFD400.toInt() else corEstilo }
+    private val corTexto = VisuaisLegenda.corTexto(pr.corTextoLegenda)
+    /** Letra escura pede borda clara para dar para ler. */
+    private val corContorno = if (pr.corTextoLegenda == "preto") Color.WHITE else Color.BLACK
     private val barra = if (estilo == "cinematografico") h * 0.08f else 0f
     private val chamada = pr.chamadaFinal && pr.textoChamada.isNotBlank() && duracaoS > 1.5
+    /** Onde a imagem do vídeo aparece (com fundo desfocado ou colorido, sobram faixas em volta). */
+    private val area: RectF = run {
+        val aSaida = w.toFloat() / h
+        val inteira = aOrigem <= 0f || pr.fundoFormato == "rosto" || pr.fundoFormato == "cortar" || kotlin.math.abs(aOrigem - aSaida) < 0.02f
+        if (inteira) RectF(0f, 0f, w.toFloat(), h.toFloat())
+        else if (aOrigem > aSaida) (w / aOrigem).let { a -> RectF(0f, (h - a) / 2f, w.toFloat(), (h + a) / 2f) }
+        else (h * aOrigem).let { l -> RectF((w - l) / 2f, 0f, (w + l) / 2f, h.toFloat()) }
+    }
     private val base = criarBase()
     private val telas = arrayOf(
         Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888),
@@ -68,6 +76,8 @@ class Desenhista(
     private var qual = 0
     private var chave = ""
     private var popPasso = 3
+    private var entrada = 7
+    private var fracao = 8
     private val motion = DesenhoMotion(
         w, h, pr.fundoMotion != "escuro",
         if (pr.posicaoLegenda == "cima") h * 0.50f else h * 0.06f + barra,
@@ -81,18 +91,12 @@ class Desenhista(
             c.drawRect(0f, 0f, w.toFloat(), barra, preto)
             c.drawRect(0f, h - barra, w.toFloat(), h.toFloat(), preto)
         }
-        if (pr.marca && pr.textoMarca.isNotBlank()) {
-            val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.argb(200, 255, 255, 255)
-                textSize = u * 0.036f
-                typeface = Typeface.DEFAULT_BOLD
-                setShadowLayer(u * 0.006f, 0f, 0f, Color.argb(160, 0, 0, 0))
-                textAlign = Paint.Align.RIGHT
-            }
-            val margem = u * 0.045f
-            val y = if (pr.posicaoMarca == "cima") margem + tp.textSize + barra else h - margem - barra
-            c.drawText(pr.textoMarca, w - margem, y, tp)
+        FundosFormato.desenhar(c, pr, w, h, area)
+        EfeitosVisuais.vinheta(c, w, h, pr.vinheta)
+        if (pr.efeitoVisual != "nenhum" && !EfeitosVisuais.animado(pr.efeitoVisual)) {
+            EfeitosVisuais.desenhar(c, pr.efeitoVisual, w, h, u, barra, 0.0, pr.forcaEfeito / 100f)
         }
+        if (pr.marca && pr.posicaoMarca != "passeia") MarcaDagua.desenhar(c, pr, area, u, barra, 0.0)
         return b
     }
 
@@ -106,8 +110,8 @@ class Desenhista(
         val cc = pr.configChamada
         val iniCha = (duracaoS - cc.inicio).coerceAtLeast(0.0)
         val cha = chamada && t >= iniCha && t < iniCha + cc.duracao
-        val passoTit = if (tit) ((t - ct.inicio) / 0.05).toInt().coerceIn(0, 3) else 3
-        val passoCha = if (cha) ((t - iniCha) / 0.05).toInt().coerceIn(0, 3) else 3
+        val passoTit = if (tit) passoTitulo(ct, titulo, t - ct.inicio) else 0
+        val passoCha = if (cha) passoTitulo(cc, pr.textoChamada, t - iniCha) else 0
         val fi = if (pr.legendas) fraseEm(t) else -1
         val wi = if (fi >= 0) frases[fi].palavras.indexOfLast { it.inicio <= t + 0.02 } else -1
         val di = destaques.indexOfLast { t >= it.inicio && t < it.inicio + 1.1 }
@@ -123,7 +127,20 @@ class Desenhista(
         popPasso = if (pr.visualLegenda == "palavra" && fi >= 0 && wi >= 0) {
             ((t - frases[fi].palavras[wi].inicio) / 0.04).toInt().coerceIn(0, 3)
         } else 3
-        val nova = "$tit$passoTit|$cha$passoCha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso"
+        entrada = if (fi >= 0 && pr.animacaoLegenda != "nenhuma" && pr.visualLegenda != "palavra") {
+            ((t - frases[fi].inicio + 0.05) / 0.035).toInt().coerceIn(0, 7)
+        } else 7
+        fracao = if (fi >= 0 && wi >= 0 && pr.visualLegenda in COM_FRACAO) {
+            val pw = frases[fi].palavras[wi]
+            ((t - pw.inicio) / (pw.fim - pw.inicio).coerceAtLeast(0.12) * 8).toInt().coerceIn(0, 8)
+        } else 8
+        val animado = EfeitosVisuais.animado(pr.efeitoVisual)
+        val qe = if (animado) (t * (if (leve) 8 else 15)).toInt() else 0
+        val emenda = if (Transicoes.temImagem(pr.transicaoCorte)) Transicoes.atual(emendas, t) else -1
+        val qt = if (emenda >= 0) ((t - emendas[emenda]) * 30).toInt() else 0
+        val barraCheia = if (pr.barraProgresso != "nenhuma") (t / duracaoS.coerceAtLeast(0.1) * 240).toInt() else 0
+        val lugarMarca = if (pr.marca && pr.posicaoMarca == "passeia") MarcaDagua.volta(t) else 0
+        val nova = "$tit$passoTit|$cha$passoCha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso|$entrada|$fracao|$qe|$emenda.$qt|$barraCheia|$lugarMarca"
         if (nova == chave) return telas[qual]
         chave = nova
         qual = 1 - qual
@@ -131,6 +148,8 @@ class Desenhista(
         bmp.eraseColor(Color.TRANSPARENT)
         val c = Canvas(bmp)
         c.drawBitmap(base, 0f, 0f, null)
+        if (animado) EfeitosVisuais.desenhar(c, pr.efeitoVisual, w, h, u, barra, t, pr.forcaEfeito / 100f)
+        if (pr.marca && pr.posicaoMarca == "passeia") MarcaDagua.desenhar(c, pr, area, u, barra, t)
         if (di >= 0 && !tit && !cha && cena == null) desenharDestaque(c, destaques[di], passo)
         if (cena != null) {
             try {
@@ -139,8 +158,10 @@ class Desenhista(
             }
         }
         if (fi >= 0 && !cheia) desenharFrase(c, frases[fi], wi)
-        if (tit) desenharTitulo(c, w, h, u, barra, titulo.uppercase(), ct, passoTit)
-        if (cha) desenharTitulo(c, w, h, u, barra, pr.textoChamada, cc, passoCha)
+        if (tit) desenharTitulo(c, w, h, u, barra, titulo, ct, t - ct.inicio)
+        if (cha) desenharTitulo(c, w, h, u, barra, pr.textoChamada, cc, t - iniCha)
+        if (barraCheia > 0) EfeitosVisuais.progresso(c, w, h, u, pr.barraProgresso, if (corDestaque == Color.WHITE) ROXO else corDestaque, barraCheia / 240f)
+        if (emenda >= 0) Transicoes.desenhar(c, Transicoes.tipo(pr.transicaoCorte, emenda), emenda, w, h, t - emendas[emenda])
         return bmp
     }
 
@@ -160,7 +181,7 @@ class Desenhista(
         else -> 3
     }
 
-    private fun escalaLegenda(): Float = when (pr.tamanhoLegenda) { "pp" -> 0.5f; "p" -> 0.72f; "g" -> 1.25f; else -> 1f }
+    private fun escalaLegenda(): Float = when (pr.tamanhoLegenda) { "pp" -> 0.5f; "p" -> 0.72f; "g" -> 1.25f; "gg" -> 1.5f; else -> 1f }
     private val lateral: Boolean get() = pr.posicaoLegenda == "esquerda" || pr.posicaoLegenda == "direita"
     /** Largura máxima de uma linha: metade da tela quando a legenda fica de lado. */
     private fun larguraMaxLegenda(): Float = if (lateral) w * 0.46f else w * 0.84f
@@ -174,7 +195,7 @@ class Desenhista(
     /** Fonte escolhida pela pessoa (se já baixou), senão a do estilo. */
     private fun fonteLegenda(padrao: Typeface): Typeface = FontesLegenda.tipo(pr.fonteLegenda) ?: padrao
 
-    private fun centroLegenda(): Float = when (pr.posicaoLegenda) {
+    private fun centroLegenda(): Float = -pr.alturaLegenda / 100f * h * 0.2f + when (pr.posicaoLegenda) {
         "cima" -> h * 0.22f + barra
         "meio", "esquerda", "direita" -> h * 0.5f
         "meio_baixo" -> h * 0.64f
@@ -206,6 +227,7 @@ class Desenhista(
     }
 
     private fun corChave(): Int = if (pr.corDestaque == "padrao") LIMAO_LEG else corDestaque
+    private fun clara(cor: Int) = Color.red(cor) * 0.299 + Color.green(cor) * 0.587 + Color.blue(cor) * 0.114 > 160
 
     /** Visual "Uma palavra por vez": só a palavra falada, enorme, com um pulo ao entrar. */
     private fun desenharPalavraSolo(c: Canvas, f: Frase, atual: Int) {
@@ -233,10 +255,10 @@ class Desenhista(
         p.style = Paint.Style.STROKE
         p.strokeWidth = p.textSize * 0.15f
         p.strokeJoin = Paint.Join.ROUND
-        p.color = Color.BLACK
+        p.color = corContorno
         c.drawText(txt, cx, y, p)
         p.style = Paint.Style.FILL
-        p.color = if (chave) corChave() else Color.WHITE
+        p.color = if (chave) corChave() else corTexto
         c.drawText(txt, cx, y, p)
         c.restore()
     }
@@ -332,6 +354,7 @@ class Desenhista(
             val lwl = linha.sumOf { larg[it].toDouble() }.toFloat() + esp * (linha.size - 1)
             var x = inicioLinha(lwl)
             for (i in linha) {
+                if (!visivel(i, atual)) { x += larg[i] + esp; continue }
                 val ativo = i == atual
                 if (ativo) {
                     val pad = tam * 0.16f
@@ -343,7 +366,7 @@ class Desenhista(
                     p.color = if (claro) Color.BLACK else Color.WHITE
                 } else {
                     p.setShadowLayer(tam * 0.14f, 0f, tam * 0.04f, Color.argb(210, 0, 0, 0))
-                    p.color = Color.WHITE
+                    p.color = corTexto
                 }
                 c.drawText(textos[i], x, y, p)
                 x += larg[i] + esp
@@ -352,11 +375,344 @@ class Desenhista(
         }
     }
 
+    /** A frase com a animação de entrada escolhida. */
     private fun desenharFrase(c: Canvas, f: Frase, atual: Int) {
+        if (entrada >= 7 || pr.animacaoLegenda == "aparece") { desenharVisual(c, f, atual); return }
+        val falta = (1f - entrada / 7f).let { it * it }
+        val cx = xCentroLegenda()
+        val cy = centroSeguro(centroLegenda(), u * 0.1f)
+        val some = pr.animacaoLegenda in setOf("subir", "lado", "zoom", "surgir")
+        val n = if (some) c.saveLayerAlpha(RectF(0f, 0f, w.toFloat(), h.toFloat()), ((1f - falta) * 255).toInt().coerceIn(0, 255)) else c.save()
+        when (pr.animacaoLegenda) {
+            "pulo" -> floatArrayOf(0.62f, 0.86f, 1.05f, 1.10f, 1.05f, 0.98f, 0.99f)[entrada].let { c.scale(it, it, cx, cy) }
+            "subir" -> c.translate(0f, h * 0.045f * falta)
+            "lado" -> c.translate(-w * 0.22f * falta, 0f)
+            "zoom" -> (1f + 0.9f * falta).let { c.scale(it, it, cx, cy) }
+            "balanco" -> c.rotate(floatArrayOf(-8f, 6f, -4.5f, 3f, -2f, 1f, -0.5f)[entrada], cx, cy)
+        }
+        desenharVisual(c, f, atual)
+        c.restoreToCount(n)
+    }
+
+    /** Palavras medidas e quebradas em linhas que cabem na tela. */
+    private class Bloco(val textos: List<String>, val larg: List<Float>, val linhas: List<List<Int>>, val tam: Float, val esp: Float, val alt: Float, val topo: Float)
+
+    private fun bloco(textos: List<String>, p: TextPaint, tam0: Float, junto: Float = 0.08f, folga: Float = 0.4f, linha: Float = 1.24f): Bloco {
+        var tam = tam0
+        var esp = 0f
+        var larg: List<Float> = emptyList()
+        var linhas: List<List<Int>> = emptyList()
+        for (tentativa in 0 until 6) {
+            p.textSize = tam
+            esp = p.measureText(" ") + tam * junto
+            larg = textos.map { p.measureText(it) }
+            val max = larguraMaxLegenda() - tam * folga
+            linhas = quebrar(larg, esp, max)
+            val maior = larg.maxOrNull() ?: 0f
+            val fator = minOf(if (maior > max) max / maior else 1f, alturaMaxLegenda / (tam * linha * linhas.size))
+            if (fator >= 0.999f) break
+            tam *= fator.coerceAtLeast(0.7f)
+        }
+        val alt = tam * linha
+        return Bloco(textos, larg, linhas, tam, esp, alt, centroSeguro(centroLegenda(), alt * linhas.size + tam * 0.3f) - alt * linhas.size / 2f)
+    }
+
+    private fun larguraDe(b: Bloco, linha: List<Int>) = linha.sumOf { b.larg[it].toDouble() }.toFloat() + b.esp * (linha.size - 1)
+
+    /** Passa por cada palavra com o lugar dela: x da esquerda e y da linha de base. */
+    private inline fun cada(b: Bloco, atual: Int, fazer: (Int, Float, Float) -> Unit) {
+        var y = b.topo + b.tam * 0.95f
+        for (linha in b.linhas) {
+            var x = inicioLinha(larguraDe(b, linha))
+            for (i in linha) {
+                if (visivel(i, atual)) fazer(i, x, y)
+                x += b.larg[i] + b.esp
+            }
+            y += b.alt
+        }
+    }
+
+    private fun visivel(i: Int, atual: Int) = pr.animacaoLegenda != "aparece" || i <= maxOf(atual, 0)
+
+    private fun textosDe(f: Frase, maiusculas: Boolean = pr.caixaAlta): List<String> {
+        val t = f.palavras.map { it.texto.trim().let { s -> if (maiusculas) s.uppercase() else s } }.toMutableList()
+        if (pr.emojis) {
+            val i = f.palavras.indexOfFirst { Analise.emojiPara(it.texto) != null }
+            if (i >= 0) t[i] = t[i] + " " + Analise.emojiPara(f.palavras[i].texto)
+        }
+        return t
+    }
+
+    private fun contornar(c: Canvas, s: String, x: Float, y: Float, p: TextPaint, grossura: Float, cor: Int) {
+        p.style = Paint.Style.STROKE
+        p.strokeJoin = Paint.Join.ROUND
+        p.strokeWidth = grossura
+        p.color = cor
+        c.drawText(s, x, y, p)
+        p.style = Paint.Style.FILL
+    }
+
+    private fun escurecer(cor: Int, v: Float) = Color.rgb((Color.red(cor) * v).toInt(), (Color.green(cor) * v).toInt(), (Color.blue(cor) * v).toInt())
+    private fun comAlfa(cor: Int, a: Int) = Color.argb(a, Color.red(cor), Color.green(cor), Color.blue(cor))
+
+    /** Os visuais novos. Devolve falso se [id] não for um deles. */
+    private fun desenharNovo(c: Canvas, id: String, f: Frase, atual: Int): Boolean {
+        val tam0 = u * 0.073f * escalaLegenda()
+        val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = fonteLegenda(TiposMotion.titulo()) }
+        val pincel = Paint(Paint.ANTI_ALIAS_FLAG)
+        val cor = corChave()
+        val forte = { i: Int -> pr.palavrasChave && f.palavras[i].forte }
+        when (id) {
+            "karaoke" -> {
+                val b = bloco(textosDe(f), p, tam0)
+                cada(b, atual) { i, x, y ->
+                    contornar(c, b.textos[i], x, y, p, b.tam * 0.15f, corContorno)
+                    p.color = corTexto
+                    c.drawText(b.textos[i], x, y, p)
+                    val cheio = if (i < atual) 1f else if (i == atual) fracao / 8f else 0f
+                    if (cheio > 0f) {
+                        c.save()
+                        c.clipRect(x - b.tam * 0.05f, y - b.tam * 1.2f, x + b.larg[i] * cheio, y + b.tam * 0.5f)
+                        p.color = cor
+                        c.drawText(b.textos[i], x, y, p)
+                        c.restore()
+                    }
+                }
+            }
+            "fita" -> {
+                val b = bloco(textosDe(f), p, tam0 * 0.95f, junto = 0.02f, folga = 0.9f, linha = 1.36f)
+                val fundo = if (pr.corDestaque == "padrao") Color.WHITE else corDestaque
+                val letra = if (clara(fundo)) 0xFF111111.toInt() else Color.WHITE
+                pincel.color = fundo
+                b.linhas.forEachIndexed { k, linha ->
+                    val l = larguraDe(b, linha)
+                    val x = inicioLinha(l)
+                    val y = b.topo + k * b.alt
+                    c.drawRoundRect(RectF(x - b.tam * 0.32f, y - b.tam * 0.02f, x + l + b.tam * 0.32f, y + b.alt + b.tam * 0.02f), b.tam * 0.22f, b.tam * 0.22f, pincel)
+                }
+                cada(b, atual) { i, x, y ->
+                    p.color = if (i <= atual || atual < 0) letra else comAlfa(letra, 120)
+                    c.drawText(b.textos[i], x, y + b.tam * 0.05f, p)
+                }
+            }
+            "marcador" -> {
+                val b = bloco(textosDe(f), p, tam0, junto = 0.14f)
+                cada(b, atual) { i, x, y ->
+                    val marca = i == atual || (forte(i) && i < atual)
+                    if (marca) {
+                        // traço de caneta: torto nas pontas e um pouco inclinado
+                        val e = b.tam * 0.16f
+                        val torto = ((i * 37 + b.textos[i].length * 13) % 7 - 3) * b.tam * 0.016f
+                        val t = Path()
+                        t.moveTo(x - e, y - b.tam * 0.80f + torto)
+                        t.quadTo(x + b.larg[i] / 2f, y - b.tam * 0.90f, x + b.larg[i] + e * 1.3f, y - b.tam * 0.83f - torto)
+                        t.lineTo(x + b.larg[i] + e * 0.7f, y + b.tam * 0.17f)
+                        t.quadTo(x + b.larg[i] / 2f, y + b.tam * 0.27f, x - e * 1.4f, y + b.tam * 0.20f - torto)
+                        t.close()
+                        pincel.color = cor
+                        c.drawPath(t, pincel)
+                        p.clearShadowLayer()
+                        p.color = if (clara(cor)) 0xFF111111.toInt() else Color.WHITE
+                    } else {
+                        p.setShadowLayer(b.tam * 0.16f, 0f, b.tam * 0.04f, Color.argb(220, 0, 0, 0))
+                        p.color = corTexto
+                    }
+                    c.drawText(b.textos[i], x, y, p)
+                }
+            }
+            "sublinhado" -> {
+                val b = bloco(textosDe(f), p, tam0, linha = 1.36f)
+                cada(b, atual) { i, x, y ->
+                    p.setShadowLayer(b.tam * 0.16f, 0f, b.tam * 0.04f, Color.argb(220, 0, 0, 0))
+                    p.color = corTexto
+                    c.drawText(b.textos[i], x, y, p)
+                    if (i == atual || (forte(i) && i < atual)) {
+                        val l = b.larg[i] * (if (i == atual) 0.25f + 0.75f * fracao / 8f else 1f)
+                        val r = RectF(x, y + b.tam * 0.14f, x + l, y + b.tam * 0.27f)
+                        pincel.color = Color.argb(120, 0, 0, 0)
+                        c.drawRoundRect(RectF(r.left, r.top + b.tam * 0.03f, r.right, r.bottom + b.tam * 0.03f), b.tam, b.tam, pincel)
+                        pincel.color = cor
+                        c.drawRoundRect(r, b.tam, b.tam, pincel)
+                    }
+                }
+            }
+            "neon" -> {
+                val b = bloco(textosDe(f), p, tam0, junto = 0.12f)
+                val luz = if (pr.corDestaque == "padrao") 0xFFFF2FA0.toInt() else corDestaque
+                cada(b, atual) { i, x, y ->
+                    val on = i == atual
+                    contornar(c, b.textos[i], x, y, p, b.tam * 0.10f, Color.argb(150, 0, 0, 0))
+                    p.setShadowLayer(b.tam * (if (on) 0.55f else 0.34f), 0f, 0f, luz)
+                    p.color = luz
+                    c.drawText(b.textos[i], x, y, p)
+                    p.setShadowLayer(b.tam * 0.14f, 0f, 0f, luz)
+                    p.color = if (on) Color.WHITE else Color.rgb((Color.red(luz) + 510) / 3, (Color.green(luz) + 510) / 3, (Color.blue(luz) + 510) / 3)
+                    c.drawText(b.textos[i], x, y, p)
+                    p.clearShadowLayer()
+                }
+            }
+            "tresd" -> {
+                val b = bloco(textosDe(f), p, tam0 * 1.08f, junto = 0.14f, linha = 1.32f)
+                cada(b, atual) { i, x, y ->
+                    val face = if (i == atual || forte(i)) cor else corTexto
+                    val lado = if (face == corTexto) escurecer(if (cor == Color.WHITE) ROXO else cor, 0.55f) else escurecer(face, 0.45f)
+                    val passo = b.tam * 0.032f
+                    for (k in 6 downTo 1) contornar(c, b.textos[i], x + passo * k, y + passo * k, p, b.tam * 0.07f, lado)
+                    contornar(c, b.textos[i], x, y, p, b.tam * 0.07f, escurecer(lado, 0.5f))
+                    p.color = face
+                    c.drawText(b.textos[i], x, y, p)
+                }
+            }
+            "adesivo" -> {
+                val b = bloco(textosDe(f), p, tam0, junto = 0.16f, folga = 0.7f, linha = 1.34f)
+                val giro = if (frases.indexOf(f) % 2 == 0) -3f else 2.5f
+                c.save()
+                c.rotate(giro, xCentroLegenda(), b.topo + b.alt * b.linhas.size / 2f)
+                val borda = if (clara(cor) && cor == Color.WHITE) 0xFF111111.toInt() else Color.WHITE
+                p.setShadowLayer(b.tam * 0.12f, 0f, b.tam * 0.05f, Color.argb(130, 0, 0, 0))
+                cada(b, atual) { i, x, y -> contornar(c, b.textos[i], x, y, p, b.tam * 0.34f, borda) }
+                p.clearShadowLayer()
+                cada(b, atual) { i, x, y ->
+                    contornar(c, b.textos[i], x, y, p, b.tam * 0.30f, borda)
+                    p.color = if (i == atual || forte(i)) (if (clara(cor)) escurecer(cor, 0.82f) else cor) else 0xFF111111.toInt()
+                    c.drawText(b.textos[i], x, y, p)
+                }
+                c.restore()
+            }
+            "vazado" -> {
+                val b = bloco(textosDe(f), p, tam0 * 1.12f, junto = 0.14f)
+                cada(b, atual) { i, x, y ->
+                    if (i == atual || (forte(i) && i < atual)) {
+                        contornar(c, b.textos[i], x, y, p, b.tam * 0.14f, corContorno)
+                        p.color = cor
+                        c.drawText(b.textos[i], x, y, p)
+                    } else {
+                        contornar(c, b.textos[i], x, y, p, b.tam * 0.20f, Color.argb(215, 0, 0, 0))
+                        contornar(c, b.textos[i], x, y, p, b.tam * 0.065f, corTexto)
+                        // miolo escuro: separa do fundo e deixa o contorno legível
+                        p.color = Color.argb(150, 0, 0, 0)
+                        c.drawText(b.textos[i], x, y, p)
+                    }
+                }
+            }
+            "gradiente" -> {
+                val b = bloco(textosDe(f), p, tam0 * 1.06f)
+                val base = if (cor == Color.WHITE) 0xFF9AA4B2.toInt() else cor
+                cada(b, atual) { i, x, y ->
+                    val on = i == atual
+                    c.save()
+                    if (on) c.scale(1.08f, 1.08f, x + b.larg[i] / 2f, y - b.tam * 0.35f)
+                    contornar(c, b.textos[i], x, y, p, b.tam * 0.15f, corContorno)
+                    p.color = Color.WHITE
+                    p.shader = android.graphics.LinearGradient(0f, y - b.tam * 0.78f, 0f, y + b.tam * 0.05f, intArrayOf(if (on) base else Color.WHITE, if (on) base else Color.WHITE, base), floatArrayOf(0f, 0.25f, 1f), android.graphics.Shader.TileMode.CLAMP)
+                    c.drawText(b.textos[i], x, y, p)
+                    p.shader = null
+                    c.restore()
+                }
+            }
+            "duas_cores" -> {
+                val b = bloco(textosDe(f), p, tam0 * 1.04f, linha = 1.18f)
+                val vira = if (b.linhas.size > 1) b.linhas.last().first() else (b.textos.size + 1) / 2
+                cada(b, atual) { i, x, y ->
+                    contornar(c, b.textos[i], x, y, p, b.tam * 0.14f, corContorno)
+                    p.color = if (i >= vira) cor else corTexto
+                    c.drawText(b.textos[i], x, y, p)
+                }
+            }
+            "balao" -> {
+                val b = bloco(textosDe(f, maiusculas = false), p.apply { typeface = fonteLegenda(Typeface.create("sans-serif-medium", Typeface.NORMAL)) }, tam0 * 0.86f, junto = 0f, folga = 1.6f, linha = 1.30f)
+                val fundo = if (pr.corDestaque == "padrao") 0xFF1E88FF.toInt() else corDestaque
+                val maior = b.linhas.maxOf { larguraDe(b, it) }
+                val x0 = inicioLinha(maior)
+                val r = RectF(x0 - b.tam * 0.6f, b.topo - b.tam * 0.32f, x0 + maior + b.tam * 0.6f, b.topo + b.alt * b.linhas.size + b.tam * 0.36f)
+                pincel.color = fundo
+                pincel.setShadowLayer(b.tam * 0.2f, 0f, b.tam * 0.08f, Color.argb(110, 0, 0, 0))
+                c.drawRoundRect(r, b.tam * 0.75f, b.tam * 0.75f, pincel)
+                pincel.clearShadowLayer()
+                val rabo = Path()
+                rabo.moveTo(r.left + b.tam * 0.25f, r.bottom - b.tam * 0.9f)
+                rabo.quadTo(r.left + b.tam * 0.2f, r.bottom, r.left - b.tam * 0.35f, r.bottom + b.tam * 0.08f)
+                rabo.quadTo(r.left + b.tam * 0.5f, r.bottom + b.tam * 0.16f, r.left + b.tam * 0.95f, r.bottom - b.tam * 0.12f)
+                rabo.close()
+                c.drawPath(rabo, pincel)
+                val letra = if (clara(fundo)) 0xFF111111.toInt() else Color.WHITE
+                cada(b, atual) { i, x, y ->
+                    p.color = if (i <= atual || atual < 0) letra else comAlfa(letra, 130)
+                    c.drawText(b.textos[i], x, y, p)
+                }
+            }
+            "maquina" -> {
+                p.typeface = FontesLegenda.tipo(pr.fonteLegenda) ?: Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+                val b = bloco(textosDe(f, maiusculas = false), p, tam0 * 0.80f, junto = 0f, folga = 1f, linha = 1.44f)
+                var y = b.topo + b.tam * 0.98f
+                pincel.color = Color.argb(205, 12, 12, 14)
+                for (linha in b.linhas) {
+                    val feitas = linha.filter { it <= maxOf(atual, 0) }
+                    if (feitas.isEmpty()) break
+                    val s = feitas.joinToString(" ") { i -> if (i == atual) b.textos[i].take(((b.textos[i].length * fracao + 7) / 8).coerceAtLeast(1)) else b.textos[i] }
+                    val x = inicioLinha(larguraDe(b, linha))
+                    val l = p.measureText(s)
+                    val escrevendo = linha.last() >= atual
+                    c.drawRoundRect(RectF(x - b.tam * 0.3f, y - b.tam * 0.96f, x + l + b.tam * (if (escrevendo) 0.85f else 0.3f), y + b.tam * 0.42f), b.tam * 0.1f, b.tam * 0.1f, pincel)
+                    p.color = corTexto
+                    c.drawText(s, x, y, p)
+                    if (escrevendo) c.drawRect(x + l + b.tam * 0.12f, y - b.tam * 0.76f, x + l + b.tam * 0.58f, y + b.tam * 0.14f, Paint().apply { color = cor })
+                    y += b.alt
+                }
+            }
+            "minimo" -> {
+                p.typeface = fonteLegenda(Typeface.create("sans-serif", Typeface.NORMAL))
+                p.letterSpacing = 0.02f
+                val b = bloco(textosDe(f, maiusculas = false).map { it.lowercase() }, p, tam0 * 0.68f, junto = 0.02f)
+                p.setShadowLayer(b.tam * 0.18f, 0f, b.tam * 0.05f, Color.argb(210, 0, 0, 0))
+                cada(b, atual) { i, x, y ->
+                    p.color = if (i <= atual || atual < 0) (if (forte(i) && pr.corDestaque != "padrao") corDestaque else corTexto) else comAlfa(corTexto, 150)
+                    c.drawText(b.textos[i], x, y, p)
+                }
+            }
+            "empilhada" -> desenharEmpilhada(c, f, atual, p, cor)
+            else -> return false
+        }
+        return true
+    }
+
+    /** Uma linha embaixo da outra, todas esticadas até a mesma largura (as palavrinhas vão junto com a próxima). */
+    private fun desenharEmpilhada(c: Canvas, f: Frase, atual: Int, p: TextPaint, cor: Int) {
+        val t = textosDe(f)
+        val linhas = ArrayList<MutableList<Int>>()
+        for (i in t.indices) {
+            val solta = linhas.lastOrNull()?.let { l -> l.sumOf { t[it].count { ch -> ch.isLetterOrDigit() } } <= 3 } ?: false
+            if (solta) linhas.last() += i else linhas += mutableListOf(i)
+        }
+        if (linhas.size > 1 && linhas.last().sumOf { t[it].length } <= 3) { val u1 = linhas.removeAt(linhas.size - 1); linhas.last() += u1 }
+        val largura = (larguraMaxLegenda() * (if (lateral) 0.95f else 0.72f) * escalaLegenda()).coerceAtMost(larguraMaxLegenda() * (if (lateral) 0.95f else 1.04f))
+        p.textSize = 100f
+        val teto = u * 0.21f * escalaLegenda()
+        val tams = linhas.map { l -> (100f * largura / p.measureText(l.joinToString(" ") { t[it] })).coerceAtMost(teto) }.toMutableList()
+        var alt = tams.sumOf { it * 0.93 }.toFloat()
+        val max = alturaMaxLegenda * 1.15f
+        if (alt > max) { for (k in tams.indices) tams[k] = tams[k] * max / alt; alt = max }
+        var y = centroSeguro(centroLegenda(), alt) - alt / 2f
+        val destaque = linhas.indices.firstOrNull { k -> linhas[k].any { f.palavras[it].forte } } ?: tams.indices.minByOrNull { tams[it] } ?: 0
+        linhas.forEachIndexed { k, l ->
+            p.textSize = tams[k]
+            y += tams[k] * 0.93f
+            if (l.first() <= maxOf(atual, 0)) {
+                val s = l.filter { it <= maxOf(atual, 0) }.joinToString(" ") { t[it] }
+                val x = xCentroLegenda() - p.measureText(l.joinToString(" ") { t[it] }) / 2f
+                contornar(c, s, x, y - tams[k] * 0.12f, p, tams[k] * 0.11f, corContorno)
+                p.color = if (k == destaque) cor else corTexto
+                c.drawText(s, x, y - tams[k] * 0.12f, p)
+            }
+        }
+    }
+
+    private fun desenharVisual(c: Canvas, f: Frase, atual: Int) {
         when (pr.visualLegenda) {
             "palavra" -> { desenharPalavraSolo(c, f, atual); return }
             "revista" -> { desenharRevista(c, f, atual); return }
             "caixa" -> { desenharCaixa(c, f, atual); return }
+            else -> if (desenharNovo(c, pr.visualLegenda, f, atual)) return
         }
         val escala = escalaLegenda()
         var tam = u * escala * when (estilo) {
@@ -417,12 +773,13 @@ class Desenhista(
             val larguraLinha = linha.sumOf { larg[it].toDouble() }.toFloat() + espaco * (linha.size - 1)
             var x = inicioLinha(larguraLinha)
             for (i in linha) {
+                if (!visivel(i, atual)) { x += larg[i] + espaco; continue }
                 val ativo = i == atual
                 val chave = pr.palavrasChave && f.palavras[i].forte
                 val cor = when (estilo) {
                     "cinematografico" -> if (ativo || atual < 0) Color.WHITE else Color.argb(170, 255, 255, 255)
-                    "publicitario" -> Color.WHITE
-                    else -> if (ativo || chave) corDestaque else Color.WHITE
+                    "publicitario" -> corTexto
+                    else -> if (ativo || chave) corDestaque else corTexto
                 }
                 if (estilo == "publicitario" && ativo) {
                     c.drawRoundRect(
@@ -439,7 +796,7 @@ class Desenhista(
                     p.style = Paint.Style.STROKE
                     p.strokeWidth = tam * 0.16f
                     p.strokeJoin = Paint.Join.ROUND
-                    p.color = Color.BLACK
+                    p.color = corContorno
                     c.drawText(textos[i], x, y, p)
                     p.style = Paint.Style.FILL
                 } else {
@@ -591,87 +948,5 @@ class CamadaVideo(private val d: Desenhista, private val relogio: RelogioTrecho?
     override fun getBitmap(presentationTimeUs: Long): Bitmap = d.quadro(relogio?.us(presentationTimeUs) ?: presentationTimeUs)
 }
 
-/** Faz um efeito de matriz (zoom, rosto) usar o relógio do trecho. */
-fun comRelogio(m: MatrixTransformation, r: RelogioTrecho): MatrixTransformation =
-    MatrixTransformation { ts -> m.getMatrix(r.us(ts)) }
-
-/**
- * Zoom em alguns momentos, não em toda frase: aproxima suavemente no começo de uma frase,
- * segura uns 2,5 segundos, volta, e espera pelo menos 4 segundos até o próximo.
- */
-fun criarZoom(
-    pr: Projeto,
-    frases: List<Frase>,
-    destaques: List<Destaque>,
-    rosto: TrilhaRosto? = null,
-    fx: Float = 1f,
-    fy: Float = 1f,
-): MatrixTransformation? {
-    if (!pr.zoom && rosto == null) return null
-    // Seguindo o rosto, o vídeo fica sempre um pouco mais perto: sobra espaço para a câmera andar.
-    // seguir uma pessoa: aproxima para ter espaço de acompanhar; "mostrar todos" não aproxima
-    val seguir = rosto != null && pr.quemSeguir != "todos"
-    // Quanto a câmera aproxima para ter espaço de seguir: Suave pouco, Forte bastante (rosto grande na tela).
-    val base = if (!seguir) 1f else when (pr.nivelRosto) { "suave" -> 1.15f; "forte" -> 1.45f; else -> 1.28f }
-    // Onde o rosto fica na tela (como nos vídeos de referência: centralizado e na parte de cima).
-    // Em coordenadas da GPU (y para cima): 0,22 ≈ olhos a 39% da altura, a partir do topo.
-    val alvoY = if (seguir) 0.22f else 0f
-    val nivel = when (pr.intensidadeZoom) { "suave" -> 1.06f; "forte" -> 1.18f; else -> 1.11f }
-    val cinema = pr.estilo == "cinematografico"
-    val inicios = mutableListOf<Double>()
-    val fins = mutableListOf<Double>()
-    var livreEm = 1.5
-    for (f in frases) {
-        if (f.inicio >= livreEm) {
-            inicios += f.inicio
-            fins += f.inicio + 2.6
-            livreEm = f.inicio + 2.6 + 4.0
-        }
-    }
-    val tremer = if (pr.tremida) destaques.map { it.inicio }.toDoubleArray() else DoubleArray(0)
-    return MatrixTransformation { tempoUs ->
-        val t = tempoUs / 1_000_000.0
-        var z = if (!pr.zoom) {
-            1f
-        } else if (cinema) {
-            1f + (nivel - 1f) * ((t % 12.0) / 12.0).toFloat()
-        } else {
-            var v = 1f
-            for (i in inicios.indices) {
-                if (t < inicios[i]) break
-                if (t <= fins[i] + 0.35) {
-                    val e = when {
-                        t < inicios[i] + 0.35 -> (t - inicios[i]) / 0.35
-                        t > fins[i] -> 1.0 - (t - fins[i]) / 0.35
-                        else -> 1.0
-                    }.coerceIn(0.0, 1.0)
-                    v = 1f + (nivel - 1f) * (e * e * (3 - 2 * e)).toFloat()
-                }
-            }
-            v
-        }
-        val m = Matrix()
-        var tremor = -1.0
-        for (d in tremer) if (t >= d && t < d + 0.3) tremor = d
-        if (tremor >= 0) z = maxOf(z, 1.05f)
-        val r = rosto?.em(t)
-        var zb = base
-        // Forte: o rosto fica sempre do mesmo tamanho (aproxima quando a pessoa se afasta e vice-versa)
-        if (seguir && r != null && pr.nivelRosto == "forte") zb = (0.34f / (r[2] / fy).coerceAtLeast(0.05f)).coerceIn(1.3f, 1.9f)
-        z *= zb
-        m.postScale(z, z)
-        // Câmera que segue o rosto: arrasta a imagem para o rosto ficar no ponto certo da tela,
-        // até o limite do zoom (nunca mostra borda preta).
-        if (r != null) {
-            val p = Rosto.pontoSaida(r, fx, fy)
-            val lim = z - 1f
-            m.postTranslate((-z * p[0]).coerceIn(-lim, lim), (alvoY - z * p[1]).coerceIn(-lim, lim))
-        }
-        if (tremor >= 0) {
-            val dt = t - tremor
-            val amp = 0.012 * (1.0 - dt / 0.3)
-            m.postTranslate((sin(dt * 90) * amp).toFloat(), (cos(dt * 70) * amp).toFloat())
-        }
-        m
-    }
-}
+/** Visuais que mudam durante a palavra (o quadro redesenha 8 vezes por palavra). */
+private val COM_FRACAO = setOf("karaoke", "sublinhado", "maquina")

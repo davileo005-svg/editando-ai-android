@@ -1,0 +1,177 @@
+{
+"Mídia {0}": {
+"en": "Media {0}",
+"es": "Medio {0}",
+"fr": "Média {0}"
+},
+"Recortar": {
+"en": "Crop",
+"es": "Recortar",
+"fr": "Recadrer"
+},
+"Arraste a foto na prévia para escolher a parte que aparece.": {
+"en": "Drag the photo in the preview to choose what shows.",
+"es": "Arrastra la foto en la vista previa para elegir qué se ve.",
+"fr": "Fais glisser la photo pour choisir la partie visible."
+},
+"Começa em {0}s": {
+"en": "Starts at {0}s",
+"es": "Empieza en {0}s",
+"fr": "Commence à {0}s"
+},
+"Editar": {
+"en": "Edit",
+"es": "Editar",
+"fr": "Modifier"
+},
+"Adicionar texto": {
+"en": "Add text",
+"es": "Añadir texto",
+"fr": "Ajouter un texte"
+},
+"Seu texto": {
+"en": "Your text",
+"es": "Tu texto",
+"fr": "Ton texte"
+},
+"Mídia": {
+"en": "Media",
+"es": "Medios",
+"fr": "Médias"
+},
+"Texto": {
+"en": "Text",
+"es": "Texto",
+"fr": "Texte"
+},
+"Voltar como era": {
+"en": "Reset",
+"es": "Restaurar",
+"fr": "Rétablir"
+},
+"Som em alta: {0}": {
+"en": "Trending sound: {0}",
+"es": "Sonido en tendencia: {0}",
+"fr": "Son tendance : {0}"
+},
+"Abrir no TikTok": {
+"en": "Open in TikTok",
+"es": "Abrir en TikTok",
+"fr": "Ouvrir dans TikTok"
+},
+"Exporte sem música e escolha esse som no TikTok na hora de postar. Assim o vídeo entra na página do som.": {
+"en": "Export with no music and pick this sound in TikTok when posting, so your video joins the sound page.",
+"es": "Exporta sin música y elige este sonido en TikTok al publicar.",
+"fr": "Exporte sans musique et choisis ce son dans TikTok au moment de publier."
+},
+"Não deu para baixar a música. Confira a internet e toque nela de novo.": {
+"en": "Couldn't download the music. Check your connection and tap it again.",
+"es": "No se pudo descargar la música. Revisa tu conexión y tócala de nuevo.",
+"fr": "Impossible de télécharger la musique. Vérifie ta connexion et réessaie."
+},
+"Clássica": {
+"en": "Classic",
+"es": "Clásica",
+"fr": "Classique"
+},
+"A letra branca simples dos vídeos do TikTok.": {
+"en": "The simple white lettering of TikTok videos.",
+"es": "La letra blanca simple de los videos de TikTok.",
+"fr": "La lettre blanche simple des vidéos TikTok."
+},
+"Nome": {
+"en": "Name",
+"es": "Nombre",
+"fr": "Nom"
+},
+"Mensagem": {
+"en": "Message",
+"es": "Mensaje",
+"fr": "Message"
+},
+"Quando": {
+"en": "When",
+"es": "Cuándo",
+"fr": "Quand"
+},
+"Artista": {
+"en": "Artist",
+"es": "Artista",
+"fr": "Artiste"
+},
+"Hora": {
+"en": "Time",
+"es": "Hora",
+"fr": "Heure"
+},
+"Dia": {
+"en": "Day",
+"es": "Día",
+"fr": "Jour"
+},
+"Quem comentou": {
+"en": "Who commented",
+"es": "Quién comentó",
+"fr": "Qui a commenté"
+},
+"Comentário": {
+"en": "Comment",
+"es": "Comentario",
+"fr": "Commentaire"
+},
+"Título": {
+"en": "Title",
+"es": "Título",
+"fr": "Titre"
+},
+"Linha": {
+"en": "Line",
+"es": "Línea",
+"fr": "Ligne"
+},
+"Hip-hop": {
+"en": "Hip-hop",
+"es": "Hip-hop",
+"fr": "Hip-hop"
+},
+"Romântica": {
+"en": "Romantic",
+"es": "Romántica",
+"fr": "Romantique"
+},
+"Triste": {
+"en": "Sad",
+"es": "Triste",
+"fr": "Triste"
+},
+"Lo-fi": {
+"en": "Lo-fi",
+"es": "Lo-fi",
+"fr": "Lo-fi"
+},
+"Retrô": {
+"en": "Retro",
+"es": "Retro",
+"fr": "Rétro"
+},
+"Emocionante": {
+"en": "Emotional",
+"es": "Emotiva",
+"fr": "Émouvante"
+},
+"Noite": {
+"en": "Night",
+"es": "Noche",
+"fr": "Nuit"
+},
+"Natal": {
+"en": "Christmas",
+"es": "Navidad",
+"fr": "Noël"
+},
+"Nostalgia": {
+"en": "Nostalgic",
+"es": "Nostalgia",
+"fr": "Nostalgie"
+}
+}

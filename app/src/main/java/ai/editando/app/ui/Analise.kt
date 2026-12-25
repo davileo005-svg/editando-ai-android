@@ -54,7 +54,15 @@ object Analise {
         "tempo" to "⏰", "hoje" to "📅", "celular" to "📱", "foco" to "🎯", "resultado" to "📈",
         "resultados" to "📈", "clientes" to "🤝", "cliente" to "🤝", "nunca" to "🚫", "proibido" to "🚫",
         "olha" to "👀", "veja" to "👀", "vídeo" to "🎬", "video" to "🎬", "música" to "🎵", "casa" to "🏠",
+        "comida" to "🍽️", "café" to "☕", "carro" to "🚗", "viagem" to "✈️", "praia" to "🏖️", "treino" to "💪", "academia" to "💪", "força" to "💪",
+        "coração" to "❤️", "feliz" to "😄", "triste" to "😢", "medo" to "😱", "raiva" to "😡", "risada" to "😂", "engraçado" to "😂", "chorar" to "😭",
+        "festa" to "🎉", "parabéns" to "🎉", "presente" to "🎁", "grátis" to "🎁", "gratis" to "🎁", "promoção" to "🏷️", "desconto" to "🏷️", "compra" to "🛒", "comprar" to "🛒", "loja" to "🛍️",
+        "trabalho" to "💼", "empresa" to "🏢", "estudar" to "📚", "livro" to "📖", "escola" to "🏫", "pergunta" to "❓", "pensa" to "🤔", "mundo" to "🌎", "deus" to "🙏", "obrigado" to "🙏", "obrigada" to "🙏",
+        "cachorro" to "🐶", "gato" to "🐱", "bebê" to "👶", "família" to "👨‍👩‍👧", "amigo" to "🫂", "beleza" to "✨", "cabelo" to "💇", "roupa" to "👗", "sol" to "☀️", "chuva" to "🌧️", "noite" to "🌙",
+        "comentário" to "💬", "comenta" to "💬", "link" to "🔗", "salva" to "🔖", "compartilha" to "📤", "seguir" to "➕", "segue" to "➕",
     )
+
+    private val VICIOS = setOf("né", "ne", "tá", "ta", "então", "entao", "daí", "dai", "aí", "ai", "assim", "sabe", "entendeu", "ok", "beleza", "bom", "bem", "tipo", "enfim", "certo")
 
     fun normal(s: String) = s.lowercase().trim { !it.isLetterOrDigit() }
     fun emojiPara(s: String) = EMOJIS[normal(s)]
@@ -80,14 +88,23 @@ object Analise {
                     if (antes >= 0.25 && depois >= 0.25) remover[i] = true
                 }
             }
+            if (pr.tirarVicios && n in VICIOS) {
+                // só sai quando está solto: no meio da frase pode fazer parte do que a pessoa quis dizer
+                val antes = if (i > 0) palavras[i].inicio - palavras[i - 1].fim else 1.0
+                val depois = if (i < palavras.size - 1) palavras[i + 1].inicio - palavras[i].fim else 1.0
+                if (antes >= 0.12 && depois >= 0.12) remover[i] = true
+            }
             if (pr.tirarRepeticoes && i < palavras.size - 1 && n.isNotEmpty() &&
                 n == normal(palavras[i + 1].texto) && palavras[i + 1].inicio - palavras[i].fim < 0.7
             ) remover[i] = true
         }
         val mantidas = palavras.filterIndexed { i, _ -> !remover[i] }
-        val limiar = when (pr.intensidadeCortes) { "leve" -> 0.9; "forte" -> 0.35; else -> 0.55 }
-        val antes = 0.10
-        val depois = 0.18
+        val limiarBase = when (pr.intensidadeCortes) { "minimo" -> 1.6; "leve" -> 0.9; "forte" -> 0.35; "turbo" -> 0.22; else -> 0.55 }
+        // respiro: quanto silêncio sobra antes e depois da fala (50 = normal)
+        val folga = (pr.respiroCortes / 50.0).coerceIn(0.2, 2.0)
+        val antes = 0.10 * folga
+        val depois = 0.18 * folga
+        val limiar = maxOf(limiarBase, antes + depois + 0.06)
 
         val cortes = mutableListOf<Trecho>()
         palavras.forEachIndexed { i, w -> if (remover[i]) cortes += Trecho(w.inicio - 0.03, w.fim + 0.03) }
@@ -125,8 +142,9 @@ object Analise {
 
     /** Agrupa as palavras em frases curtas para a legenda. */
     fun frases(mantidas: List<Whisper.Palavra>, plano: Plano, estilo: String): List<Frase> {
-        val max = when (estilo) { "viral", "publicitario" -> 3; "podcast" -> 7; else -> 5 }
-        val maxLetras = when (estilo) { "viral", "publicitario" -> 18; "podcast" -> 42; else -> 30 }
+        val escolhido = estilo.removePrefix("n:").toIntOrNull()
+        val max = escolhido ?: when (estilo) { "viral", "publicitario" -> 3; "podcast" -> 7; else -> 5 }
+        val maxLetras = escolhido?.let { it * 7 + 4 } ?: when (estilo) { "viral", "publicitario" -> 18; "podcast" -> 42; else -> 30 }
         val out = mutableListOf<Frase>()
         var atual = mutableListOf<PalavraSaida>()
         var letras = 0

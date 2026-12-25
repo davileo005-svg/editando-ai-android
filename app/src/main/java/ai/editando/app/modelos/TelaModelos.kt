@@ -198,8 +198,8 @@ private fun CartaoModelo(m: Modelo, idioma: String, fontes: Int, aoClicar: () ->
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     val capa by produceState<Bitmap?>(capas.get(m.id + idioma), m.id, idioma, fontes) {
-        if (value == null || capas.get(m.id + idioma) == null) value = withContext(Dispatchers.Default) {
-            try { desenharCapa(ctx, m, 400).also { capas.put(m.id + idioma, it) } } catch (_: Exception) { null }
+        if (value == null || capas.get(m.id + idioma) == null) value = withContext(Dispatchers.IO) {
+            try { desenharCapa(ctx, m, 400).also { if (FotosDemo.doModelo(ctx, m).size == m.midias) capas.put(m.id + idioma, it) } } catch (_: Exception) { null }
         }
     }
     val (w0, h0) = tamanhoModelo(m.formato, 1080)

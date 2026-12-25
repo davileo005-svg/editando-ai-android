@@ -3,9 +3,9 @@ package ai.editando.app.modelos
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.util.Base64
 import android.util.LruCache
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -82,32 +82,56 @@ object Faixas {
     }
 }
 
-/** Fotos de exemplo das capas (pessoas e lugares de verdade, licença livre). Vêm no app em texto (base64). */
+/**
+ * Fotos de exemplo das capas: pessoas e lugares de verdade, com licença livre (créditos em tools/modelos2/CREDITOS.md).
+ * Cada foto é baixada uma vez só, reduzida e guardada no aparelho.
+ */
 object FotosDemo {
     private val cache = object : LruCache<String, Bitmap>(28 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
+    private val travas = java.util.concurrent.ConcurrentHashMap<String, Any>()
+    @Volatile private var lista: JSONObject? = null
 
-    @Volatile private var guardados: Map<String, String>? = null
-
-    /** assets/capas/NN.txt: uma foto por linha, "nome:base64" (WebP). */
-    @Synchronized
-    private fun textos(ctx: Context): Map<String, String> {
-        guardados?.let { return it }
-        val m = HashMap<String, String>()
-        for (a in ctx.assets.list("capas") ?: emptyArray()) {
-            ctx.assets.open("capas/$a").bufferedReader().useLines { ls -> ls.forEach { l -> val i = l.indexOf(':'); if (i > 0) m[l.substring(0, i)] = l.substring(i + 1) } }
-        }
-        guardados = m
-        return m
+    private fun origem(ctx: Context, nome: String): JSONObject? {
+        val l = lista ?: try { JSONObject(ctx.assets.open("fotos.json").bufferedReader().use { it.readText() }).also { lista = it } } catch (_: Exception) { return null }
+        return l.optJSONObject(nome)
     }
 
     fun foto(ctx: Context, nome: String): Bitmap? {
         cache.get(nome)?.let { return it }
-        return try {
-            val b = Base64.decode(textos(ctx)[nome] ?: return null, Base64.DEFAULT)
-            BitmapFactory.decodeByteArray(b, 0, b.size)?.also { cache.put(nome, it) }
-        } catch (_: Exception) { null }
+        synchronized(travas.getOrPut(nome) { Any() }) {
+            cache.get(nome)?.let { return it }
+            val arq = File(File(ctx.filesDir, "fotos_exemplo").apply { mkdirs() }, "$nome.jpg")
+            if (!arq.exists()) {
+                try { baixar(origem(ctx, nome) ?: return null, arq) } catch (_: Exception) { return null }
+            }
+            return BitmapFactory.decodeFile(arq.path)?.also { cache.put(nome, it) }
+        }
+    }
+
+    private fun baixar(o: JSONObject, destino: File) {
+        val c = URL(o.getString("url")).openConnection() as HttpURLConnection
+        c.connectTimeout = 10_000
+        c.readTimeout = 20_000
+        val dados = try {
+            if (c.responseCode != 200) throw java.io.IOException("erro ${c.responseCode}")
+            c.inputStream.use { it.readBytes() }
+        } finally { c.disconnect() }
+        val op = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(dados, 0, dados.size, op)
+        var a = 1
+        while (minOf(op.outWidth, op.outHeight) / (a * 2) >= 480) a *= 2
+        val b = BitmapFactory.decodeByteArray(dados, 0, dados.size, BitmapFactory.Options().apply { inSampleSize = a }) ?: throw java.io.IOException("foto inválida")
+        // foto deitada: fica só a parte com a pessoa
+        val pronta = if (b.width > b.height) {
+            val w = (b.height * 0.8f).toInt()
+            val x = (b.width * o.optDouble("foco", 0.5) - w / 2.0).toInt().coerceIn(0, b.width - w)
+            Bitmap.createBitmap(b, x, 0, w, b.height)
+        } else b
+        val tmp = File(destino.path + ".tmp")
+        tmp.outputStream().use { pronta.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+        tmp.renameTo(destino)
     }
 
     /** A foto de exemplo de cada lugar do modelo. */

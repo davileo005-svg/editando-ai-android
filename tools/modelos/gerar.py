@@ -14,6 +14,7 @@ import parte2  # noqa: F401
 import parte3  # noqa: F401
 import parte_20261221  # noqa: F401
 import parte_20261223  # noqa: F401
+import parte_20261225  # noqa: F401
 from trends import TRENDS
 
 TRENDS_EXISTENTES = {"retrospectiva": "retrospectiva-ano", "nosso-filme": "montagem-casal", "photo-dump": "retrospectiva-ano", "minha-rotina": "um-dia-em", "um-dia-comigo": "um-dia-em"}
@@ -25,6 +26,11 @@ _IDS_TRENDS = {t["id"] for t in TRENDS}
 for _m in MODELOS:
     if _m.get("trend") and _m["trend"] not in _IDS_TRENDS:
         del _m["trend"]
+# "em alta" acompanha o Radar: modelo ligado a trend no pico fica em alta, os outros ligados a trends não
+_CRESC = {t["id"]: t["crescimento"] for t in TRENDS}
+for _m in MODELOS:
+    if _m.get("trend"):
+        _m["emAlta"] = _CRESC[_m["trend"]] == "no-pico"
 
 
 def main():

@@ -50,36 +50,27 @@ fun AjustesTitulo(cfg: ConfigTitulo, chamada: Boolean) {
         },
     ) { cfg.fonte = it }
 
-    RotuloPainel(tr("Posição"))
-    Pilulas(
-        listOf("topo" to tr("Em cima"), "meio" to tr("No meio"), "baixo" to tr("Embaixo")),
-        cfg.posicao,
-        explicacoes = mapOf(
-            "topo" to tr("Na parte de cima do vídeo, longe da legenda. O mais usado."),
-            "meio" to tr("No meio da tela: chama muita atenção, mas cobre o rosto."),
-            "baixo" to tr("Embaixo. Se a legenda também estiver embaixo, os dois podem se encostar."),
-        ),
-    ) { cfg.posicao = it }
+    LinhaSlider(tr("Tamanho"), cfg.tamanho, { cfg.tamanho = it }, 60f..200f)
+    LinhaSwitch(tr("Letras maiúsculas"), null, cfg.maiusculas) { cfg.maiusculas = it }
 
-    RotuloPainel(tr("Fundo"))
-    Pilulas(
-        listOf("caixa" to tr("Caixa"), "faixa" to tr("Faixa inteira"), "nenhum" to tr("Sem fundo")),
-        cfg.fundo,
-        explicacoes = mapOf(
-            "caixa" to tr("Uma caixa com cantos arredondados do tamanho do texto."),
-            "faixa" to tr("Uma faixa de um lado ao outro do vídeo, estilo telejornal."),
-            "nenhum" to tr("Só o texto, com um contorno para dar para ler em cima do vídeo."),
-        ),
-    ) { cfg.fundo = it }
+    RotuloPainel(tr("Visual"))
+    CartoesDe(CoresTitulo.FUNDOS, cfg.fundo, 118.dp, 68.dp, { cfg.fundo = it }) { o ->
+        Amostra("tit|${o.id}|${cfg.corFundo}|${cfg.corTexto}|${cfg.opacidade.toInt() / 10}|${cfg.fonte}|${FontesLegenda.pronta(cfg.fonte)}") { Amostras.titulo(o.id, cfg) }
+    }
     if (cfg.fundo != "nenhum") {
-        RotuloPainel(tr("Cor do fundo"))
+        RotuloPainel(if (cfg.fundo in CoresTitulo.COM_CAIXA) tr("Cor do fundo") else tr("Cor do detalhe"))
         BolinhasCor(CoresTitulo.FUNDO, cfg.corFundo) { cfg.corFundo = it }
-        LinhaSlider(tr("Força do fundo"), cfg.opacidade, { cfg.opacidade = it }, 15f..100f)
+        if (cfg.fundo in CoresTitulo.COM_CAIXA) LinhaSlider(tr("Força do fundo"), cfg.opacidade, { cfg.opacidade = it }, 15f..100f)
     }
 
     RotuloPainel(tr("Cor do texto"))
     BolinhasCor(CoresTitulo.TEXTO, cfg.corTexto) { cfg.corTexto = it }
     if (cfg.corTexto == "auto") Explicacao(tr("Automática: branco ou preto, o que der para ler melhor em cima do fundo."))
+
+    RotuloPainel(tr("Como aparece"))
+    PilulasDe(CoresTitulo.ANIMACOES, cfg.animacao) { cfg.animacao = it }
+    RotuloPainel(tr("Posição"))
+    PilulasDe(CoresTitulo.POSICOES, cfg.posicao) { cfg.posicao = it }
 }
 
 private fun seg(v: Float): String {
@@ -103,38 +94,5 @@ internal fun LinhaSegundos(titulo: String, valor: Float, faixa: ClosedFloatingPo
             steps = passos.coerceAtLeast(0),
             colors = SliderDefaults.colors(thumbColor = p.roxo, activeTrackColor = p.roxo, inactiveTrackColor = p.borda),
         )
-    }
-}
-
-/** Fileira de bolinhas de cor. A cor 0 é "automático" (bolinha meio branca, meio preta). */
-@Composable
-private fun BolinhasCor(cores: List<Pair<String, Int>>, escolhida: String, aoEscolher: (String) -> Unit) {
-    val p = LocalPaleta.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        for ((id, cor) in cores) {
-            val sel = id == escolhida
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                val base = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .border(if (sel) 3.dp else 1.dp, if (sel) p.roxo else p.borda, CircleShape)
-                    .clickable { aoEscolher(id) }
-                if (cor == 0) {
-                    Row(base) {
-                        androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxHeight().background(Color.White))
-                        androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF111111)))
-                    }
-                } else {
-                    androidx.compose.foundation.layout.Box(base.background(Color(cor)))
-                }
-                if (cor == 0) Text(tr("Auto"), color = p.textoSuave, fontSize = 11.sp)
-            }
-        }
     }
 }

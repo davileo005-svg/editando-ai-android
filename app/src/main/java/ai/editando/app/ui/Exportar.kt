@@ -856,6 +856,7 @@ fun DialogoExportar(
     projeto: Projeto,
     video: String,
     aoArrumar: () -> Unit = {},
+    aoOutro: () -> Unit,
     aoFechar: () -> Unit,
 ) {
     val p = LocalPaleta.current
@@ -889,12 +890,17 @@ fun DialogoExportar(
         return
     }
 
+    val feito = exp.resultado
+    if (exp.estado == "pronto" && feito != null) {
+        TelaPronto(feito, naGaleria = prefs.ligado("salvar_galeria", true), aoArrumarLegenda = aoArrumar, aoOutro = aoOutro, aoFechar = aoFechar)
+        return
+    }
+
     AlertDialog(
         onDismissRequest = { if (!exp.trabalhando) aoFechar() },
         title = {
             Text(
                 when (exp.estado) {
-                    "pronto" -> tr("Vídeo pronto!")
                     "erro" -> tr("Não deu para exportar")
                     else -> tr("Editando seu vídeo")
                 },
@@ -903,31 +909,6 @@ fun DialogoExportar(
         text = {
             Column(Modifier.fillMaxWidth()) {
                 when (exp.estado) {
-                    "pronto" -> Column {
-                        Text(
-                            if (prefs.ligado("salvar_galeria", true)) tr("Salvo na galeria, na pasta Editando.ai, e no Histórico.")
-                            else tr("Salvo no Histórico do app."),
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        Text(
-                            tr("Alguma palavra da legenda saiu errada?"),
-                            color = p.texto,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            tr("Arrumar a legenda"),
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(p.roxo)
-                                .clickable { aoArrumar() }
-                                .padding(vertical = 13.dp),
-                        )
-                    }
                     "erro" -> Text(tr("Motivo: ") + exp.erro + tr("\n\nTente de novo. Se continuar, mande o relatório para o suporte: ele mostra o que aconteceu, sem o seu vídeo."))
                     else -> {
                         Text(exp.etapa)
@@ -951,17 +932,10 @@ fun DialogoExportar(
             }
         },
         confirmButton = {
-            val salvo = exp.resultado
             if (exp.estado == "erro" && exp.relatorio.isNotBlank()) {
                 Row {
                     TextButton(onClick = { ai.editando.app.Erros.enviarWhatsApp(ctx, exp.relatorio) }) { Text("WhatsApp", color = p.roxoTexto) }
                     TextButton(onClick = { ai.editando.app.Erros.enviarEmail(ctx, exp.relatorio) }) { Text(tr("E-mail"), color = p.roxoTexto) }
-                }
-            }
-            if (exp.estado == "pronto" && salvo != null) {
-                Row {
-                    TextButton(onClick = { compartilharVideo(ctx, salvo.uri) }) { Text(tr("Compartilhar"), color = p.roxoTexto) }
-                    TextButton(onClick = { assistirVideo(ctx, salvo.uri) }) { Text(tr("Assistir"), color = p.roxoTexto) }
                 }
             }
         },

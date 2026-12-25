@@ -31,7 +31,6 @@ import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.SpeedChangeEffect
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
-import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
@@ -39,11 +38,13 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
-import androidx.media3.transformer.VideoEncoderSettings
 import ai.editando.app.Saidas
 import ai.editando.app.ui.Historico
 import ai.editando.app.ui.RelogioTrecho
 import ai.editando.app.ui.VideoSalvo
+import ai.editando.app.ui.gravadorDeVideo
+import ai.editando.app.ui.leitorDeVideo
+import ai.editando.app.ui.motivoSimples
 import com.google.common.collect.ImmutableList
 import java.io.File
 import java.io.FileOutputStream
@@ -322,11 +323,8 @@ class ExportadorModelo(private val ctx: Context) {
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
                 .setMaxDelayBetweenMuxerSamplesMs(60_000L)
-                .setEncoderFactory(
-                    DefaultEncoderFactory.Builder(ctx)
-                        .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(if (base >= 1080) 12_000_000 else 7_000_000).build())
-                        .build(),
-                )
+                .setAssetLoaderFactory(leitorDeVideo(ctx, soPrograma = tentativa > 0))
+                .setEncoderFactory(gravadorDeVideo(ctx, if (base >= 1080) 12_000_000 else 7_000_000))
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         estado = "salvando"
@@ -347,10 +345,10 @@ class ExportadorModelo(private val ctx: Context) {
                         saida.delete()
                         if (!cancelado && tentativa == 0) {
                             tentativa = 1          // tenta de novo mais leve (720p)
-                            montar(modelo, midias, coladas, preto, mudancas, musica, idioma, baseIn, fonte)
+                            handler.postDelayed({ if (!cancelado) montar(modelo, midias, coladas, preto, mudancas, musica, idioma, baseIn, fonte) }, 1200)
                             return
                         }
-                        if (!cancelado) falhar(exportException.message ?: "erro ao exportar")
+                        if (!cancelado) falhar(motivoSimples(exportException))
                     }
                 })
                 .build()

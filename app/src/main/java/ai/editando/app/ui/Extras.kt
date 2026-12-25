@@ -251,15 +251,17 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
     val ctx = LocalContext.current
     val escopo = rememberCoroutineScope()
     var estado by remember(video) { mutableStateOf("parado") }
-    var texto by remember { mutableStateOf("") }
-    var progresso by remember { mutableFloatStateOf(0f) }
+    var erro by remember { mutableStateOf("") }
     if (projeto.videoTranscrito == video && projeto.palavras != null) return
+
+    var ouvindo by remember(video) { mutableStateOf(false) }
 
     // Começa a reconhecer a fala (sozinho, logo depois de escolher o vídeo, ou pelo botão).
     fun comecar() {
             estado = "rodando"
-            texto = tr("Lendo o áudio...")
-            progresso = 0f
+            erro = ""
+            projeto.etapaFala = tr("Lendo o áudio do vídeo")
+            projeto.progressoFala = 0f
             projeto.reconhecendo = true
             escopo.launch {
                 try {
@@ -269,12 +271,13 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
                         Whisper.transcreverPalavras(
                             ctx, audio, prefs.texto("idioma", ai.editando.app.Idioma.atual), true,
                             aoBaixar = {
-                                texto = tr("Baixando o reconhecimento de voz (só na primeira vez)...")
-                                progresso = it
+                                projeto.etapaFala = tr("Baixando o reconhecimento de voz (só na primeira vez)")
+                                projeto.progressoFala = it
                             },
                             aoComecar = {
-                                texto = tr("Reconhecendo a fala...")
-                                progresso = 0f
+                                projeto.etapaFala = tr("Reconhecendo a fala")
+                                projeto.progressoFala = 0f
+                                ouvindo = true
                             },
                             corrigir = prefs.ligado("leg_corrigir", true),
                         )
@@ -283,10 +286,11 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
                     projeto.videoTranscrito = video
                     estado = "pronto"
                 } catch (e: Throwable) {
-                    texto = tr("Não deu para gerar a prévia: ") + (e.message ?: e.javaClass.simpleName)
+                    erro = tr("Não deu para gerar a prévia: ") + (e.message ?: e.javaClass.simpleName)
                     estado = "erro"
                 } finally {
                     projeto.reconhecendo = false
+                    ouvindo = false
                 }
             }
     }
@@ -295,11 +299,12 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
         if (estado == "parado") comecar()
     }
 
+    // o aviso com o progresso fica em cima da prévia (AvisoCarregando)
     LaunchedEffect(estado) {
         while (estado == "rodando") {
-            if (texto.startsWith(tr("Reconhecendo"))) {
+            if (ouvindo) {
                 try {
-                    progresso = Whisper.progresso() / 100f
+                    projeto.progressoFala = Whisper.progresso() / 100f
                 } catch (_: Throwable) {
                 }
             }
@@ -307,20 +312,14 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
         }
     }
 
+    if (estado == "rodando" || estado == "parado") return
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        when (estado) {
-            "rodando" -> {
-                Text(texto, color = p.textoSuave, fontSize = 13.sp)
-                Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(progress = { progresso }, color = p.roxo, trackColor = p.borda, modifier = Modifier.fillMaxWidth())
-            }
-            else -> {
-                if (estado == "erro") Text(texto, color = p.erroTexto, fontSize = 13.sp)
+                if (estado == "erro") Text(erro, color = p.erroTexto, fontSize = 13.sp)
                 Button(
                     onClick = { comecar() },
                     colors = ButtonDefaults.buttonColors(containerColor = p.roxo, contentColor = Color.White),
@@ -330,7 +329,38 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
                     Spacer(Modifier.width(8.dp))
                     Text(tr("Ver prévia com legendas"), fontWeight = FontWeight.SemiBold)
                 }
+    }
+}
+
+/**
+ * Enquanto o app reconhece a fala não dá para ver a edição ao vivo: este aviso cobre a prévia,
+ * diz para esperar e mostra quanto falta.
+ */
+@Composable
+fun AvisoCarregando(projeto: Projeto, modifier: Modifier = Modifier) {
+    val pc = (projeto.progressoFala * 100).toInt().coerceIn(0, 100)
+    val anda by androidx.compose.animation.core.animateFloatAsState(projeto.progressoFala.coerceIn(0f, 1f), label = "fala")
+    Box(modifier.background(Color.Black.copy(alpha = 0.72f)), contentAlignment = Alignment.Center) {
+        Column(Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(contentAlignment = Alignment.Center) {
+                if (pc > 0) androidx.compose.material3.CircularProgressIndicator(
+                    progress = { anda }, color = Color.White, trackColor = Color.White.copy(alpha = 0.22f),
+                    strokeWidth = 5.dp, modifier = Modifier.size(68.dp),
+                ) else androidx.compose.material3.CircularProgressIndicator(
+                    color = Color.White, trackColor = Color.White.copy(alpha = 0.22f), strokeWidth = 5.dp, modifier = Modifier.size(68.dp),
+                )
+                if (pc > 0) Text("$pc%", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                tr("Espere carregar para começar a editar"), color = Color.White, fontSize = 17.sp, lineHeight = 21.sp,
+                fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                projeto.etapaFala, color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp, lineHeight = 17.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
         }
     }
 }

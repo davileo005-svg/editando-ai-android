@@ -71,7 +71,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -169,6 +172,9 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var videoTranscrito by mutableStateOf<String?>(null)
     /** A prévia está reconhecendo a fala agora (não deixa exportar ao mesmo tempo: pesaria demais). */
     var reconhecendo by mutableStateOf(false)
+    /** O que está fazendo agora e quanto já andou (0 a 1), para o aviso em cima da prévia. */
+    var etapaFala by mutableStateOf("")
+    var progressoFala by mutableFloatStateOf(0f)
 
     // Guardados para a próxima exportação do mesmo vídeo ser rápida (não lê nem procura de novo).
     var cacheAudio: Pair<String, FloatArray>? = null
@@ -482,7 +488,7 @@ fun TelaEditar(
                     disabledContentColor = p.textoSuave,
                 ),
                 modifier = Modifier.padding(end = 8.dp),
-            ) { Text(tr("Exportar"), fontWeight = FontWeight.SemiBold) }
+            ) { Text(if (projeto.reconhecendo) tr("Carregando") else tr("Exportar"), fontWeight = FontWeight.SemiBold) }
         }
 
         // Prévia FIXA em cima: as opções rolam por baixo e o vídeo continua à vista,
@@ -496,7 +502,8 @@ fun TelaEditar(
             contentAlignment = Alignment.Center,
         ) {
                 val atualPrevia = video
-                if (atualPrevia != null && projeto.videoTranscrito == atualPrevia && projeto.palavras != null) {
+                // Exportando: a prévia sai da tela e solta o leitor de vídeo do celular para a exportação usar.
+                if (!exportar && atualPrevia != null && projeto.videoTranscrito == atualPrevia && projeto.palavras != null) {
                     PreviaAoVivo(projeto, atualPrevia)
                 } else {
                     Previa(
@@ -536,6 +543,9 @@ fun TelaEditar(
 
             video?.let { BotaoPreviaReal(projeto, prefs, it) }
 
+            // Enquanto a fala é reconhecida as opções ficam apagadas: não daria para ver o resultado na prévia.
+            Box {
+            Column(Modifier.alpha(if (projeto.reconhecendo) 0.35f else 1f)) {
             // Estilos
             Row(
                 Modifier
@@ -585,6 +595,15 @@ fun TelaEditar(
                 Text(ferramenta.rotulo, color = p.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 PainelFerramenta(ferramenta, projeto)
+            }
+            }
+            if (projeto.reconhecendo) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .pointerInput(Unit) { detectTapGestures { } },
+                )
+            }
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -753,6 +772,15 @@ private fun Previa(
     val p = LocalPaleta.current
     val prop = proporcao(projeto.formato)
     val largura = if (prop < 1f) Modifier.heightIn(max = 340.dp) else Modifier.fillMaxWidth()
+    if (temVideo && projeto.reconhecendo) {
+        Box(Modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(18.dp)).background(FundoExemplo)) {
+            if (miniatura != null) {
+                Image(miniatura.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+            AvisoCarregando(projeto, Modifier.fillMaxSize())
+        }
+        return
+    }
 
     Box(
         Modifier

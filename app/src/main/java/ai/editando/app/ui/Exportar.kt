@@ -56,14 +56,11 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
-import androidx.media3.effect.Contrast
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.GaussianBlurWithFrameOverlaid
-import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.RgbAdjustment
-import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.SpeedChangeEffect
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
@@ -170,48 +167,18 @@ private fun tamanhoSaida(formato: String, base: Int): Pair<Int, Int> = when (for
     "1:1" -> base to base
     "4:5" -> base to base * 5 / 4
     "16:9" -> base * 16 / 9 to base
+    "3:4" -> base to base * 4 / 3
+    "2:3" -> base to base * 3 / 2
+    "21:9" -> base * 16 / 9 to base * 16 / 21 / 2 * 2
     else -> base to base * 16 / 9
-}
-
-/** Saturação multiplicativa: cinza continua cinza (a do Media3 somava cor em tudo e deixava a parede roxa). */
-private class Saturacao(s: Float) : RgbMatrix {
-    private val m: FloatArray
-    init {
-        val r = 0.2126f * (1f - s)
-        val g = 0.7152f * (1f - s)
-        val b = 0.0722f * (1f - s)
-        m = floatArrayOf(
-            r + s, r, r, 0f,
-            g, g + s, g, 0f,
-            b, b, b + s, 0f,
-            0f, 0f, 0f, 1f,
-        )
-    }
-    override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean) = m
 }
 
 private fun efeitosDeCor(pr: Projeto, balanco: FloatArray?): List<Effect> {
     val l = mutableListOf<Effect>()
-    if (pr.corAuto) {
-        // Tira o tom que a luz deu ao vídeo (ex.: lilás de LED) antes de qualquer filtro.
-        if (balanco != null) l += RgbAdjustment.Builder().setRedScale(balanco[0]).setGreenScale(balanco[1]).setBlueScale(balanco[2]).build()
-        l += Contrast(0.03f)
-        l += Saturacao(1.03f)
-    }
-    val i = pr.intensidadeFiltro / 100f
-    when (pr.filtro) {
-        "vibrante" -> l += Saturacao(1f + 0.15f * i)
-        "pb" -> l += Saturacao(1f - i)
-        "cinema" -> {
-            l += Saturacao(1f - 0.18f * i)
-            l += Contrast(0.06f * i)
-            l += RgbAdjustment.Builder().setRedScale(1f + 0.02f * i).setGreenScale(1f + 0.01f * i).setBlueScale(1f - 0.02f * i).build()
-        }
-        "quente" -> l += RgbAdjustment.Builder()
-            .setRedScale(1f + 0.06f * i).setGreenScale(1f + 0.02f * i).setBlueScale(1f - 0.05f * i).build()
-        "frio" -> l += RgbAdjustment.Builder()
-            .setRedScale(1f - 0.04f * i).setGreenScale(1f + 0.01f * i).setBlueScale(1f + 0.06f * i).build()
-    }
+    // Tira o tom que a luz deu ao vídeo (ex.: lilás de LED) antes de qualquer filtro.
+    if (pr.corAuto && balanco != null) l += RgbAdjustment.Builder().setRedScale(balanco[0]).setGreenScale(balanco[1]).setBlueScale(balanco[2]).build()
+    val conta = Filtros.conta(pr)
+    if (!conta.igual()) l += conta.exportar()
     return l
 }
 
@@ -417,7 +384,7 @@ class Exportacao(private val ctx: Context) {
             r.release()
         }
         val velocidade = pr.velocidade.toFloatOrNull() ?: 1f
-        val usaTexto = pr.legendas || pr.cortarPausas || pr.tirarMuletas || pr.tirarRepeticoes || pr.zoom ||
+        val usaTexto = pr.legendas || pr.cortarPausas || pr.tirarMuletas || pr.tirarVicios || pr.tirarRepeticoes || pr.zoom ||
             pr.graficos || pr.motion || (pr.titulo && pr.textoTitulo.isBlank()) || (pr.sfx && (pr.sfxTransicoes || pr.sfxCliques))
         val usaAudio = usaTexto || pr.nivelarVolume || pr.reduzirRuido || pr.removerEco || (pr.musica && pr.abaixarMusica)
 
@@ -452,6 +419,7 @@ class Exportacao(private val ctx: Context) {
         if (pr.fonteLegenda != "padrao") FontesLegenda.baixar(ctx, pr.fonteLegenda)
         if (pr.titulo && pr.configTitulo.fonte != "padrao") FontesLegenda.baixar(ctx, pr.configTitulo.fonte)
         if (pr.chamadaFinal && pr.configChamada.fonte != "padrao") FontesLegenda.baixar(ctx, pr.configChamada.fonte)
+        if (pr.marca && pr.fonteMarca != "padrao") FontesLegenda.baixar(ctx, pr.fonteMarca)
         mudar(tr("Montando cortes, legendas e efeitos"))
         val (plano, mantidas) = Analise.planejar(palavras, duracaoMs / 1000.0, pr, velocidade)
         val frases = Analise.frases(mantidas, plano, estiloDasFrases(pr))
@@ -533,42 +501,48 @@ class Exportacao(private val ctx: Context) {
             val voz = VozDsp.juntar(
                 bruto, taxa, DoubleArray(tr.size) { tr[it].inicio }, DoubleArray(tr.size) { tr[it].fim },
             )
-            VozDsp.processar(voz, taxa, ganho, piso, pr.melhorarVoz, pr.reduzirRuido, pr.removerEco)
-            mix.somar(VozDsp.esticar(voz, taxa, velocidade), 0.0, 1f)
+            if (pr.volumeVoz > 0f) mix.somar(Vozes.tratar(pr, voz, taxa, ganho, piso, velocidade), 0.0, pr.volumeVoz / 100f)
             temVoz(true)
         }
         if (pr.sfx) {
             val vol = pr.volumeSfx / 100f * 0.9f
             val cache = HashMap<String, FloatArray>()
-            fun som(n: String) = cache.getOrPut(n) {
-                try {
-                    Audio.deAsset(ctx, "sfx/" + n + ".ogg", taxa)
-                } catch (_: Exception) {
-                    FloatArray(0)
-                }
-            }
+            fun som(n: String) = cache.getOrPut(n) { SonsEfeito.carregar(ctx, pr.kitSons, n, taxa) }
+            // de quantos em quantos segundos, no mínimo, um som pode tocar
+            val vao = when (pr.quantidadeSfx) { "pouco" -> 5.0; "muito" -> 1.3; else -> 2.5 }
             if (titulo.isNotBlank()) {
-                mix.somar(som("swoosh1"), 0.0, vol)
-                mix.somar(som("digitar"), 0.15, vol * 0.7f)
+                mix.somar(som("swoosh1"), pr.configTitulo.inicio.toDouble(), vol)
+                mix.somar(som("digitar"), pr.configTitulo.inicio + 0.15, vol * 0.7f)
             }
             if (pr.chamadaFinal && pr.textoChamada.isNotBlank() && dur > 4) {
-                mix.somar(som("riser"), dur - 3.8, vol * 0.6f)
-                mix.somar(som("ding1"), dur - 3.0, vol)
+                val t = (dur - pr.configChamada.inicio).coerceAtLeast(0.0)
+                if (t > 0.8) mix.somar(som("riser"), t - 0.8, vol * 0.6f)
+                mix.somar(som("ding1"), t, vol)
             }
             if (pr.sfxTransicoes) {
                 val sons = listOf("whoosh1", "swoosh2", "whoosh2", "swoosh1")
                 var ultimo = -10.0
                 var k = 0
-                for (i in 1 until frases.size) {
+                // com transição nos cortes, o som toca bem em cima de cada uma
+                if (pr.transicaoCorte != "nenhuma") for (t in Transicoes.emendas(plano)) if (t - ultimo >= vao * 0.6) {
+                    mix.somar(som(sons[k++ % sons.size]), maxOf(0.0, t - 0.10), vol * 0.55f)
+                    ultimo = t
+                }
+                if (k == 0) for (i in 1 until frases.size) {
                     val t = frases[i].inicio
-                    if (i % 2 == 0 && t - ultimo >= 2.5 && t > 3.2) {
+                    if ((i % 2 == 0 || vao < 2) && t - ultimo >= vao && t > 3.2) {
                         mix.somar(som(sons[k % sons.size]), maxOf(0.0, t - 0.12), vol * 0.55f)
                         ultimo = t
                         k++
                     }
                 }
             }
-            if (pr.sfxImpacto) for (d in destaques) mix.somar(som("impacto"), d.inicio, vol * 0.6f)
+            if (pr.sfxImpacto) {
+                // sem os gráficos na tela, a batida cai nas palavras fortes da fala
+                val horas = destaques.map { it.inicio }.ifEmpty { frases.flatMap { f -> f.palavras.filter { it.forte }.map { it.inicio } } }
+                var ultimo = -10.0
+                for (t in horas) if (t - ultimo >= vao) { mix.somar(som("impacto"), t, vol * 0.6f); ultimo = t }
+            }
             // Sons das animações da fala
             for (m in cenas) {
                 val t0 = maxOf(0.0, m.inicio - 0.06)
@@ -602,12 +576,8 @@ class Exportacao(private val ctx: Context) {
         }
         if (pr.musica) {
             mudar(tr("Baixando a música"))
-            val arq = Musicas.obter(ctx, pr)
-            if (arq != null) {
-                mudar(tr("Preparando a música"))
-                val m = Audio.deArquivo(arq, taxa)
-                mix.musica(m, pr.volumeMusica / 100f * 0.6f, frases.map { it.inicio to it.fim }, pr.abaixarMusica)
-            }
+            val m = Musicas.amostras(ctx, pr, dur, taxa) { mudar(tr("Preparando a música")) }
+            if (m.isNotEmpty()) mix.musica(m, pr.volumeMusica / 100f * 0.85f, frases.map { it.inicio to it.fim }, pr.abaixarMusica)
         }
         if (!mix.usado) return null
         val f = File(Saidas.pasta(ctx), "sons.wav")
@@ -626,7 +596,11 @@ class Exportacao(private val ctx: Context) {
             val base = if (degrau >= 3) 720 else resolucaoBase(prefs)
             val (ow, oh) = tamanhoSaida(pr.formato, base)
             val cenas = Motion.roteiro(p.frases, pr, p.plano.duracaoSaida)
-            val desenhista = Desenhista(pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo, cenas, leve = seguro)
+            val desenhista = Desenhista(
+                pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo, cenas, leve = seguro,
+                emendas = if (pr.transicaoCorte == "nenhuma") DoubleArray(0) else Transicoes.emendas(p.plano),
+                aOrigem = p.largura.toFloat() / p.altura,
+            )
             val fps = prefs.texto("fps", "30").toFloatOrNull()
             val aOrigem = p.largura.toFloat() / p.altura
             val aSaida = ow.toFloat() / oh
@@ -634,7 +608,7 @@ class Exportacao(private val ctx: Context) {
             val seguir = p.rosto != null && pr.fundoFormato == "rosto" && !seguro && abs(aOrigem - aSaida) >= 0.02f
             val fx = if (seguir) minOf(1f, aSaida / aOrigem) else 1f
             val fy = if (seguir) minOf(1f, aOrigem / aSaida) else 1f
-            val zoom = criarZoom(pr, p.frases, p.destaques, if (pr.seguirRosto) p.rosto else null, fx, fy)
+            val zoom = criarZoom(pr, p.plano, p.frases, p.destaques, aSaida, if (pr.seguirRosto) p.rosto else null, fx, fy)
 
             fun video(inicioSaida: Double): List<Effect> {
                 val relogio = RelogioTrecho((inicioSaida * 1_000_000).toLong())
@@ -648,7 +622,10 @@ class Exportacao(private val ctx: Context) {
                         e += comRelogio(Rosto.enquadramento(p.rosto, fx, fy), relogio)
                         e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
                     }
-                    pr.fundoFormato == "preto" || seguro ->
+                    // sem rosto para seguir (ou no modo compatível), corta pelo centro: nunca aparece faixa que a pessoa não pediu
+                    pr.fundoFormato == "cortar" || pr.fundoFormato == "rosto" ->
+                        e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+                    pr.fundoFormato == "preto" || FundosFormato.pintado(pr.fundoFormato) || seguro ->
                         e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT)
                     else -> {
                         // Fundo desfocado: o vídeo esticado e borrado atrás, o original inteiro na frente.

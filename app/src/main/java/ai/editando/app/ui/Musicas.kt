@@ -1,217 +1,348 @@
 package ai.editando.app.ui
 
+import ai.editando.app.Audio
+import ai.editando.app.modelos.Faixa
+import ai.editando.app.modelos.Faixas
 import ai.editando.app.tr
-
 import android.content.Context
 import android.media.MediaPlayer
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Whatshot
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
+import kotlin.math.abs
+import kotlin.math.sqrt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-data class Musica(val id: String, val nome: String, val clima: String, val url: String)
-
-/** Músicas de fundo livres. A lista fica no GitHub, então dá para adicionar músicas sem atualizar o app. */
+/**
+ * Música de fundo: faixas gravadas por artistas de verdade e liberadas em domínio público (CC0),
+ * as mesmas dos modelos prontos, ou uma música do celular da pessoa.
+ */
 object Musicas {
-    private const val CATALOGO = "https://raw.githubusercontent.com/davileo005-svg/editando-ai-android/main/musicas.json"
-    val CLIMAS = listOf(
-        "animada" to tr("Animada"), "calma" to tr("Calma"), "epica" to tr("Épica"), "lofi" to tr("Lo-fi"), "motivacional" to tr("Motivacional"),
-    )
-
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("musicas", Context.MODE_PRIVATE)
-
-    private fun ler(json: String): List<Musica> = try {
-        val a = JSONArray(json)
-        (0 until a.length()).map {
-            val o = a.getJSONObject(it)
-            Musica(o.getString("id"), o.getString("nome"), o.getString("clima"), o.getString("url"))
-        }
-    } catch (_: Exception) {
-        emptyList()
-    }
-
-    fun salvas(ctx: Context) = ler(prefs(ctx).getString("catalogo", "[]") ?: "[]")
-
-    fun atualizar(ctx: Context): List<Musica> = try {
-        val c = URL(CATALOGO).openConnection() as HttpURLConnection
-        c.connectTimeout = 10_000
-        c.readTimeout = 15_000
-        val texto = c.inputStream.bufferedReader().use { it.readText() }
-        val lista = ler(texto)
-        if (lista.isNotEmpty()) prefs(ctx).edit().putString("catalogo", texto).apply()
-        lista.ifEmpty { salvas(ctx) }
-    } catch (_: Exception) {
-        salvas(ctx)
-    }
-
     private fun pasta(ctx: Context) = File(ctx.filesDir, "musicas").apply { mkdirs() }
     fun importada(ctx: Context) = File(pasta(ctx), "importada")
+    fun nomeImportada(ctx: Context): String = prefs(ctx).getString("nome_importada", "") ?: ""
 
-    // Cópia das músicas no GitHub do app (mais confiável); o site original fica de reserva.
-    private const val ESPELHO = "https://github.com/davileo005-svg/editando-ai-android/releases/download/musicas/"
-
-    private fun baixarDe(url: String, f: File) {
-        val tmp = File(f.path + ".part")
-        val c = URL(url).openConnection() as HttpURLConnection
-        c.instanceFollowRedirects = true
-        c.connectTimeout = 15_000
-        c.readTimeout = 30_000
-        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) Editando.ai")
-        try {
-            if (c.responseCode !in 200..299) throw java.io.IOException("erro " + c.responseCode)
-            c.inputStream.use { i -> tmp.outputStream().use { i.copyTo(it) } }
-        } finally {
-            c.disconnect()
-        }
-        tmp.renameTo(f)
+    fun importar(ctx: Context, uri: Uri): Boolean = try {
+        val tmp = File(pasta(ctx), "importada.tmp")
+        ctx.contentResolver.openInputStream(uri)!!.use { i -> tmp.outputStream().use { i.copyTo(it) } }
+        val nome = try {
+            ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+        } catch (_: Exception) { null }
+        val certo = tmp.renameTo(importada(ctx))
+        if (certo) prefs(ctx).edit().putString("nome_importada", (nome ?: "").substringBeforeLast('.')).apply()
+        certo
+    } catch (_: Exception) {
+        false
     }
 
-    fun baixar(ctx: Context, m: Musica): File {
-        val f = File(pasta(ctx), m.id)
-        if (f.exists() && f.length() > 10_000) return f
-        var erro: Exception? = null
-        for (u in listOf(ESPELHO + m.id, m.url)) {
-            try {
-                baixarDe(u, f)
-                if (f.length() > 10_000) return f
-                f.delete()
-            } catch (e: Exception) {
-                erro = e
-            }
-        }
-        throw erro ?: java.io.IOException(tr("música indisponível"))
+    fun climas(ctx: Context): List<String> = Faixas.todas(ctx).map { it.clima }.distinct()
+    fun doClima(ctx: Context, clima: String): List<Faixa> = Faixas.todas(ctx).let { t -> t.filter { it.clima == clima }.ifEmpty { t } }
+
+    /** A faixa escolhida, ou uma sorteada do estilo sem repetir a última. */
+    private fun faixa(ctx: Context, pr: Projeto): Faixa? = Faixas.porId(ctx, pr.faixaMusica) ?: run {
+        val l = doClima(ctx, pr.climaMusica)
+        val ultima = prefs(ctx).getString("ultima", "")
+        l.filter { it.id != ultima }.ifEmpty { l }.randomOrNull()?.also { prefs(ctx).edit().putString("ultima", it.id).apply() }
     }
 
-    /** Música escolhida (ou sorteada sem repetir a última) já baixada no aparelho. */
-    fun obter(ctx: Context, pr: Projeto): File? {
-        if (pr.faixaMusica == "importada") return importada(ctx).takeIf { it.exists() }
-        val lista = salvas(ctx).ifEmpty { atualizar(ctx) }
-        val m = if (pr.faixaMusica != "auto") {
-            lista.firstOrNull { it.id == pr.faixaMusica }
+    fun comeco(f: Faixa, pr: Projeto): Double = if (pr.inicioMusica < 0) f.inicio else pr.inicioMusica.toDouble().coerceIn(0.0, maxOf(0.0, f.dur - 8))
+
+    /** A música pronta para misturar: do ponto escolhido, no volume certo e do tamanho do vídeo. */
+    fun amostras(ctx: Context, pr: Projeto, dur: Double, taxa: Int, aoAbrir: () -> Unit): FloatArray {
+        val m = if (pr.faixaMusica == "importada") {
+            val f = importada(ctx)
+            if (!f.exists()) return FloatArray(0)
+            aoAbrir()
+            val tudo = Audio.deArquivo(f, taxa)
+            val de = (pr.inicioMusica.coerceAtLeast(0f) * taxa).toInt().coerceIn(0, maxOf(0, tudo.size - taxa))
+            tudo.copyOfRange(de, minOf(tudo.size, de + ((dur + 1) * taxa).toInt()))
         } else {
-            val doClima = lista.filter { it.clima == pr.climaMusica }.ifEmpty { lista }
-            val ultima = prefs(ctx).getString("ultima", "")
-            doClima.filter { it.id != ultima }.ifEmpty { doClima }.randomOrNull()
-        } ?: return null
-        prefs(ctx).edit().putString("ultima", m.id).apply()
-        return baixar(ctx, m)
+            val f = faixa(ctx, pr) ?: return FloatArray(0)
+            val ini = comeco(f, pr)
+            val resta = if (f.dur > 0) f.dur - ini - 0.7 else 60.0
+            // no máximo 2 minutos e meio baixados; se o vídeo for maior, a música emenda nela mesma
+            val arq = Faixas.trecho(ctx, f, ini, minOf(dur + 0.5, resta, 150.0).coerceAtLeast(4.0))
+            aoAbrir()
+            Audio.deArquivo(arq, taxa)
+        }
+        if (m.size < taxa) return m
+        igualar(m)
+        return repetir(m, (dur * taxa).toInt() + taxa / 2, taxa)
     }
 
-    fun arquivoParaOuvir(ctx: Context, pr: Projeto, lista: List<Musica>): File? = when (pr.faixaMusica) {
-        "importada" -> importada(ctx).takeIf { it.exists() }
-        "auto" -> lista.firstOrNull { it.clima == pr.climaMusica }?.let { baixar(ctx, it) }
-        else -> lista.firstOrNull { it.id == pr.faixaMusica }?.let { baixar(ctx, it) }
+    /** Umas músicas vêm baixinhas e outras estourando: deixa todas no mesmo volume. */
+    private fun igualar(m: FloatArray) {
+        var s = 0.0
+        var pico = 0f
+        for (v in m) { s += v * v; if (abs(v) > pico) pico = abs(v) }
+        val rms = sqrt(s / m.size).toFloat()
+        if (rms < 0.0005f) return
+        val g = minOf(0.14f / rms, 0.95f / pico * 1.6f)
+        for (i in m.indices) m[i] = (m[i] * g).coerceIn(-1f, 1f)
     }
+
+    /** Emenda a música nela mesma com 1 segundo de passagem suave. */
+    private fun repetir(m: FloatArray, n: Int, taxa: Int): FloatArray {
+        if (m.size >= n) return m
+        val x = taxa.coerceAtMost(m.size / 4)
+        val r = FloatArray(n)
+        var pos = 0
+        var primeira = true
+        while (pos < n) {
+            for (i in m.indices) {
+                val o = pos + i
+                if (o >= n) break
+                var g = 1f
+                if (!primeira && i < x) g = i / x.toFloat()
+                if (i >= m.size - x) g *= (m.size - i) / x.toFloat()
+                r[o] += m[i] * g
+            }
+            pos += m.size - x
+            primeira = false
+        }
+        return r
+    }
+
+    /** Um arquivo para a pessoa ouvir na hora. */
+    fun paraOuvir(ctx: Context, id: String, pr: Projeto): File? =
+        if (id == "importada") importada(ctx).takeIf { it.exists() }
+        else Faixas.porId(ctx, id)?.let { Faixas.trecho(ctx, it, if (id == pr.faixaMusica) comeco(it, pr) else it.inicio, 25.0) }
 }
+
+private fun minutos(s: Double) = "%d:%02d".format((s / 60).toInt(), s.toInt() % 60)
 
 @Composable
 fun PainelMusica(pr: Projeto) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
-    LinhaSwitch(tr("Música de fundo"), tr("Trilhas livres de direitos autorais"), pr.musica) { pr.musica = it }
-    if (!pr.musica) return
-
-    var catalogo by remember { mutableStateOf(Musicas.salvas(ctx)) }
-    var temImportada by remember { mutableStateOf(Musicas.importada(ctx).exists()) }
-    var tocador by remember { mutableStateOf<MediaPlayer?>(null) }
-    LaunchedEffect(Unit) { catalogo = withContext(Dispatchers.IO) { Musicas.atualizar(ctx) } }
-    DisposableEffect(Unit) { onDispose { tocador?.release() } }
-
-    fun parar() {
-        tocador?.release()
-        tocador = null
+    LinhaSwitch(tr("Música de fundo"), tr("Gravadas por artistas de verdade e livres para postar"), pr.musica) { pr.musica = it }
+    if (!pr.musica) {
+        CartaoSomEmAlta()
+        return
     }
 
-    val importar = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
+    val escopo = rememberCoroutineScope()
+    var temImportada by remember { mutableStateOf(Musicas.importada(ctx).exists()) }
+    var tocador by remember { mutableStateOf<MediaPlayer?>(null) }
+    var tocando by remember { mutableStateOf("") }      // id que está tocando
+    var carregando by remember { mutableStateOf("") }   // id que está baixando
+    var aviso by remember { mutableStateOf("") }
+    var mostrar by remember(pr.climaMusica) { mutableStateOf(8) }
+    fun parar() {
+        try { tocador?.release() } catch (_: Exception) {}
+        tocador = null
+        tocando = ""
+        carregando = ""
+    }
+    DisposableEffect(Unit) { onDispose { parar() } }
+
+    fun ouvir(id: String) {
+        val era = tocando == id || carregando == id
+        parar()
+        aviso = ""
+        if (era) return
+        carregando = id
+        escopo.launch {
+            val arq = withContext(Dispatchers.IO) { try { Musicas.paraOuvir(ctx, id, pr) } catch (_: Exception) { null } }
+            if (carregando != id) return@launch
+            if (arq == null) {
+                carregando = ""
+                aviso = tr("Não deu para carregar a música. Confira a internet.")
+                return@launch
+            }
             try {
-                ctx.contentResolver.openInputStream(uri)?.use { i -> Musicas.importada(ctx).outputStream().use { i.copyTo(it) } }
-                temImportada = true
-                pr.faixaMusica = "importada"
+                tocador = MediaPlayer().apply {
+                    setDataSource(arq.absolutePath)
+                    setOnCompletionListener { parar() }
+                    prepare()
+                    if (id == "importada" && pr.inicioMusica > 0) seekTo((pr.inicioMusica * 1000).toInt())
+                    start()
+                }
+                tocando = id
+                carregando = ""
             } catch (_: Exception) {
+                parar()
+                aviso = tr("Não deu para tocar esta música.")
             }
         }
     }
 
-    Text(tr("Clima"), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
-    Pilulas(Musicas.CLIMAS, pr.climaMusica) {
+    val importar = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) escopo.launch {
+            parar()
+            aviso = tr("Trazendo a música…")
+            val ok = withContext(Dispatchers.IO) { Musicas.importar(ctx, uri) }
+            aviso = if (ok) "" else tr("Não deu para abrir este arquivo.")
+            if (ok) {
+                temImportada = true
+                pr.faixaMusica = "importada"
+                pr.inicioMusica = 0f
+            }
+        }
+    }
+
+    val climas = remember { listOf("todas" to tr("Todas")) + Musicas.climas(ctx).map { it to tr(it) } }
+    RotuloPainel(tr("Estilo da música"))
+    Pilulas(climas, if (climas.any { it.first == pr.climaMusica }) pr.climaMusica else "todas") {
         pr.climaMusica = it
         if (pr.faixaMusica != "importada") pr.faixaMusica = "auto"
         parar()
     }
-    Text(tr("Música"), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
-    val opcoes = buildList {
-        add("auto" to tr("Surpresa (não repete)"))
-        if (temImportada) add("importada" to tr("Minha música"))
-        catalogo.filter { it.clima == pr.climaMusica }.forEach { add(it.id to it.nome) }
+
+    LinhaFaixa(tr("Surpresa"), tr("O app escolhe uma deste estilo, sem repetir a última"), pr.faixaMusica == "auto", null, { pr.faixaMusica = "auto"; pr.inicioMusica = -1f; parar() }, {})
+    if (temImportada) {
+        LinhaFaixa(
+            Musicas.nomeImportada(ctx).ifBlank { tr("Minha música") }, tr("Do seu celular"), pr.faixaMusica == "importada",
+            if (tocando == "importada") "tocando" else if (carregando == "importada") "carregando" else "parada",
+            { if (pr.faixaMusica != "importada") { pr.faixaMusica = "importada"; pr.inicioMusica = 0f } }, { ouvir("importada") },
+        )
     }
-    Pilulas(opcoes, pr.faixaMusica) {
-        pr.faixaMusica = it
-        parar()
+    val lista = remember(pr.climaMusica) { if (climas.any { it.first == pr.climaMusica } && pr.climaMusica != "todas") Musicas.doClima(ctx, pr.climaMusica) else Faixas.todas(ctx) }
+    // a escolhida aparece sempre, mesmo que esteja lá embaixo na lista
+    val visiveis = lista.take(mostrar).let { v -> v + lista.filter { it.id == pr.faixaMusica && it !in v } }
+    for (f in visiveis) {
+        LinhaFaixa(
+            f.nome, f.artista + " · " + tr(f.clima) + (if (f.dur > 0) " · " + minutos(f.dur) else ""), pr.faixaMusica == f.id,
+            if (tocando == f.id) "tocando" else if (carregando == f.id) "carregando" else "parada",
+            { if (pr.faixaMusica != f.id) { pr.faixaMusica = f.id; pr.inicioMusica = -1f } }, { ouvir(f.id) },
+        )
     }
-    val escopo = rememberCoroutineScope()
-    var aviso by remember { mutableStateOf("") }
-    val carregando = tr("Carregando a música...")
-    Row {
-        TextButton(onClick = {
-            if (tocador != null || aviso == carregando) {
-                parar()
-                aviso = ""
-            } else {
-                aviso = carregando
-                escopo.launch {
-                    val arq = withContext(Dispatchers.IO) {
-                        try {
-                            Musicas.arquivoParaOuvir(ctx, pr, catalogo)
-                        } catch (_: Exception) {
-                            null
-                        }
-                    }
-                    if (aviso != carregando) return@launch
-                    if (arq == null) {
-                        aviso = tr("Não deu para carregar a música. Confira a internet.")
-                        return@launch
-                    }
-                    try {
-                        tocador = MediaPlayer().apply {
-                            setDataSource(arq.absolutePath)
-                            setOnCompletionListener { parar() }
-                            prepare()
-                            start()
-                        }
-                        aviso = ""
-                    } catch (_: Exception) {
-                        parar()
-                        aviso = tr("Não deu para tocar esta música.")
-                    }
-                }
-            }
-        }) { Text(if (tocador != null) tr("Parar") else if (aviso == carregando) tr("Cancelar") else tr("Ouvir"), color = p.roxoTexto) }
-        TextButton(onClick = { importar.launch("audio/*") }) { Text(tr("Importar do celular"), color = p.roxoTexto) }
+    if (mostrar < lista.size) {
+        TextButton(onClick = { mostrar += 12 }, modifier = Modifier.fillMaxWidth()) {
+            Text(tr("Ver mais músicas ({0})", lista.size - mostrar), color = p.roxoTexto, fontWeight = FontWeight.SemiBold)
+        }
     }
     if (aviso.isNotEmpty()) Text(aviso, color = p.textoSuave, fontSize = 13.sp)
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton(onClick = { importar.launch("audio/*") }) { Text(tr("Música do celular"), color = p.roxoTexto) }
+        TextButton(onClick = { importar.launch("video/*") }) { Text(tr("Som de um vídeo"), color = p.roxoTexto) }
+    }
+    CartaoSomEmAlta()
+
+    Divisor()
+    val escolhida = remember(pr.faixaMusica) { Faixas.porId(ctx, pr.faixaMusica) }
+    if (escolhida != null && escolhida.dur > 20) {
+        val agora = Musicas.comeco(escolhida, pr).toFloat()
+        LinhaTempo(tr("Começar a música em"), agora, 0f..(escolhida.dur.toFloat() - 10f)) { pr.inicioMusica = it }
+        if (pr.inicioMusica >= 0) TextButton(onClick = { pr.inicioMusica = -1f }) { Text(tr("Voltar para a melhor parte"), color = p.roxoTexto) }
+    } else if (pr.faixaMusica == "importada") {
+        LinhaTempo(tr("Começar a música em"), pr.inicioMusica.coerceAtLeast(0f), 0f..180f) { pr.inicioMusica = it }
+    }
     LinhaSlider(tr("Volume da música"), pr.volumeMusica, { pr.volumeMusica = it })
     LinhaSwitch(tr("Abaixar quando falar"), tr("A música fica baixinha enquanto você fala"), pr.abaixarMusica) { pr.abaixarMusica = it }
+}
+
+/** Os hits do TikTok têm dono: só dá para usar dentro do próprio TikTok ou Instagram. Aqui explica como. */
+@Composable
+private fun CartaoSomEmAlta() {
+    val p = LocalPaleta.current
+    val ctx = LocalContext.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(p.superficie2)
+            .padding(12.dp),
+    ) {
+        Icon(Icons.Outlined.Whatshot, contentDescription = null, tint = p.roxoTexto, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(tr("Quer o som que está bombando?"), color = p.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                tr("Música famosa tem dono, e o vídeo pode ficar mudo se vier com ela colada. Exporte sem música e escolha o som dentro do TikTok ou do Instagram na hora de postar: lá é liberado e ainda ajuda a entregar."),
+                color = p.textoSuave, fontSize = 13.sp, lineHeight = 18.sp,
+            )
+            Text(
+                tr("Ver sons em alta no TikTok"), color = p.roxoTexto, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { abrirLink(ctx, "https://www.tiktok.com/search?q=som%20em%20alta") }.padding(vertical = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LinhaFaixa(nome: String, detalhe: String, escolhida: Boolean, som: String?, aoEscolher: () -> Unit, aoOuvir: () -> Unit) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (escolhida) p.roxoClaro else p.fundo)
+            .border(1.dp, if (escolhida) p.roxo else p.borda, RoundedCornerShape(14.dp))
+            .clickable { aoEscolher() }
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(if (som == "tocando") p.roxo else p.superficie2)
+                .clickable(enabled = som != null) { aoOuvir() },
+            contentAlignment = Alignment.Center,
+        ) {
+            when (som) {
+                "carregando" -> CircularProgressIndicator(color = p.roxoTexto, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                "tocando" -> Icon(Icons.Outlined.Pause, contentDescription = tr("Parar"), tint = Color.White, modifier = Modifier.size(20.dp))
+                "parada" -> Icon(Icons.Outlined.PlayArrow, contentDescription = tr("Ouvir"), tint = p.texto, modifier = Modifier.size(20.dp))
+                else -> Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = p.texto, modifier = Modifier.size(20.dp))
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(nome, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(detalhe, color = p.textoSuave, fontSize = 12.sp, maxLines = 1)
+        }
+        if (escolhida) {
+            Spacer(Modifier.height(1.dp))
+            Icon(Icons.Outlined.Check, contentDescription = null, tint = p.roxoTexto, modifier = Modifier.size(20.dp))
+        }
+    }
 }

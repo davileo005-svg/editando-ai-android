@@ -1,0 +1,452 @@
+package ai.editando.app.ui
+
+import ai.editando.app.Preferencias
+import ai.editando.app.tr
+import ai.editando.app.Mixagem
+import android.graphics.Bitmap
+import android.media.MediaPlayer
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** O painel de cada aba do editor. [foto] é um quadro do vídeo da pessoa, para mostrar filtros e efeitos nele. */
+@Composable
+fun PainelFerramenta(f: Ferramenta, pr: Projeto, prefs: Preferencias, foto: Bitmap?) {
+    // quadro pequeno: as miniaturas não precisam do vídeo em tamanho cheio
+    val mini = remember(foto) {
+        foto?.let { b -> try { Bitmap.createScaledBitmap(b, 200, (200f * b.height / b.width).toInt().coerceAtLeast(1), true) } catch (_: Throwable) { null } }
+    }
+    when (f) {
+        Ferramenta.Legendas -> PainelLegendas(pr, prefs)
+        Ferramenta.Cortes -> PainelCortes(pr)
+        Ferramenta.Titulos -> PainelTitulos(pr)
+        Ferramenta.Efeitos -> PainelEfeitos(pr, mini)
+        Ferramenta.Musica -> PainelMusica(pr)
+        Ferramenta.Audio -> PainelAudio(pr)
+        Ferramenta.Cor -> PainelCor(pr, mini)
+        Ferramenta.Zoom -> PainelZoom(pr)
+        Ferramenta.Velocidade -> PainelVelocidade(pr)
+        Ferramenta.Formato -> PainelFormato(pr)
+        Ferramenta.Marca -> PainelMarca(pr)
+    }
+}
+
+@Composable
+private fun PainelLegendas(pr: Projeto, prefs: Preferencias) {
+    LinhaSwitch(tr("Legendas animadas"), tr("Liga ou desliga as legendas. Elas aparecem junto com a fala, palavra por palavra."), pr.legendas) { pr.legendas = it }
+    if (!pr.legendas) return
+    RotuloPainel(tr("Visual da legenda"))
+    CartoesDe(VisuaisLegenda.TODOS, pr.visualLegenda, 122.dp, 74.dp, { pr.visualLegenda = it }) { o ->
+        val chave = "leg|${o.id}|${pr.estilo}|${pr.corDestaque}|${pr.corTextoLegenda}|${pr.fonteLegenda}|${FontesLegenda.pronta(pr.fonteLegenda)}|${pr.caixaAlta}|${pr.fontesProntas}"
+        Amostra(chave) { Amostras.legenda(prefs, o.id, pr) }
+    }
+    if (pr.visualLegenda != "palavra") {
+        RotuloPainel(tr("Como a frase entra"))
+        PilulasDe(VisuaisLegenda.ANIMACOES, pr.animacaoLegenda) { pr.animacaoLegenda = it }
+        RotuloPainel(tr("Palavras por vez"))
+        Pilulas(listOf("auto" to tr("Automático"), "2" to tr("Até 2"), "3" to tr("Até 3"), "4" to tr("Até 4"), "6" to tr("Até 6"), "9" to tr("Frase inteira")), pr.palavrasPorVez) { pr.palavrasPorVez = it }
+    }
+    Divisor()
+    RotuloPainel(tr("Cor do destaque"))
+    BolinhasCor(VisuaisLegenda.CORES, pr.corDestaque) { pr.corDestaque = it }
+    if (pr.corDestaque == "padrao") Explicacao(tr("A cor que combina com o estilo escolhido. As outras mudam a cor da palavra falada e das palavras-chave."))
+    RotuloPainel(tr("Cor das letras"))
+    BolinhasCor(VisuaisLegenda.CORES_TEXTO, pr.corTextoLegenda) { pr.corTextoLegenda = it }
+    RotuloPainel(tr("Fonte"))
+    Pilulas(
+        FontesLegenda.OPCOES.map { it.id to it.nome },
+        pr.fonteLegenda,
+        explicacoes = FontesLegenda.OPCOES.associate { it.id to it.explicacao },
+    ) { pr.fonteLegenda = it }
+    RotuloPainel(tr("Tamanho"))
+    Pilulas(
+        listOf("pp" to tr("Mínima"), "p" to tr("Pequena"), "m" to tr("Média"), "g" to tr("Grande"), "gg" to tr("Gigante")),
+        pr.tamanhoLegenda,
+        explicacoes = mapOf(
+            "pp" to tr("A menor de todas: discreta, quase não tampa o vídeo."),
+            "p" to tr("Pequena, para vídeos com bastante coisa na tela."),
+            "m" to tr("Tamanho padrão, fácil de ler no celular."),
+            "g" to tr("Grande, para chamar bastante atenção."),
+            "gg" to tr("Enorme: a legenda vira a estrela do vídeo."),
+        ),
+    ) { pr.tamanhoLegenda = it }
+    Divisor()
+    RotuloPainel(tr("Posição"))
+    Pilulas(
+        listOf(
+            "cima" to tr("Em cima"), "meio" to tr("Meio"), "esquerda" to tr("Meio-esquerda"),
+            "direita" to tr("Meio-direita"), "meio_baixo" to tr("Meio-baixo"), "baixo" to tr("Embaixo"),
+        ),
+        pr.posicaoLegenda,
+        explicacoes = mapOf(
+            "cima" to tr("Legenda na parte de cima da tela. Boa quando você aparece da cintura pra baixo."),
+            "meio" to tr("Bem no centro da tela, chama mais atenção."),
+            "esquerda" to tr("No meio da altura, encostada do lado esquerdo. Use quando você está do lado direito do vídeo."),
+            "direita" to tr("No meio da altura, encostada do lado direito. Use quando você está do lado esquerdo do vídeo."),
+            "meio_baixo" to tr("Entre o meio e embaixo: não tampa o rosto e fica longe dos botões do Reels e do TikTok."),
+            "baixo" to tr("Na parte de baixo, como legenda de filme."),
+        ),
+    ) { pr.posicaoLegenda = it; pr.alturaLegenda = 0f }
+    LinhaAjuste(tr("Subir ou descer um pouco"), pr.alturaLegenda) { pr.alturaLegenda = it }
+    Divisor()
+    LinhaSwitch(tr("Letras maiúsculas"), tr("Escreve a legenda toda em LETRAS GRANDES."), pr.caixaAlta) { pr.caixaAlta = it }
+    LinhaSwitch(tr("Palavras-chave em destaque"), tr("Números, preços e palavras fortes ganham cor"), pr.palavrasChave) { pr.palavrasChave = it }
+    LinhaSwitch(tr("Emojis automáticos"), tr("Coloca um emoji nas frases mais fortes"), pr.emojis) { pr.emojis = it }
+}
+
+private fun tempoCurto(s: Double) = "%d:%02d".format(s.toInt() / 60, s.toInt() % 60)
+
+@Composable
+private fun PainelCortes(pr: Projeto) {
+    pr.resumoCortes?.let { (n, antes, depois) ->
+        Explicacao(if (n == 0) tr("Nenhum corte com estas opções. O vídeo fica com {0}.", tempoCurto(depois)) else tr("{0} cortes: de {1} para {2}.", n, tempoCurto(antes), tempoCurto(depois)))
+    }
+    LinhaSwitch(tr("Cortar pausas"), tr("Tira os silêncios e deixa o ritmo rápido"), pr.cortarPausas) { pr.cortarPausas = it }
+    if (pr.cortarPausas) {
+        RotuloPainel(tr("Intensidade dos cortes"))
+        Pilulas(
+            listOf("minimo" to tr("Mínima"), "leve" to tr("Leve"), "normal" to tr("Normal"), "forte" to tr("Forte"), "turbo" to tr("Turbo")),
+            pr.intensidadeCortes,
+            explicacoes = mapOf(
+                "minimo" to tr("Corta só os silêncios muito longos."),
+                "leve" to tr("Corta só as pausas longas. O vídeo fica mais natural."),
+                "normal" to tr("Corta as pausas comuns. Ritmo bom para Reels e TikTok."),
+                "forte" to tr("Corta até as pausas curtas. Fica bem rápido, sem respiro."),
+                "turbo" to tr("Corta quase todo respiro. Uma fala emenda na outra."),
+            ),
+        ) { pr.intensidadeCortes = it }
+        LinhaSlider(tr("Respiro entre as falas"), pr.respiroCortes, { pr.respiroCortes = it })
+    }
+    Divisor()
+    LinhaSwitch(tr("Tirar \"éé\", \"hum\" e \"tipo\""), tr("Remove as palavras de enrolação"), pr.tirarMuletas) { pr.tirarMuletas = it }
+    LinhaSwitch(tr("Tirar \"né\", \"tá\", \"aí\" e \"então\""), tr("Só quando a palavra está solta entre pausas"), pr.tirarVicios) { pr.tirarVicios = it }
+    LinhaSwitch(tr("Tirar repetições"), tr("Remove gaguejadas como \"eu eu\""), pr.tirarRepeticoes) { pr.tirarRepeticoes = it }
+    Divisor()
+    RotuloPainel(tr("Transição nos cortes"))
+    PilulasDe(Transicoes.TODAS, pr.transicaoCorte) { pr.transicaoCorte = it }
+}
+
+@Composable
+private fun PainelTitulos(pr: Projeto) {
+    LinhaSwitch(tr("Título no início"), tr("Aparece nos primeiros segundos para prender a atenção"), pr.titulo) { pr.titulo = it }
+    if (pr.titulo) {
+        CampoTexto(pr.textoTitulo, tr("Deixe vazio para usar o começo da fala")) { pr.textoTitulo = it }
+        FrasesProntas(
+            listOf(
+                tr("Ninguém te conta isso"), tr("Pare de fazer isso agora"), tr("3 erros que todo mundo comete"), tr("Eu queria saber disso antes"),
+                tr("Assista até o final"), tr("O segredo que mudou tudo"), tr("Você está fazendo errado"), tr("Isso vai te surpreender"), tr("Antes e depois"), tr("Parte 1"),
+            ),
+        ) { pr.textoTitulo = it }
+        AjustesTitulo(pr.configTitulo, chamada = false)
+    }
+    Divisor()
+    LinhaSwitch(tr("Chamada no final"), tr("Ex.: \"Siga para mais dicas\""), pr.chamadaFinal) { pr.chamadaFinal = it }
+    if (pr.chamadaFinal) {
+        CampoTexto(pr.textoChamada, tr("Texto da chamada")) { pr.textoChamada = it }
+        FrasesProntas(
+            listOf(
+                tr("Siga para mais dicas"), tr("Salva para ver depois"), tr("Comenta EU QUERO"), tr("Link na bio"), tr("Manda para um amigo"),
+                tr("Segue para a parte 2"), tr("Chama no WhatsApp"), tr("Qual você escolhe?"),
+            ),
+        ) { pr.textoChamada = it }
+        AjustesTitulo(pr.configChamada, chamada = true)
+    }
+}
+
+@Composable
+private fun PainelEfeitos(pr: Projeto, foto: Bitmap?) {
+    RotuloPainel(tr("Efeito no vídeo"))
+    CartoesDe(EfeitosVisuais.TODOS, pr.efeitoVisual, 84.dp, 112.dp, { pr.efeitoVisual = it }) { o ->
+        Amostra("ef|${o.id}|${foto?.hashCode() ?: 0}") { Amostras.efeito(o.id, foto, 80f) }
+    }
+    if (pr.efeitoVisual != "nenhum") LinhaSlider(tr("Força do efeito"), pr.forcaEfeito, { pr.forcaEfeito = it })
+    RotuloPainel(tr("Barra de progresso"))
+    Pilulas(
+        listOf("nenhuma" to tr("Sem barra"), "cima" to tr("Em cima"), "baixo" to tr("Embaixo")), pr.barraProgresso,
+        explicacoes = mapOf(
+            "cima" to tr("Uma barra que enche conforme o vídeo passa. Ajuda a pessoa a ficar até o fim."),
+            "baixo" to tr("Uma barra que enche conforme o vídeo passa. Ajuda a pessoa a ficar até o fim."),
+        ),
+    ) { pr.barraProgresso = it }
+    Divisor()
+    LinhaSwitch(tr("Efeitos sonoros"), tr("Sons nas transições e nos momentos fortes"), pr.sfx) { pr.sfx = it }
+    if (pr.sfx) {
+        RotuloPainel(tr("Pacote de sons"))
+        PilulasDe(SonsEfeito.KITS, pr.kitSons) { pr.kitSons = it }
+        BotaoOuvir(tr("Ouvir este pacote"), pr.kitSons) { ctx ->
+            // uma amostra na ordem em que aparecem num vídeo
+            val taxa = 44100
+            val mix = Mixagem(taxa, 3.4)
+            listOf("whoosh1" to 0.0, "impacto" to 0.55, "clique" to 1.15, "swoosh2" to 1.6, "ding1" to 2.3).forEach { (n, t) -> mix.somar(SonsEfeito.carregar(ctx, pr.kitSons, n, taxa), t, 0.8f) }
+            mix.dados to taxa
+        }
+        RotuloPainel(tr("Quantidade"))
+        Pilulas(listOf("pouco" to tr("Poucos"), "normal" to tr("Normal"), "muito" to tr("Muitos")), pr.quantidadeSfx) { pr.quantidadeSfx = it }
+        LinhaSlider(tr("Volume dos efeitos"), pr.volumeSfx, { pr.volumeSfx = it })
+        LinhaSwitch(tr("Transições (whoosh)"), tr("Um \"vush\" nos cortes e nas trocas de cena."), pr.sfxTransicoes) { pr.sfxTransicoes = it }
+        LinhaSwitch(tr("Impacto nos destaques"), tr("Uma batida nos momentos fortes da fala."), pr.sfxImpacto) { pr.sfxImpacto = it }
+        LinhaSwitch(tr("Clique nas palavras"), tr("Um clique baixinho quando aparece uma palavra-chave."), pr.sfxCliques) { pr.sfxCliques = it }
+    }
+}
+
+/** Botão que prepara um som e toca. Se a opção mudar ([chave]), para. */
+@Composable
+private fun BotaoOuvir(texto: String, chave: String, preparar: (android.content.Context) -> Pair<FloatArray, Int>?) {
+    val ctx = LocalContext.current
+    val escopo = rememberCoroutineScope()
+    var estado by remember { mutableStateOf("parado") }
+    var tocador by remember { mutableStateOf<MediaPlayer?>(null) }
+    fun parar() {
+        try { tocador?.release() } catch (_: Exception) {}
+        tocador = null
+        if (estado != "erro") estado = "parado"
+    }
+    DisposableEffect(chave) { onDispose { parar() } }
+    BotaoPainel(
+        when (estado) { "preparando" -> tr("Preparando…"); "tocando" -> tr("Parar"); "erro" -> tr("Não deu para tocar. Tentar de novo"); else -> texto },
+    ) {
+        if (estado == "tocando") { parar(); return@BotaoPainel }
+        if (estado == "preparando") return@BotaoPainel
+        estado = "preparando"
+        escopo.launch {
+            val arq = withContext(Dispatchers.Default) {
+                try {
+                    preparar(ctx)?.let { (dados, taxa) ->
+                        val m = Mixagem(taxa, dados.size.toDouble() / taxa)
+                        m.somar(dados, 0.0, 1f)
+                        File(ctx.cacheDir, "amostra_som.wav").also { m.salvarWav(it) }
+                    }
+                } catch (_: Throwable) {
+                    null
+                }
+            }
+            if (arq == null) { estado = "erro"; return@launch }
+            try {
+                tocador = MediaPlayer().apply {
+                    setDataSource(arq.absolutePath)
+                    setOnCompletionListener { parar() }
+                    prepare()
+                    start()
+                }
+                estado = "tocando"
+            } catch (_: Exception) {
+                estado = "erro"
+            }
+        }
+    }
+}
+
+@Composable
+private fun PainelAudio(pr: Projeto) {
+    RotuloPainel(tr("Voz"))
+    PilulasDe(Vozes.TODAS, pr.vozEfeito) { pr.vozEfeito = it }
+    if (pr.cacheAudio != null) {
+        BotaoOuvir(tr("Ouvir a minha voz assim"), "${pr.vozEfeito}|${pr.reduzirRuido}|${pr.forcaRuido}|${pr.melhorarVoz}|${pr.removerEco}") {
+            Vozes.amostra(pr)?.let { it to 16000 }
+        }
+    }
+    Explicacao(tr("Na prévia lá em cima toca o som original. A voz tratada entra no vídeo pronto."))
+    LinhaSlider(tr("Volume da voz"), pr.volumeVoz, { pr.volumeVoz = it }, 0f..200f)
+    if (pr.volumeVoz < 1f) Explicacao(tr("Com a voz em 0%, o som gravado some do vídeo e ficam só a música e os efeitos."))
+    Divisor()
+    LinhaSwitch(tr("Melhorar voz"), tr("Voz mais clara e presente"), pr.melhorarVoz) { pr.melhorarVoz = it }
+    LinhaSwitch(tr("Reduzir ruído"), tr("Tira chiado, ventilador e barulho de fundo"), pr.reduzirRuido) { pr.reduzirRuido = it }
+    if (pr.reduzirRuido) {
+        LinhaSegmentos(
+            tr("Força da limpeza"), null,
+            listOf("leve" to tr("Leve"), "medio" to tr("Média"), "forte" to tr("Forte")), pr.forcaRuido,
+            explicacoes = mapOf(
+                "leve" to tr("Para gravação que já está boa: tira só um chiado."),
+                "medio" to tr("Tira ventilador e barulho de rua sem mexer na voz."),
+                "forte" to tr("Para lugar muito barulhento. A voz pode mudar um pouquinho."),
+            ),
+        ) { pr.forcaRuido = it }
+    }
+    LinhaSwitch(tr("Nivelar volume"), tr("Volume igual ao das redes sociais"), pr.nivelarVolume) { pr.nivelarVolume = it }
+    LinhaSwitch(tr("Remover eco"), tr("Para gravações em lugar vazio"), pr.removerEco) { pr.removerEco = it }
+}
+
+@Composable
+private fun PainelCor(pr: Projeto, foto: Bitmap?) {
+    RotuloPainel(tr("Filtro"))
+    CartoesDe(Filtros.TODOS.map { Escolha(it.id, it.nome, it.explicacao) }, pr.filtro, 84.dp, 106.dp, { pr.filtro = it }) { o ->
+        FotoComFiltro(foto, Filtros.soFiltro(o.id, 100f))
+    }
+    if (pr.filtro != "natural") LinhaSlider(tr("Intensidade"), pr.intensidadeFiltro, { pr.intensidadeFiltro = it })
+    Divisor()
+    LinhaSwitch(tr("Correção automática"), tr("Arruma brilho, contraste e vídeo de iPhone (HDR)"), pr.corAuto) { pr.corAuto = it }
+    LinhaAjuste(tr("Brilho"), pr.brilho) { pr.brilho = it }
+    LinhaAjuste(tr("Contraste"), pr.contraste) { pr.contraste = it }
+    LinhaAjuste(tr("Saturação"), pr.saturacao) { pr.saturacao = it }
+    LinhaAjuste(tr("Temperatura (frio e quente)"), pr.temperatura) { pr.temperatura = it }
+    LinhaAjuste(tr("Desbotar"), pr.desbotado, 0f..100f) { pr.desbotado = it }
+    LinhaAjuste(tr("Bordas escuras"), pr.vinheta, 0f..100f) { pr.vinheta = it }
+}
+
+@Composable
+private fun PainelZoom(pr: Projeto) {
+    LinhaSwitch(tr("Zoom dinâmico"), tr("Troca o enquadramento no ritmo da fala"), pr.zoom) { pr.zoom = it }
+    if (pr.zoom) {
+        RotuloPainel(tr("Tipo de zoom"))
+        PilulasDe(TiposZoom.TODOS, pr.tipoZoom) { pr.tipoZoom = it }
+        RotuloPainel(tr("Intensidade"))
+        Pilulas(
+            listOf("suave" to tr("Suave"), "medio" to tr("Médio"), "forte" to tr("Forte"), "maximo" to tr("Máximo")),
+            pr.intensidadeZoom,
+            explicacoes = mapOf(
+                "suave" to tr("Aproxima pouquinho. Quase não se percebe, mas dá movimento."),
+                "medio" to tr("Aproximação que se nota, sem exagero."),
+                "forte" to tr("Aproxima bastante: efeito forte nos momentos importantes."),
+                "maximo" to tr("Bem de perto. Para vídeo engraçado ou de impacto."),
+            ),
+        ) { pr.intensidadeZoom = it }
+        LinhaSwitch(tr("Tremida nos destaques"), tr("Um leve tremor nos momentos fortes"), pr.tremida) { pr.tremida = it }
+    }
+    Divisor()
+    LinhaSwitch(
+        tr("Câmera segue o rosto"),
+        tr("O rosto fica sempre no centro, a câmera anda junto com você. Dá para ver na prévia lá em cima."),
+        pr.seguirRosto,
+    ) { pr.seguirRosto = it }
+    if (pr.seguirRosto) {
+        LinhaSegmentos(
+            tr("Como a câmera segue"), null,
+            listOf("suave" to tr("Suave"), "medio" to tr("Médio"), "forte" to tr("Forte")),
+            pr.nivelRosto,
+            explicacoes = mapOf(
+                "suave" to tr("Aproxima pouco e a câmera anda devagar, com cara de filme. Bom para vídeos calmos."),
+                "medio" to tr("Aproxima mais e acompanha cada movimento sem tranco. O mais usado."),
+                "forte" to tr("Rosto grande e travado no centro, sempre do mesmo tamanho, mesmo se você chegar perto ou se afastar."),
+            ),
+        ) { pr.nivelRosto = it }
+        if (pr.rostoPronto >= 0 && pr.cacheRosto == null) {
+            Text(tr("Procurando o seu rosto no vídeo… a prévia lá em cima já vai mostrar."), color = LocalPaleta.current.textoSuave, fontSize = 13.sp)
+        } else if (pr.rostoPronto >= 0 && pr.cacheRosto?.second == null) {
+            Text(tr("Não achei um rosto nesse vídeo. A câmera fica parada."), color = LocalPaleta.current.textoSuave, fontSize = 13.sp)
+        }
+    }
+    PainelVariasPessoas(pr)
+}
+
+@Composable
+private fun PainelVelocidade(pr: Projeto) {
+    RotuloPainel(tr("Velocidade do vídeo"))
+    Pilulas(
+        listOf(
+            "0.5" to "0,5x", "0.75" to "0,75x", "0.9" to "0,9x", "1.0" to "1x", "1.1" to "1,1x", "1.2" to "1,2x", "1.3" to "1,3x", "1.4" to "1,4x",
+            "1.5" to "1,5x", "1.75" to "1,75x", "2.0" to "2x", "2.5" to "2,5x", "3.0" to "3x",
+        ),
+        pr.velocidade,
+        explicacoes = mapOf(
+            "0.5" to tr("Câmera lenta: metade da velocidade."),
+            "0.75" to tr("Um pouco lento, bom para mostrar um detalhe."),
+            "0.9" to tr("Quase normal, para quem fala muito rápido."),
+            "1.0" to tr("Velocidade normal, do jeito que você gravou."),
+            "1.1" to tr("Um pouquinho mais rápido. Quase ninguém percebe."),
+            "1.2" to tr("Deixa a fala mais dinâmica sem ficar estranha. A mais usada."),
+            "1.3" to tr("Rápido. Bom para quem fala devagar."),
+            "1.4" to tr("Bem dinâmico, no limite do confortável para ouvir."),
+            "1.5" to tr("Bem rápido. A voz começa a ficar diferente."),
+            "1.75" to tr("Muito rápido, para resumo e bastidores."),
+            "2.0" to tr("O dobro da velocidade. Bom para mostrar um processo."),
+            "2.5" to tr("Acelerado, como receita e faça você mesmo."),
+            "3.0" to tr("Bem acelerado. A fala já não dá para entender direito."),
+        ),
+    ) { pr.velocidade = it }
+    pr.resumoCortes?.let { (_, antes, depois) -> Text(tr("Duração: de {0} para {1}", tempoCurto(antes), tempoCurto(depois)), color = LocalPaleta.current.textoSuave, fontSize = 13.sp) }
+    if (pr.velocidade != "1.0") {
+        LinhaSwitch(tr("Manter o tom da voz"), tr("Desligado, a voz afina quando acelera e engrossa quando fica lento"), pr.manterTom) { pr.manterTom = it }
+    }
+}
+
+@Composable
+private fun PainelFormato(pr: Projeto) {
+    RotuloPainel(tr("Formato"))
+    Pilulas(
+        listOf(
+            "9:16" to tr("9:16 Reels/TikTok"), "4:5" to tr("4:5 Retrato"), "3:4" to tr("3:4 Grade do Instagram"), "1:1" to tr("1:1 Feed"),
+            "16:9" to tr("16:9 YouTube"), "2:3" to tr("2:3 Pinterest"), "21:9" to tr("21:9 Cinema"),
+        ),
+        pr.formato,
+        explicacoes = mapOf(
+            "9:16" to tr("Em pé, tela cheia no celular. Para Reels, TikTok e Shorts."),
+            "1:1" to tr("Quadrado, para o feed do Instagram."),
+            "4:5" to tr("Retrato, ocupa mais espaço no feed do Instagram."),
+            "3:4" to tr("O formato das miniaturas do perfil novo do Instagram: não corta na grade."),
+            "16:9" to tr("Deitado, para YouTube e computador."),
+            "2:3" to tr("Em pé, do jeito que o Pinterest gosta."),
+            "21:9" to tr("Bem largo, como tela de cinema."),
+        ),
+    ) { pr.formato = it }
+    RotuloPainel(tr("Quando o vídeo não for do mesmo formato"))
+    PilulasDe(FundosFormato.TODOS, pr.fundoFormato) { pr.fundoFormato = it }
+    if (FundosFormato.pintado(pr.fundoFormato)) {
+        RotuloPainel(tr("Cor do fundo"))
+        BolinhasCor(FundosFormato.CORES, pr.corFundo) { pr.corFundo = it }
+    }
+    if (!pr.seguirRosto) PainelVariasPessoas(pr)
+}
+
+@Composable
+private fun PainelMarca(pr: Projeto) {
+    val ctx = LocalContext.current
+    val escopo = rememberCoroutineScope()
+    var aviso by remember { mutableStateOf("") }
+    val escolherLogo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) escopo.launch {
+            val f = withContext(Dispatchers.IO) { MarcaDagua.guardarLogo(ctx, uri) }
+            aviso = if (f == null) tr("Não deu para abrir esta imagem.") else ""
+            if (f != null) pr.logoMarca = f
+        }
+    }
+    LinhaSwitch(tr("Marca d'água"), tr("Seu @ ou a sua logo no vídeo"), pr.marca) { pr.marca = it }
+    if (!pr.marca) return
+    CampoTexto(pr.textoMarca, tr("@seuperfil")) { pr.textoMarca = it }
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        BotaoPainel(if (pr.logoMarca.isBlank()) tr("Colocar minha logo") else tr("Trocar a logo")) {
+            escolherLogo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        if (pr.logoMarca.isNotBlank()) BotaoPainel(tr("Tirar a logo")) { pr.logoMarca = "" }
+    }
+    if (aviso.isNotEmpty()) Explicacao(aviso)
+    RotuloPainel(tr("Toque onde ela deve ficar"))
+    GradeLugares(MarcaDagua.LUGARES, pr.posicaoMarca, proporcao(pr.formato)) { pr.posicaoMarca = it }
+    LinhaSwitch(tr("Passear pelos cantos"), tr("Troca de canto a cada 5 segundos: fica difícil alguém cortar o seu @"), pr.posicaoMarca == "passeia") { pr.posicaoMarca = if (it) "passeia" else "bd" }
+    if (pr.textoMarca.isNotBlank()) {
+        RotuloPainel(tr("Visual"))
+        PilulasDe(MarcaDagua.VISUAIS, pr.visualMarca) { pr.visualMarca = it }
+        RotuloPainel(tr("Cor"))
+        BolinhasCor(MarcaDagua.CORES_MARCA, pr.corMarca) { pr.corMarca = it }
+        RotuloPainel(tr("Fonte"))
+        Pilulas(FontesLegenda.OPCOES.map { it.id to (if (it.id == "padrao") tr("Padrão") else it.nome) }, pr.fonteMarca) { pr.fonteMarca = it }
+    }
+    LinhaSlider(tr("Tamanho"), pr.tamanhoMarca, { pr.tamanhoMarca = it }, 50f..300f)
+    LinhaSlider(tr("Transparência (100% = cheia)"), pr.opacidadeMarca, { pr.opacidadeMarca = it }, 20f..100f)
+}
+
+@Composable
+private fun PainelVariasPessoas(pr: Projeto) {
+    if (!(pr.seguirRosto || pr.fundoFormato == "rosto")) return
+    val r = pr.rostoPronto // atualiza quando termina de procurar os rostos
+    val varias = r >= 0 && pr.cacheRosto?.second?.variasPessoas == true
+    Divisor()
+    RotuloPainel(if (varias) tr("Tem mais de uma pessoa no vídeo. Seguir:") else tr("Se tiver mais de uma pessoa, seguir:"))
+    Pilulas(Rosto.OPCOES_QUEM, pr.quemSeguir, explicacoes = Rosto.EXPLICA_QUEM) { pr.quemSeguir = it }
+}

@@ -8,7 +8,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 9.119,
-"bpm": 98.97
+"bpm": 98.97,
+"dur": 163
 },
 {
 "id": "good-vibes",
@@ -19,7 +20,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 10.702,
-"bpm": 90.01
+"bpm": 90.01,
+"dur": 192
 },
 {
 "id": "fresh-fit",
@@ -30,7 +32,8 @@
 "kbps": 320,
 "desloca": 1017,
 "inicio": 15.034,
-"bpm": 80.0
+"bpm": 80.0,
+"dur": 163
 },
 {
 "id": "falling-in-love",
@@ -41,7 +44,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 9.63,
-"bpm": 100.0
+"bpm": 100.0,
+"dur": 163
 },
 {
 "id": "puppy-love",
@@ -52,7 +56,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 21.022,
-"bpm": 79.97
+"bpm": 79.97,
+"dur": 150
 },
 {
 "id": "city-lights",
@@ -63,7 +68,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 21.365,
-"bpm": 90.0
+"bpm": 90.0,
+"dur": 277
 },
 {
 "id": "happy-dance",
@@ -74,7 +80,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 10.537,
-"bpm": 119.96
+"bpm": 119.96,
+"dur": 156
 },
 {
 "id": "bouncing",
@@ -85,7 +92,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 6.047,
-"bpm": 120.01
+"bpm": 120.01,
+"dur": 88
 },
 {
 "id": "sad-boi",
@@ -96,7 +104,8 @@
 "kbps": 320,
 "desloca": 1017,
 "inicio": 13.175,
-"bpm": 79.98
+"bpm": 79.98,
+"dur": 163
 },
 {
 "id": "morning-coffee",
@@ -107,7 +116,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 11.674,
-"bpm": 84.98
+"bpm": 84.98,
+"dur": 192
 },
 {
 "id": "back-in-the-80s",
@@ -118,7 +128,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 11.036,
-"bpm": 119.98
+"bpm": 119.98,
+"dur": 240
 },
 {
 "id": "legends",
@@ -129,7 +140,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 46.884,
-"bpm": 129.99
+"bpm": 129.99,
+"dur": 210
 },
 {
 "id": "first-snow",
@@ -140,7 +152,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 13.931,
-"bpm": 81.96
+"bpm": 81.96,
+"dur": 174
 },
 {
 "id": "windows-down",
@@ -151,7 +164,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 10.387,
-"bpm": 109.97
+"bpm": 109.97,
+"dur": 166
 },
 {
 "id": "everything-dreamed",
@@ -162,7 +176,8 @@
 "kbps": 320,
 "desloca": 0,
 "inicio": 14.145,
-"bpm": 81.92
+"bpm": 81.92,
+"dur": 220
 },
 {
 "id": "vintage",
@@ -173,7 +188,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 12.028,
-"bpm": 80.0
+"bpm": 80.0,
+"dur": 174
 },
 {
 "id": "night-driving",
@@ -184,7 +200,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 10.189,
-"bpm": 95.13
+"bpm": 95.13,
+"dur": 131
 },
 {
 "id": "sunny-afternoon",
@@ -195,7 +212,8 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 19.241,
-"bpm": 100.1
+"bpm": 100.1,
+"dur": 115
 },
 {
 "id": "make-money",
@@ -206,7 +224,8 @@
 "kbps": 320,
 "desloca": 0,
 "inicio": 10.846,
-"bpm": 127.33
+"bpm": 127.33,
+"dur": 224
 },
 {
 "id": "romantic-inspiration",
@@ -217,7 +236,8 @@
 "kbps": 320,
 "desloca": 0,
 "inicio": 14.645,
-"bpm": 99.96
+"bpm": 99.96,
+"dur": 150
 },
 {
 "id": "nostalgic-piano",
@@ -228,7 +248,8 @@
 "kbps": 320,
 "desloca": 0,
 "inicio": 0.412,
-"bpm": 120.13
+"bpm": 120.13,
+"dur": 196
 },
 {
 "id": "happy-ukulele",
@@ -239,7 +260,8 @@
 "kbps": 320,
 "desloca": 4153,
 "inicio": 10.398,
-"bpm": 130.0
+"bpm": 130.0,
+"dur": 123
 },
 {
 "id": "merry-christmas",
@@ -250,7 +272,8 @@
 "kbps": 320,
 "desloca": 0,
 "inicio": 5.269,
-"bpm": 75.03
+"bpm": 75.03,
+"dur": 87
 },
 {
 "id": "kids",
@@ -261,6 +284,967 @@
 "kbps": 320,
 "desloca": 1037,
 "inicio": 21.369,
-"bpm": 90.02
+"bpm": 90.02,
+"dur": 195
+},
+{
+"id": "night-life",
+"nome": "Night Life",
+"artista": "HoliznaCC0",
+"clima": "Hip-hop",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Night%20Life.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 51.515,
+"bpm": 93.25,
+"dur": 224
+},
+{
+"id": "broken-hustle",
+"nome": "Broken Hustle",
+"artista": "HoliznaCC0",
+"clima": "Hip-hop",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Broken%20Hustle.mp3",
+"kbps": 320,
+"desloca": 995,
+"inicio": 28.613,
+"bpm": 83.75,
+"dur": 271
+},
+{
+"id": "street-names",
+"nome": "Street Names",
+"artista": "HoliznaCC0",
+"clima": "Hip-hop",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Street%20Names.mp3",
+"kbps": 320,
+"desloca": 995,
+"inicio": 57.681,
+"bpm": 75.09,
+"dur": 216
+},
+{
+"id": "keeping-cool",
+"nome": "Keeping Cool",
+"artista": "HoliznaCC0",
+"clima": "Hip-hop",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Keeping%20Cool.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 37.436,
+"bpm": 85.03,
+"dur": 153
+},
+{
+"id": "tunez",
+"nome": "Tunez",
+"artista": "HoliznaCC0",
+"clima": "Hip-hop",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Tunez.mp3",
+"kbps": 320,
+"desloca": 0,
+"inicio": 8.07,
+"bpm": 89.99,
+"dur": 128
+},
+{
+"id": "jams",
+"nome": "Jams",
+"artista": "HoliznaCC0",
+"clima": "Hip-hop",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Jams.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 26.554,
+"bpm": 94.92,
+"dur": 188
+},
+{
+"id": "new-shoes",
+"nome": "New Shoes",
+"artista": "HoliznaCC0",
+"clima": "Hip-hop",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20New%20Shoes.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 34.918,
+"bpm": 80.06,
+"dur": 156
+},
+{
+"id": "tupac-lives",
+"nome": "Tupac Lives",
+"artista": "John Bartmann",
+"clima": "Hip-hop",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/John_Bartmann_-_18_-_Tupac_Lives%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 523133,
+"inicio": 0.0,
+"bpm": 95.97,
+"dur": 49
+},
+{
+"id": "blues-gospel-beat",
+"nome": "Blues Gospel Beat",
+"artista": "HoliznaCC0",
+"clima": "Hip-hop",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Blues_Gospel_Beat.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 33.285,
+"bpm": 94.87,
+"dur": 136
+},
+{
+"id": "dance-till-you-die",
+"nome": "Dance Till You Die",
+"artista": "HoliznaCC0",
+"clima": "Dançante",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Dance%20Till%20You%20Die.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 43.859,
+"bpm": 99.1,
+"dur": 130
+},
+{
+"id": "lost-in-the-rhythm",
+"nome": "Lost In The Rhythm",
+"artista": "HoliznaCC0",
+"clima": "Dançante",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Lost%20In%20The%20Rythm.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 60.137,
+"bpm": 145.18,
+"dur": 160
+},
+{
+"id": "mutant-club",
+"nome": "Mutant Club",
+"artista": "HoliznaCC0",
+"clima": "Dançante",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Mutant%20Club.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 3.461,
+"bpm": 140.0,
+"dur": 131
+},
+{
+"id": "acid",
+"nome": "Acid",
+"artista": "HoliznaCC0",
+"clima": "Dançante",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Acid.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 59.28,
+"bpm": 110.48,
+"dur": 167
+},
+{
+"id": "roller-fever",
+"nome": "Roller Fever",
+"artista": "Loyalty Freak Music",
+"clima": "Dançante",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/Loyalty_Freak_Music_-_01_-_Roller_Fever%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 72734,
+"inicio": 59.872,
+"bpm": 87.74,
+"dur": 146
+},
+{
+"id": "can-t-stop-my-feet",
+"nome": "Can't Stop My Feet",
+"artista": "Loyalty Freak Music",
+"clima": "Dançante",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/Loyalty_Freak_Music_-_04_-_Cant_Stop_My_Feet_%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 72734,
+"inicio": 60.036,
+"bpm": 129.98,
+"dur": 186
+},
+{
+"id": "high-technologic-beat-explosion",
+"nome": "High Technologic Beat Explosion",
+"artista": "Loyalty Freak Music",
+"clima": "Dançante",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/Loyalty_Freak_Music_-_02_-_High_Technologic_Beat_Explosion%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 71710,
+"inicio": 57.04,
+"bpm": 140.0,
+"dur": 221
+},
+{
+"id": "shenzhen-nightlife",
+"nome": "Shenzhen Nightlife",
+"artista": "Kevin MacLeod",
+"clima": "Dançante",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Shenzhen%20Nightlife.mp3",
+"kbps": 320,
+"desloca": 135783,
+"inicio": 0.513,
+"bpm": 128.07,
+"dur": 263
+},
+{
+"id": "wakka-wakka",
+"nome": "Wakka Wakka",
+"artista": "Bryan Teoh",
+"clima": "Dançante",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Wakka%20Wakka.mp3",
+"kbps": 160,
+"desloca": 2269,
+"inicio": 86.108,
+"bpm": 124.99,
+"dur": 122
+},
+{
+"id": "funky-energy-loop",
+"nome": "Funky Energy Loop",
+"artista": "Kevin MacLeod",
+"clima": "Funk e groove",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Funky%20Energy%20Loop.mp3",
+"kbps": 320,
+"desloca": 2129,
+"inicio": 4.136,
+"bpm": 114.82,
+"dur": 202
+},
+{
+"id": "downtown-boogie",
+"nome": "Downtown Boogie",
+"artista": "Bryan Teoh",
+"clima": "Funk e groove",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Downtown%20Boogie.mp3",
+"kbps": 160,
+"desloca": 2273,
+"inicio": 38.956,
+"bpm": 141.54,
+"dur": 147
+},
+{
+"id": "funkeriffic",
+"nome": "Funkeriffic",
+"artista": "Kevin MacLeod",
+"clima": "Funk e groove",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Funkeriffic.mp3",
+"kbps": 192,
+"desloca": 4096,
+"inicio": 111.496,
+"bpm": 112.1,
+"dur": 210
+},
+{
+"id": "groovin",
+"nome": "Groovin",
+"artista": "Brian Boyko",
+"clima": "Funk e groove",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Groovin.mp3",
+"kbps": 160,
+"desloca": 2158,
+"inicio": 12.306,
+"bpm": 119.9,
+"dur": 240
+},
+{
+"id": "gotta-keep-on-movin",
+"nome": "Gotta Keep On Movin",
+"artista": "Bryan Teoh",
+"clima": "Funk e groove",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Gotta%20Keep%20On%20Movin.mp3",
+"kbps": 160,
+"desloca": 2278,
+"inicio": 71.05,
+"bpm": 111.56,
+"dur": 144
+},
+{
+"id": "gameshow-brazz",
+"nome": "Gameshow Brazz",
+"artista": "John Bartmann",
+"clima": "Funk e groove",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/John_Bartmann_-_08_-_Gameshow_Brazz%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 523139,
+"inicio": 49.786,
+"bpm": 122.97,
+"dur": 166
+},
+{
+"id": "cumbish",
+"nome": "Cumbish",
+"artista": "Kevin MacLeod",
+"clima": "Latina e mundo",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Cumbish.mp3",
+"kbps": 320,
+"desloca": 4096,
+"inicio": 31.084,
+"bpm": 120.09,
+"dur": 192
+},
+{
+"id": "bollywood-groove",
+"nome": "Bollywood Groove",
+"artista": "Kevin MacLeod",
+"clima": "Latina e mundo",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Bollywood%20Groove.mp3",
+"kbps": 320,
+"desloca": 2128,
+"inicio": 23.319,
+"bpm": 79.99,
+"dur": 150
+},
+{
+"id": "sunny-rasta",
+"nome": "Sunny Rasta",
+"artista": "Alexander Nakarada",
+"clima": "Latina e mundo",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Sunny%20Rasta.mp3",
+"kbps": 320,
+"desloca": 144414,
+"inicio": 28.422,
+"bpm": 86.44,
+"dur": 140
+},
+{
+"id": "pina-colada",
+"nome": "Pina Colada",
+"artista": "Alexander Nakarada",
+"clima": "Latina e mundo",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Pina%20Colada.mp3",
+"kbps": 320,
+"desloca": 144414,
+"inicio": 60.259,
+"bpm": 120.01,
+"dur": 164
+},
+{
+"id": "happy-african-village",
+"nome": "Happy African Village",
+"artista": "John Bartmann",
+"clima": "Latina e mundo",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/John_Bartmann_-_02_-_Happy_African_Village%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 523153,
+"inicio": 50.036,
+"bpm": 116.03,
+"dur": 135
+},
+{
+"id": "african-moon",
+"nome": "African Moon",
+"artista": "John Bartmann",
+"clima": "Latina e mundo",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/John_Bartmann_-_07_-_African_Moon%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 523135,
+"inicio": 22.584,
+"bpm": 90.05,
+"dur": 145
+},
+{
+"id": "iyanetha",
+"nome": "Iyanetha",
+"artista": "John Bartmann",
+"clima": "Latina e mundo",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/John_Bartmann_-_11_-_Iyanetha%28chosic.com%29.mp3",
+"kbps": 128,
+"desloca": 522490,
+"inicio": 109.819,
+"bpm": 115.41,
+"dur": 165
+},
+{
+"id": "balkan-gypsy-party",
+"nome": "Balkan Gypsy Party",
+"artista": "John Bartmann",
+"clima": "Latina e mundo",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/John_Bartmann_-_06_-_Balkan_Gypsy_Party%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 523231,
+"inicio": 44.873,
+"bpm": 120.22,
+"dur": 181
+},
+{
+"id": "classic",
+"nome": "Classic",
+"artista": "HoliznaCC0",
+"clima": "Animada",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Classic.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 6.037,
+"bpm": 119.99,
+"dur": 150
+},
+{
+"id": "day-trips",
+"nome": "Day Trips",
+"artista": "HoliznaCC0",
+"clima": "Animada",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Day%20Trips.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 11.702,
+"bpm": 90.02,
+"dur": 184
+},
+{
+"id": "city-sunshine",
+"nome": "City Sunshine",
+"artista": "Kevin MacLeod",
+"clima": "Animada",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/City%20Sunshine.mp3",
+"kbps": 320,
+"desloca": 2125,
+"inicio": 26.926,
+"bpm": 85.59,
+"dur": 185
+},
+{
+"id": "funshine",
+"nome": "Funshine",
+"artista": "Kevin MacLeod",
+"clima": "Animada",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Funshine.mp3",
+"kbps": 320,
+"desloca": 153954,
+"inicio": 42.261,
+"bpm": 96.12,
+"dur": 165
+},
+{
+"id": "happy-clappy",
+"nome": "Happy Clappy",
+"artista": "John Bartmann",
+"clima": "Animada",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/John_Bartmann_-_09_-_Happy_Clappy-1%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 523151,
+"inicio": 0.0,
+"bpm": 91.99,
+"dur": 54
+},
+{
+"id": "earning-happiness",
+"nome": "Earning Happiness",
+"artista": "John Bartmann",
+"clima": "Animada",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/John_Bartmann_-_04_-_Earning_Happiness%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 523145,
+"inicio": 0.0,
+"bpm": 129.32,
+"dur": 47
+},
+{
+"id": "go-to-the-picnic",
+"nome": "Go to the Picnic",
+"artista": "Loyalty Freak Music",
+"clima": "Animada",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/Loyalty_Freak_Music_-_01_-_Go_to_the_Picnic%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 63518,
+"inicio": 60.973,
+"bpm": 89.11,
+"dur": 187
+},
+{
+"id": "hopeful",
+"nome": "Hopeful",
+"artista": "Rafael Krux",
+"clima": "Animada",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Hopeful.mp3",
+"kbps": 320,
+"desloca": 2202,
+"inicio": 60.494,
+"bpm": 100.08,
+"dur": 114
+},
+{
+"id": "ukulele-song",
+"nome": "Ukulele Song",
+"artista": "FreePD",
+"clima": "Animada",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Ukulele%20Song.mp3",
+"kbps": 320,
+"desloca": 4153,
+"inicio": 45.397,
+"bpm": 89.99,
+"dur": 139
+},
+{
+"id": "not-it",
+"nome": "Not It",
+"artista": "HoliznaCC0",
+"clima": "Lo-fi",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Not%20It%20%28Lofi%29.mp3.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 31.338,
+"bpm": 115.02,
+"dur": 177
+},
+{
+"id": "study-and-relax",
+"nome": "Study and Relax",
+"artista": "Kevin MacLeod",
+"clima": "Lo-fi",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Study%20and%20Relax.mp3",
+"kbps": 320,
+"desloca": 134718,
+"inicio": 26.734,
+"bpm": 143.99,
+"dur": 223
+},
+{
+"id": "video-games",
+"nome": "Video Games",
+"artista": "HoliznaCC0",
+"clima": "Lo-fi",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Video%20Games.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 30.35,
+"bpm": 94.98,
+"dur": 131
+},
+{
+"id": "self-care",
+"nome": "Self Care",
+"artista": "HoliznaCC0",
+"clima": "Lo-fi",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Self%20Care.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 25.421,
+"bpm": 130.02,
+"dur": 140
+},
+{
+"id": "be-chillin",
+"nome": "Be Chillin",
+"artista": "Alexander Nakarada",
+"clima": "Lo-fi",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Be%20Chillin.mp3",
+"kbps": 320,
+"desloca": 2122,
+"inicio": 15.601,
+"bpm": 125.42,
+"dur": 203
+},
+{
+"id": "mellow-cafe-vibe",
+"nome": "Mellow Cafe Vibe",
+"artista": "John Bartmann",
+"clima": "Lo-fi",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/John-Bartmann-Mellow-Cafe-Vibe%28chosic.com%29.mp3",
+"kbps": 128,
+"desloca": 41483,
+"inicio": 44.883,
+"bpm": 91.06,
+"dur": 100
+},
+{
+"id": "retro-synths",
+"nome": "Retro Synths",
+"artista": "HoliznaCC0",
+"clima": "Retrô",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Retro%20Synths.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 59.797,
+"bpm": 120.02,
+"dur": 223
+},
+{
+"id": "take-the-ride",
+"nome": "Take the Ride",
+"artista": "Bryan Teoh",
+"clima": "Retrô",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Take%20the%20Ride.mp3",
+"kbps": 160,
+"desloca": 2124,
+"inicio": 92.293,
+"bpm": 120.99,
+"dur": 262
+},
+{
+"id": "soundtrack-from-the-starcourt-mall",
+"nome": "Soundtrack From the Starcourt Mall",
+"artista": "Bryan Teoh",
+"clima": "Retrô",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Soundtrack%20From%20the%20Starcourt%20Mall.mp3",
+"kbps": 160,
+"desloca": 2292,
+"inicio": 109.576,
+"bpm": 102.99,
+"dur": 217
+},
+{
+"id": "gamer-75",
+"nome": "Gamer 75",
+"artista": "HoliznaCC0",
+"clima": "Retrô",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Gamer%2075.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 60.034,
+"bpm": 119.99,
+"dur": 160
+},
+{
+"id": "life-on-cassette",
+"nome": "Life On Cassette",
+"artista": "HoliznaCC0",
+"clima": "Retrô",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Life%20On%20Cassette.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 24.032,
+"bpm": 119.97,
+"dur": 136
+},
+{
+"id": "surfing",
+"nome": "Surfing",
+"artista": "Komiku",
+"clima": "Retrô",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/Komiku_-_05_-_Surfing%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 127006,
+"inicio": 59.686,
+"bpm": 82.52,
+"dur": 99
+},
+{
+"id": "epic-boss-battle",
+"nome": "Epic Boss Battle",
+"artista": "FreePD",
+"clima": "Épica",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Epic%20Boss%20Battle.mp3",
+"kbps": 320,
+"desloca": 0,
+"inicio": 27.968,
+"bpm": 120.07,
+"dur": 170
+},
+{
+"id": "epic-blockbuster-2",
+"nome": "Epic Blockbuster 2",
+"artista": "Rafael Krux, CinematicWaves.com",
+"clima": "Épica",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Epic%20Blockbuster%202.mp3",
+"kbps": 320,
+"desloca": 327825,
+"inicio": 50.667,
+"bpm": 120.63,
+"dur": 160
+},
+{
+"id": "action-strike",
+"nome": "Action Strike",
+"artista": "FreePD",
+"clima": "Épica",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Action%20Strike.mp3",
+"kbps": 320,
+"desloca": 0,
+"inicio": 44.285,
+"bpm": 120.02,
+"dur": 135
+},
+{
+"id": "rising-hero",
+"nome": "Rising Hero",
+"artista": "HoliznaCC0",
+"clima": "Épica",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Rising%20Hero.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 56.548,
+"bpm": 120.06,
+"dur": 162
+},
+{
+"id": "heroic-adventure",
+"nome": "Heroic Adventure",
+"artista": "FreePD",
+"clima": "Épica",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Heroic%20Adventure.mp3",
+"kbps": 320,
+"desloca": 4096,
+"inicio": 14.719,
+"bpm": 120.0,
+"dur": 143
+},
+{
+"id": "emotional-blockbuster-2",
+"nome": "Emotional Blockbuster 2",
+"artista": "Rafael Krux, CinematicWaves.com",
+"clima": "Emocionante",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Emotional%20Blockbuster%202.mp3",
+"kbps": 320,
+"desloca": 327829,
+"inicio": 54.771,
+"bpm": 95.39,
+"dur": 132
+},
+{
+"id": "inspiration",
+"nome": "Inspiration",
+"artista": "FreePD",
+"clima": "Emocionante",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Inspiration.mp3",
+"kbps": 320,
+"desloca": 0,
+"inicio": 49.869,
+"bpm": 119.99,
+"dur": 138
+},
+{
+"id": "elevate-inspirate",
+"nome": "Elevate Inspirate",
+"artista": "Bryan Teoh",
+"clima": "Emocionante",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Elevate%20Inspirate.mp3",
+"kbps": 160,
+"desloca": 2275,
+"inicio": 29.196,
+"bpm": 102.12,
+"dur": 64
+},
+{
+"id": "never-giving-up",
+"nome": "Never Giving Up",
+"artista": "HoliznaCC0",
+"clima": "Emocionante",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Never%20Giving%20Up.mp3",
+"kbps": 320,
+"desloca": 1017,
+"inicio": 18.057,
+"bpm": 80.01,
+"dur": 211
+},
+{
+"id": "hope-and-love",
+"nome": "Hope and Love",
+"artista": "Loyalty Freak Music",
+"clima": "Emocionante",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/Loyalty_Freak_Music_-_16_-_Hope_and_Love%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 99358,
+"inicio": 54.879,
+"bpm": 105.01,
+"dur": 262
+},
+{
+"id": "lost-in-your-eyes",
+"nome": "Lost In Your Eyes",
+"artista": "HoliznaCC0",
+"clima": "Romântica",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Lost%20In%20Your%20Eyes.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 34.309,
+"bpm": 139.86,
+"dur": 237
+},
+{
+"id": "sweetheart",
+"nome": "Sweetheart",
+"artista": "HoliznaCC0",
+"clima": "Romântica",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Sweetheart.mp3",
+"kbps": 320,
+"desloca": 0,
+"inicio": 45.342,
+"bpm": 130.06,
+"dur": 184
+},
+{
+"id": "dream-pop",
+"nome": "Dream Pop",
+"artista": "HoliznaCC0",
+"clima": "Romântica",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Dream%20Pop.mp3",
+"kbps": 320,
+"desloca": 1017,
+"inicio": 58.316,
+"bpm": 139.99,
+"dur": 242
+},
+{
+"id": "make-love",
+"nome": "Make Love",
+"artista": "HoliznaCC0",
+"clima": "Romântica",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Make%20Love.mp3",
+"kbps": 320,
+"desloca": 0,
+"inicio": 38.493,
+"bpm": 137.97,
+"dur": 226
+},
+{
+"id": "tender-moment",
+"nome": "Tender Moment",
+"artista": "John Bartmann",
+"clima": "Romântica",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/John_Bartmann_-_19_-_Tender_Moment%28chosic.com%29.mp3",
+"kbps": 256,
+"desloca": 523026,
+"inicio": 62.471,
+"bpm": 105.43,
+"dur": 191
+},
+{
+"id": "hold-me-love-me",
+"nome": "Hold Me, Love Me",
+"artista": "Bryan Teoh",
+"clima": "Romântica",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Hold%20Me%2C%20Love%20Me.mp3",
+"kbps": 160,
+"desloca": 2274,
+"inicio": 110.165,
+"bpm": 99.98,
+"dur": 274
+},
+{
+"id": "street-of-love",
+"nome": "Street of love",
+"artista": "Loyalty Freak Music",
+"clima": "Romântica",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/Loyalty_Freak_Music_-_06_-_Street_of_love%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 63518,
+"inicio": 59.54,
+"bpm": 119.98,
+"dur": 165
+},
+{
+"id": "moving-forward",
+"nome": "Moving Forward",
+"artista": "HoliznaCC0",
+"clima": "Triste",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Moving%20Forward.mp3",
+"kbps": 320,
+"desloca": 1017,
+"inicio": 39.056,
+"bpm": 80.0,
+"dur": 129
+},
+{
+"id": "winter-blues",
+"nome": "Winter Blues",
+"artista": "HoliznaCC0",
+"clima": "Triste",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Winter%20Blues.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 60.041,
+"bpm": 79.99,
+"dur": 223
+},
+{
+"id": "lovely-piano-song",
+"nome": "Lovely Piano Song",
+"artista": "FreePD",
+"clima": "Triste",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Lovely%20Piano%20Song.mp3",
+"kbps": 320,
+"desloca": 0,
+"inicio": 61.341,
+"bpm": 99.95,
+"dur": 96
+},
+{
+"id": "horror-suspense",
+"nome": "Horror Suspense",
+"artista": "FreePD",
+"clima": "Suspense",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Horror%20Suspense.mp3",
+"kbps": 320,
+"desloca": 0,
+"inicio": 31.802,
+"bpm": 99.89,
+"dur": 140
+},
+{
+"id": "halloween",
+"nome": "Halloween",
+"artista": "HoliznaCC0",
+"clima": "Suspense",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Halloween.mp3",
+"kbps": 320,
+"desloca": 0,
+"inicio": 55.854,
+"bpm": 121.45,
+"dur": 150
+},
+{
+"id": "cyber-anxiety",
+"nome": "Cyber Anxiety",
+"artista": "HoliznaCC0",
+"clima": "Suspense",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freemusicarchive.org/HoliznaCC0%20-%20Cyber%20Anxiety.mp3",
+"kbps": 320,
+"desloca": 1037,
+"inicio": 49.549,
+"bpm": 80.08,
+"dur": 170
+},
+{
+"id": "halloween-ghost-party",
+"nome": "Halloween Ghost Party",
+"artista": "Loyalty Freak Music",
+"clima": "Suspense",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/Loyalty_Freak_Music_-_12_-_Halloween_Ghost_Party%28chosic.com%29.mp3",
+"kbps": 128,
+"desloca": 1451,
+"inicio": 8.056,
+"bpm": 82.74,
+"dur": 166
+},
+{
+"id": "comic-game-loop-mischief",
+"nome": "Comic Game Loop - Mischief",
+"artista": "Kevin MacLeod",
+"clima": "Engraçada",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/freepd.com/Comic%20Game%20Loop%20-%20Mischief.mp3",
+"kbps": 320,
+"desloca": 4096,
+"inicio": 0.0,
+"bpm": 90.02,
+"dur": 43
+},
+{
+"id": "bouncy-gypsy-beats",
+"nome": "Bouncy Gypsy Beats",
+"artista": "John Bartmann",
+"clima": "Engraçada",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/John_Bartmann_-_03_-_Bouncy_Gypsy_Beats%28chosic.com%29.mp3",
+"kbps": 256,
+"desloca": 523022,
+"inicio": 61.952,
+"bpm": 94.43,
+"dur": 260
+},
+{
+"id": "secret-agent-rock",
+"nome": "Secret Agent Rock",
+"artista": "John Bartmann",
+"clima": "Engraçada",
+"url": "https://raw.githubusercontent.com/SoundSafari/CC0-1.0-Music/655388f987eacf6d08d73080fcc3e727f267bfde/chosic.com/John_Bartmann_-_17_-_Secret_Agent_Rock%28chosic.com%29.mp3",
+"kbps": 320,
+"desloca": 523145,
+"inicio": 51.92,
+"bpm": 77.48,
+"dur": 143
 }
 ]

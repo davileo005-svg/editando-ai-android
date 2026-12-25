@@ -17,6 +17,7 @@ data class Faixa(
     val desloca: Long,       // onde o som começa no arquivo (depois da capa do disco)
     val inicio: Double,      // melhor trecho, já em cima da batida
     val bpm: Double,
+    val dur: Double = 0.0,   // música inteira, em segundos
 )
 
 object Faixas {
@@ -29,7 +30,7 @@ object Faixas {
             (0 until a.length()).map { i ->
                 val o = a.getJSONObject(i)
                 Faixa(o.getString("id"), o.getString("nome"), o.getString("artista"), o.optString("clima"), o.getString("url"),
-                    o.getInt("kbps"), o.getLong("desloca"), o.getDouble("inicio"), o.getDouble("bpm"))
+                    o.getInt("kbps"), o.getLong("desloca"), o.getDouble("inicio"), o.getDouble("bpm"), o.optDouble("dur", 0.0))
             }
         } catch (_: Exception) { emptyList() }
         lista = l

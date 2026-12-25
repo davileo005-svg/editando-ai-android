@@ -1,0 +1,72 @@
+{
+"Tentando de outro jeito": {
+"en": "Trying another way",
+"es": "Probando de otra forma",
+"fr": "Nouvel essai autrement"
+},
+"Tentativa {0}: ": {
+"en": "Attempt {0}: ",
+"es": "Intento {0}: ",
+"fr": "Essai {0} : "
+},
+"algo deu errado no meio do caminho. Tente de novo.": {
+"en": "something went wrong along the way. Try again.",
+"es": "algo salió mal en el camino. Inténtalo de nuevo.",
+"fr": "quelque chose s'est mal passé. Réessaie."
+},
+"Espere carregar para começar a editar": {
+"en": "Wait for it to load before editing",
+"es": "Espera a que cargue para empezar a editar",
+"fr": "Attends la fin du chargement pour commencer"
+},
+"Baixando o reconhecimento de voz (só na primeira vez)": {
+"en": "Downloading voice recognition (first time only)",
+"es": "Descargando el reconocimiento de voz (solo la primera vez)",
+"fr": "Téléchargement de la reconnaissance vocale (une seule fois)"
+},
+"não consegui abrir o vídeo original. Ele pode ter sido apagado, movido ou estar só na nuvem. Escolha o vídeo de novo.": {
+"en": "I couldn't open the original video. It may have been deleted, moved or be cloud-only. Pick the video again.",
+"es": "no pude abrir el video original. Puede haber sido borrado, movido o estar solo en la nube. Elige el video de nuevo.",
+"fr": "impossible d'ouvrir la vidéo d'origine. Elle a peut-être été supprimée, déplacée ou n'est que dans le cloud. Choisis-la à nouveau."
+},
+"não consegui ler o vídeo original até o fim. Escolha o vídeo de novo por \"Arquivos do celular\".": {
+"en": "I couldn't read the original video to the end. Pick it again from \"Phone files\".",
+"es": "no pude leer el video original hasta el final. Elígelo de nuevo en \"Archivos del celular\".",
+"fr": "impossible de lire la vidéo d'origine jusqu'au bout. Choisis-la à nouveau dans \"Fichiers du téléphone\"."
+},
+"o celular não conseguiu ler este vídeo. Feche os outros apps (câmera, TikTok, YouTube) e tente de novo.": {
+"en": "the phone couldn't read this video. Close other apps (camera, TikTok, YouTube) and try again.",
+"es": "el celular no pudo leer este video. Cierra las otras apps (cámara, TikTok, YouTube) e inténtalo de nuevo.",
+"fr": "le téléphone n'a pas pu lire cette vidéo. Ferme les autres applis (appareil photo, TikTok, YouTube) et réessaie."
+},
+"o celular não conseguiu gravar o vídeo nesta qualidade. Em Ajustes, escolha 720p e tente de novo.": {
+"en": "the phone couldn't record at this quality. In Settings, choose 720p and try again.",
+"es": "el celular no pudo grabar con esta calidad. En Ajustes, elige 720p e inténtalo de nuevo.",
+"fr": "le téléphone n'a pas pu enregistrer à cette qualité. Dans Réglages, choisis 720p et réessaie."
+},
+"o celular não aguentou os efeitos deste vídeo. Tire algum efeito ou escolha 720p em Ajustes.": {
+"en": "the phone couldn't handle this video's effects. Remove an effect or choose 720p in Settings.",
+"es": "el celular no aguantó los efectos de este video. Quita algún efecto o elige 720p en Ajustes.",
+"fr": "le téléphone n'a pas supporté les effets de cette vidéo. Enlève un effet ou choisis 720p dans Réglages."
+},
+"o celular parou de responder no meio. Feche os outros apps e tente de novo.": {
+"en": "the phone stopped responding midway. Close other apps and try again.",
+"es": "el celular dejó de responder a la mitad. Cierra las otras apps e inténtalo de nuevo.",
+"fr": "le téléphone a cessé de répondre. Ferme les autres applis et réessaie."
+},
+"faltou memória no celular. Feche os outros apps ou use um vídeo mais curto.": {
+"en": "the phone ran out of memory. Close other apps or use a shorter video.",
+"es": "faltó memoria en el celular. Cierra las otras apps o usa un video más corto.",
+"fr": "mémoire insuffisante. Ferme les autres applis ou utilise une vidéo plus courte."
+},
+"sem internet para baixar o que falta. Confira a conexão e tente de novo.": {
+"en": "no internet to download what's missing. Check the connection and try again.",
+"es": "sin internet para descargar lo que falta. Revisa la conexión e inténtalo de nuevo.",
+"fr": "pas d'internet pour télécharger ce qui manque. Vérifie la connexion et réessaie."
+},
+"Carregando": {
+"en": "Loading",
+"es": "Cargando",
+"fr": "Chargement"
+}
+}

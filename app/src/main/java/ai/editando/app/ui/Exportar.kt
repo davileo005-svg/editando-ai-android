@@ -67,7 +67,6 @@ import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.SpeedChangeEffect
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
-import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
@@ -75,7 +74,6 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
-import androidx.media3.transformer.VideoEncoderSettings
 import ai.editando.app.Audio
 import ai.editando.app.Mixagem
 import ai.editando.app.Preferencias
@@ -241,6 +239,8 @@ class Exportacao(private val ctx: Context) {
     var erro by mutableStateOf("")
     var relatorio by mutableStateOf("")
     private var resumo = ""
+    // o que cada tentativa respondeu (vai só no relatório)
+    private var tentativas = ""
     var resultado by mutableStateOf<VideoSalvo?>(null)
     // vídeo original desta exportação (para guardar o projeto e reeditar pelo Histórico)
     @Volatile private var videoOriginal = ""
@@ -256,6 +256,8 @@ class Exportacao(private val ctx: Context) {
 
     // Vigia: se a exportação ficar parada, tenta de novo em modo compatível (sem desfoque e sem HDR).
     private var seguro = false
+    // Escada das tentativas: 0 normal, 1 leitor por programa, 2 modo compatível, 3 sem os sons e em 720p.
+    private var degrau = 0
     private var ultimoProgresso = -1f
     private var ultimoAvanco = 0L
     private var preparoAtual: Preparo? = null
@@ -274,13 +276,21 @@ class Exportacao(private val ctx: Context) {
         } catch (_: Exception) {
         }
         saidaAtual?.delete()
-        if (!seguro) {
+        if (degrau < 2) {
+            degrau = 2
             seguro = true
-            montar(pr, prefs, p)
-            etapa = tr("Exportando em modo compatível")
+            remontar(pr, prefs, p)
         } else {
             falhar(tr("a exportação travou neste aparelho. Tente de novo ou use um vídeo mais leve."))
         }
+    }
+
+    /** Monta de novo depois de uma pausa curta, para o celular soltar o que a tentativa anterior estava usando. */
+    private fun remontar(pr: Projeto, prefs: Preferencias, p: Preparo) {
+        ultimoAvanco = android.os.SystemClock.elapsedRealtime()
+        progresso = 0f
+        etapa = tr("Tentando de outro jeito")
+        handler.postDelayed({ if (!cancelado) montar(pr, prefs, p) }, 1200)
     }
 
     private class Preparo(
@@ -334,7 +344,7 @@ class Exportacao(private val ctx: Context) {
         estado = "erro"
         erro = if (livre in 0L..300L) tr("o celular está quase sem espaço. Apague alguns arquivos e tente de novo.") else motivo
         relatorio = try {
-            ai.editando.app.Erros.registrar(ctx, tr("Falha ao exportar"), tr("Motivo: {0}\n{1}", motivo, resumo) + "\nEspaço livre: $livre MB", e)
+            ai.editando.app.Erros.registrar(ctx, tr("Falha ao exportar"), tr("Motivo: {0}\n{1}", motivo, resumo) + tentativas + "\nEspaço livre: $livre MB", e)
         } catch (_: Throwable) {
             motivo
         }
@@ -383,7 +393,7 @@ class Exportacao(private val ctx: Context) {
                 val p = preparar(pr, video, prefs)
                 if (!cancelado) handler.post { montar(pr, prefs, p) }
             } catch (e: Throwable) {
-                if (!cancelado) handler.post { falhar(e.message ?: e.javaClass.simpleName, e) }
+                if (!cancelado) handler.post { falhar(motivoSimplesGeral(e), e) }
             }
         }.start()
     }
@@ -613,7 +623,7 @@ class Exportacao(private val ctx: Context) {
         ultimoAvanco = android.os.SystemClock.elapsedRealtime()
         try {
             val velocidade = pr.velocidade.toFloatOrNull() ?: 1f
-            val base = resolucaoBase(prefs)
+            val base = if (degrau >= 3) 720 else resolucaoBase(prefs)
             val (ow, oh) = tamanhoSaida(pr.formato, base)
             val cenas = Motion.roteiro(p.frases, pr, p.plano.duracaoSaida)
             val desenhista = Desenhista(pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo, cenas, leve = seguro)
@@ -700,13 +710,8 @@ class Exportacao(private val ctx: Context) {
                 .setMaxDelayBetweenMuxerSamplesMs(60_000L)
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
-                .setEncoderFactory(
-                    DefaultEncoderFactory.Builder(ctx)
-                        .setRequestedVideoEncoderSettings(
-                            VideoEncoderSettings.Builder().setBitrate(mbps * 1_000_000).build(),
-                        )
-                        .build(),
-                )
+                .setAssetLoaderFactory(leitorDeVideo(ctx, soPrograma = degrau >= 1))
+                .setEncoderFactory(gravadorDeVideo(ctx, mbps * 1_000_000))
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         estado = "salvando"
@@ -720,20 +725,23 @@ class Exportacao(private val ctx: Context) {
 
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                         saida.delete()
-                        if (!seguro && !cancelado) {
-                            // 1ª tentativa falhou: exporta de novo em modo compatível
-                            // (animações mais leves, sem corte seguindo o rosto, sem desfoque e sem HDR).
-                            seguro = true
-                            etapa = tr("Exportando em modo compatível")
-                            montar(pr, prefs, p)
-                            return
+                        if (cancelado) return
+                        tentativas += "\n" + tr("Tentativa {0}: ", degrau + 1) + (exportException.message ?: "") + " (" + exportException.errorCodeName + ")"
+                        when {
+                            // Não conseguiu ler o vídeo: troca o leitor e mantém todos os efeitos.
+                            degrau == 0 && erroDeLeitura(exportException) -> degrau = 1
+                            // Modo compatível: animações mais leves, sem desfoque e sem HDR.
+                            degrau <= 1 -> { degrau = 2; seguro = true }
+                            // Última: sem misturar os sons e em 720p.
+                            degrau == 2 -> { degrau = 3; seguro = true }
+                            else -> {
+                                falhar(motivoSimples(exportException), exportException)
+                                return
+                            }
                         }
-                        if (p.sons != null && !cancelado) {
-                            // O aparelho não conseguiu misturar os sons: exporta de novo sem eles.
-                            montar(pr, prefs, p.semSons())
-                            return
-                        }
-                        falhar(exportException.message ?: tr("erro desconhecido"), exportException)
+                        // O som só sai na última tentativa e só se o erro foi nele: vídeo sem a voz tratada é pior.
+                        val semSom = degrau == 3 && p.sons != null && exportException.errorCode in 6000..6999
+                        remontar(pr, prefs, if (semSom) p.semSons() else p)
                     }
                 })
                 .build()
@@ -743,7 +751,7 @@ class Exportacao(private val ctx: Context) {
             progresso = 0f
             t.start(composicao, saida.absolutePath)
         } catch (e: Exception) {
-            falhar(e.message ?: e.javaClass.simpleName, e)
+            falhar(motivoSimplesGeral(e), e)
         }
     }
 

@@ -118,7 +118,6 @@ fun TelaRadar(aoVoltar: () -> Unit, aoAbrirModelo: (Modelo) -> Unit) {
             } catch (_: Exception) { null }
         }
     }
-    val modelos = remember { CatalogoModelos.local(ctx).modelos.associateBy { it.id } }
     val lista = trends.filter { plataforma == "todas" || it.plataforma == plataforma }
 
     Column(Modifier.fillMaxSize().background(p.fundo).statusBarsPadding().navigationBarsPadding()) {
@@ -146,7 +145,7 @@ fun TelaRadar(aoVoltar: () -> Unit, aoAbrirModelo: (Modelo) -> Unit) {
             Text(tr("Ainda sem trends para essa rede. Volte daqui a pouco."), color = p.textoSuave, modifier = Modifier.padding(20.dp))
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(lista, key = { it.id }) { t -> CartaoTrend(t, modelos[t.modelo ?: ""], aoAbrirModelo) }
+            items(lista, key = { it.id }) { t -> CartaoTrend(t, remember(t.modelo) { CatalogoModelos.porId(ctx, t.modelo) }, aoAbrirModelo) }
             item {
                 Text(
                     tr("As trends são pesquisadas no TikTok, Instagram, YouTube Shorts e Kwai. Use o som original direto no app da rede na hora de postar."),

@@ -21,6 +21,7 @@ object FontesLegenda {
         Opcao("padrao", tr("Do estilo"), tr("Usa a fonte que combina com o estilo escolhido."), "", ""),
         Opcao("bricolage", tr("Bricolage"), tr("Moderna e marcante, a mesma do app."), "bricolage_800", "bricolage-grotesque@0.4.2/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf"),
         Opcao("montserrat", tr("Montserrat"), tr("Grossa e redonda, clássica dos vídeos virais."), "montserrat_900", "montserrat@0.4.2/900Black/Montserrat_900Black.ttf"),
+        Opcao("classica", tr("Clássica"), tr("A letra branca simples dos vídeos do TikTok."), "montserrat_600", "montserrat@0.4.2/600SemiBold/Montserrat_600SemiBold.ttf"),
         Opcao("poppins", tr("Poppins"), tr("Limpa e geométrica, ótima para dicas e tutoriais."), "poppins_800", "poppins@0.4.1/800ExtraBold/Poppins_800ExtraBold.ttf"),
         Opcao("anton", tr("Anton"), tr("Alta e estreita, cabe mais texto e chama atenção."), "anton_400", "anton@0.4.2/400Regular/Anton_400Regular.ttf"),
         Opcao("bebas", tr("Bebas Neue"), tr("Só maiúsculas, estilo cartaz e esporte."), "bebas_400", "bebas-neue@0.4.1/400Regular/BebasNeue_400Regular.ttf"),

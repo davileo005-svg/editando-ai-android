@@ -1,0 +1,333 @@
+package ai.editando.app.ui
+
+import ai.editando.app.Preferencias
+import ai.editando.app.tr
+import android.graphics.Bitmap
+import android.util.LruCache
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+internal fun RotuloPainel(texto: String) {
+    Text(
+        texto,
+        color = LocalPaleta.current.texto,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+}
+
+/** Pílulas de uma lista de opções, com a explicação da escolhida embaixo. */
+@Composable
+fun PilulasDe(opcoes: List<Escolha>, selecionada: String, aoEscolher: (String) -> Unit) =
+    Pilulas(opcoes.map { it.id to it.nome }, selecionada, explicacoes = opcoes.associate { it.id to it.explicacao }, aoEscolher = aoEscolher)
+
+/** Cartões que mostram como cada opção fica de verdade, em vez de só o nome. */
+@Composable
+fun CartoesDe(opcoes: List<Escolha>, selecionada: String, largura: Dp, altura: Dp, aoEscolher: (String) -> Unit, desenho: @Composable (Escolha) -> Unit) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        for (o in opcoes) {
+            val sel = o.id == selecionada
+            Column(
+                Modifier.width(largura).clip(RoundedCornerShape(12.dp)).clickable { aoEscolher(o.id) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(altura)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(FundoExemplo)
+                        .border(if (sel) 2.5.dp else 1.dp, if (sel) p.roxo else p.borda, RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center,
+                ) { desenho(o) }
+                Text(
+                    o.nome, color = if (sel) p.roxoTexto else p.textoSuave, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, minLines = 2,
+                    overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
+                    modifier = Modifier.padding(top = 5.dp, start = 2.dp, end = 2.dp),
+                )
+            }
+        }
+    }
+    Explicacao(opcoes.firstOrNull { it.id == selecionada }?.explicacao)
+}
+
+/** Desenha um exemplo fora da tela principal e guarda, para não refazer a cada toque. */
+@Composable
+fun Amostra(chave: String, desenhar: () -> Bitmap) {
+    val b by produceState(guardadas.get(chave), chave) {
+        if (value == null || guardadas.get(chave) == null) value = withContext(Dispatchers.Default) {
+            try { desenhar().also { guardadas.put(chave, it) } } catch (_: Throwable) { null }
+        } else value = guardadas.get(chave)
+    }
+    b?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+}
+
+private val guardadas = object : LruCache<String, Bitmap>(12 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+}
+
+/** Exemplos desenhados com o mesmo código do vídeo final. */
+object Amostras {
+    private const val W = 300
+    private const val H = 484
+
+    /** "ISSO VAI MUDAR" no visual pedido, com a palavra do fim sendo falada. */
+    fun legenda(prefs: Preferencias, id: String, de: Projeto): Bitmap {
+        val pr = Projeto(prefs, de.estilo)
+        pr.visualLegenda = id
+        pr.animacaoLegenda = "nenhuma"
+        pr.corDestaque = de.corDestaque
+        pr.corTextoLegenda = de.corTextoLegenda
+        pr.fonteLegenda = de.fonteLegenda
+        pr.caixaAlta = de.caixaAlta
+        pr.posicaoLegenda = "meio"
+        pr.tamanhoLegenda = if (id == "empilhada") "p" else "m"
+        pr.marca = false
+        pr.formato = "9:16"
+        val ps = listOf(tr("Isso"), tr("vai"), tr("mudar")).mapIndexed { i, s -> PalavraSaida(s, i * 0.5, i * 0.5 + 0.5, i == 2) }
+        val d = Desenhista(pr, W, H, 60.0, listOf(Frase(ps)), emptyList(), "")
+        return recortar(d.quadro(1_380_000), 0.36f)
+    }
+
+    fun titulo(id: String, de: ConfigTitulo): Bitmap {
+        val cfg = ConfigTitulo("x", 0f, de.corFundo, true)
+        cfg.fundo = id
+        cfg.corTexto = de.corTexto
+        cfg.opacidade = de.opacidade
+        cfg.fonte = de.fonte
+        cfg.posicao = "meio"
+        cfg.duracao = 9f
+        cfg.tamanho = 135f
+        val b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
+        desenharTitulo(android.graphics.Canvas(b), W, H, W.toFloat(), 0f, tr("Olha isso"), cfg, 2.0)
+        return recortar(b, 0.36f)
+    }
+
+    /** O efeito em cima de um quadro do vídeo da pessoa. */
+    fun efeito(id: String, foto: Bitmap?, forca: Float): Bitmap {
+        val w = 180
+        val h = 240
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(b)
+        c.drawColor(0xFF2A2633.toInt())
+        if (foto != null) {
+            val z = maxOf(w / foto.width.toFloat(), h / foto.height.toFloat())
+            val lw = foto.width * z
+            val lh = foto.height * z
+            c.drawBitmap(foto, null, android.graphics.RectF((w - lw) / 2, (h - lh) / 2, (w + lw) / 2, (h + lh) / 2), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        }
+        EfeitosVisuais.desenhar(c, id, w, h, w * 1.25f, 0f, 2.3, forca / 100f)
+        return b
+    }
+
+    private fun recortar(b: Bitmap, parte: Float): Bitmap {
+        val h = (b.height * parte).toInt()
+        return Bitmap.createBitmap(b, 0, (b.height - h) / 2, b.width, h)
+    }
+}
+
+/** Miniatura do vídeo da pessoa com um filtro (ou um degradê colorido, se ainda não tem vídeo). */
+@Composable
+fun FotoComFiltro(foto: Bitmap?, matriz: FloatArray) {
+    if (foto != null) {
+        Image(foto.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, colorFilter = ColorFilter.colorMatrix(ColorMatrix(matriz)), modifier = Modifier.fillMaxSize())
+        return
+    }
+    val b = remember {
+        val c = Bitmap.createBitmap(60, 80, Bitmap.Config.ARGB_8888)
+        val p = android.graphics.Paint()
+        p.shader = android.graphics.LinearGradient(0f, 0f, 20f, 80f, intArrayOf(0xFF7FB6E8.toInt(), 0xFFE7B08A.toInt(), 0xFF6B4A3A.toInt()), null, android.graphics.Shader.TileMode.CLAMP)
+        android.graphics.Canvas(c).drawRect(0f, 0f, 60f, 80f, p)
+        c
+    }
+    Image(b.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, colorFilter = ColorFilter.colorMatrix(ColorMatrix(matriz)), modifier = Modifier.fillMaxSize())
+}
+
+/** Tela em miniatura com 9 lugares: a pessoa toca onde quer. */
+@Composable
+fun GradeLugares(lugares: List<Pair<String, String>>, selecionado: String, proporcao: Float, aoEscolher: (String) -> Unit) {
+    val p = LocalPaleta.current
+    val alt = 176.dp
+    val larg = (176 * proporcao.coerceIn(0.56f, 1.5f)).dp
+    Column(
+        Modifier
+            .padding(vertical = 8.dp)
+            .size(larg, alt)
+            .clip(RoundedCornerShape(14.dp))
+            .background(FundoExemplo)
+            .border(1.dp, p.borda, RoundedCornerShape(14.dp)),
+    ) {
+        for (l in 0..2) Row(Modifier.fillMaxWidth().weight(1f)) {
+            for (c in 0..2) {
+                val (id, _) = lugares[l * 3 + c]
+                val sel = id == selecionado
+                Box(Modifier.weight(1f).fillMaxHeight().clickable { aoEscolher(id) }, contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .size(if (sel) 34.dp else 26.dp, if (sel) 18.dp else 12.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (sel) p.roxo else Color.White.copy(alpha = 0.28f)),
+                        contentAlignment = Alignment.Center,
+                    ) { if (sel) Text("@", color = Color.White, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
+    }
+    Explicacao(lugares.firstOrNull { it.first == selecionado }?.second)
+}
+
+/** Fileira de bolinhas de cor. A cor 0 é "automático" (bolinha meio branca, meio preta). */
+@Composable
+fun BolinhasCor(cores: List<Pair<String, Int>>, escolhida: String, aoEscolher: (String) -> Unit) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        for ((id, cor) in cores) {
+            val sel = id == escolhida
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val base = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .border(if (sel) 3.dp else 1.dp, if (sel) p.roxo else p.borda, CircleShape)
+                    .clickable { aoEscolher(id) }
+                if (cor == 0) {
+                    Row(base) {
+                        Box(Modifier.weight(1f).fillMaxHeight().background(Color.White))
+                        Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF111111)))
+                    }
+                    Text(tr("Auto"), color = p.textoSuave, fontSize = 11.sp)
+                } else {
+                    Box(base.background(Color(cor)))
+                }
+            }
+        }
+    }
+}
+
+/** Ajuste de -100 a 100 com o zero no meio e um jeito fácil de voltar para ele. */
+@Composable
+fun LinhaAjuste(titulo: String, valor: Float, faixa: ClosedFloatingPointRange<Float> = -100f..100f, aoMudar: (Float) -> Unit) {
+    val p = LocalPaleta.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(titulo, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            if (valor.roundToInt() != 0) {
+                Text(
+                    tr("Zerar"), color = p.roxoTexto, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { aoMudar(0f) }.padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
+            Text((if (valor.roundToInt() > 0 && faixa.start < 0) "+" else "") + valor.roundToInt(), color = p.textoSuave, fontSize = 14.sp)
+        }
+        Slider(
+            value = valor,
+            // perto do zero gruda no zero
+            onValueChange = { aoMudar(if (faixa.start < 0 && it > -4f && it < 4f) 0f else it) },
+            valueRange = faixa,
+            colors = SliderDefaults.colors(thumbColor = p.roxo, activeTrackColor = p.roxo, inactiveTrackColor = p.borda),
+        )
+    }
+}
+
+/** Ajuste em minutos e segundos. */
+@Composable
+fun LinhaTempo(titulo: String, valor: Float, faixa: ClosedFloatingPointRange<Float>, aoMudar: (Float) -> Unit) {
+    val p = LocalPaleta.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(titulo, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text("%d:%02d".format(valor.toInt() / 60, valor.toInt() % 60), color = p.textoSuave, fontSize = 14.sp)
+        }
+        Slider(
+            value = valor.coerceIn(faixa.start, faixa.endInclusive),
+            onValueChange = { aoMudar(it.roundToInt().toFloat().coerceIn(faixa.start, faixa.endInclusive)) },
+            valueRange = faixa,
+            colors = SliderDefaults.colors(thumbColor = p.roxo, activeTrackColor = p.roxo, inactiveTrackColor = p.borda),
+        )
+    }
+}
+
+/** Frases prontas: tocar põe no campo. */
+@Composable
+fun FrasesProntas(frases: List<String>, aoEscolher: (String) -> Unit) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for (f in frases) Text(
+            f, color = p.texto, fontSize = 13.sp,
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(p.superficie2)
+                .clickable { aoEscolher(f) }
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+    }
+}
+
+/** Botão de texto usado nos painéis. */
+@Composable
+fun BotaoPainel(texto: String, aoClicar: () -> Unit) {
+    TextButton(onClick = aoClicar) { Text(texto, color = LocalPaleta.current.roxoTexto, fontWeight = FontWeight.SemiBold) }
+}
+
+@Composable
+internal fun EspacoPainel(alt: Dp = 6.dp) = Spacer(Modifier.height(alt))

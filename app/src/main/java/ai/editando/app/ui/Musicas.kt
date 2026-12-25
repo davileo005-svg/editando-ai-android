@@ -159,7 +159,7 @@ private fun minutos(s: Double) = "%d:%02d".format((s / 60).toInt(), s.toInt() % 
 fun PainelMusica(pr: Projeto) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
-    LinhaSwitch(tr("Música de fundo"), tr("Gravadas por artistas de verdade e livres para postar"), pr.musica) { pr.musica = it }
+    LinhaSwitch(tr("Música de fundo"), tr("Gravadas por artistas de verdade e livres para postar"), pr.musica) { pr.musica = it; pr.musicaDoEstilo = false }
     if (!pr.musica) {
         CartaoSomEmAlta()
         return
@@ -219,7 +219,7 @@ fun PainelMusica(pr: Projeto) {
             aviso = if (ok) "" else tr("Não deu para abrir este arquivo.")
             if (ok) {
                 temImportada = true
-                pr.faixaMusica = "importada"
+                pr.musicaDoEstilo = false; pr.faixaMusica = "importada"
                 pr.inicioMusica = 0f
             }
         }
@@ -233,12 +233,12 @@ fun PainelMusica(pr: Projeto) {
         parar()
     }
 
-    LinhaFaixa(tr("Surpresa"), tr("O app escolhe uma deste estilo, sem repetir a última"), pr.faixaMusica == "auto", null, { pr.faixaMusica = "auto"; pr.inicioMusica = -1f; parar() }, {})
+    LinhaFaixa(tr("Surpresa"), tr("O app escolhe uma deste estilo, sem repetir a última"), pr.faixaMusica == "auto", null, { pr.faixaMusica = "auto"; pr.inicioMusica = -1f; pr.musicaDoEstilo = false; parar() }, {})
     if (temImportada) {
         LinhaFaixa(
             Musicas.nomeImportada(ctx).ifBlank { tr("Minha música") }, tr("Do seu celular"), pr.faixaMusica == "importada",
             if (tocando == "importada") "tocando" else if (carregando == "importada") "carregando" else "parada",
-            { if (pr.faixaMusica != "importada") { pr.faixaMusica = "importada"; pr.inicioMusica = 0f } }, { ouvir("importada") },
+            { if (pr.faixaMusica != "importada") { pr.musicaDoEstilo = false; pr.faixaMusica = "importada"; pr.inicioMusica = 0f } }, { ouvir("importada") },
         )
     }
     val lista = remember(pr.climaMusica) { if (climas.any { it.first == pr.climaMusica } && pr.climaMusica != "todas") Musicas.doClima(ctx, pr.climaMusica) else Faixas.todas(ctx) }
@@ -248,7 +248,7 @@ fun PainelMusica(pr: Projeto) {
         LinhaFaixa(
             f.nome, f.artista + " · " + tr(f.clima) + (if (f.dur > 0) " · " + minutos(f.dur) else ""), pr.faixaMusica == f.id,
             if (tocando == f.id) "tocando" else if (carregando == f.id) "carregando" else "parada",
-            { if (pr.faixaMusica != f.id) { pr.faixaMusica = f.id; pr.inicioMusica = -1f } }, { ouvir(f.id) },
+            { if (pr.faixaMusica != f.id) { pr.faixaMusica = f.id; pr.inicioMusica = -1f; pr.musicaDoEstilo = false } }, { ouvir(f.id) },
         )
     }
     if (mostrar < lista.size) {

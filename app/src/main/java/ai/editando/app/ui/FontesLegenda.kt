@@ -49,6 +49,21 @@ object FontesLegenda {
     @Volatile var pasta: File? = null
     private val cache = HashMap<String, Typeface>()
 
+    /** A fonte de cada estilo quando a pessoa deixa em "Do estilo". */
+    fun doEstilo(estilo: String) = when (estilo) {
+        "viral" -> "montserrat"
+        "publicitario" -> "poppins"
+        "podcast" -> "inter"
+        "cinematografico" -> "instrument"
+        else -> "classica"
+    }
+
+    /** Todas as fontes que o projeto usa agora (a do estilo também conta). */
+    fun precisa(pr: Projeto): List<String> = listOf(
+        if (pr.fonteLegenda != "padrao") pr.fonteLegenda else when (pr.visualLegenda) { "quadrinhos" -> "luckiest"; "inclinada" -> "archivo"; "cinema" -> "classica"; else -> doEstilo(pr.estilo) },
+        if (pr.efeitoVisual == "vhs" || pr.efeitoVisual == "camera") "vt323" else "padrao",
+    ).filter { it != "padrao" }
+
     private fun opcao(id: String) = OPCOES.firstOrNull { it.id == id }
 
     private fun arquivo(o: Opcao): File? = pasta?.let { File(it, o.arquivo + ".ttf") }

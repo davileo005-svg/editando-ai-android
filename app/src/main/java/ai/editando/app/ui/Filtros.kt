@@ -50,6 +50,14 @@ class ContaCor {
         ),
     )
 
+    /** Apaga verdes e azuis e segura o que é quente: a pessoa fica com cor e o resto quase cinza. */
+    fun soPele(v: Float): ContaCor {
+        saturar(1f - 0.62f * v)
+        // o que tem mais vermelho que verde (pele, madeira) recebe a cor de volta
+        val k = 0.85f * v
+        return depois(floatArrayOf(1 + k, -k, 0f, 0f, 0.12f * k, 1 - 0.12f * k, 0f, 0f, -0.30f * k, 0.30f * k, 1f, 0f))
+    }
+
     fun sepia(v: Float): ContaCor {
         fun x(a: Float, id: Float) = a * v + id * (1 - v)
         return depois(floatArrayOf(x(.393f, 1f), x(.769f, 0f), x(.189f, 0f), 0f, x(.349f, 0f), x(.686f, 1f), x(.168f, 0f), 0f, x(.272f, 0f), x(.534f, 0f), x(.131f, 1f), 0f))
@@ -78,6 +86,20 @@ object Filtros {
         Filtro("vibrante", tr("Vibrante"), tr("Cores mais vivas e fortes. Chama atenção no feed.")) { i -> saturar(1f + 0.45f * i); contraste(0.06f * i) },
         Filtro("cinema", tr("Cinema"), tr("Tons de filme: sombras azuladas e pele quente.")) { i ->
             saturar(1f - 0.15f * i); contraste(0.10f * i); dividir(floatArrayOf(-0.03f * i, 0.01f * i, 0.05f * i), floatArrayOf(0.07f * i, 0.02f * i, -0.07f * i))
+        },
+        Filtro("filme35", tr("Filme 35 mm"), tr("Preto suave, sombra esverdeada e luz creme, como cinema de verdade.")) { i ->
+            saturar(1f - 0.20f * i); contraste(0.07f * i); dividir(floatArrayOf(0.045f * i, 0.06f * i, 0.045f * i), floatArrayOf(0.02f * i, -0.005f * i, -0.085f * i))
+        },
+        Filtro("vitrine", tr("Vitrine"), tr("Branco limpo e cor viva, do jeito que loja mostra produto.")) { i -> ganho(1f + 0.07f * i, 1f + 0.075f * i, 1f + 0.085f * i); contraste(0.05f * i); saturar(1f + 0.20f * i) },
+        Filtro("estudio", tr("Estúdio"), tr("Cor de podcast gravado em estúdio: pele quente e fundo um pouco frio.")) { i ->
+            contraste(0.08f * i); dividir(floatArrayOf(-0.012f * i, 0f, 0.028f * i), floatArrayOf(0.045f * i, 0.012f * i, -0.035f * i)); saturar(1f + 0.05f * i)
+        },
+        Filtro("aco", tr("Aço"), tr("Tudo quase cinza e a pele continua com cor. Muito usado em vídeo de treino.")) { i -> soPele(i); contraste(0.13f * i); somar(0.012f * i, 0.012f * i, 0.018f * i) },
+        Filtro("areia", tr("Areia"), tr("Tons de areia e aveia, com pouca cor. O luxo discreto.")) { i ->
+            saturar(1f - 0.38f * i); desbotar(0.045f * i); ganho(1f + 0.055f * i, 1f + 0.015f * i, 1f - 0.075f * i)
+        },
+        Filtro("fita8", tr("Filmadora"), tr("Cor de filmadora de mão dos anos 90: quente, puxada para o rosa e forte.")) { i ->
+            saturar(1f + 0.16f * i); contraste(-0.05f * i); dividir(floatArrayOf(0.07f * i, 0.04f * i, 0.075f * i), floatArrayOf(0.01f * i, -0.045f * i, -0.055f * i))
         },
         Filtro("dourado", tr("Pôr do sol"), tr("Luz dourada de fim de tarde. Lindo em rosto e paisagem.")) { i -> ganho(1f + 0.13f * i, 1f + 0.03f * i, 1f - 0.16f * i); saturar(1f + 0.12f * i) },
         Filtro("pele", tr("Luz macia"), tr("Suaviza as sombras e dá um toque de cor no rosto.")) { i -> contraste(-0.07f * i); ganho(1f + 0.04f * i, 1f, 1f - 0.02f * i); saturar(1f + 0.10f * i) },

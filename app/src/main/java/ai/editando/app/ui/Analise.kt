@@ -155,17 +155,53 @@ object Analise {
                 val prev = mantidas[i - 1]
                 val pausa = w.inicio - prev.fim
                 val fimFrase = prev.texto.trimEnd().let { it.endsWith(".") || it.endsWith("?") || it.endsWith("!") }
-                if (atual.size >= max || letras + ps.texto.length > maxLetras || pausa > 0.6 || fimFrase) {
-                    out += Frase(atual)
+                val cheia = atual.size >= max || letras + ps.texto.length > maxLetras
+                if (cheia || pausa > 0.6 || fimFrase) {
+                    // "para vender DE | mais": a palavrinha de ligação desce junto com a próxima, como faz quem edita à mão
+                    val solta = atual.lastOrNull()?.takeIf { cheia && pausa <= 0.6 && !fimFrase && atual.size >= 2 && normal(it.texto) in LIGACOES }
+                    if (solta != null) atual.removeAt(atual.size - 1)
+                    out += Frase(umDestaque(atual))
                     atual = mutableListOf()
                     letras = 0
+                    if (solta != null) { atual += solta; letras = solta.texto.length + 1 }
                 }
             }
             atual += ps
             letras += ps.texto.length + 1
         }
-        if (atual.isNotEmpty()) out += Frase(atual)
+        if (atual.isNotEmpty()) out += Frase(umDestaque(atual))
         return out
+    }
+
+    private val LIGACOES = setOf(
+        "de", "do", "da", "dos", "das", "o", "a", "os", "as", "um", "uma", "e", "ou", "em", "no", "na", "nos", "nas", "com", "por", "pra", "para", "pro", "que", "se", "mas", "ao", "à", "seu", "sua", "meu", "minha",
+        "the", "of", "to", "and", "in", "el", "la", "los", "las", "y", "en", "con", "le", "les", "et", "du", "des",
+    )
+
+    /** Uma palavra em destaque por vez na tela: duas cores fortes juntas não destacam nada. Número ganha de palavra. */
+    private fun umDestaque(ps: List<PalavraSaida>): List<PalavraSaida> {
+        if (ps.count { it.forte } <= 1) return ps
+        val escolhida = ps.firstOrNull { it.forte && it.texto.any { c -> c.isDigit() } } ?: ps.last { it.forte }
+        return ps.map { if (it.forte && it !== escolhida) it.copy(forte = false) else it }
+    }
+
+    private val BOAS = setOf(
+        "grátis", "gratis", "lucro", "ganhar", "ganhei", "ganha", "dinheiro", "vendas", "vender", "desconto", "promoção", "sucesso", "melhor", "certo", "resultado", "resultados", "consegui", "venceu", "vitória", "barato", "novo", "nova", "sim", "aprovado",
+        "free", "win", "money", "best", "gratuit", "gagner", "ganar", "dinero", "mejor",
+    )
+    private val RUINS = setOf(
+        "erro", "erros", "errado", "nunca", "perder", "perdi", "perdeu", "proibido", "cuidado", "pior", "caro", "golpe", "mentira", "medo", "ruim", "problema", "morreu", "morri", "derrota", "falência", "dívida", "pare",
+        "never", "worst", "wrong", "lose", "peor", "nunca", "perdre", "jamais",
+    )
+
+    /** Verde para coisa boa e número, vermelho para coisa ruim, 0 para o resto. */
+    fun sentido(s: String): Int {
+        val n = normal(s)
+        return when {
+            n in RUINS -> 0xFFFF3B3B.toInt()
+            n in BOAS || n.any { it.isDigit() } -> 0xFF38F26A.toInt()
+            else -> 0
+        }
     }
 
     /** Escolhe os momentos dos gráficos animados. */

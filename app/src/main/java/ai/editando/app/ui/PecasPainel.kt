@@ -141,6 +141,36 @@ object Amostras {
         return recortar(d.quadro(1_380_000), 0.36f)
     }
 
+    /** Um estilo inteiro em cima de um quadro do vídeo: cor, enquadramento, efeito e legenda. */
+    fun estilo(prefs: Preferencias, c: Combinacao, foto: Bitmap?): Bitmap {
+        val w = 276
+        val h = 444
+        val pr = Projeto(prefs, c.base)
+        pr.posicaoLegenda = "meio_baixo"; pr.visualLegenda = "padrao"; pr.fonteLegenda = "padrao"; pr.tamanhoLegenda = "m"; pr.marca = false
+        if (c.id.isNotEmpty()) Combinacoes.usar(pr, c)
+        pr.titulo = false; pr.chamadaFinal = false; pr.animacaoLegenda = "nenhuma"; pr.formato = "9:16"
+        // na miniatura a letra fica um pouco maior, para dar para ver
+        if (pr.tamanhoLegenda == "m") pr.tamanhoLegenda = "g"
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val cv = android.graphics.Canvas(b)
+        val cor = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG).apply { colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix(Filtros.conta(pr).android())) }
+        if (foto != null) {
+            val z = maxOf(w / foto.width.toFloat(), h / foto.height.toFloat()) * (if (pr.intensidadeZoom == "maximo") 1.28f else if (pr.intensidadeZoom == "forte") 1.12f else 1f)
+            val lw = foto.width * z; val lh = foto.height * z
+            cv.drawBitmap(foto, null, android.graphics.RectF((w - lw) / 2, (h - lh) * 0.4f, (w + lw) / 2, (h - lh) * 0.4f + lh), cor)
+        } else {
+            val g = android.graphics.Paint().apply { shader = android.graphics.LinearGradient(0f, 0f, w * 0.4f, h.toFloat(), intArrayOf(0xFF6E8FB0.toInt(), 0xFFB98C70.toInt(), 0xFF3B2F33.toInt()), null, android.graphics.Shader.TileMode.CLAMP) }
+            val q = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            android.graphics.Canvas(q).drawRect(0f, 0f, w.toFloat(), h.toFloat(), g)
+            cv.drawBitmap(q, 0f, 0f, cor)
+        }
+        val t = c.exemplo.split(" ")
+        val ps = t.mapIndexed { i, s -> PalavraSaida(s, i * 0.4, i * 0.4 + 0.4, i == t.lastIndex && c.base != "cinematografico") }
+        val agora = (t.size - 1) * 0.4 + 0.3
+        cv.drawBitmap(Desenhista(pr, w, h, 6.0, listOf(Frase(ps)), emptyList(), "").quadro((agora * 1_000_000).toLong()), 0f, 0f, null)
+        return b
+    }
+
     fun titulo(id: String, de: ConfigTitulo): Bitmap {
         val cfg = ConfigTitulo("x", 0f, de.corFundo, true)
         cfg.fundo = id

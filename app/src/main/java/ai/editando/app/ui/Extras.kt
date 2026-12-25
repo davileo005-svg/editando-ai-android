@@ -461,7 +461,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         val fy = if (seguirCorte) minOf(1f, aspectoVideo / prop) else 1f
         MontagemPrevia(
             plano,
-            Desenhista(projeto, w, h, plano.duracaoSaida, frases, destaques, titulo, cenas, emendas = if (projeto.transicaoCorte == "nenhuma") DoubleArray(0) else Transicoes.emendas(plano), aOrigem = aspectoVideo),
+            Desenhista(projeto, w, h, plano.duracaoSaida, frases, destaques, titulo, cenas, emendas = Transicoes.doProjeto(projeto, plano), aOrigem = aspectoVideo),
             criarZoom(projeto, plano, frases, destaques, prop, if (projeto.seguirRosto) trilha else null, fx, fy),
             trilha,
         )

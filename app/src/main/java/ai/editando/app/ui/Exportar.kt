@@ -416,7 +416,7 @@ class Exportacao(private val ctx: Context) {
         if (cancelado) throw InterruptedException("cancelado")
 
         // fonte escolhida para a legenda (baixa se ainda não tiver)
-        if (pr.fonteLegenda != "padrao") FontesLegenda.baixar(ctx, pr.fonteLegenda)
+        for (id in FontesLegenda.precisa(pr)) FontesLegenda.baixar(ctx, id)
         if (pr.titulo && pr.configTitulo.fonte != "padrao") FontesLegenda.baixar(ctx, pr.configTitulo.fonte)
         if (pr.chamadaFinal && pr.configChamada.fonte != "padrao") FontesLegenda.baixar(ctx, pr.configChamada.fonte)
         if (pr.marca && pr.fonteMarca != "padrao") FontesLegenda.baixar(ctx, pr.fonteMarca)
@@ -524,7 +524,7 @@ class Exportacao(private val ctx: Context) {
                 var ultimo = -10.0
                 var k = 0
                 // com transição nos cortes, o som toca bem em cima de cada uma
-                if (pr.transicaoCorte != "nenhuma") for (t in Transicoes.emendas(plano)) if (t - ultimo >= vao * 0.6) {
+                if (pr.transicaoCorte != "nenhuma") for (t in Transicoes.doProjeto(pr, plano)) if (t - ultimo >= vao * 0.6) {
                     mix.somar(som(sons[k++ % sons.size]), maxOf(0.0, t - 0.10), vol * 0.55f)
                     ultimo = t
                 }
@@ -576,7 +576,8 @@ class Exportacao(private val ctx: Context) {
         }
         if (pr.musica) {
             mudar(tr("Baixando a música"))
-            val m = Musicas.amostras(ctx, pr, dur, taxa) { mudar(tr("Preparando a música")) }
+            // sem internet a música não vem, mas a voz e os efeitos continuam no vídeo
+            val m = try { Musicas.amostras(ctx, pr, dur, taxa) { mudar(tr("Preparando a música")) } } catch (_: Exception) { FloatArray(0) }
             if (m.isNotEmpty()) mix.musica(m, pr.volumeMusica / 100f * 0.85f, frases.map { it.inicio to it.fim }, pr.abaixarMusica)
         }
         if (!mix.usado) return null
@@ -598,7 +599,7 @@ class Exportacao(private val ctx: Context) {
             val cenas = Motion.roteiro(p.frases, pr, p.plano.duracaoSaida)
             val desenhista = Desenhista(
                 pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo, cenas, leve = seguro,
-                emendas = if (pr.transicaoCorte == "nenhuma") DoubleArray(0) else Transicoes.emendas(p.plano),
+                emendas = Transicoes.doProjeto(pr, p.plano),
                 aOrigem = p.largura.toFloat() / p.altura,
             )
             val fps = prefs.texto("fps", "30").toFloatOrNull()

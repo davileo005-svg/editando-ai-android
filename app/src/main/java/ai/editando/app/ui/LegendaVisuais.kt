@@ -22,10 +22,14 @@ object VisuaisLegenda {
         Escolha("duas_cores", tr("Duas cores"), tr("Metade da frase branca e metade colorida.")),
         Escolha("balao", tr("Balão de conversa"), tr("A fala aparece num balão de mensagem.")),
         Escolha("maquina", tr("Máquina de escrever"), tr("As letras são digitadas uma a uma, com o cursor piscando.")),
+        Escolha("quadrinhos", tr("Quadrinhos"), tr("Letras gordas com borda grossa e sombra, cada palavra pulando na sua vez. A cara dos vídeos de jogo e desafio.")),
+        Escolha("inclinada", tr("Inclinada"), tr("Letras pesadas e tortas para a frente, com um bloco de cor atrás da palavra falada. Muito usada em treino e esporte.")),
+        Escolha("cinema", tr("Legenda de cinema"), tr("Pequena e amarelinha embaixo, como em filme legendado.")),
         Escolha("minimo", tr("Discreta"), tr("Letra pequena, fina e minúscula. Para vídeo calmo e elegante.")),
     )
 
     val ANIMACOES = listOf(
+        Escolha("auto", tr("Do estilo"), tr("A entrada que combina com o estilo escolhido.")),
         Escolha("nenhuma", tr("Sem entrada"), tr("A frase aparece direto.")),
         Escolha("pulo", tr("Pulinho"), tr("A frase entra crescendo e assenta, como uma mola.")),
         Escolha("subir", tr("Subindo"), tr("A frase sobe e aparece ao mesmo tempo.")),
@@ -39,12 +43,20 @@ object VisuaisLegenda {
     val CORES = listOf(
         "padrao" to 0, "amarelo" to 0xFFFFD400.toInt(), "limao" to 0xFFD7FF3A.toInt(), "verde" to 0xFF2EE86B.toInt(), "turquesa" to 0xFF1FE0D0.toInt(),
         "azul" to 0xFF2F9BFF.toInt(), "roxo" to 0xFF8B5CFF.toInt(), "rosa" to 0xFFFF4FA3.toInt(), "vermelho" to 0xFFFF3B3B.toInt(),
-        "laranja" to 0xFFFF8A00.toInt(), "dourado" to 0xFFE8B64C.toInt(), "branco" to 0xFFFFFFFF.toInt(),
+        "laranja" to 0xFFFF8A00.toInt(), "manteiga" to 0xFFFDE047.toInt(), "champanhe" to 0xFFE9D3A8.toInt(), "dourado" to 0xFFE8B64C.toInt(), "branco" to 0xFFFFFFFF.toInt(),
     )
     val CORES_TEXTO = listOf(
         "branco" to 0xFFFFFFFF.toInt(), "creme" to 0xFFFFF1D6.toInt(), "amarelo" to 0xFFFFE14D.toInt(), "limao" to 0xFFD7FF3A.toInt(),
         "rosa" to 0xFFFFB3D4.toInt(), "azul" to 0xFFBFE0FF.toInt(), "preto" to 0xFF111111.toInt(),
     )
+
+    /** A entrada de verdade quando a pessoa deixa em "Do estilo". */
+    fun entrada(pr: Projeto): String = if (pr.animacaoLegenda != "auto") pr.animacaoLegenda else when (pr.visualLegenda) {
+        "padrao" -> if (pr.estilo == "cinematografico" || pr.estilo == "clean") "surgir" else if (pr.estilo == "podcast") "subir" else "nenhuma"
+        "revista", "minimo", "cinema" -> "surgir"
+        "fita", "balao" -> "pulo"
+        else -> "nenhuma"
+    }
 
     fun cor(id: String): Int = CORES.firstOrNull { it.first == id }?.second ?: 0
     fun corTexto(id: String): Int = CORES_TEXTO.firstOrNull { it.first == id }?.second ?: 0xFFFFFFFF.toInt()

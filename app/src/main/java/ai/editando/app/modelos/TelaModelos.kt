@@ -71,6 +71,7 @@ private val capas = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
 
 /** Instante "bonito" para a capa: logo depois do primeiro texto aparecer. */
 fun tempoCapa(m: Modelo): Double {
+    if (m.capaT >= 0) return m.capaT.coerceIn(0.0, m.duracao - 0.05)
     var melhor = Double.MAX_VALUE
     m.cenas.forEachIndexed { i, c -> c.textos.firstOrNull()?.let { melhor = minOf(melhor, m.inicioDa(i) + it.ini + 0.55) } }
     m.camadas.firstOrNull()?.let { melhor = minOf(melhor, it.ini + 0.55) }
@@ -78,12 +79,13 @@ fun tempoCapa(m: Modelo): Double {
     return melhor.coerceIn(0.0, m.duracao - 0.05)
 }
 
-fun desenharCapa(m: Modelo, largura: Int): Bitmap {
+fun desenharCapa(ctx: android.content.Context, m: Modelo, largura: Int): Bitmap {
     val (w0, h0) = tamanhoModelo(m.formato, 1080)
     val h = (largura.toFloat() * h0 / w0).toInt()
     val motor = Motor(m, emptyMap(), Idioma.atual, largura, h) { CatalogoModelos.fonte(it) }
+    val fotos = FotosDemo.doModelo(ctx, m)
     val b = Bitmap.createBitmap(largura, h, Bitmap.Config.ARGB_8888)
-    motor.desenharQuadro(Canvas(b), tempoCapa(m)) { _, _ -> null }
+    motor.desenharQuadro(Canvas(b), tempoCapa(m)) { g, _, _ -> fotos[g] }
     return b
 }
 
@@ -100,9 +102,13 @@ fun TelaModelos(aoAbrir: (Modelo) -> Unit) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     var catalogo by remember { mutableStateOf(CatalogoModelos.local(ctx)) }
+    var fontes by remember { mutableStateOf(CatalogoModelos.FONTES.count { ai.editando.app.ui.FontesLegenda.pronta(it) }) }
     LaunchedEffect(Unit) {
-        catalogo = withContext(Dispatchers.IO) { CatalogoModelos.atualizar(ctx) }
         withContext(Dispatchers.IO) { CatalogoModelos.baixarFontes(ctx) }
+        val n = CatalogoModelos.FONTES.count { ai.editando.app.ui.FontesLegenda.pronta(it) }
+        // chegou letra nova: refaz as capas com a letra certa
+        if (n != fontes) { capas.evictAll(); fontes = n }
+        catalogo = withContext(Dispatchers.IO) { CatalogoModelos.atualizar(ctx) }
     }
     var categoria by rememberSaveable { mutableStateOf("para-voce") }
     var busca by rememberSaveable { mutableStateOf("") }
@@ -115,7 +121,7 @@ fun TelaModelos(aoAbrir: (Modelo) -> Unit) {
                 m.nome.em(idioma).lowercase().contains(q) || m.descricao.em(idioma).lowercase().contains(q) ||
                     m.categorias.any { it.contains(q) } || m.nome.pt.lowercase().contains(q)
             }
-            categoria == "para-voce" -> catalogo.modelos.sortedWith(compareByDescending<Modelo> { it.emAlta }.thenByDescending { it.novo }.thenBy { it.id.hashCode() })
+            categoria == "para-voce" -> catalogo.modelos.sortedWith(compareByDescending<Modelo> { it.usos })
             categoria == "novos" -> catalogo.modelos.filter { it.novo }
             categoria == "em-alta" -> catalogo.modelos.filter { it.emAlta }
             else -> catalogo.modelos.filter { categoria in it.categorias }
@@ -181,18 +187,19 @@ fun TelaModelos(aoAbrir: (Modelo) -> Unit) {
                 verticalItemSpacing = 14.dp,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(lista, key = { it.id }) { m -> CartaoModelo(m, idioma) { aoAbrir(m) } }
+                items(lista, key = { it.id }) { m -> CartaoModelo(m, idioma, fontes) { aoAbrir(m) } }
             }
         }
     }
 }
 
 @Composable
-private fun CartaoModelo(m: Modelo, idioma: String, aoClicar: () -> Unit) {
+private fun CartaoModelo(m: Modelo, idioma: String, fontes: Int, aoClicar: () -> Unit) {
     val p = LocalPaleta.current
-    val capa by produceState<Bitmap?>(capas.get(m.id + idioma), m.id, idioma) {
-        if (value == null) value = withContext(Dispatchers.Default) {
-            try { desenharCapa(m, 360).also { capas.put(m.id + idioma, it) } } catch (_: Exception) { null }
+    val ctx = LocalContext.current
+    val capa by produceState<Bitmap?>(capas.get(m.id + idioma), m.id, idioma, fontes) {
+        if (value == null || capas.get(m.id + idioma) == null) value = withContext(Dispatchers.IO) {
+            try { desenharCapa(ctx, m, 400).also { if (FotosDemo.doModelo(ctx, m).size == m.midias) capas.put(m.id + idioma, it) } } catch (_: Exception) { null }
         }
     }
     val (w0, h0) = tamanhoModelo(m.formato, 1080)

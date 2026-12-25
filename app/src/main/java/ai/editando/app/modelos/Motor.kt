@@ -44,9 +44,22 @@ class Motor(
     val w: Int,
     val h: Int,
     private val fonte: (String?) -> Typeface,
+    private val edicoes: Map<String, EdicaoTexto> = emptyMap(),   // textos que a pessoa mudou
+    private val extras: List<TextoModelo> = emptyList(),          // textos que a pessoa acrescentou
+    private val recortes: Map<Int, Recorte> = emptyMap(),         // enquadramento de cada mídia
 ) {
+    /** Fotos das colagens (grupo -> imagem). Quem usa o motor preenche; a colagem é desenhada por aqui. */
+    var fotoDoGrupo: (Int, Int, Double) -> Bitmap? = { _, _, _ -> null }
+    /** Texto que está sendo editado: aparece inteiro e parado. */
+    var selecionado: String? = null
+    /** Onde cada texto e cada foto foram desenhados no último quadro (para saber o que a pessoa tocou). */
+    val caixas = LinkedHashMap<String, RectF>()
+    val caixasFoto = LinkedHashMap<Int, RectF>()
+    private val elementos = Elementos(fonte)
+
+    fun recorte(grupo: Int): Recorte = recortes[grupo] ?: Recorte()
     val duracao = modelo.duracao
-    private val bpm = modelo.musica.bpm.coerceIn(50, 200)
+    private val bpm = modelo.musica.bpm.coerceIn(50.0, 200.0)
     private val batida = 60.0 / bpm
     private val inicios = DoubleArray(modelo.cenas.size).also { a -> var t = 0.0; modelo.cenas.forEachIndexed { i, c -> a[i] = t; t += c.dur } }
     /** Medida base (largura no 9:16), para textos e enfeites terem o mesmo tamanho em todo formato. */
@@ -174,29 +187,156 @@ class Motor(
      * Desenha o quadro inteiro (para a prévia): mídia da cena + tudo por cima.
      * midia(i) devolve a imagem daquela cena (foto ou quadro do vídeo), ou null (desenha um fundo).
      */
-    fun desenharQuadro(c: Canvas, t: Double, midia: (Int, Double) -> Bitmap?) {
+    fun desenharQuadro(c: Canvas, t: Double, midia: (Int, Int, Double) -> Bitmap?) {
+        caixas.clear(); caixasFoto.clear()
+        fotoDoGrupo = midia
         val tt = t.coerceIn(0.0, max(0.0, duracao - 1e-3))
         val i = cenaEm(tt)
         val tl = tt - inicios[i]
         c.drawColor(Color.BLACK)
-        val b = midia(i, tl)
+        val cena = modelo.cenas[i]
+        if (cena.colagem) { desenharSobre(c, i, tl); return }
+        val b = midia(cena.grupoReal, i, tl)
         val tr = transf(i, tl)
         if (b != null) {
-            // "cobrir" a tela (como o Media3 com corte) e depois a transformação da cena
-            val esc = max(w.toFloat() / b.width, h.toFloat() / b.height)
-            val m = Matrix().apply {
-                postTranslate(-b.width / 2f, -b.height / 2f)
-                postScale(esc, esc)
-                postTranslate(w / 2f, h / 2f)
-                postConcat(matrizPx(tr))
-            }
+            // recorta para cobrir a tela (com o enquadramento da pessoa) e depois a transformação da cena
+            c.save()
+            c.concat(matrizPx(tr))
             pinta.colorFilter = matrizCor(i)?.let { ColorMatrixColorFilter(ColorMatrix(it)) }
-            c.drawBitmap(b, m, pinta)
+            c.drawBitmap(b, janelaPx(b, w.toFloat() / h, recorte(cena.grupoReal)), RectF(0f, 0f, w.toFloat(), h.toFloat()), pinta)
             pinta.colorFilter = null
+            c.restore()
+            caixasFoto[cena.grupoReal] = RectF(0f, 0f, w.toFloat(), h.toFloat())
         } else {
             desenharVazio(c, i, tr)
         }
         desenharSobre(c, i, tl)
+    }
+
+    private fun janelaPx(b: Bitmap, proporcao: Float, rec: Recorte): android.graphics.Rect {
+        val j = rec.janela(b.width.toFloat() / b.height, proporcao)
+        return android.graphics.Rect((j.left * b.width).toInt(), (j.top * b.height).toInt(), (j.right * b.width).toInt().coerceAtLeast(1), (j.bottom * b.height).toInt().coerceAtLeast(1))
+    }
+
+    // ------------------------------------------------------------------ colagem (várias fotos ao mesmo tempo)
+
+    private var fundoPronto: Bitmap? = null
+    private var fundoDe: Bitmap? = null
+
+    private fun desenharFundo(c: Canvas, cena: CenaModelo, i: Int, tl: Double) {
+        val f = cena.fundo
+        when {
+            f == "desfoque" -> {
+                val b = fotoDoGrupo(cena.fotos.first().grupo, i, tl)
+                if (b != null) {
+                    if (fundoDe !== b || fundoPronto == null) {
+                        // desfoque barato: reduz bem a imagem em etapas e estica com filtro
+                        val j = janelaPx(b, w.toFloat() / h, Recorte())
+                        val p1 = Bitmap.createBitmap(b, j.left, j.top, j.width().coerceAtMost(b.width - j.left), j.height().coerceAtMost(b.height - j.top))
+                        val p2 = Bitmap.createScaledBitmap(p1, 72, max(2, 72 * h / w), true)
+                        val p3 = Bitmap.createScaledBitmap(p2, 18, max(2, 18 * h / w), true)
+                        fundoPronto = Bitmap.createScaledBitmap(p3, 90, max(2, 90 * h / w), true)
+                        fundoDe = b
+                    }
+                    c.drawBitmap(fundoPronto!!, null, RectF(-w * 0.04f, -h * 0.04f, w * 1.04f, h * 1.04f), pinta)
+                    c.drawColor(0x55000000)
+                } else c.drawColor(corFundo)
+            }
+            f == "papel" -> {
+                c.drawColor(0xFFF3EEE3.toInt())
+                // fibras do papel: riscos bem claros, sempre nos mesmos lugares
+                val rnd = java.util.Random(7)
+                pintaCor.shader = null
+                repeat(420) {
+                    pintaCor.color = if (it % 2 == 0) 0x12806040 else 0x22FFFFFF
+                    pintaCor.strokeWidth = u * 0.002f
+                    val x = rnd.nextFloat() * w; val y = rnd.nextFloat() * h
+                    c.drawLine(x, y, x + (rnd.nextFloat() - 0.5f) * u * 0.05f, y + (rnd.nextFloat() - 0.5f) * u * 0.02f, pintaCor)
+                }
+            }
+            f == "quadriculado" -> {
+                c.drawColor(0xFFFBFAF6.toInt())
+                pintaCor.shader = null; pintaCor.color = 0x333A6EA5; pintaCor.strokeWidth = u * 0.0022f
+                val passo = u * 0.055f
+                var x = passo / 2; while (x < w) { c.drawLine(x, 0f, x, h.toFloat(), pintaCor); x += passo }
+                var y = passo / 2; while (y < h) { c.drawLine(0f, y, w.toFloat(), y, pintaCor); y += passo }
+            }
+            f.contains(",") -> {
+                val cs = f.split(",").map { corDe(it) }
+                pintaCor.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), cs.toIntArray(), null, Shader.TileMode.CLAMP)
+                c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), pintaCor)
+                pintaCor.shader = null
+            }
+            f.isNotEmpty() -> c.drawColor(corDe(f))
+            else -> c.drawColor(corFundo)
+        }
+    }
+
+    private fun corDe(s: String): Int = try { Color.parseColor(s.trim()) } catch (_: Exception) { Color.BLACK }
+
+    private fun desenharColagem(c: Canvas, cena: CenaModelo, i: Int, tl: Double) {
+        desenharFundo(c, cena, i, tl)
+        for (f in cena.fotos) {
+            if (tl < f.ini) continue
+            val a = tl - f.ini
+            val e = (a / 0.28).coerceIn(0.0, 1.0)
+            var esc = 1.0; var alfa = 1.0; var dx = 0.0; var dy = 0.0; var rot = f.rot.toDouble()
+            when (f.anim) {
+                "pop" -> esc = 0.6 + 0.4 * easeOutBack(e)
+                "carimbo" -> { esc = 1.0 + 0.5 * (1 - easeOut(e)); alfa = e }
+                "fade" -> alfa = e
+                "subir" -> dy = (1 - easeOut(e)) * h * 0.5
+                "descer" -> dy = -(1 - easeOut(e)) * h * 0.6
+                "esquerda" -> dx = -(1 - easeOut(e)) * w
+                "direita" -> dx = (1 - easeOut(e)) * w
+                "cair" -> { dy = -(1 - easeOutBack(e)) * h * 0.25; rot += (1 - e) * 14; alfa = e }
+            }
+            // movimento da cena inteira (zoom leve, balanço...) vale para as fotos também
+            val fw = f.w * w; val fh = f.h * h
+            val cx = f.x * w; val cy = f.y * h
+            c.save()
+            c.translate((cx + dx).toFloat(), (cy + dy).toFloat())
+            c.rotate(rot.toFloat())
+            c.scale(esc.toFloat(), esc.toFloat())
+            val area = RectF(-fw / 2, -fh / 2, fw / 2, fh / 2)
+            val bd = f.borda * w
+            val r = f.raio * w
+            pintaCor.shader = null
+            if (bd > 0 || f.sombra) {
+                val m = RectF(area.left - bd, area.top - bd, area.right + bd, area.bottom + bd + f.base * w)
+                if (f.sombra) {
+                    pintaCor.color = 0x55000000; pintaCor.alpha = (0x55 * alfa).toInt()
+                    pintaCor.maskFilter = BlurMaskFilter(u * 0.022f, BlurMaskFilter.Blur.NORMAL)
+                    c.drawRoundRect(RectF(m.left + u * 0.006f, m.top + u * 0.014f, m.right + u * 0.006f, m.bottom + u * 0.014f), r + bd, r + bd, pintaCor)
+                    pintaCor.maskFilter = null
+                }
+                if (bd > 0) {
+                    pintaCor.color = f.corBorda; pintaCor.alpha = (Color.alpha(f.corBorda) * alfa).toInt()
+                    val rb = if (r > 0) r + bd else u * 0.004f
+                    c.drawRoundRect(m, rb, rb, pintaCor)
+                }
+            }
+            c.save()
+            if (r > 0) c.clipPath(Path().apply { addRoundRect(area, r, r, Path.Direction.CW) })
+            val b = fotoDoGrupo(f.grupo, i, tl)
+            if (b != null) {
+                val filtro = f.filtro ?: cena.filtro ?: modelo.filtro
+                pinta.colorFilter = Filtros.matriz(filtro)?.let { ColorMatrixColorFilter(ColorMatrix(it)) }
+                pinta.alpha = (alfa * 255).toInt()
+                // aproximação lenta dentro do quadro: a foto parada ganha vida
+                val rec = recorte(f.grupo)
+                val z = if (cena.mov == "zoom_in") 1f + 0.10f * (tl / cena.dur).toFloat() else 1f
+                c.drawBitmap(b, janelaPx(b, fw / fh, rec.copy(zoom = rec.zoom * z)), area, pinta)
+                pinta.colorFilter = null; pinta.alpha = 255
+            } else {
+                pintaCor.color = 0xFFBDBDBD.toInt(); pintaCor.alpha = (alfa * 255).toInt()
+                c.drawRect(area, pintaCor)
+            }
+            c.restore()
+            c.restore()
+            pintaCor.alpha = 255
+            caixasFoto[f.grupo] = RectF(cx - fw / 2, cy - fh / 2, cx + fw / 2, cy + fh / 2)
+        }
     }
 
     /** Sem mídia (capa da prévia antes de escolher): cartão colorido com o número da cena. */
@@ -221,21 +361,47 @@ class Motor(
         val cena = modelo.cenas[i]
         val tg = inicios[i] + tl
         val tr = transf(i, tl)
+        if (cena.colagem) desenharColagem(c, cena, i, tl)
         desenharMoldura(c, cena.quadro, i, tl, tr)
         desenharEnfeite(c, cena.quadro, tg)
         if (cena.enfeite != "nenhum") desenharEnfeite(c, cena.enfeite, tg)
         // textos da cena
-        for (tx in cena.textos) {
+        cena.textos.forEachIndexed { k, tx ->
             val fim = if (tx.fim < 0) cena.dur else tx.fim
-            if (tl >= tx.ini && tl < fim) desenharTexto(c, tx, tl - tx.ini, fim - tx.ini, tg)
+            if (tl >= tx.ini && tl < fim) desenharTexto(c, "c${i}t$k", tx, tl - tx.ini, fim - tx.ini, tg)
         }
         // textos do vídeo todo
-        for (tx in modelo.camadas) {
-            val fim = if (tx.fim < 0) duracao else tx.fim
-            if (tg >= tx.ini && tg < fim) desenharTexto(c, tx, tg - tx.ini, fim - tx.ini, tg)
-        }
+        modelo.camadas.forEachIndexed { k, tx -> camada(c, "k$k", tx, tg) }
+        // textos que a pessoa acrescentou
+        extras.forEachIndexed { k, tx -> camada(c, "n$k", tx, tg) }
         desenharTransicao(c, cena, i, tl)
     }
+
+    private fun camada(c: Canvas, chave: String, tx: TextoModelo, tg: Double) {
+        val fim = if (tx.fim < 0) duracao else tx.fim
+        if (tg >= tx.ini && tg < fim) desenharTexto(c, chave, tx, tg - tx.ini, fim - tx.ini, tg)
+    }
+
+    /** Todos os textos do modelo, com a chave e o instante em que cada um já está inteiro na tela. */
+    data class ItemTexto(val chave: String, val tx: TextoModelo, val instante: Double)
+
+    fun itensDeTexto(): List<ItemTexto> {
+        fun meio(ini: Double, fim: Double) = ini + min(1.6, (fim - ini) * 0.6)
+        val l = ArrayList<ItemTexto>()
+        modelo.camadas.forEachIndexed { k, x -> l += ItemTexto("k$k", x, meio(x.ini, if (x.fim < 0) duracao else x.fim)) }
+        modelo.cenas.forEachIndexed { i, cn -> cn.textos.forEachIndexed { k, x -> l += ItemTexto("c${i}t$k", x, inicios[i] + meio(x.ini, if (x.fim < 0) cn.dur else x.fim)) } }
+        extras.forEachIndexed { k, x -> l += ItemTexto("n$k", x, meio(x.ini, if (x.fim < 0) duracao else x.fim)) }
+        return l.filter { edicoes[it.chave]?.apagado != true }.sortedBy { it.instante }
+    }
+
+    /** O que está escrito agora nesse texto (já com a mudança da pessoa). */
+    fun textoAtual(chave: String, tx: TextoModelo): String = edicoes[chave]?.texto ?: resolver(tx.t)
+
+    /** O texto tocado nesse ponto (o de cima primeiro). */
+    fun textoEm(x: Float, y: Float): String? = caixas.entries.toList().asReversed().firstOrNull { it.value.contains(x, y) }?.key
+
+    /** A foto tocada nesse ponto. */
+    fun fotoEm(x: Float, y: Float): Int? = caixasFoto.entries.toList().asReversed().firstOrNull { it.value.contains(x, y) }?.key
 
     // ------------------------------------------------------------------ transições (por cima)
 
@@ -260,11 +426,6 @@ class Motor(
         when (cena.sai) {
             "flash" -> if (r > 0) cobrir(Color.WHITE, r / 0.2)
             "escurecer" -> if (r > 0) cobrir(Color.BLACK, r / 0.2)
-        }
-        // última cena: escurece no finalzinho
-        if (i == modelo.cenas.size - 1 && modelo.cenas.size > 1) {
-            val f = tl - (cena.dur - 0.35)
-            if (f > 0 && cena.sai == "nenhum") cobrir(Color.BLACK, f / 0.35 * 0.9)
         }
     }
 
@@ -520,6 +681,9 @@ class Motor(
             "maquina", "carimbo" -> "courier"
             "espacado" -> "inter"
             "titulo3d", "neon" -> "bricolage"
+            "frase", "limpo" -> "classica"
+            "narrador" -> "poppins"
+            "editorial" -> "instrument"
             "cartaz" -> "bebas"
             "fino" -> "instrument"
             else -> "montserrat"
@@ -538,6 +702,10 @@ class Motor(
             "bolha" -> 0.045f
             "fino", "serif", "elegante" -> 0.085f
             "manuscrito" -> 0.09f
+            "frase" -> 0.073f
+            "limpo" -> 0.058f
+            "narrador" -> 0.056f
+            "editorial" -> 0.085f
             else -> 0.068f
         }
         tp.textSize = u * base * tx.tam
@@ -552,19 +720,19 @@ class Motor(
         return tp
     }
 
-    private fun layout(texto: String, tp: TextPaint, larg: Int, centro: Boolean = true): StaticLayout {
-        val k = texto + "|" + tp.textSize + "|" + tp.typeface.hashCode() + "|" + larg + "|" + tp.letterSpacing + "|" + centro
+    private fun layout(texto: String, tp: TextPaint, larg: Int, centro: Boolean = true, folga: Float = 0.95f): StaticLayout {
+        val k = texto + "|" + tp.textSize + "|" + tp.typeface.hashCode() + "|" + larg + "|" + tp.letterSpacing + "|" + centro + "|" + folga
         cacheLayout[k]?.let { return it }
         val l = StaticLayout.Builder.obtain(texto, 0, texto.length, tp, larg)
             .setAlignment(if (centro) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL)
-            .setLineSpacing(0f, 0.95f)
+            .setLineSpacing(0f, folga)
             .setIncludePad(false)
             .build()
         cacheLayout[k] = l
         return l
     }
 
-    private fun posicao(pos: String): Pair<Float, Float> = when (pos) {
+    fun posicao(pos: String): Pair<Float, Float> = when (pos) {
         "topo" -> 0.5f to 0.15f
         "topo_meio" -> 0.5f to 0.28f
         "centro" -> 0.5f to 0.5f
@@ -575,15 +743,25 @@ class Motor(
     }
 
     /** tl: tempo desde que o texto apareceu; d: quanto tempo ele fica; tg: tempo do vídeo. */
-    private fun desenharTexto(c: Canvas, tx: TextoModelo, tl: Double, d: Double, tg: Double) {
-        var texto = resolver(tx.t)
+    private fun desenharTexto(c: Canvas, chave: String, original: TextoModelo, tl0: Double, d: Double, tg: Double) {
+        val ed = edicoes[chave]
+        if (ed?.apagado == true) return
+        val parado = chave == selecionado
+        // o que a pessoa mudou: letra, cor, tamanho
+        val tx0 = if (ed == null) original else original.copy(cor = ed.cor ?: original.cor, fonte = ed.fonte ?: original.fonte, tam = original.tam * ed.escala)
+        val tx = if (parado) tx0.copy(anim = "nenhuma") else tx0
+        val tl = if (parado) max(tl0, min(d - 0.2, 1.5)) else tl0
+        var texto = textoAtual(chave, tx)
         if (texto.isBlank()) return
+        if (tx.estilo in Elementos.NOMES) { desenharElemento(c, chave, tx, ed, texto, tl, if (parado) d + 1 else d, tg); return }
         if (tx.estilo in setOf("espacado", "cartaz", "impacto")) texto = texto.uppercase()
-        val tp = pintaTexto(tx)
-        val larg = (w * if (tx.estilo == "bolha") 0.70f else 0.84f).toInt()
+        val tp0 = pintaTexto(tx)
+        val larg = (w * if (tx.larg > 0) tx.larg else if (tx.estilo == "bolha") 0.70f else 0.84f).toInt()
+        val centro = tx.estilo != "bolha" && tx.alin != "esq"
+        val folga = if (tx.estilo == "frase" || tx.estilo == "limpo") 1.02f else 0.95f
         // palavra comprida não pode quebrar no meio: diminui a letra até a maior palavra caber
-        val maior = texto.split(' ', '\n').maxOfOrNull { tp.measureText(it) } ?: 0f
-        if (maior > larg * 0.98f) tp.textSize *= larg * 0.98f / maior
+        val maior = texto.split(' ', '\n').maxOfOrNull { tp0.measureText(it) } ?: 0f
+        if (maior > larg * 0.98f) tp0.textSize *= larg * 0.98f / maior
         // quanto do texto aparece (máquina de escrever / palavra por palavra)
         val visivel: String = when (tx.anim) {
             "maquina" -> {
@@ -599,15 +777,22 @@ class Motor(
             else -> texto
         }
         if (visivel.isEmpty() && tx.anim != "maquina") return
-        val lay = layout(visivel.ifEmpty { " " }, tp, larg, tx.estilo != "bolha")
+        val lay = layout(visivel.ifEmpty { " " }, tp0, larg, centro, folga)
         // o tamanho final (para o texto não "pular" enquanto digita)
-        val layFinal = if (visivel.length != texto.length) layout(texto, tp, larg, tx.estilo != "bolha") else lay
-        val (px, py) = posicao(tx.pos)
+        val layFinal = if (visivel.length != texto.length) layout(texto, tp0, larg, centro, folga) else lay
+        // o texto guardado desenha com a tinta dele: é nela que cor, contorno e sombra têm de ser trocados
+        val tp = lay.paint
+        tp.color = tp0.color
+        tp.style = Paint.Style.FILL
+        val (px0, py0) = posicao(tx.pos)
+        val px = ed?.x ?: px0
+        val py = ed?.y ?: py0
         val cx = px * w
         val cy = py * h
         // animação de entrada / saída
         val e = (tl / 0.30).coerceIn(0.0, 1.0)
-        val sai = ((tl - (d - 0.18)) / 0.18).coerceIn(0.0, 1.0)
+        // texto que entra seco também sai seco, junto com o corte
+        val sai = if (tx.anim == "nenhuma" || tx.anim == "zoom" || tx.anim == "pop") 0.0 else ((tl - (d - 0.18)) / 0.18).coerceIn(0.0, 1.0)
         var esc = 1.0; var alfa = 1.0; var dx = 0.0; var dy = 0.0; var gir = 0.0
         when (tx.anim) {
             "pop" -> esc = if (tl < 0.3) 0.55 + 0.45 * easeOutBack(e) else 1.0
@@ -625,6 +810,13 @@ class Motor(
         if (alfa <= 0.01) return
         val wl = layFinal.width.toFloat()
         val hl = layFinal.height.toFloat()
+        run {
+            // área tocável: do tamanho das letras, com uma folga para o dedo
+            var esq = Float.MAX_VALUE; var dir = 0f
+            for (ln in 0 until layFinal.lineCount) { esq = min(esq, layFinal.getLineLeft(ln)); dir = max(dir, layFinal.getLineRight(ln)) }
+            val g = u * 0.018f
+            caixas[chave] = RectF(cx - wl / 2 + esq - g, cy - hl / 2 - g, cx - wl / 2 + dir + g, cy + hl / 2 + g)
+        }
         c.save()
         c.translate((cx + dx).toFloat(), (cy + dy).toFloat())
         c.rotate(gir.toFloat())
@@ -673,6 +865,15 @@ class Motor(
                 lay.draw(c)
                 tp.style = Paint.Style.FILL
             }
+            "limpo", "editorial" -> {   // sem contorno: sombra macia, para ler em cima de foto clara
+                val cBase = tp.color
+                tp.setShadowLayer(tp.textSize * 0.32f, 0f, tp.textSize * 0.03f, 0xCC000000.toInt())
+                tp.alpha = a255; lay.draw(c)
+                tp.setShadowLayer(tp.textSize * 0.10f, 0f, tp.textSize * 0.02f, 0x99000000.toInt())
+                tp.color = cBase; tp.alpha = a255; lay.draw(c)
+                tp.setShadowLayer(0f, 0f, 0f, 0)
+            }
+            "chapado" -> { tp.alpha = a255; lay.draw(c) }   // letra simples, sem sombra (para fundo claro)
             "legenda", "fino", "serif", "elegante", "espacado", "manuscrito", "carimbo" -> {
                 val cBase = tp.color
                 tp.setShadowLayer(tp.textSize * 0.18f, 0f, tp.textSize * 0.05f, 0xAA000000.toInt())
@@ -684,7 +885,7 @@ class Motor(
                 val cBase = tp.color
                 tp.style = Paint.Style.STROKE
                 tp.strokeJoin = Paint.Join.ROUND
-                tp.strokeWidth = tp.textSize * if (tx.estilo == "tiktok") 0.16f else 0.12f
+                tp.strokeWidth = tp.textSize * when (tx.estilo) { "tiktok" -> 0.16f; "frase" -> 0.15f; "narrador" -> 0.18f; else -> 0.12f }
                 tp.color = tx.fundo ?: Color.BLACK; tp.alpha = a255
                 lay.draw(c)
                 tp.style = Paint.Style.FILL
@@ -693,6 +894,36 @@ class Motor(
             }
         }
         c.restore()
+    }
+
+    private fun desenharElemento(c: Canvas, chave: String, tx: TextoModelo, ed: EdicaoTexto?, texto: String, tl: Double, d: Double, tg: Double) {
+        val (px0, py0) = posicao(tx.pos)
+        val cx = (ed?.x ?: px0) * w
+        val cy = (ed?.y ?: py0) * h
+        val e = (tl / 0.32).coerceIn(0.0, 1.0)
+        val sai = ((tl - (d - 0.18)) / 0.18).coerceIn(0.0, 1.0)
+        var esc = 1.0; var alfa = 1.0; var dy = 0.0
+        when (tx.anim) {
+            "pop" -> { esc = 0.7 + 0.3 * easeOutBack(e); alfa = (tl / 0.12).coerceIn(0.0, 1.0) }
+            "fade" -> alfa = e
+            "subir" -> { dy = (1 - easeOut(e)) * u * 0.15; alfa = e }
+            "descer" -> { dy = -(1 - easeOut(e)) * u * 0.35; alfa = e }
+            "batida" -> esc = 1.0 + 0.05 * exp(-faseBatida(tg) * 6)
+        }
+        alfa *= (1 - sai)
+        if (alfa <= 0.01) return
+        val larg = w * (if (tx.larg > 0) tx.larg else 0.84f) * tx.tam
+        val alt = elementos.altura(tx.estilo, texto, larg)
+        val area = RectF(-larg / 2, -alt / 2, larg / 2, alt / 2)
+        c.save()
+        c.translate(cx, (cy + dy).toFloat())
+        c.scale(esc.toFloat(), esc.toFloat())
+        val folga = larg * 0.06f
+        val camada = if (alfa < 0.999) c.saveLayerAlpha(RectF(area.left - folga, area.top - folga, area.right + folga, area.bottom + folga), (alfa * 255).toInt()) else -1
+        elementos.desenhar(c, tx.estilo, texto, larg, alt, tl, d, tx)
+        if (camada >= 0) c.restoreToCount(camada)
+        c.restore()
+        caixas[chave] = RectF(cx - larg / 2, cy - alt / 2, cx + larg / 2, cy + alt / 2)
     }
 
     private fun misturar(a: Int, b: Int, f: Float): Int {

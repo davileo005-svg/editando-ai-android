@@ -47,15 +47,13 @@ object CatalogoModelos {
         return c.modelos.firstOrNull { it.id == alvo }
     }
 
-    /** Junta o do app com o baixado: o baixado ganha (é mais novo), e nada some. */
+    /**
+     * O catálogo baixado vale inteiro quando é tão novo quanto o do app: assim o que saiu de época some da vitrine.
+     * Se o app foi atualizado depois do último download, valem os modelos que vieram nele.
+     */
     private fun juntar(a: LeitorModelos.Catalogo, b: LeitorModelos.Catalogo?): LeitorModelos.Catalogo {
-        if (b == null || b.modelos.isEmpty()) return a
-        val porId = LinkedHashMap<String, Modelo>()
-        b.modelos.forEach { porId[it.id] = it }
-        a.modelos.forEach { if (it.id !in porId) porId[it.id] = it }
-        val cats = LinkedHashMap<String, Txt>()
-        (b.categorias + a.categorias).forEach { (id, n) -> if (id !in cats) cats[id] = n }
-        return LeitorModelos.Catalogo(maxOf(a.atualizado, b.atualizado), cats.map { it.key to it.value }, porId.values.toList(), a.apelidos + b.apelidos)
+        if (b == null || b.modelos.isEmpty() || b.atualizado < a.atualizado) return a
+        return if (b.apelidos.isEmpty()) b.copy(apelidos = a.apelidos) else b
     }
 
     private fun baixar(url: String): String? = try {

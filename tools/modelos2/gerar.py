@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Gera modelos2_1.json, modelos2_2.json... (até ~48 KB cada). Uso: python3 gerar.py <pasta> [prefixo]"""
+"""Gera modelos2_1.json, modelos2_2.json... (até ~48 KB cada). Uso: python3 gerar.py <pasta> [prefixo]
+Para o site (é o que o app baixa): python3 gerar.py <pasta> modelos"""
 # Conferir sempre as imagens dos modelos antes de publicar: letra legível, nada cortado, foto sem rosto coberto.
 import json, os, sys
 from datetime import date
@@ -24,6 +25,8 @@ def main():
     if at: partes.append(at)
     for k, l in enumerate(partes, 1):
         json.dump({"versao": 2, "atualizado": date.today().isoformat(), "categorias": cats, "apelidos": APELIDOS if k == 1 else {}, "modelos": l}, open(os.path.join(pasta, f"{pre}_{k}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    # o app lê o índice para saber quantas partes baixar (só no site; prefixo "modelos")
+    json.dump({"versao": 2, "atualizado": date.today().isoformat(), "partes": len(partes), "total": len(MODELOS)}, open(os.path.join(pasta, f"{pre}_indice.json"), "w"))
     print(len(MODELOS), "modelos em", len(partes), "partes")
 
 if __name__ == "__main__": main()

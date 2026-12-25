@@ -127,10 +127,12 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     /** Muda quando uma fonte termina de baixar (para a prévia redesenhar). */
     var fontesProntas by mutableStateOf(0)
     /** Como cada frase entra na tela, quantas palavras por vez, cor das letras e ajuste fino da altura. */
-    var animacaoLegenda by mutableStateOf(prefs.texto("leg_animacao", "nenhuma"))
+    var animacaoLegenda by mutableStateOf(prefs.texto("leg_animacao", "auto"))
     var palavrasPorVez by mutableStateOf("auto")
     var corTextoLegenda by mutableStateOf("branco")
     var alturaLegenda by mutableFloatStateOf(0f)
+    /** Verde para palavra boa e número, vermelho para palavra ruim. */
+    var coresInteligentes by mutableStateOf(false)
 
     // Cortes
     var cortarPausas by mutableStateOf(true)
@@ -141,6 +143,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     /** Quanto de silêncio sobra em volta de cada fala (50 = normal). */
     var respiroCortes by mutableFloatStateOf(50f)
     var transicaoCorte by mutableStateOf("nenhuma")
+    /** "todas" as emendas ou só "algumas" (uma a cada 6 segundos, no máximo). */
+    var frequenciaTransicao by mutableStateOf("todas")
     /** Quantos cortes o vídeo vai ter, duração de antes e de depois (a prévia preenche). */
     var resumoCortes by mutableStateOf<Triple<Int, Double, Double>?>(null)
 
@@ -171,6 +175,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     // Efeitos sonoros
     var sfx by mutableStateOf(true)
     var volumeSfx by mutableFloatStateOf(prefs.numero("volume_sfx", 80f))
+    val volumeSfxPadrao = prefs.numero("volume_sfx", 80f)
     var sfxTransicoes by mutableStateOf(true)
     var sfxCliques by mutableStateOf(false)
     var sfxImpacto by mutableStateOf(true)
@@ -184,6 +189,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
 
     // Música
     var musica by mutableStateOf(false)
+    /** A música foi ligada pela edição pronta (sai junto quando a pessoa troca de estilo). */
+    var musicaDoEstilo = false
     var climaMusica by mutableStateOf("todas")
     var volumeMusica by mutableFloatStateOf(prefs.numero("volume_musica", 25f))
     var abaixarMusica by mutableStateOf(true)
@@ -264,7 +271,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
 
     /** Os campos novos, para guardar e abrir sem repetir a lista duas vezes. */
     private val textos = listOf(
-        "animacaoLegenda" to ::animacaoLegenda, "palavrasPorVez" to ::palavrasPorVez, "corTextoLegenda" to ::corTextoLegenda, "transicaoCorte" to ::transicaoCorte,
+        "animacaoLegenda" to ::animacaoLegenda, "palavrasPorVez" to ::palavrasPorVez, "corTextoLegenda" to ::corTextoLegenda, "transicaoCorte" to ::transicaoCorte, "frequenciaTransicao" to ::frequenciaTransicao,
         "kitSons" to ::kitSons, "quantidadeSfx" to ::quantidadeSfx, "efeitoVisual" to ::efeitoVisual, "barraProgresso" to ::barraProgresso,
         "forcaRuido" to ::forcaRuido, "vozEfeito" to ::vozEfeito, "tipoZoom" to ::tipoZoom, "corFundo" to ::corFundo, "visualMarca" to ::visualMarca,
         "corMarca" to ::corMarca, "fonteMarca" to ::fonteMarca, "logoMarca" to ::logoMarca, "combinacao" to ::combinacao,
@@ -274,12 +281,12 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         "volumeVoz" to ::volumeVoz, "brilho" to ::brilho, "contraste" to ::contraste, "saturacao" to ::saturacao, "temperatura" to ::temperatura,
         "desbotado" to ::desbotado, "vinheta" to ::vinheta, "tamanhoMarca" to ::tamanhoMarca, "opacidadeMarca" to ::opacidadeMarca, "volumeMusica" to ::volumeMusica,
     )
-    private val ligados = listOf("tirarVicios" to ::tirarVicios, "manterTom" to ::manterTom)
+    private val ligados = listOf("tirarVicios" to ::tirarVicios, "manterTom" to ::manterTom, "coresInteligentes" to ::coresInteligentes)
 
     /** Tudo o que muda a imagem da prévia: quando este texto muda, a prévia monta de novo. */
     fun chaveVisual(): String = listOf<Any>(
         estilo, formato, legendas, posicaoLegenda, tamanhoLegenda, corDestaque, caixaAlta, emojis, palavrasChave, visualLegenda, fonteLegenda, fontesProntas,
-        animacaoLegenda, palavrasPorVez, corTextoLegenda, alturaLegenda,
+        animacaoLegenda, palavrasPorVez, corTextoLegenda, alturaLegenda, coresInteligentes, frequenciaTransicao,
         tirarMuletas, tirarRepeticoes, tirarVicios, cortarPausas, intensidadeCortes, respiroCortes, transicaoCorte, velocidade,
         titulo, textoTitulo, chamadaFinal, textoChamada, configTitulo.chave(), configChamada.chave(), graficos, motion, cenasRemovidas,
         efeitoVisual, forcaEfeito, barraProgresso, vinheta,
@@ -399,23 +406,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         posicaoMarca = MarcaDagua.lugar(posicaoMarca)
     }
 
-    /** Aplica os padrões do estilo escolhido (igual ao app de PC). */
-    fun aplicarEstilo(e: Estilo) {
-        if (combinacao.isNotEmpty()) {
-            // sai da combinação pronta: volta ao normal o que ela mexeu
-            combinacao = ""
-            visualLegenda = "padrao"; animacaoLegenda = "nenhuma"; corDestaque = "padrao"; corTextoLegenda = "branco"; fonteLegenda = "padrao"
-            transicaoCorte = "nenhuma"; efeitoVisual = "nenhum"; tipoZoom = "fala"; intensidadeZoom = "medio"; kitSons = "padrao"; vinheta = 0f; barraProgresso = "nenhuma"
-        }
-        estilo = e.id
-        cortarPausas = e.pausas
-        velocidade = if (e.acelerar) "1.2" else "1.0"
-        zoom = e.zoom
-        sfx = e.sfx
-        titulo = e.titulo
-        filtro = e.filtro
-        caixaAlta = e.id == "viral" || e.id == "publicitario"
-    }
+    /** Aplica o estilo escolhido: cada um tem a sua receita completa em Combinacoes.kt. */
+    fun aplicarEstilo(e: Estilo) = Combinacoes.usarEstilo(this, e)
 
     init {
         aplicarEstilo(estiloPorId(estiloInicial))
@@ -530,9 +522,8 @@ fun TelaEditar(
     }
 
     // Fonte da legenda: baixa quando a pessoa escolhe (uma vez só) e a prévia redesenha.
-    LaunchedEffect(projeto.fonteLegenda) {
-        val id = projeto.fonteLegenda
-        if (!FontesLegenda.pronta(id)) {
+    LaunchedEffect(projeto.fonteLegenda, projeto.visualLegenda, projeto.estilo, projeto.efeitoVisual) {
+        for (id in FontesLegenda.precisa(projeto)) if (!FontesLegenda.pronta(id)) {
             val ok = withContext(Dispatchers.IO) { FontesLegenda.baixar(contexto, id) }
             if (ok) projeto.fontesProntas++
         }
@@ -651,42 +642,7 @@ fun TelaEditar(
             // Enquanto a fala é reconhecida as opções ficam apagadas: não daria para ver o resultado na prévia.
             Box {
             Column(Modifier.alpha(if (projeto.reconhecendo) 0.35f else 1f)) {
-            // Estilos
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ESTILOS.forEach { e ->
-                    val ativo = e.id == projeto.estilo && projeto.combinacao.isEmpty()
-                    Row(
-                        Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(if (ativo) e.cor else p.superficie)
-                            .border(1.dp, if (ativo) e.cor else p.borda, RoundedCornerShape(50))
-                            .clickable { projeto.aplicarEstilo(e) }
-                            .padding(horizontal = 14.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(if (ativo) Color.White else e.cor),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            e.nome,
-                            color = if (ativo) Color.White else p.texto,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-            }
-            FileiraCombinacoes(projeto)
+            FileiraEstilos(projeto, prefs, miniatura)
 
             // Painel da ferramenta escolhida
             Column(

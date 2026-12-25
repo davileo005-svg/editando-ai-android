@@ -33,6 +33,13 @@ class ConfigTitulo(private val prefixo: String, inicioPadrao: Float, corFundoPad
     var animacao by mutableStateOf("pulo")
     var maiusculas by mutableStateOf(maiusculasPadrao)
 
+    /** Deixa pronto para um estilo. O texto da pessoa não muda. */
+    fun usar(fonte: String = "padrao", fundo: String = "caixa", corFundo: String = "preto", corTexto: String = "auto", posicao: String = "topo", animacao: String = "pulo",
+             tamanho: Float = 100f, maiusculas: Boolean = true, opacidade: Float = 100f, duracao: Float = 3.5f) {
+        this.fonte = fonte; this.fundo = fundo; this.corFundo = corFundo; this.corTexto = corTexto; this.posicao = posicao; this.animacao = animacao
+        this.tamanho = tamanho; this.maiusculas = maiusculas; this.opacidade = opacidade; this.duracao = duracao
+    }
+
     /** Tudo junto numa linha: muda quando qualquer ajuste muda (para a prévia redesenhar). */
     fun chave(): String = "$inicio|$duracao|$fonte|$posicao|$fundo|$corFundo|$opacidade|$corTexto|$tamanho|$animacao|$maiusculas"
 
@@ -173,7 +180,7 @@ fun desenharTitulo(c: Canvas, w: Int, h: Int, u: Float, barra: Float, textoOrigi
     // palavra comprida demais para a largura: diminui a letra em vez de quebrar no meio
     val maiorPalavra = texto.split(' ', '\n').maxOf { tp.measureText(it) }
     if (maiorPalavra > largura) tp.textSize = tp.textSize * largura / maiorPalavra
-    fun medir() = StaticLayout.Builder.obtain(texto, 0, texto.length, tp, largura)
+    fun medir(l: Int = largura) = StaticLayout.Builder.obtain(texto, 0, texto.length, tp, l)
         .setAlignment(Layout.Alignment.ALIGN_CENTER)
         .setLineSpacing(0f, if (cfg.fundo == "linhas") 1.22f else 1f)
         .build()
@@ -183,6 +190,20 @@ fun desenharTitulo(c: Canvas, w: Int, h: Int, u: Float, barra: Float, textoOrigi
     while (lay.height > h * 0.34f && tentativas++ < 6) {
         tp.textSize = tp.textSize * 0.88f
         lay = medir()
+    }
+    // linhas do mesmo tamanho: estreita até um pouco antes de precisar de mais uma linha
+    var larguraUsada = largura
+    if (lay.lineCount > 1) {
+        val n = lay.lineCount
+        var l = largura
+        while (l > largura * 0.45f) {
+            l = (l * 0.95f).toInt()
+            if (texto.split(' ', '\n').maxOf { tp.measureText(it) } > l) break
+            val t = medir(l)
+            if (t.lineCount > n) break
+            lay = t
+            larguraUsada = l
+        }
     }
     val tam = tp.textSize
     val alt = lay.height.toFloat()
@@ -195,7 +216,7 @@ fun desenharTitulo(c: Canvas, w: Int, h: Int, u: Float, barra: Float, textoOrigi
     }
     var maiorLinha = 0f
     for (i in 0 until lay.lineCount) maiorLinha = maxOf(maiorLinha, lay.getLineWidth(i))
-    val esq = (w - largura) / 2f
+    val esq = (w - larguraUsada) / 2f
     val pad = tam * 0.62f
     val meia = maiorLinha / 2f + pad * 1.25f
     val cx = w / 2f
@@ -272,7 +293,9 @@ fun desenharTitulo(c: Canvas, w: Int, h: Int, u: Float, barra: Float, textoOrigi
         "nenhum", "barra" -> {
             // contorno escuro (ou claro, se o texto for escuro) para ler em cima do vídeo
             tp.setShadowLayer(tam * 0.2f, 0f, tam * 0.05f, Color.argb(190, 0, 0, 0))
-            escrever(borda(tam * 0.16f, if (corTexto == escuro) Color.WHITE else Color.BLACK).apply { clearShadowLayer() })
+            // letra fina com borda grossa fica feia: nelas a borda é só um fio
+            val fina = cfg.fonte in setOf("instrument", "playfair", "dmserif", "caveat", "pacifico", "lobster")
+            escrever(borda(tam * (if (fina) 0.045f else 0.16f), if (corTexto == escuro) Color.WHITE else Color.BLACK).apply { clearShadowLayer() })
         }
         "borda" -> {
             escrever(borda(tam * 0.46f, Color.argb(90, 0, 0, 0)), 0f, tam * 0.07f)

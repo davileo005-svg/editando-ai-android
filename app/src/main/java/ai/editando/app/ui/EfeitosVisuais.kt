@@ -32,8 +32,10 @@ object EfeitosVisuais {
         Escolha("nenhum", tr("Nenhum"), tr("O vídeo limpo, sem efeito por cima.")),
         Escolha("filme", tr("Grão de filme"), tr("Aquele chuvisco fininho de câmera de cinema.")),
         Escolha("antigo", tr("Filme antigo"), tr("Riscos, poeira e luz tremendo, como cinema antigo.")),
-        Escolha("vhs", tr("Fita VHS"), tr("Linhas, chuvisco e o PLAY no canto, como fita dos anos 90.")),
+        Escolha("vhs", tr("Fita VHS"), tr("Linhas, chuvisco, a data no canto e a imagem falhando embaixo, como filmadora dos anos 90.")),
         Escolha("camera", tr("Câmera gravando"), tr("Moldura de câmera com o ponto vermelho e o tempo correndo.")),
+        Escolha("aspero", tr("Textura áspera"), tr("Poeira, arranhões e bordas gastas. Deixa o vídeo pesado e bruto.")),
+        Escolha("balada", tr("Luzes de balada"), tr("Feixes coloridos girando devagar, como numa festa.")),
         Escolha("luz", tr("Vazamento de luz"), tr("Manchas de luz quente passando devagar pelas bordas.")),
         Escolha("bokeh", tr("Luzes desfocadas"), tr("Bolas de luz flutuando, clima de festa ou noite.")),
         Escolha("brilhos", tr("Brilhos"), tr("Estrelinhas piscando. Bom para produto, beleza e antes e depois.")),
@@ -101,7 +103,60 @@ object EfeitosVisuais {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val f = 0.35f + 0.65f * forca
         when (id) {
-            "filme" -> chuvisco(c, w, h, u, (t * 12).toInt(), forca * 0.75f)
+            "filme" -> {
+                val q = (t * 12).toInt()
+                chuvisco(c, w, h, u, q, forca * 0.42f)
+                // a luz do projetor respira um pouquinho e, de vez em quando, passa um cisco
+                val r = Random(q)
+                c.drawRect(0f, 0f, lw, lh, p.apply { color = cor(r.nextFloat() * 0.028f * f, 0, 0, 0) })
+                if (Random(q / 5).nextFloat() < 0.22f) { p.color = cor(0.5f * f, 235, 228, 210); c.drawCircle(r.nextFloat() * lw, r.nextFloat() * lh, u * 0.0028f, p) }
+            }
+            "aspero" -> {
+                val q = (t * 8).toInt()
+                val r = Random(q)
+                chuvisco(c, w, h, u, q, forca * 0.55f)
+                // arranhões curtos, em grupos que duram um instante
+                val g = Random(q / 4)
+                p.strokeWidth = u * 0.0026f
+                repeat((5 + 9 * forca).toInt()) {
+                    val x = g.nextFloat() * lw; val y = g.nextFloat() * lh; val tam = u * (0.02f + g.nextFloat() * 0.10f); val a = (g.nextFloat() - 0.5f) * 0.9f
+                    p.color = cor((0.10f + g.nextFloat() * 0.28f) * f, 225, 225, 230)
+                    c.drawLine(x, y, x + tam * sin(a), y + tam * cos(a), p)
+                }
+                repeat(10) { p.color = cor((0.25f + r.nextFloat() * 0.3f) * f, 230, 230, 230); c.drawCircle(r.nextFloat() * lw, r.nextFloat() * lh, u * (0.0012f + r.nextFloat() * 0.0028f), p) }
+                // bordas gastas: manchas escuras irregulares, sempre as mesmas
+                val b = Random(77)
+                repeat(26) {
+                    val lado = b.nextInt(4); val k = b.nextFloat(); val tam = u * (0.03f + b.nextFloat() * 0.09f)
+                    val x = when (lado) { 0 -> 0f; 1 -> lw; else -> k * lw }
+                    val y = when (lado) { 2 -> 0f; 3 -> lh; else -> k * lh }
+                    p.shader = RadialGradient(x, y, tam * 1.6f, intArrayOf(cor(0.55f * f, 6, 6, 8), 0), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+                    c.drawCircle(x, y, tam * 1.6f, p)
+                }
+                p.shader = null
+            }
+            "balada" -> {
+                val cores = listOf(Triple(255, 40, 150), Triple(60, 120, 255), Triple(150, 60, 255), Triple(0, 220, 230))
+                for (k in 0..3) {
+                    val origem = if (k % 2 == 0) lw * (0.12f + 0.1f * k) else lw * (0.92f - 0.1f * k)
+                    val a = sin(t * (0.55 + 0.13 * k) + k * 1.7) * 0.75
+                    val comp = lh * 0.95f
+                    val larg = 0.10f + 0.03f * k
+                    val v = (0.20f + 0.09f * sin(t * 1.9 + k * 2).toFloat()) * f
+                    val (cr, cg, cb) = cores[k]
+                    val z = Path()
+                    z.moveTo(origem, -u * 0.05f)
+                    z.lineTo(origem + comp * sin(a - larg).toFloat(), comp * cos(a - larg).toFloat())
+                    z.lineTo(origem + comp * sin(a + larg).toFloat(), comp * cos(a + larg).toFloat())
+                    z.close()
+                    p.shader = LinearGradient(origem, 0f, origem + comp * sin(a).toFloat(), comp * cos(a).toFloat(), intArrayOf(cor(v * 1.9f, cr, cg, cb), cor(v * 0.7f, cr, cg, cb), cor(0f, cr, cg, cb)), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+                    c.drawPath(z, p)
+                }
+                // o clima da cor nas bordas
+                p.shader = LinearGradient(0f, 0f, lw, lh, intArrayOf(cor(0.20f * f, 255, 30, 140), 0, 0, cor(0.22f * f, 40, 90, 255)), floatArrayOf(0f, 0.35f, 0.65f, 1f), Shader.TileMode.CLAMP)
+                c.drawRect(0f, 0f, lw, lh, p)
+                p.shader = null
+            }
             "antigo" -> {
                 val q = (t * 12).toInt()
                 val r = Random(q)
@@ -141,8 +196,26 @@ object EfeitosVisuais {
                 // franja colorida nas laterais, como fita gasta
                 p.color = cor(0.20f * f, 255, 0, 80); c.drawRect(0f, 0f, u * 0.012f, lh, p)
                 p.color = cor(0.20f * f, 0, 220, 255); c.drawRect(lw - u * 0.012f, 0f, lw, lh, p)
-                texto(c, "PLAY ▶", u * 0.06f, barra + u * 0.17f, u * 0.05f, Paint.Align.LEFT)
-                texto(c, relogio(t), lw - u * 0.06f, barra + u * 0.17f, u * 0.05f, Paint.Align.RIGHT)
+                // embaixo a fita "escapa": faixa com listras e ruído que fica pulando
+                val base = lh * (0.955f + 0.012f * sin(q * 1.7).toFloat())
+                repeat(16) {
+                    val yy = base + r.nextFloat() * (lh - base)
+                    val x0 = r.nextFloat() * lw
+                    p.color = cor((0.25f + r.nextFloat() * 0.5f) * f, 240, 240, 245)
+                    c.drawRect(x0, yy, x0 + lw * (0.05f + r.nextFloat() * 0.35f), yy + u * 0.005f, p)
+                }
+                p.shader = RadialGradient(lw / 2, lh / 2, hypot(lw, lh) / 2, intArrayOf(0, 0, cor(0.5f * f, 0, 0, 0)), floatArrayOf(0f, 0.62f, 1f), Shader.TileMode.CLAMP)
+                c.drawRect(0f, 0f, lw, lh, p)
+                p.shader = null
+                val tam = u * 0.062f
+                texto(c, "PLAY", u * 0.075f, barra + u * 0.19f, tam, Paint.Align.LEFT)
+                val tri = Path()
+                val tx = u * 0.235f; val ty = barra + u * 0.19f
+                tri.moveTo(tx, ty - tam * 0.72f); tri.lineTo(tx + tam * 0.62f, ty - tam * 0.36f); tri.lineTo(tx, ty); tri.close()
+                p.color = Color.WHITE
+                c.drawPath(tri, p)
+                texto(c, relogio(t).substring(1), lw - u * 0.075f, barra + u * 0.19f, tam, Paint.Align.RIGHT)
+                texto(c, DATA_FITA, u * 0.075f, lh - barra - u * 0.16f, tam, Paint.Align.LEFT)
             }
             "camera" -> {
                 val m = u * 0.055f
@@ -284,12 +357,20 @@ object EfeitosVisuais {
         }
     }
 
+    /** A data de hoje do jeito que a filmadora escrevia. */
+    private val DATA_FITA: String by lazy {
+        val c = java.util.Calendar.getInstance()
+        val meses = tr("JAN FEV MAR ABR MAI JUN JUL AGO SET OUT NOV DEZ").split(" ")
+        "%02d %s %d".format(c.get(java.util.Calendar.DAY_OF_MONTH), meses.getOrElse(c.get(java.util.Calendar.MONTH)) { "" }, c.get(java.util.Calendar.YEAR))
+    }
+
     private fun relogio(t: Double) = "%02d:%02d:%02d".format((t / 3600).toInt(), (t / 60).toInt() % 60, t.toInt() % 60)
 
     private fun texto(c: Canvas, s: String, x: Float, y: Float, tam: Float, lado: Paint.Align) {
         c.drawText(s, x, y, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE; textSize = tam; textAlign = lado
-            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            typeface = FontesLegenda.tipo("vt323") ?: Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            if (FontesLegenda.tipo("vt323") != null) textSize = tam * 1.25f
             setShadowLayer(tam * 0.12f, 0f, tam * 0.04f, cor(0.7f, 0, 0, 0))
         })
     }
@@ -335,16 +416,20 @@ object Transicoes {
     private val RODIZIO = listOf("soco", "luz", "empurrar", "flash", "giro", "falha")
 
     /** As emendas que recebem transição: pelo menos 1,2 s entre uma e outra, para não piscar demais. */
-    fun emendas(plano: Plano): DoubleArray {
+    fun emendas(plano: Plano, minimo: Double = 1.2): DoubleArray {
         val r = ArrayList<Double>()
         var soma = 0.0
         plano.trechos.forEachIndexed { i, tr ->
             val t = soma / plano.velocidade
-            if (i > 0 && t - (r.lastOrNull() ?: -9.0) >= 1.2) r += t
+            if (i > 0 && t - (r.lastOrNull() ?: -99.0) >= minimo) r += t
             soma += tr.fim - tr.inicio
         }
         return r.toDoubleArray()
     }
+
+    /** As emendas deste projeto: em todos os cortes ou só de vez em quando. */
+    fun doProjeto(pr: Projeto, plano: Plano): DoubleArray =
+        if (pr.transicaoCorte == "nenhuma") DoubleArray(0) else emendas(plano, if (pr.frequenciaTransicao == "algumas") 6.0 else 1.2)
 
     fun tipo(id: String, k: Int) = if (id == "misturar") RODIZIO[k % RODIZIO.size] else id
 

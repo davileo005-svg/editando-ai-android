@@ -47,11 +47,11 @@ data class Estilo(
 )
 
 val ESTILOS = listOf(
-    Estilo("viral", tr("Viral"), tr("Palavra por palavra, cortes secos e efeitos"), CorEstilo.Viral, true, true, true, true, false, "vibrante"),
-    Estilo("cinematografico", tr("Cinematográfico"), tr("Ritmo calmo, zoom suave e barras de cinema"), CorEstilo.Cinematografico, false, false, true, false, false, "cinema"),
-    Estilo("podcast", tr("Podcast"), tr("Frase inteira em caixa e voz limpa"), CorEstilo.Podcast, true, false, true, false, false, "natural"),
-    Estilo("publicitario", tr("Publicitário"), tr("Ofertas em destaque, título e chamada"), CorEstilo.Publicitario, true, false, true, true, true, "vibrante"),
-    Estilo("clean", tr("Clean"), tr("Discreto, sem efeitos, entrada suave"), CorEstilo.Clean, true, false, false, false, false, "natural"),
+    Estilo("viral", tr("Viral"), tr("Letra grossa que pula na palavra falada, plano que troca e ritmo rápido"), CorEstilo.Viral, true, true, true, true, false, "vibrante"),
+    Estilo("cinematografico", tr("Cinematográfico"), tr("Legenda fina, cor de filme 35 mm, grão e barras de cinema"), CorEstilo.Cinematografico, false, false, true, false, false, "cinema"),
+    Estilo("podcast", tr("Podcast"), tr("Frase inteira numa pílula, duas câmeras e voz de estúdio"), CorEstilo.Podcast, true, false, true, false, false, "natural"),
+    Estilo("publicitario", tr("Publicitário"), tr("Gancho no começo, palavra na etiqueta, cor de vitrine e chamada no fim"), CorEstilo.Publicitario, true, false, true, true, true, "vibrante"),
+    Estilo("clean", tr("Clean"), tr("Letra branca limpa, uma cor suave e imagem que desliza devagar"), CorEstilo.Clean, true, false, false, false, false, "natural"),
 )
 
 fun estiloPorId(id: String) = ESTILOS.firstOrNull { it.id == id } ?: ESTILOS.first()

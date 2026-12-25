@@ -13,23 +13,23 @@ import java.net.URL
  * Guarda a última versão baixada para funcionar sem internet.
  */
 object CatalogoModelos {
-    private const val BASE_REMOTA = "https://davileo005-svg.github.io/editando-ai/dados/"
+    private const val BASE_REMOTA = "https://davileo005-svg.github.io/editando-ai/dados/v2/"
 
     @Volatile private var atual: LeitorModelos.Catalogo? = null
 
-    private fun pastaCache(ctx: Context) = File(ctx.filesDir, "modelos_cache").apply { mkdirs() }
+    private fun pastaCache(ctx: Context) = File(ctx.filesDir, "modelos_cache_v2").apply { mkdirs() }
 
     /** Junta várias partes (cada uma é um catálogo com uma fatia dos modelos). */
     private fun juntarPartes(textos: List<String>): LeitorModelos.Catalogo? {
         val partes = textos.mapNotNull { try { LeitorModelos.catalogo(it) } catch (_: Exception) { null } }
         if (partes.isEmpty()) return null
-        return LeitorModelos.Catalogo(partes.maxOf { it.atualizado }, partes.first().categorias, partes.flatMap { it.modelos })
+        return LeitorModelos.Catalogo(partes.maxOf { it.atualizado }, partes.first().categorias, partes.flatMap { it.modelos }, partes.fold(emptyMap()) { m, x -> m + x.apelidos })
     }
 
     /** O que já tem no aparelho (cache baixado ou o do app), sem internet. */
     fun local(ctx: Context): LeitorModelos.Catalogo {
         atual?.let { return it }
-        val nomes = try { ctx.assets.list("")?.filter { it.startsWith("modelos_") && it.endsWith(".json") && !it.contains("indice") }?.sorted() ?: emptyList() } catch (_: Exception) { emptyList() }
+        val nomes = try { ctx.assets.list("")?.filter { it.startsWith("modelos2_") && it.endsWith(".json") }?.sorted() ?: emptyList() } catch (_: Exception) { emptyList() }
         val doApp = juntarPartes(nomes.mapNotNull { n -> try { ctx.assets.open(n).bufferedReader().use { it.readText() } } catch (_: Exception) { null } })
             ?: LeitorModelos.Catalogo("", emptyList(), emptyList())
         val arquivos = pastaCache(ctx).listFiles()?.filter { it.name.startsWith("modelos_") && !it.name.contains("indice") }?.sortedBy { it.name } ?: emptyList()
@@ -37,6 +37,14 @@ object CatalogoModelos {
         val c = juntar(doApp, cache)
         atual = c
         return c
+    }
+
+    /** O modelo com esse id (aceita os ids antigos que o Radar de trends ainda usa). */
+    fun porId(ctx: Context, id: String?): Modelo? {
+        if (id.isNullOrEmpty()) return null
+        val c = local(ctx)
+        val alvo = c.apelidos[id] ?: id
+        return c.modelos.firstOrNull { it.id == alvo }
     }
 
     /** Junta o do app com o baixado: o baixado ganha (é mais novo), e nada some. */
@@ -47,7 +55,7 @@ object CatalogoModelos {
         a.modelos.forEach { if (it.id !in porId) porId[it.id] = it }
         val cats = LinkedHashMap<String, Txt>()
         (b.categorias + a.categorias).forEach { (id, n) -> if (id !in cats) cats[id] = n }
-        return LeitorModelos.Catalogo(maxOf(a.atualizado, b.atualizado), cats.map { it.key to it.value }, porId.values.toList())
+        return LeitorModelos.Catalogo(maxOf(a.atualizado, b.atualizado), cats.map { it.key to it.value }, porId.values.toList(), a.apelidos + b.apelidos)
     }
 
     private fun baixar(url: String): String? = try {
@@ -78,7 +86,7 @@ object CatalogoModelos {
     }
 
     /** Fontes usadas pelos modelos: baixa as que faltam. */
-    val FONTES = listOf("montserrat", "anton", "playfair", "caveat", "courier", "inter", "bricolage", "bebas", "instrument")
+    val FONTES = listOf("montserrat", "anton", "playfair", "caveat", "courier", "inter", "bricolage", "bebas", "instrument", "classica", "poppins")
 
     fun baixarFontes(ctx: Context) {
         for (f in FONTES) FontesLegenda.baixar(ctx, f)
@@ -87,6 +95,7 @@ object CatalogoModelos {
     fun fonte(id: String?): Typeface {
         if (id == null) return Typeface.DEFAULT_BOLD
         return FontesLegenda.tipo(id) ?: when (id) {
+            "classica" -> Typeface.create("sans-serif-medium", Typeface.NORMAL)
             "playfair", "instrument" -> Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)
             "courier" -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             "caveat" -> Typeface.create("cursive", Typeface.BOLD)

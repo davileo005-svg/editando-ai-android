@@ -108,6 +108,7 @@ private fun PainelLegendas(pr: Projeto, prefs: Preferencias) {
     Divisor()
     LinhaSwitch(tr("Letras maiúsculas"), tr("Escreve a legenda toda em LETRAS GRANDES."), pr.caixaAlta) { pr.caixaAlta = it }
     LinhaSwitch(tr("Palavras-chave em destaque"), tr("Números, preços e palavras fortes ganham cor"), pr.palavrasChave) { pr.palavrasChave = it }
+    LinhaSwitch(tr("Cores inteligentes"), tr("Verde para número e palavra boa, vermelho para o que deu errado"), pr.coresInteligentes) { pr.coresInteligentes = it }
     LinhaSwitch(tr("Emojis automáticos"), tr("Coloca um emoji nas frases mais fortes"), pr.emojis) { pr.emojis = it }
 }
 
@@ -141,6 +142,10 @@ private fun PainelCortes(pr: Projeto) {
     Divisor()
     RotuloPainel(tr("Transição nos cortes"))
     PilulasDe(Transicoes.TODAS, pr.transicaoCorte) { pr.transicaoCorte = it }
+    if (pr.transicaoCorte != "nenhuma") LinhaSegmentos(
+        tr("Quando usar"), null, listOf("algumas" to tr("De vez em quando"), "todas" to tr("Em todos os cortes")), pr.frequenciaTransicao,
+        explicacoes = mapOf("algumas" to tr("No máximo uma a cada 6 segundos. É como os profissionais usam."), "todas" to tr("Em cada corte. Fica mais agitado.")),
+    ) { pr.frequenciaTransicao = it }
 }
 
 @Composable

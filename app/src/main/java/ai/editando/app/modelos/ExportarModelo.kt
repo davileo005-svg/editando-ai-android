@@ -23,6 +23,7 @@ import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.Crop
 import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
@@ -58,12 +59,13 @@ data class MidiaEscolhida(
     val video: Boolean,
     val duracaoS: Double = 0.0,     // só vídeo
     val inicioS: Double = 0.0,      // trecho escolhido (só vídeo)
+    val proporcao: Float = 0.5625f, // largura / altura (para o enquadramento)
 )
 
 /** De onde vem a música do vídeo do modelo. */
 sealed interface SomModelo {
-    data object Batida : SomModelo
     data object Nenhum : SomModelo
+    data class DoApp(val faixa: Faixa, val inicio: Double) : SomModelo
     data class Arquivo(val arquivo: File, val nome: String) : SomModelo
 }
 
@@ -126,6 +128,33 @@ fun duracaoVideo(ctx: Context, uri: Uri): Double = try {
     d / 1000.0
 } catch (_: Exception) { 0.0 }
 
+/** Largura / altura do vídeo como ele aparece (já contando o giro). */
+fun proporcaoVideo(ctx: Context, uri: Uri): Float = try {
+    val r = MediaMetadataRetriever()
+    r.setDataSource(ctx, uri)
+    val w = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toFloatOrNull() ?: 9f
+    val h = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toFloatOrNull() ?: 16f
+    val g = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+    r.release()
+    if (g % 180 == 0) w / h else h / w
+} catch (_: Exception) { 0.5625f }
+
+/** Um quadro do vídeo, para quando a pessoa põe um vídeo dentro de uma colagem. */
+fun quadroDoVideo(ctx: Context, uri: Uri, s: Double): Bitmap? {
+    val r = MediaMetadataRetriever()
+    return try {
+        r.setDataSource(ctx, uri)
+        r.getFrameAtTime((s * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+    } catch (_: Exception) { null } finally { try { r.release() } catch (_: Exception) {} }
+}
+
+/** Tudo o que a pessoa mudou no modelo. */
+data class Mudancas(
+    val textos: Map<String, EdicaoTexto> = emptyMap(),
+    val extras: List<TextoModelo> = emptyList(),
+    val recortes: Map<Int, Recorte> = emptyMap(),
+)
+
 /**
  * Exporta o vídeo de um modelo. O estado é observável pela tela (Compose).
  */
@@ -162,7 +191,7 @@ class ExportadorModelo(private val ctx: Context) {
     fun iniciar(
         modelo: Modelo,
         midias: Map<Int, MidiaEscolhida>,       // chave: grupoReal da cena
-        valores: Map<String, String>,
+        mudancas: Mudancas,
         som: SomModelo,
         idioma: String,
         base: Int,
@@ -183,18 +212,37 @@ class ExportadorModelo(private val ctx: Context) {
                 var k = 0
                 for ((g, m) in midias) {
                     if (cancelado) return@Thread
-                    prontas[g] = if (m.video) m else m.copy(uri = Uri.fromFile(prepararFoto(ctx, m.uri, 2160, File(pasta, "foto_${k++}.jpg"))))
+                    prontas[g] = if (m.video) m else {
+                        val f = prepararFoto(ctx, m.uri, 2160, File(pasta, "foto_$k.jpg"))
+                        val op = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeFile(f.path, op)
+                        m.copy(uri = Uri.fromFile(f), proporcao = op.outWidth.toFloat() / op.outHeight.coerceAtLeast(1))
+                    }
+                    k++
                     progresso = 0.06f * k / midias.size
                 }
+                // fotos das colagens (várias na tela ao mesmo tempo) ficam na memória, num tamanho leve
+                val coladas = HashMap<Int, Bitmap>()
+                for (g in modelo.cenas.filter { it.colagem }.flatMap { it.grupos }.distinct()) {
+                    val m = prontas[g] ?: continue
+                    val b0 = if (m.video) quadroDoVideo(ctx, m.uri, m.inicioS) else {
+                        val op = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeFile(m.uri.path, op)
+                        var a = 1
+                        while (max(op.outWidth, op.outHeight) / (a * 2) >= 1000) a *= 2
+                        BitmapFactory.decodeFile(m.uri.path, BitmapFactory.Options().apply { inSampleSize = a })
+                    }
+                    if (b0 != null) coladas[g] = b0
+                }
+                val preto = File(pasta, "fundo.jpg")
+                Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).also { b -> b.eraseColor(0xFF000000.toInt()); FileOutputStream(preto).use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }; b.recycle() }
                 // música
                 val musica: File? = when (som) {
-                    is SomModelo.Batida -> File(pasta, "batida.wav").also {
-                        Batida.gerar(modelo.musica.estilo, modelo.musica.bpm, modelo.duracao, modelo.musica.seed, it, modelo.musica.intro)
-                    }
+                    is SomModelo.DoApp -> Faixas.trecho(ctx, som.faixa, som.inicio, modelo.duracao)
                     is SomModelo.Arquivo -> som.arquivo
                     SomModelo.Nenhum -> null
                 }
-                handler.post { if (!cancelado) montar(modelo, prontas, valores, musica, idioma, base, fonte) }
+                handler.post { if (!cancelado) montar(modelo, prontas, coladas, preto, mudancas, musica, idioma, base, fonte) }
             } catch (e: Exception) {
                 handler.post { falhar(e.message ?: "erro ao preparar") }
             }
@@ -209,7 +257,9 @@ class ExportadorModelo(private val ctx: Context) {
     private fun montar(
         modelo: Modelo,
         midias: Map<Int, MidiaEscolhida>,
-        valores: Map<String, String>,
+        coladas: Map<Int, Bitmap>,
+        preto: File,
+        mudancas: Mudancas,
         musica: File?,
         idioma: String,
         baseIn: Int,
@@ -218,9 +268,10 @@ class ExportadorModelo(private val ctx: Context) {
         try {
             val base = if (tentativa > 0) 720 else baseIn
             val (w, h) = tamanhoModelo(modelo.formato, base)
-            val motor = Motor(modelo, valores, idioma, w, h, fonte)
+            val motor = Motor(modelo, emptyMap(), idioma, w, h, fonte, mudancas.textos, mudancas.extras, mudancas.recortes)
+            motor.fotoDoGrupo = { g, _, _ -> coladas[g] }
             val itens = modelo.cenas.mapIndexed { i, cena ->
-                val m = midias[cena.grupoReal] ?: midias.values.first()
+                val m = if (cena.colagem) MidiaEscolhida(Uri.fromFile(preto), false, proporcao = w.toFloat() / h) else midias[cena.grupoReal] ?: midias.values.first()
                 val inicioSaida = motor.inicio(i)
                 val relogio = RelogioTrecho((inicioSaida * 1_000_000).toLong())
                 fun local(ts: Long): Double = relogio.us(ts) / 1_000_000.0 - inicioSaida
@@ -244,9 +295,14 @@ class ExportadorModelo(private val ctx: Context) {
                 } else {
                     mi = MediaItem.Builder().setUri(m.uri).setImageDurationMs((cena.dur * 1000).toLong()).build()
                 }
+                if (!cena.colagem) {
+                    // enquadramento escolhido pela pessoa (o mesmo da prévia)
+                    val j = motor.recorte(cena.grupoReal).janela(m.proporcao, w.toFloat() / h)
+                    if (j.width() < 0.999f || j.height() < 0.999f) efeitos += Crop(-1 + 2 * j.left, -1 + 2 * j.right, 1 - 2 * j.bottom, 1 - 2 * j.top)
+                }
                 efeitos += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
-                efeitos += MatrixTransformation { ts -> motor.matrizNdc(motor.transf(i, local(ts).coerceIn(0.0, cena.dur))) }
-                motor.matrizCor(i)?.let { a -> val mm = matrizMedia3(a); efeitos += RgbMatrix { _, _ -> mm } }
+                if (!cena.colagem) efeitos += MatrixTransformation { ts -> motor.matrizNdc(motor.transf(i, local(ts).coerceIn(0.0, cena.dur))) }
+                if (!cena.colagem) motor.matrizCor(i)?.let { a -> val mm = matrizMedia3(a); efeitos += RgbMatrix { _, _ -> mm } }
                 efeitos += OverlayEffect(ImmutableList.of<TextureOverlay>(CamadaModelo(motor, i, w, h) { ts -> local(ts).coerceIn(0.0, cena.dur - 1e-3) }))
                 val b = EditedMediaItem.Builder(mi).setEffects(Effects(ImmutableList.of(), ImmutableList.copyOf(efeitos)))
                 if (m.video) b.setRemoveAudio(true) else b.setFrameRate(30)
@@ -281,7 +337,7 @@ class ExportadorModelo(private val ctx: Context) {
                                 // o arquivo pronto sumiu do aparelho: monta de novo uma vez
                                 if (!cancelado) {
                                     refeito = true
-                                    montar(modelo, midias, valores, musica, idioma, baseIn, fonte)
+                                    montar(modelo, midias, coladas, preto, mudancas, musica, idioma, baseIn, fonte)
                                 }
                             }
                         }.start()
@@ -291,7 +347,7 @@ class ExportadorModelo(private val ctx: Context) {
                         saida.delete()
                         if (!cancelado && tentativa == 0) {
                             tentativa = 1          // tenta de novo mais leve (720p)
-                            montar(modelo, midias, valores, musica, idioma, baseIn, fonte)
+                            montar(modelo, midias, coladas, preto, mudancas, musica, idioma, baseIn, fonte)
                             return
                         }
                         if (!cancelado) falhar(exportException.message ?: "erro ao exportar")

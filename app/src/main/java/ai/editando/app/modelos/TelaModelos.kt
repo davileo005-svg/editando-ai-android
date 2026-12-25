@@ -82,7 +82,7 @@ fun tempoCapa(m: Modelo): Double {
 fun desenharCapa(ctx: android.content.Context, m: Modelo, largura: Int): Bitmap {
     val (w0, h0) = tamanhoModelo(m.formato, 1080)
     val h = (largura.toFloat() * h0 / w0).toInt()
-    val motor = Motor(m, emptyMap(), Idioma.atual, largura, h) { CatalogoModelos.fonte(it) }
+    val motor = Motor(m, emptyMap(), Idioma.atual, largura, h, CatalogoModelos::fonte)
     val fotos = FotosDemo.doModelo(ctx, m)
     val b = Bitmap.createBitmap(largura, h, Bitmap.Config.ARGB_8888)
     motor.desenharQuadro(Canvas(b), tempoCapa(m)) { g, _, _ -> fotos[g] }

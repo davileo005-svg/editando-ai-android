@@ -10,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.Matrix
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
@@ -365,35 +364,6 @@ fun AvisoCarregando(projeto: Projeto, modifier: Modifier = Modifier) {
     }
 }
 
-/** Cor e filtro na prévia: a mesma conta da exportação, num filtro de cor da tela. */
-private fun matrizDeCor(pr: Projeto): android.graphics.ColorMatrix {
-    val m = android.graphics.ColorMatrix()
-    fun saturar(s: Float) { m.postConcat(android.graphics.ColorMatrix().apply { setSaturation(s) }) }
-    fun contraste(c: Float) {
-        val f = (1f + c) / (1.0001f - c)
-        val t = 127.5f * (1f - f)
-        m.postConcat(android.graphics.ColorMatrix(floatArrayOf(f, 0f, 0f, 0f, t, 0f, f, 0f, 0f, t, 0f, 0f, f, 0f, t, 0f, 0f, 0f, 1f, 0f)))
-    }
-    fun rgb(r: Float, g: Float, b: Float) { m.postConcat(android.graphics.ColorMatrix().apply { setScale(r, g, b, 1f) }) }
-    if (pr.corAuto) {
-        contraste(0.03f)
-        saturar(1.03f)
-    }
-    val i = pr.intensidadeFiltro / 100f
-    when (pr.filtro) {
-        "vibrante" -> saturar(1f + 0.15f * i)
-        "pb" -> saturar(1f - i)
-        "cinema" -> {
-            saturar(1f - 0.18f * i)
-            contraste(0.06f * i)
-            rgb(1f + 0.02f * i, 1f + 0.01f * i, 1f - 0.02f * i)
-        }
-        "quente" -> rgb(1f + 0.06f * i, 1f + 0.02f * i, 1f - 0.05f * i)
-        "frio" -> rgb(1f - 0.04f * i, 1f + 0.01f * i, 1f + 0.06f * i)
-    }
-    return m
-}
-
 /** Pede um instante do vídeo por vez ao tocador (vários pedidos seguidos travam a imagem). */
 private class BuscaPrevia {
     var alvo = 0.0
@@ -420,7 +390,7 @@ private class BuscaPrevia {
 private class MontagemPrevia(
     val plano: Plano,
     val desenhista: Desenhista,
-    val zoom: androidx.media3.effect.MatrixTransformation?,
+    val zoom: CameraVideo?,
     val trilha: TrilhaRosto?,
 )
 
@@ -433,7 +403,7 @@ private class MontagemPrevia(
 fun PreviaAoVivo(projeto: Projeto, video: String) {
     val ctx = LocalContext.current
     val palavras = projeto.palavras ?: return
-    val prop = when (projeto.formato) { "1:1" -> 1f; "4:5" -> 0.8f; "16:9" -> 16f / 9f; else -> 9f / 16f }
+    val prop = proporcao(projeto.formato)
     val w = 540
     val h = (w / prop).toInt() / 2 * 2
     // duração e tamanho do vídeo original (já virado certo)
@@ -472,15 +442,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         }
     }
 
-    val chave = listOf(
-        projeto.estilo, projeto.formato, projeto.legendas, projeto.posicaoLegenda, projeto.tamanhoLegenda, projeto.corDestaque,
-        projeto.caixaAlta, projeto.emojis, projeto.palavrasChave, projeto.tirarMuletas, projeto.tirarRepeticoes,
-        projeto.cortarPausas, projeto.intensidadeCortes, projeto.velocidade,
-        projeto.titulo, projeto.textoTitulo, projeto.chamadaFinal, projeto.textoChamada, projeto.graficos,
-        projeto.marca, projeto.textoMarca, projeto.posicaoMarca, projeto.zoom,
-        projeto.intensidadeZoom, projeto.tremida, projeto.seguirRosto, projeto.nivelRosto, projeto.quemSeguir, projeto.rostoPronto, projeto.fundoFormato,
-        projeto.motion, projeto.visualLegenda, projeto.cenasRemovidas, projeto.fonteLegenda, projeto.fontesProntas, projeto.configTitulo.chave(), projeto.configChamada.chave(),
-    )
+    val chave = projeto.chaveVisual()
     val montagem = remember(chave, palavras) {
         val vel = projeto.velocidade.toFloatOrNull() ?: 1f
         val (plano, mantidas) = Analise.planejar(palavras, maxOf(duracao, 1.0), projeto, vel)
@@ -493,24 +455,43 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         val guardado = projeto.cacheRosto
         val trilha = if (guardado != null && guardado.first == video) guardado.second?.let { Rosto.trilha(it, plano, projeto.quemSeguir, projeto.nivelRosto) } else null
         // reenquadrar seguindo o rosto: mesma fração visível da exportação
+        projeto.fontesProntas // redesenha quando uma fonte termina de baixar
         val seguirCorte = trilha != null && projeto.fundoFormato == "rosto" && kotlin.math.abs(aspectoVideo - prop) >= 0.02f
         val fx = if (seguirCorte) minOf(1f, prop / aspectoVideo) else 1f
         val fy = if (seguirCorte) minOf(1f, aspectoVideo / prop) else 1f
         MontagemPrevia(
             plano,
-            Desenhista(projeto, w, h, plano.duracaoSaida, frases, destaques, titulo, cenas),
-            criarZoom(projeto, frases, destaques, if (projeto.seguirRosto) trilha else null, fx, fy),
+            Desenhista(projeto, w, h, plano.duracaoSaida, frases, destaques, titulo, cenas, emendas = if (projeto.transicaoCorte == "nenhuma") DoubleArray(0) else Transicoes.emendas(plano), aOrigem = aspectoVideo),
+            criarZoom(projeto, plano, frases, destaques, prop, if (projeto.seguirRosto) trilha else null, fx, fy),
             trilha,
         )
     }
-    val corFiltro = remember(projeto.filtro, projeto.intensidadeFiltro, projeto.corAuto) {
-        android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(matrizDeCor(projeto)) }
+    LaunchedEffect(montagem) {
+        if (duracao > 0) projeto.resumoCortes = Triple((montagem.plano.trechos.size - 1).coerceAtLeast(0), duracao, montagem.plano.duracaoSaida)
+    }
+    val corFiltro = remember(projeto.filtro, projeto.intensidadeFiltro, projeto.corAuto, projeto.brilho, projeto.contraste, projeto.saturacao, projeto.temperatura, projeto.desbotado) {
+        android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(Filtros.conta(projeto).android()) }
+    }
+    // um quadro bem pequeno, esticado, faz as vezes do fundo borrado
+    val borrao by produceState<Bitmap?>(null, video) {
+        value = withContext(Dispatchers.IO) {
+            val r = MediaMetadataRetriever()
+            try {
+                r.setDataSource(ctx, Uri.parse(video))
+                r.getFrameAtTime(1_000_000)?.let { b -> Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(b, 60, 60, true), 14, 14, true) }
+            } catch (_: Exception) {
+                null
+            } finally {
+                r.release()
+            }
+        }
     }
 
     var camada by remember { mutableStateOf<Bitmap?>(null) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var zoomX by remember { mutableFloatStateOf(0f) }
     var zoomY by remember { mutableFloatStateOf(0f) }
+    var giro by remember { mutableFloatStateOf(0f) }
     var rostoX by remember { mutableFloatStateOf(0.5f) }
     var rostoY by remember { mutableFloatStateOf(0.45f) }
     var tocador by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
@@ -565,7 +546,6 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
     }
 
     LaunchedEffect(montagem, pronto) {
-        val valores = FloatArray(9)
         while (true) {
             val mp = tocador
             if (mp != null && pronto) {
@@ -588,14 +568,11 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                 posSaida = montagem.plano.paraSaida(pos)
                 val us = (montagem.plano.paraSaida(pos) * 1_000_000).toLong()
                 camada = montagem.desenhista.quadro(us)
-                val m = montagem.zoom?.getMatrix(us)
-                if (m != null) {
-                    m.getValues(valores)
-                    zoom = valores[Matrix.MSCALE_X]
-                    zoomX = valores[Matrix.MTRANS_X]
-                    zoomY = valores[Matrix.MTRANS_Y]
+                val v = montagem.zoom?.em(us / 1_000_000.0)
+                if (v != null) {
+                    zoom = v[0]; zoomX = v[1]; zoomY = v[2]; giro = v[3]
                 } else {
-                    zoom = 1f; zoomX = 0f; zoomY = 0f
+                    zoom = 1f; zoomX = 0f; zoomY = 0f; giro = 0f
                 }
                 montagem.trilha?.em(us / 1_000_000.0)?.let { rostoX = it[0]; rostoY = it[1] }
             }
@@ -635,10 +612,11 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                         scaleY = zoom
                         translationX = zoomX * size.width / 2f
                         translationY = -zoomY * size.height / 2f
+                        rotationZ = -giro
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                val cortar = projeto.fundoFormato == "rosto" || kotlin.math.abs(aspectoVideo - prop) < 0.02f
+                val cortar = projeto.fundoFormato == "rosto" || projeto.fundoFormato == "cortar" || kotlin.math.abs(aspectoVideo - prop) < 0.02f
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                     val cw = maxWidth
                     val ch = maxHeight
@@ -651,7 +629,11 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                     }
                     if (!cortar && projeto.fundoFormato == "desfocado") {
                         // sobras com o próprio vídeo borrado (aproximação da exportação)
-                        Box(Modifier.fillMaxSize().background(Color(0xFF1A1A22)))
+                        val fundo = borrao
+                        if (fundo != null) Image(
+                            fundo.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize(),
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(Filtros.conta(projeto).android())),
+                        ) else Box(Modifier.fillMaxSize().background(Color(0xFF1A1A22)))
                     }
                     // arrastar o vídeo junto com o rosto no modo "cortar e seguir o rosto"
                     val sobraX = (vw - cw).value.coerceAtLeast(0f)

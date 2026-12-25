@@ -66,7 +66,6 @@ import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -109,8 +108,7 @@ import ai.editando.app.tr
 import ai.editando.app.ui.AvisoEspaco
 import ai.editando.app.ui.FonteTitulo
 import ai.editando.app.ui.LocalPaleta
-import ai.editando.app.ui.assistirVideo
-import ai.editando.app.ui.compartilharVideo
+import ai.editando.app.ui.TelaPronto
 import ai.editando.app.ui.toque
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -242,7 +240,7 @@ private data class Lugar(val grupo: Int, val cenas: List<Int>, val dur: Double, 
 private val CORES_TEXTO = listOf(0xFFFFFFFF, 0xFF111111, 0xFFFFE14D, 0xFFFF4D4D, 0xFFFF7AB6, 0xFF4DD07A, 0xFF4DB8FF, 0xFFB48CFF, 0xFFFF9A3C).map { it.toInt() }
 
 @Composable
-fun TelaUsarModelo(modelo: Modelo, prefs: Preferencias, aoVoltar: () -> Unit) {
+fun TelaUsarModelo(modelo: Modelo, prefs: Preferencias, aoOutro: () -> Unit, aoVoltar: () -> Unit) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     val idioma = Idioma.atual
@@ -453,6 +451,12 @@ fun TelaUsarModelo(modelo: Modelo, prefs: Preferencias, aoVoltar: () -> Unit) {
     }
     semEspaco?.let { f -> AvisoEspaco(f, aoContinuar = { semEspaco = null; exportar() }, aoFechar = { semEspaco = null }) }
 
+    // vídeo pronto: tela cheia, com o vídeo tocando e os botões para postar
+    val feito = exportador.resultado
+    if (exportador.estado == "pronto" && feito != null) {
+        TelaPronto(feito, aoOutro = aoOutro, aoFechar = { exportador.estado = "parado" })
+    }
+
     // imePadding: o teclado empurra a tela para cima e nunca cobre o campo do texto
     Column(Modifier.fillMaxSize().background(p.fundo).statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -540,17 +544,6 @@ fun TelaUsarModelo(modelo: Modelo, prefs: Preferencias, aoVoltar: () -> Unit) {
         Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).background(p.superficie).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp)) {
             when (exportador.estado) {
                 "preparando", "exportando", "salvando" -> { CartaoExportando(exportador); return@Column }
-                "pronto" -> exportador.resultado?.let { r ->
-                    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(p.verdeFundo).padding(12.dp)) {
-                        Text(tr("Vídeo pronto! Está na galeria e no Histórico."), color = p.texto, fontWeight = FontWeight.Bold)
-                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { compartilharVideo(ctx, r.uri) }, colors = ButtonDefaults.buttonColors(containerColor = p.roxo)) {
-                                Icon(Icons.Outlined.Share, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Compartilhar"))
-                            }
-                            TextButton(onClick = { assistirVideo(ctx, r.uri) }) { Text(tr("Assistir"), color = p.roxoTexto) }
-                        }
-                    }
-                }
                 "erro" -> Text(tr("Não deu para exportar: {0}", exportador.erro ?: ""), color = p.erroTexto, modifier = Modifier.padding(bottom = 8.dp))
             }
             val ch = texto

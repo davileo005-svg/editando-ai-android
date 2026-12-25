@@ -75,7 +75,7 @@ enum class Kit { Conversor, Separador, Gancho, Figurinhas, Radar }
 /** O que está aberto em tela cheia por cima das abas. */
 private sealed interface Aberto {
     data object Nada : Aberto
-    data class Editor(val estilo: String, val ferramenta: Ferramenta?, val projetoSalvo: String? = null) : Aberto
+    data class Editor(val estilo: String, val ferramenta: Ferramenta?, val projetoSalvo: String? = null, val vez: Int = 0) : Aberto
     data class DoKit(val kit: Kit) : Aberto
     data class DoModelo(val modelo: Modelo) : Aberto
     data object Ajustes : Aberto
@@ -118,6 +118,7 @@ fun AppPrincipal(conta: Conta, prefs: Preferencias, aoSair: () -> Unit, aoExclui
                 estiloInicial = a.estilo,
                 ferramentaInicial = a.ferramenta,
                 projetoSalvo = a.projetoSalvo,
+                aoOutro = { aberto = Aberto.Editor(estiloPadrao, null, vez = a.vez + 1) },   // editor novo, vazio
                 aoVoltar = fechar,
             )
             is Aberto.DoKit -> when (a.kit) {
@@ -127,7 +128,7 @@ fun AppPrincipal(conta: Conta, prefs: Preferencias, aoSair: () -> Unit, aoExclui
                 Kit.Figurinhas -> TelaFigurinhas(aoVoltar = fechar)
                 Kit.Radar -> TelaRadar(aoVoltar = fechar, aoAbrirModelo = { aberto = Aberto.DoModelo(it) })
             }
-            is Aberto.DoModelo -> TelaUsarModelo(a.modelo, prefs, aoVoltar = fechar)
+            is Aberto.DoModelo -> TelaUsarModelo(a.modelo, prefs, aoOutro = { aba = Aba.Modelos; aberto = Aberto.Nada }, aoVoltar = fechar)
             Aberto.Ajustes -> TelaCheia(tr("Ajustes"), aoVoltar = fechar) { TelaAjustes(prefs) }
             Aberto.Nada -> Column(
                 Modifier

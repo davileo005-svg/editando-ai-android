@@ -34,6 +34,7 @@ fun PainelFerramenta(f: Ferramenta, pr: Projeto, prefs: Preferencias, foto: Bitm
         foto?.let { b -> try { Bitmap.createScaledBitmap(b, 200, (200f * b.height / b.width).toInt().coerceAtLeast(1), true) } catch (_: Throwable) { null } }
     }
     when (f) {
+        Ferramenta.Cenas -> Unit // tem painel próprio (PainelCenas)
         Ferramenta.Legendas -> PainelLegendas(pr, prefs)
         Ferramenta.Cortes -> PainelCortes(pr)
         Ferramenta.Titulos -> PainelTitulos(pr)

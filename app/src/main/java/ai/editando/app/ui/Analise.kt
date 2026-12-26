@@ -3,7 +3,7 @@ package ai.editando.app.ui
 import ai.editando.app.Whisper
 
 /** Trecho do vídeo original que fica (em segundos). */
-data class Trecho(val inicio: Double, val fim: Double)
+data class Trecho(val inicio: Double, val fim: Double, /** De qual mídia veio (-1 = vídeo único). */ val midia: Int = -1)
 
 /** Palavra já no tempo do vídeo final (segundos). */
 data class PalavraSaida(val texto: String, val inicio: Double, val fim: Double, val forte: Boolean)
@@ -16,18 +16,58 @@ class Frase(val palavras: List<PalavraSaida>) {
 /** Gráfico animado: número, palavra, seta ou emoji. */
 data class Destaque(val tipo: String, val texto: String, val inicio: Double)
 
-class Plano(val trechos: List<Trecho>, val velocidade: Float) {
-    val duracaoSaida = trechos.sumOf { it.fim - it.inicio } / velocidade
+/** O que fica e em que ordem. Com várias mídias os trechos podem estar fora da ordem do vídeo leve. */
+class Plano(val trechos: List<Trecho>, val velocidade: Float, val midias: List<Midia> = emptyList()) {
+    private val comecos = DoubleArray(trechos.size + 1).also { a -> for (i in trechos.indices) a[i + 1] = a[i] + (trechos[i].fim - trechos[i].inicio) / velocidade }
+    val duracaoSaida = comecos.last()
+
+    /** Em que segundo do vídeo final começa o trecho [i]. */
+    fun comeco(i: Int) = comecos[i.coerceIn(0, trechos.size)]
+
+    /** As cenas do vídeo final (só quando tem mais de uma mídia). */
+    val cenas: List<CenaPlano> = ArrayList<CenaPlano>().apply {
+        for (i in trechos.indices) {
+            val m = trechos[i].midia
+            if (m < 0 || m >= midias.size) continue
+            if (isNotEmpty() && trechos[i - 1].midia == m) this[size - 1] = CenaPlano(size - 1, last().midia, last().inicio, comecos[i + 1])
+            else add(CenaPlano(size, midias[m], comecos[i], comecos[i + 1]))
+        }
+    }
+
+    fun cenaEm(t: Double): CenaPlano? = if (cenas.isEmpty()) null else cenas[cenas.indexOfLast { t >= it.inicio - 0.0005 }.coerceAtLeast(0)]
+
+    /** O trecho que está passando no segundo [s] do vídeo final. */
+    fun trechoNaSaida(s: Double): Int {
+        for (i in trechos.indices) if (s < comecos[i + 1]) return i
+        return (trechos.size - 1).coerceAtLeast(0)
+    }
+
+    /** Um instante do vídeo final de volta para o vídeo original (o contrário de [paraSaida]). */
+    fun paraEntrada(s: Double): Double {
+        if (trechos.isEmpty()) return 0.0
+        val i = trechoNaSaida(s.coerceAtLeast(0.0))
+        val x = trechos[i]
+        return (x.inicio + (s - comecos[i]) * velocidade).coerceIn(x.inicio, x.fim)
+    }
 
     /** Converte um instante do vídeo original para o vídeo final (depois dos cortes e da velocidade). */
     fun paraSaida(t: Double): Double {
-        var acum = 0.0
-        for (tr in trechos) {
-            if (t < tr.inicio) return acum / velocidade
-            if (t <= tr.fim) return (acum + t - tr.inicio) / velocidade
-            acum += tr.fim - tr.inicio
-        }
-        return acum / velocidade
+        for (i in trechos.indices) if (t >= trechos[i].inicio && t <= trechos[i].fim) return comecos[i] + (t - trechos[i].inicio) / velocidade
+        // caiu num pedaço cortado: vai para o começo do próximo que ficou
+        var melhor = -1
+        for (i in trechos.indices) if (trechos[i].inicio > t && (melhor < 0 || trechos[i].inicio < trechos[melhor].inicio)) melhor = i
+        return if (melhor >= 0) comecos[melhor] else duracaoSaida
+    }
+
+    /** Começo e fim de uma palavra no vídeo final, sem escapar para o trecho de outra mídia. */
+    fun palavra(de: Double, ate: Double): Pair<Double, Double> {
+        if (midias.isEmpty()) return paraSaida(de).let { it to maxOf(paraSaida(ate), it + 0.12) }
+        val meio = (de + ate) / 2
+        val i = trechos.indices.minByOrNull { k -> val x = trechos[k]; if (meio < x.inicio) x.inicio - meio else if (meio > x.fim) meio - x.fim else 0.0 } ?: return 0.0 to 0.12
+        val x = trechos[i]
+        val a = comecos[i] + (de.coerceIn(x.inicio, x.fim) - x.inicio) / velocidade
+        val b = comecos[i] + (ate.coerceIn(x.inicio, x.fim) - x.inicio) / velocidade
+        return a to maxOf(b, a + 0.12)
     }
 }
 
@@ -75,8 +115,61 @@ object Analise {
 
     /** Decide o que sai do vídeo: pausas, "éé"/"hum" e repetições. */
     fun planejar(palavras: List<Whisper.Palavra>, duracao: Double, pr: Projeto, velocidade: Float): Pair<Plano, List<Whisper.Palavra>> {
+        if (pr.midias.isNotEmpty()) return planejarVarias(palavras, pr, velocidade)
         val dur = if (duracao > 0) duracao else (palavras.lastOrNull()?.fim ?: 1.0) + 0.5
-        if (palavras.isEmpty()) return Plano(listOf(Trecho(0.0, dur)), velocidade) to palavras
+        val (trechos, mantidas) = cortar(palavras, 0.0, dur, pr)
+        return Plano(trechos, velocidade) to mantidas
+    }
+
+    /** Tem fala de verdade neste pedaço? (duas palavras soltas costumam ser barulho entendido errado) */
+    fun temFala(palavras: List<Whisper.Palavra>, m: Midia): Boolean = falaDe(palavras, m).size >= 3
+
+    /** As palavras que estão no pedaço usado de uma mídia. */
+    fun falaDe(palavras: List<Whisper.Palavra>, m: Midia): List<Whisper.Palavra> {
+        if (m.foto || m.mudo) return emptyList()
+        val a = m.offset + m.inicio
+        val b = m.offset + m.fim
+        return palavras.filter { val meio = (it.inicio + it.fim) / 2; meio >= a && meio <= b }
+    }
+
+    /**
+     * Várias mídias: cada vídeo com fala tem as pausas cortadas; foto e vídeo sem fala ficam inteiros.
+     * Com música, as trocas sem fala caem em cima da batida.
+     */
+    private fun planejarVarias(palavras: List<Whisper.Palavra>, pr: Projeto, velocidade: Float): Pair<Plano, List<Whisper.Palavra>> {
+        val trechos = ArrayList<Trecho>()
+        val ficam = ArrayList<Whisper.Palavra>()
+        val bat = if (pr.musica && pr.naBatida && pr.bpmMusica > 40f && pr.inicioMusica < 0) 60.0 / pr.bpmMusica else 0.0
+        var saida = 0.0
+        pr.midias.forEachIndexed { k, m ->
+            val a = m.offset + m.inicio
+            var b = m.offset + m.fim
+            val fala = falaDe(palavras, m)
+            if (fala.size >= 3) {
+                val (tr, mant) = cortar(fala, a, b, pr)
+                tr.forEach { trechos += it.copy(midia = k); saida += (it.fim - it.inicio) / velocidade }
+                ficam += mant
+            } else {
+                if (bat > 0) {
+                    // a próxima cena entra na batida mais perto do fim escolhido
+                    val alvo = saida + (b - a) / velocidade
+                    val limite = m.offset + m.dur - (if (m.foto) 0.0 else 0.04)
+                    var n = Math.round(alvo / bat).toDouble()
+                    while (a + (n * bat - saida) * velocidade > limite && n > 0) n--
+                    val novo = a + (n * bat - saida) * velocidade
+                    if (novo - a >= 0.5 && kotlin.math.abs(novo - b) <= bat * velocidade * 1.05) b = novo
+                }
+                trechos += Trecho(a, maxOf(b, a + 0.2), k)
+                saida += maxOf(b - a, 0.2) / velocidade
+                ficam += fala
+            }
+        }
+        return Plano(trechos, velocidade, pr.midias) to ficam
+    }
+
+    /** Corta pausas, "éé" e repetições entre os segundos [ini] e [dur]. */
+    private fun cortar(palavras: List<Whisper.Palavra>, ini: Double, dur: Double, pr: Projeto): Pair<List<Trecho>, List<Whisper.Palavra>> {
+        if (palavras.isEmpty()) return listOf(Trecho(ini, dur)) to palavras
         val remover = BooleanArray(palavras.size)
         for (i in palavras.indices) {
             val n = normal(palavras[i].texto)
@@ -109,7 +202,7 @@ object Analise {
         val cortes = mutableListOf<Trecho>()
         palavras.forEachIndexed { i, w -> if (remover[i]) cortes += Trecho(w.inicio - 0.03, w.fim + 0.03) }
         if (pr.cortarPausas && mantidas.isNotEmpty()) {
-            if (mantidas.first().inicio - antes > 0.3) cortes += Trecho(0.0, mantidas.first().inicio - antes)
+            if (mantidas.first().inicio - antes - ini > 0.3) cortes += Trecho(ini, mantidas.first().inicio - antes)
             for (k in 0 until mantidas.size - 1) {
                 val a = mantidas[k]
                 val b = mantidas[k + 1]
@@ -126,18 +219,18 @@ object Analise {
                     if (w.inicio <= s) s = w.fim else e = minOf(e, w.inicio)
                 }
             }
-            if (e - s > 0.05) Trecho(maxOf(0.0, s), minOf(dur, e)) else null
+            if (e - s > 0.05) Trecho(maxOf(ini, s), minOf(dur, e)) else null
         }.sortedBy { it.inicio }
 
         val trechos = mutableListOf<Trecho>()
-        var pos = 0.0
+        var pos = ini
         for (c in ajustados) {
             if (c.inicio > pos) trechos += Trecho(pos, c.inicio)
             pos = maxOf(pos, c.fim)
         }
         if (dur > pos) trechos += Trecho(pos, dur)
-        val finais = trechos.filter { it.fim - it.inicio >= 0.12 }.ifEmpty { listOf(Trecho(0.0, dur)) }
-        return Plano(finais, velocidade) to mantidas
+        val finais = trechos.filter { it.fim - it.inicio >= 0.12 }.ifEmpty { listOf(Trecho(ini, dur)) }
+        return finais to mantidas
     }
 
     /** Agrupa as palavras em frases curtas para a legenda. */
@@ -149,11 +242,13 @@ object Analise {
         var atual = mutableListOf<PalavraSaida>()
         var letras = 0
         for ((i, w) in mantidas.withIndex()) {
-            val ini = plano.paraSaida(w.inicio)
-            val ps = PalavraSaida(w.texto.trim(), ini, maxOf(plano.paraSaida(w.fim), ini + 0.12), forte(w.texto))
+            val (ini, fim) = plano.palavra(w.inicio, w.fim)
+            val ps = PalavraSaida(w.texto.trim(), ini, fim, forte(w.texto))
             if (atual.isNotEmpty()) {
                 val prev = mantidas[i - 1]
-                val pausa = w.inicio - prev.fim
+                // cena nova começa frase nova: a legenda não atravessa a troca
+                val outraCena = plano.cenas.size > 1 && plano.cenaEm(ini + 0.01) !== plano.cenaEm(atual.last().inicio + 0.01)
+                val pausa = if (outraCena) 9.0 else w.inicio - prev.fim
                 val fimFrase = prev.texto.trimEnd().let { it.endsWith(".") || it.endsWith("?") || it.endsWith("!") }
                 val cheia = atual.size >= max || letras + ps.texto.length > maxLetras
                 if (cheia || pausa > 0.6 || fimFrase) {

@@ -82,11 +82,27 @@ object Musicas {
     fun climas(ctx: Context): List<String> = Faixas.todas(ctx).map { it.clima }.distinct()
     fun doClima(ctx: Context, clima: String): List<Faixa> = Faixas.todas(ctx).let { t -> t.filter { it.clima == clima }.ifEmpty { t } }
 
-    /** A faixa escolhida, ou uma sorteada do estilo sem repetir a última. */
-    private fun faixa(ctx: Context, pr: Projeto): Faixa? = Faixas.porId(ctx, pr.faixaMusica) ?: run {
-        val l = doClima(ctx, pr.climaMusica)
-        val ultima = prefs(ctx).getString("ultima", "")
-        l.filter { it.id != ultima }.ifEmpty { l }.randomOrNull()?.also { prefs(ctx).edit().putString("ultima", it.id).apply() }
+    /** A faixa escolhida, ou a que foi sorteada do estilo. */
+    fun faixa(ctx: Context, pr: Projeto): Faixa? = Faixas.porId(ctx, pr.faixaMusica) ?: Faixas.porId(ctx, pr.faixaSorteada)
+
+    /**
+     * No automático, sorteia uma música do estilo e guarda no projeto: a que a pessoa ouve na prévia é a mesma que sai
+     * no vídeo. [outra] troca por uma diferente.
+     */
+    fun sortear(ctx: Context, pr: Projeto, outra: Boolean = false) {
+        if (!pr.musica || pr.faixaMusica == "importada") { if (pr.bpmMusica != 0f) pr.bpmMusica = 0f; return }
+        if (Faixas.porId(ctx, pr.faixaMusica) == null) {
+            val l = doClima(ctx, pr.climaMusica)
+            if (outra || l.none { it.id == pr.faixaSorteada }) {
+                val ultima = prefs(ctx).getString("ultima", "")
+                l.filter { it.id != ultima && it.id != pr.faixaSorteada }.ifEmpty { l }.randomOrNull()?.let {
+                    prefs(ctx).edit().putString("ultima", it.id).apply()
+                    pr.faixaSorteada = it.id
+                }
+            }
+        }
+        val b = faixa(ctx, pr)?.bpm?.toFloat() ?: 0f
+        if (b != pr.bpmMusica) pr.bpmMusica = b
     }
 
     fun comeco(f: Faixa, pr: Projeto): Double = if (pr.inicioMusica < 0) f.inicio else pr.inicioMusica.toDouble().coerceIn(0.0, maxOf(0.0, f.dur - 8))
@@ -146,6 +162,11 @@ object Musicas {
         }
         return r
     }
+
+    /** O pedaço que toca junto com a prévia. */
+    fun paraPrevia(ctx: Context, pr: Projeto): File? =
+        if (pr.faixaMusica == "importada") importada(ctx).takeIf { it.exists() }
+        else faixa(ctx, pr)?.let { val i = comeco(it, pr); Faixas.trecho(ctx, it, i, (if (it.dur > 0) it.dur - i - 0.7 else 40.0).coerceIn(6.0, 40.0)) }
 
     /** Um arquivo para a pessoa ouvir na hora. */
     fun paraOuvir(ctx: Context, id: String, pr: Projeto): File? =
@@ -233,7 +254,14 @@ fun PainelMusica(pr: Projeto) {
         parar()
     }
 
-    LinhaFaixa(tr("Surpresa"), tr("O app escolhe uma deste estilo, sem repetir a última"), pr.faixaMusica == "auto", null, { pr.faixaMusica = "auto"; pr.inicioMusica = -1f; pr.musicaDoEstilo = false; parar() }, {})
+    // enquanto a pessoa ouve uma música da lista, a prévia fica quieta
+    androidx.compose.runtime.LaunchedEffect(tocando) { EstadoPrevia.calar = tocando.isNotEmpty() }
+    DisposableEffect(Unit) { onDispose { EstadoPrevia.calar = false } }
+    val sorteada = if (pr.faixaMusica == "auto") Faixas.porId(ctx, pr.faixaSorteada) else null
+    LinhaFaixa(
+        tr("Surpresa"), if (sorteada != null) tr("Tocando: {0}. Toque para trocar.", sorteada.nome) else tr("O app escolhe uma deste estilo, sem repetir a última"), pr.faixaMusica == "auto", null,
+        { pr.faixaMusica = "auto"; pr.inicioMusica = -1f; pr.musicaDoEstilo = false; Musicas.sortear(ctx, pr, outra = true); parar() }, {},
+    )
     if (temImportada) {
         LinhaFaixa(
             Musicas.nomeImportada(ctx).ifBlank { tr("Minha música") }, tr("Do seu celular"), pr.faixaMusica == "importada",
@@ -273,6 +301,7 @@ fun PainelMusica(pr: Projeto) {
     } else if (pr.faixaMusica == "importada") {
         LinhaTempo(tr("Começar a música em"), pr.inicioMusica.coerceAtLeast(0f), 0f..180f) { pr.inicioMusica = it }
     }
+    if (pr.midias.size > 1) LinhaSwitch(tr("Trocar de cena na batida"), tr("As fotos e os vídeos sem fala mudam junto com a música"), pr.naBatida) { pr.naBatida = it }
     LinhaSlider(tr("Volume da música"), pr.volumeMusica, { pr.volumeMusica = it })
     LinhaSwitch(tr("Abaixar quando falar"), tr("A música fica baixinha enquanto você fala"), pr.abaixarMusica) { pr.abaixarMusica = it }
 }

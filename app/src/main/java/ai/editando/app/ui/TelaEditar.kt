@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MusicNote
@@ -67,6 +68,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -93,10 +95,12 @@ import androidx.compose.ui.unit.sp
 import ai.editando.app.Preferencias
 import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Ferramentas do editor (as abas de baixo, estilo CapCut). */
 enum class Ferramenta(val rotulo: String, val icone: ImageVector) {
+    Cenas(tr("Cenas"), Icons.Outlined.ViewCarousel),
     Legendas(tr("Legendas"), Icons.Outlined.ClosedCaption),
     Cortes(tr("Cortes"), Icons.Outlined.ContentCut),
     Titulos(tr("Títulos"), Icons.Outlined.Title),
@@ -145,6 +149,26 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var transicaoCorte by mutableStateOf("nenhuma")
     /** "todas" as emendas ou só "algumas" (uma a cada 6 segundos, no máximo). */
     var frequenciaTransicao by mutableStateOf("todas")
+    /** Vários vídeos e fotos juntos, na ordem em que aparecem (vazio = um vídeo só). */
+    var midias by mutableStateOf<List<Midia>>(emptyList())
+    var transicaoCenas by mutableStateOf("auto")
+    var duracaoTransicao by mutableStateOf("normal")
+    /** Troca de cena em cima da batida da música. */
+    var naBatida by mutableStateOf(true)
+    /** A fala de cada mídia, para não ouvir de novo quando a pessoa acrescenta outra. */
+    val falaDaMidia = HashMap<String, List<ai.editando.app.Whisper.Palavra>>()
+    /** Assim que terminar de ouvir, o app monta a edição sozinho. */
+    var editarSozinho = false
+    /** As que a pessoa acabou de acrescentar. */
+    var midiasNovas: Set<Int> = emptySet()
+    /** Como a prévia está montada agora, em que ponto ela está e que cena aparece. */
+    var planoAtual by mutableStateOf<Plano?>(null)
+    var posicaoPrevia = 0.0
+    var cenaTocando by mutableStateOf(-1)
+    /** O que a edição automática fez, para mostrar à pessoa. */
+    var resumoAutomatico by mutableStateOf("")
+    /** Cada "Outra versão" muda as escolhas automáticas. */
+    var versaoAutomatica by mutableStateOf(0)
     /** Quantos cortes o vídeo vai ter, duração de antes e de depois (a prévia preenche). */
     var resumoCortes by mutableStateOf<Triple<Int, Double, Double>?>(null)
 
@@ -195,6 +219,9 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var volumeMusica by mutableFloatStateOf(prefs.numero("volume_musica", 25f))
     var abaixarMusica by mutableStateOf(true)
     var faixaMusica by mutableStateOf("auto")
+    /** A faixa que o app sorteou quando a pessoa deixa no automático: a mesma na prévia e no vídeo final. */
+    var faixaSorteada by mutableStateOf("")
+    var bpmMusica by mutableFloatStateOf(0f)
     /** Em que segundo da música começar (menor que zero = na melhor parte). */
     var inicioMusica by mutableFloatStateOf(-1f)
 
@@ -211,6 +238,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var cacheAudio: Pair<String, FloatArray>? = null
     var cacheBalanco: Pair<String, FloatArray?>? = null
     var cacheRosto: Pair<String, Rosto.Amostras?>? = null
+    val balancosMidia = HashMap<String, FloatArray?>()
     /** Muda quando o rosto termina de ser encontrado (para a prévia usar). */
     var rostoPronto by mutableStateOf(0)
 
@@ -274,14 +302,15 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         "animacaoLegenda" to ::animacaoLegenda, "palavrasPorVez" to ::palavrasPorVez, "corTextoLegenda" to ::corTextoLegenda, "transicaoCorte" to ::transicaoCorte, "frequenciaTransicao" to ::frequenciaTransicao,
         "kitSons" to ::kitSons, "quantidadeSfx" to ::quantidadeSfx, "efeitoVisual" to ::efeitoVisual, "barraProgresso" to ::barraProgresso,
         "forcaRuido" to ::forcaRuido, "vozEfeito" to ::vozEfeito, "tipoZoom" to ::tipoZoom, "corFundo" to ::corFundo, "visualMarca" to ::visualMarca,
+        "transicaoCenas" to ::transicaoCenas, "duracaoTransicao" to ::duracaoTransicao, "faixaSorteada" to ::faixaSorteada,
         "corMarca" to ::corMarca, "fonteMarca" to ::fonteMarca, "logoMarca" to ::logoMarca, "combinacao" to ::combinacao,
     )
     private val numeros = listOf(
         "alturaLegenda" to ::alturaLegenda, "respiroCortes" to ::respiroCortes, "forcaEfeito" to ::forcaEfeito, "inicioMusica" to ::inicioMusica,
         "volumeVoz" to ::volumeVoz, "brilho" to ::brilho, "contraste" to ::contraste, "saturacao" to ::saturacao, "temperatura" to ::temperatura,
-        "desbotado" to ::desbotado, "vinheta" to ::vinheta, "tamanhoMarca" to ::tamanhoMarca, "opacidadeMarca" to ::opacidadeMarca, "volumeMusica" to ::volumeMusica,
+        "desbotado" to ::desbotado, "vinheta" to ::vinheta, "tamanhoMarca" to ::tamanhoMarca, "opacidadeMarca" to ::opacidadeMarca, "volumeMusica" to ::volumeMusica, "bpmMusica" to ::bpmMusica,
     )
-    private val ligados = listOf("tirarVicios" to ::tirarVicios, "manterTom" to ::manterTom, "coresInteligentes" to ::coresInteligentes)
+    private val ligados = listOf("tirarVicios" to ::tirarVicios, "manterTom" to ::manterTom, "coresInteligentes" to ::coresInteligentes, "naBatida" to ::naBatida)
 
     /** Tudo o que muda a imagem da prévia: quando este texto muda, a prévia monta de novo. */
     fun chaveVisual(): String = listOf<Any>(
@@ -292,6 +321,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         efeitoVisual, forcaEfeito, barraProgresso, vinheta,
         zoom, tipoZoom, intensidadeZoom, tremida, seguirRosto, nivelRosto, quemSeguir, rostoPronto, fundoFormato, corFundo,
         marca, textoMarca, posicaoMarca, visualMarca, corMarca, fonteMarca, tamanhoMarca, opacidadeMarca, logoMarca,
+        midias, transicaoCenas, duracaoTransicao, versaoAutomatica, combinacao, naBatida && musica, bpmMusica, inicioMusica < 0,
     ).joinToString("|")
 
     /** Opções do projeto em JSON (para reeditar pelo Histórico). */
@@ -348,6 +378,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         textos.forEach { (k, v) -> o.put(k, v.get()) }
         numeros.forEach { (k, v) -> o.put(k, v.get().toDouble()) }
         ligados.forEach { (k, v) -> o.put(k, v.get()) }
+        o.put("versaoAutomatica", versaoAutomatica)
+        if (midias.isNotEmpty()) o.put("midias", org.json.JSONArray().apply { midias.forEach { put(it.paraJson()) } })
         return o
     }
 
@@ -404,6 +436,16 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         numeros.forEach { (k, v) -> if (o.has(k)) v.set(o.optDouble(k, v.get().toDouble()).toFloat()) }
         ligados.forEach { (k, v) -> if (o.has(k)) v.set(o.optBoolean(k, v.get())) }
         posicaoMarca = MarcaDagua.lugar(posicaoMarca)
+        versaoAutomatica = o.optInt("versaoAutomatica", versaoAutomatica)
+        midias = try { Midia.lista(o.optJSONArray("midias")) } catch (_: Exception) { emptyList() }
+    }
+
+    /** Separa a fala por mídia (com as correções da pessoa) antes de refazer o vídeo leve. */
+    fun guardarFala() {
+        val todas = palavras ?: return
+        for (m in midias.filter { !it.foto }.distinctBy { it.offset }) {
+            falaDaMidia[m.uri] = todas.filter { (it.inicio + it.fim) / 2 in m.offset..(m.offset + m.dur) }.map { it.copy(inicio = it.inicio - m.offset, fim = it.fim - m.offset) }
+        }
     }
 
     /** Aplica o estilo escolhido: cada um tem a sua receita completa em Combinacoes.kt. */
@@ -448,27 +490,77 @@ fun TelaEditar(
 
     BackHandler { aoVoltar() }
 
-    val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            // guarda o acesso ao vídeo original para poder reeditar pelo Histórico depois
+    val escopo = rememberCoroutineScope()
+    var acrescentar by remember { mutableStateOf(false) }
+    var problema by remember { mutableStateOf("") }
+
+    /** Junta o que a pessoa escolheu num vídeo leve; depois o app ouve a fala e edita sozinho. */
+    fun juntar(atuais: List<Midia>, uris: List<Uri>, sozinho: Boolean) {
+        if (projeto.reconhecendo) return
+        projeto.reconhecendo = true
+        projeto.etapaFala = tr("Abrindo os seus vídeos e fotos")
+        projeto.progressoFala = 0f
+        problema = ""
+        escopo.launch {
             try {
-                contexto.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (_: Exception) {
+                val primeiro = maxOf((System.currentTimeMillis() / 1000 % 1_000_000_000).toInt(), (atuais.maxOfOrNull { it.id } ?: 0) + 1)
+                val cabem = (Juncao.MAXIMO - atuais.size).coerceAtLeast(0)
+                val (novas, ruins) = withContext(Dispatchers.IO) { Juncao.olhar(contexto, uris.take(cabem), primeiro) { projeto.progressoFala = it } }
+                if (atuais.isEmpty() && novas.isEmpty()) throw ErroMidia(tr("Não consegui abrir o que você escolheu. Se estiver só na nuvem do Google Fotos, baixe primeiro."))
+                val todas = Juncao.arrumar(atuais, novas)
+                projeto.etapaFala = tr("Juntando os seus vídeos e fotos")
+                projeto.progressoFala = 0f
+                val leve = Juncao.montar(contexto, todas) { projeto.progressoFala = it }
+                withContext(Dispatchers.IO) { todas.forEach { m -> if (UltimosQuadros.MINIATURAS.get(m.id) == null) Juncao.miniatura(contexto, m)?.let { UltimosQuadros.guardarMiniatura(m.id, it) } } }
+                projeto.palavras = null
+                projeto.midias = todas
+                projeto.midiasNovas = if (sozinho) emptySet() else novas.map { it.id }.toSet()
+                projeto.editarSozinho = sozinho
+                if (sozinho) projeto.resumoAutomatico = ""
+                ferramenta = Ferramenta.Cenas
+                video = leve
+                if (ruins > 0) problema = tr("{0} não abriram e ficaram de fora. Se estiverem só na nuvem do Google Fotos, baixe primeiro.", ruins)
+                else if (uris.size > cabem) problema = tr("Cabem até {0} vídeos e fotos. Os que passaram ficaram de fora.", Juncao.MAXIMO)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                projeto.reconhecendo = false
+                throw e
+            } catch (e: Throwable) {
+                projeto.reconhecendo = false
+                problema = if (e is ErroMidia) e.message ?: "" else motivoSimplesGeral(e)
             }
-            video = uri.toString()
         }
     }
+
+    fun receber(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        // guarda o acesso aos originais para poder reeditar pelo Histórico depois
+        for (u in uris) try {
+            contexto.contentResolver.takePersistableUriPermission(u, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (_: Exception) {
+        }
+        if (acrescentar && video != null) {
+            // leva junto a fala já ouvida, com as correções que a pessoa fez
+            val fala = projeto.palavras
+            if (projeto.midias.isEmpty()) escopo.launch {
+                val esta = withContext(Dispatchers.IO) { Juncao.olhar(contexto, listOf(Uri.parse(video)), (System.currentTimeMillis() / 1000 % 1_000_000_000).toInt() - 1) {} }.first
+                if (fala != null) esta.forEach { projeto.falaDaMidia[it.uri] = fala }
+                juntar(esta, uris, false)
+            } else {
+                projeto.guardarFala()
+                juntar(projeto.midias, uris, false)
+            }
+        } else if (uris.size == 1 && !Juncao.ehFoto(contexto, uris[0])) {
+            projeto.midias = emptyList()
+            projeto.resumoAutomatico = ""
+            video = uris[0].toString()
+        } else juntar(emptyList(), uris, true)
+    }
+
+    val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(Juncao.MAXIMO)) { receber(it) }
     // "Arquivos do celular": só mostra o que está no aparelho (não tenta baixar da nuvem do Google Fotos).
-    val escolherArquivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            try {
-                contexto.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (_: Exception) {
-            }
-            video = uri.toString()
-        }
-    }
-    fun abrirGaleria() { escolhendo = true }
+    val escolherArquivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { receber(it) }
+    fun abrirGaleria() { acrescentar = false; escolhendo = true }
+    fun adicionar() { acrescentar = true; escolhendo = true }
 
     LaunchedEffect(video) {
         val atual = video ?: return@LaunchedEffect
@@ -476,12 +568,12 @@ fun TelaEditar(
             val r = MediaMetadataRetriever()
             try {
                 r.setDataSource(contexto, Uri.parse(atual))
-                miniatura = r.getFrameAtTime(1_000_000)
+                miniatura = projeto.midias.firstOrNull()?.let { UltimosQuadros.MINIATURAS.get(it.id) ?: Juncao.miniatura(contexto, it) } ?: r.getFrameAtTime(1_000_000)
                 val ms = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
                 duracao = "%d:%02d".format(ms / 60000, (ms / 1000) % 60)
                 semOriginal = false
                 // Escolheu de novo o mesmo vídeo de um projeto salvo: aproveita a fala já reconhecida.
-                if (salvo != null && salvo.palavras != null && salvo.duracaoMs > 0 && kotlin.math.abs(ms - salvo.duracaoMs) < 700) {
+                if (projeto.midias.isEmpty() && salvo != null && salvo.palavras != null && salvo.duracaoMs > 0 && kotlin.math.abs(ms - salvo.duracaoMs) < 700) {
                     withContext(Dispatchers.Main) {
                         projeto.palavras = salvo.palavras
                         projeto.videoTranscrito = atual
@@ -490,7 +582,11 @@ fun TelaEditar(
             } catch (_: Exception) {
                 miniatura = null
                 duracao = ""
-                if (salvo != null && atual == salvo.video) semOriginal = true
+                if (projeto.midias.isNotEmpty()) withContext(Dispatchers.Main) {
+                    // o vídeo leve foi apagado para poupar espaço: monta de novo com os originais
+                    projeto.guardarFala()
+                    juntar(projeto.midias, emptyList(), false)
+                } else if (salvo != null && atual == salvo.video) semOriginal = true
             } finally {
                 r.release()
             }
@@ -599,7 +695,7 @@ fun TelaEditar(
         ) {
                 val atualPrevia = video
                 // Exportando: a prévia sai da tela e solta o leitor de vídeo do celular para a exportação usar.
-                if (!exportar && atualPrevia != null && projeto.videoTranscrito == atualPrevia && projeto.palavras != null) {
+                if (!exportar && !projeto.reconhecendo && atualPrevia != null && projeto.videoTranscrito == atualPrevia && projeto.palavras != null) {
                     PreviaAoVivo(projeto, atualPrevia)
                 } else {
                     Previa(
@@ -622,10 +718,11 @@ fun TelaEditar(
                     Modifier.align(Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(onClick = { abrirGaleria() }) {
-                        Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = p.roxoTexto)
-                        Spacer(Modifier.width(6.dp))
-                        Text(tr("Trocar vídeo"), color = p.roxoTexto)
+                    TextButton(onClick = { abrirGaleria() }) { Text(tr("Trocar"), color = p.roxoTexto) }
+                    if (projeto.midias.isEmpty()) TextButton(onClick = { adicionar() }, enabled = !projeto.reconhecendo) {
+                        Icon(Icons.Outlined.AddCircleOutline, contentDescription = null, tint = p.roxoTexto, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(tr("Adicionar mais"), color = p.roxoTexto)
                     }
                     if (projeto.palavras != null && projeto.videoTranscrito == video) {
                         TextButton(onClick = { revisar = true }) {
@@ -642,6 +739,8 @@ fun TelaEditar(
             // Enquanto a fala é reconhecida as opções ficam apagadas: não daria para ver o resultado na prévia.
             Box {
             Column(Modifier.alpha(if (projeto.reconhecendo) 0.35f else 1f)) {
+            FaixaCenas(projeto) { adicionar() }
+            video?.let { BotaoEditarSozinho(projeto, it) }
             FileiraEstilos(projeto, prefs, miniatura)
 
             // Painel da ferramenta escolhida
@@ -656,7 +755,8 @@ fun TelaEditar(
             ) {
                 Text(ferramenta.rotulo, color = p.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
-                PainelFerramenta(ferramenta, projeto, prefs, miniatura)
+                if (ferramenta == Ferramenta.Cenas) PainelCenas(projeto) { if (video == null) abrirGaleria() else adicionar() }
+                else PainelFerramenta(ferramenta, projeto, prefs, miniatura)
             }
             }
             if (projeto.reconhecendo) {
@@ -750,20 +850,31 @@ fun TelaEditar(
         )
     }
 
+    if (problema.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { problema = "" },
+            title = { Text(tr("Atenção")) },
+            text = { Text(problema) },
+            confirmButton = { TextButton(onClick = { problema = "" }) { Text(tr("Entendi"), color = p.roxoTexto, fontWeight = FontWeight.Bold) } },
+            containerColor = p.superficie, titleContentColor = p.texto, textContentColor = p.textoSuave,
+        )
+    }
+
     // Escolher o vídeo: galeria (Google Fotos) ou arquivos que estão no celular
     if (escolhendo) {
         AlertDialog(
             onDismissRequest = { escolhendo = false },
-            title = { Text(tr("Escolher vídeo")) },
+            title = { Text(if (acrescentar) tr("Adicionar vídeos e fotos") else tr("Escolher vídeos e fotos")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OpcaoEscolha(Icons.Outlined.VideoLibrary, tr("Galeria"), tr("Seus vídeos e o Google Fotos")) {
+                    Text(tr("Pode marcar vários de uma vez, na ordem em que devem aparecer. O app junta tudo num vídeo só, já editado."), color = p.texto, fontSize = 14.sp, lineHeight = 19.sp)
+                    OpcaoEscolha(Icons.Outlined.VideoLibrary, tr("Galeria"), tr("Seus vídeos, fotos e o Google Fotos")) {
                         escolhendo = false
-                        escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+                        escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
                     }
                     OpcaoEscolha(Icons.Outlined.FolderOpen, tr("Arquivos do celular"), tr("Mais rápido: só o que já está no aparelho")) {
                         escolhendo = false
-                        escolherArquivo.launch(arrayOf("video/*"))
+                        escolherArquivo.launch(arrayOf("video/*", "image/*"))
                     }
                     Text(
                         tr("Se a galeria ficar em \"Preparando a mídia\" e der erro, o vídeo está só na nuvem do Google Fotos. ") +
@@ -805,7 +916,7 @@ private fun Previa(
     val p = LocalPaleta.current
     val prop = proporcao(projeto.formato)
     val largura = if (prop < 1f) Modifier.heightIn(max = 340.dp) else Modifier.fillMaxWidth()
-    if (temVideo && projeto.reconhecendo) {
+    if (projeto.reconhecendo) {
         Box(Modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(18.dp)).background(FundoExemplo)) {
             if (miniatura != null) {
                 Image(miniatura.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -845,8 +956,8 @@ private fun Previa(
                     modifier = Modifier.size(44.dp),
                 )
                 Spacer(Modifier.height(8.dp))
-                Text(tr("Escolher vídeo"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text(tr("da galeria"), color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
+                Text(tr("Escolher vídeos e fotos"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("um ou vários de uma vez"), color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
             }
         }
 

@@ -398,6 +398,9 @@ object EfeitosVisuais {
     }
 }
 
+/** Uma transição marcada: quando, quanto dura e qual. [cena] é a cena que entra (-1 = corte dentro do mesmo vídeo). */
+class Troca(val t: Double, val dura: Double, val tipo: String, val k: Int, val cena: Int = -1)
+
 /** O que acontece na emenda de cada corte. */
 object Transicoes {
     val TODAS = listOf(
@@ -427,17 +430,33 @@ object Transicoes {
         return r.toDoubleArray()
     }
 
-    /** As emendas deste projeto: em todos os cortes ou só de vez em quando. */
-    fun doProjeto(pr: Projeto, plano: Plano): DoubleArray =
-        if (pr.transicaoCorte == "nenhuma") DoubleArray(0) else emendas(plano, if (pr.frequenciaTransicao == "algumas") 6.0 else 1.2)
+    /** Tudo o que precisa de transição no vídeo: as trocas de cena e os cortes, em ordem. */
+    fun doProjeto(pr: Projeto, plano: Plano): List<Troca> {
+        val l = ArrayList<Troca>()
+        var k = 0
+        for (c in plano.cenas) {
+            if (c.indice == 0) continue
+            val id = TransicoesCena.resolver(pr, c.midia, k)
+            k++
+            if (id == "nenhuma") continue
+            // cena curtinha pede transição mais curta, senão uma atropela a outra
+            val antes = plano.cenas[c.indice - 1]
+            val d = minOf(TransicoesCena.duracao(pr), (c.fim - c.inicio) * 0.6, (antes.fim - antes.inicio) * 0.7)
+            l += Troca(c.inicio, maxOf(0.12, d), id, k - 1, c.indice)
+        }
+        if (pr.transicaoCorte != "nenhuma") emendas(plano, if (pr.frequenciaTransicao == "algumas") 6.0 else 1.2).forEachIndexed { i, t ->
+            if (plano.cenas.none { kotlin.math.abs(it.inicio - t) < 1.2 }) l += Troca(t, DURA, tipo(pr.transicaoCorte, i), i)
+        }
+        return l.sortedBy { it.t }
+    }
 
     fun tipo(id: String, k: Int) = if (id == "misturar") RODIZIO[k % RODIZIO.size] else id
 
-    /** A emenda que está acontecendo em [t], ou -1. */
-    fun atual(emendas: DoubleArray, t: Double): Int {
-        val i = emendas.indexOfLast { t >= it - 0.001 }
-        return if (i >= 0 && t < emendas[i] + DURA) i else -1
-    }
+    /** A troca que está acontecendo em [t], ou null. */
+    fun atual(trocas: List<Troca>, t: Double): Troca? = trocas.lastOrNull { t >= it.t - 0.001 }?.takeIf { t < it.t + it.dura }
+
+    fun mover(x: Troca, t: Double): FloatArray? =
+        if (x.cena >= 0) TransicoesCena.mover(x.tipo, x.k, ((t - x.t) / x.dura).coerceIn(0.0, 1.0).toFloat()) else mover(x.tipo, x.k, t - x.t)
 
     /** Movimento da imagem: zoom, x, y (metade da tela = 1) e giro em graus. */
     fun mover(id: String, k: Int, dt: Double): FloatArray? {

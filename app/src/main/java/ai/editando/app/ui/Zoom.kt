@@ -56,9 +56,11 @@ fun criarZoom(
     rosto: TrilhaRosto? = null,
     fx: Float = 1f,
     fy: Float = 1f,
+    /** Com várias mídias, a parte visível de cada uma muda com o tempo. */
+    visivel: ((Double) -> Pair<Float, Float>)? = null,
 ): CameraVideo? {
-    val emendas = Transicoes.doProjeto(pr, plano)
-    if (!pr.zoom && rosto == null && emendas.isEmpty()) return null
+    val trocas = Transicoes.doProjeto(pr, plano)
+    if (!pr.zoom && rosto == null && trocas.isEmpty() && plano.cenas.none { it.midia.foto }) return null
     // Seguindo o rosto, o vídeo fica sempre um pouco mais perto: sobra espaço para a câmera andar.
     // seguir uma pessoa: aproxima para ter espaço de acompanhar; "mostrar todos" não aproxima
     val seguir = rosto != null && pr.quemSeguir != "todos"
@@ -158,22 +160,29 @@ fun criarZoom(
     }
 
     return CameraVideo(aspecto) { t ->
-        var z = zoomEm(t)
+        val cena = plano.cenaEm(t)
+        val foto = cena?.midia?.foto == true
+        val passeio = if (foto && cena != null) MovimentoFoto.em(MovimentoFoto.tipo(cena.midia, cena.indice, pr.versaoAutomatica), (t - cena.inicio) / (cena.fim - cena.inicio).coerceAtLeast(0.1), t - cena.inicio) else null
+        var z = passeio?.get(0) ?: zoomEm(t)
         var x = 0f
         var y = 0f
         var giro = 0f
         var tremor = -1.0
-        for (d in tremer) if (t >= d && t < d + 0.3) tremor = d
+        if (!foto) for (d in tremer) if (t >= d && t < d + 0.3) tremor = d
         if (tremor >= 0) z = maxOf(z, 1.05f)
-        val r = rosto?.em(t)
-        var zb = base
+        val r = if (foto || rosto?.existe(t) != true) null else rosto.em(t)
+        val (vx, vy) = visivel?.invoke(t) ?: (fx to fy)
+        var zb = if (r == null) 1f else base
         // Forte: o rosto fica sempre do mesmo tamanho (aproxima quando a pessoa se afasta e vice-versa)
-        if (seguir && r != null && pr.nivelRosto == "forte") zb = (0.34f / (r[2] / fy).coerceAtLeast(0.05f)).coerceIn(1.3f, 1.9f)
+        if (seguir && r != null && pr.nivelRosto == "forte") zb = (0.34f / (r[2] / vy).coerceAtLeast(0.05f)).coerceIn(1.3f, 1.9f)
         z *= zb
         // Câmera que segue o rosto: arrasta a imagem para o rosto ficar no ponto certo da tela,
         // até o limite do zoom (nunca mostra borda preta).
-        if (r != null) {
-            val p = Rosto.pontoSaida(r, fx, fy)
+        if (passeio != null) {
+            x = passeio[1]
+            y = passeio[2]
+        } else if (r != null) {
+            val p = Rosto.pontoSaida(r, vx, vy)
             val lim = z - 1f
             x = (-z * p[0]).coerceIn(-lim, lim)
             y = (alvoY - z * p[1]).coerceIn(-lim, lim)
@@ -181,7 +190,7 @@ fun criarZoom(
             // sem seguir o rosto, aproxima para a parte de cima do meio, onde o rosto costuma estar (e não para o peito)
             y = -(z - 1f) * 0.30f
         }
-        if (pr.zoom && pr.tipoZoom == "balanco") {
+        if (!foto && pr.zoom && pr.tipoZoom == "balanco") {
             // soma de ondas lentas: parece mão, não máquina; sempre dentro da sobra do zoom
             val f = (z - 1f) * 0.42f
             x += f * (sin(t * 1.3) + 0.6 * sin(t * 2.9 + 1)).toFloat() * 0.6f
@@ -193,8 +202,7 @@ fun criarZoom(
             x += (sin(dt * 90) * amp).toFloat()
             y += (cos(dt * 70) * amp).toFloat()
         }
-        val k = Transicoes.atual(emendas, t)
-        if (k >= 0) Transicoes.mover(Transicoes.tipo(pr.transicaoCorte, k), k, t - emendas[k])?.let {
+        Transicoes.atual(trocas, t)?.let { Transicoes.mover(it, t) }?.let {
             z *= it[0]
             x = x * it[0] + it[1]
             y = y * it[0] + it[2]

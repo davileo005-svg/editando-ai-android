@@ -1,0 +1,762 @@
+{
+"Preparando as transições": {
+"en": "Preparing the transitions",
+"es": "Preparando las transiciones",
+"fr": "Préparation des transitions"
+},
+"Escolhendo as melhores partes": {
+"en": "Picking the best parts",
+"es": "Eligiendo las mejores partes",
+"fr": "Choix des meilleurs moments"
+},
+"Tocando: {0}. Toque para trocar.": {
+"en": "Playing: {0}. Tap to change.",
+"es": "Sonando: {0}. Toca para cambiar.",
+"fr": "En lecture : {0}. Touchez pour changer."
+},
+"Trocar de cena na batida": {
+"en": "Change scenes on the beat",
+"es": "Cambiar de escena al ritmo",
+"fr": "Changer de scène sur le rythme"
+},
+"As fotos e os vídeos sem fala mudam junto com a música": {
+"en": "Photos and clips without speech change with the music",
+"es": "Las fotos y los videos sin voz cambian con la música",
+"fr": "Les photos et vidéos sans parole changent avec la musique"
+},
+"Editando…": {
+"en": "Editing…",
+"es": "Editando…",
+"fr": "Montage…"
+},
+"Editar tudo pra mim": {
+"en": "Edit everything for me",
+"es": "Edita todo por mí",
+"fr": "Tout monter pour moi"
+},
+"Fazer outra versão": {
+"en": "Make another version",
+"es": "Hacer otra versión",
+"fr": "Faire une autre version"
+},
+"Transição": {
+"en": "Transition",
+"es": "Transición",
+"fr": "Transition"
+},
+"Adicionar vídeos e fotos": {
+"en": "Add videos and photos",
+"es": "Añadir videos y fotos",
+"fr": "Ajouter des vidéos et photos"
+},
+"Cena {0}": {
+"en": "Scene {0}",
+"es": "Escena {0}",
+"fr": "Scène {0}"
+},
+"Da cena {0} para a {1}": {
+"en": "From scene {0} to {1}",
+"es": "De la escena {0} a la {1}",
+"fr": "De la scène {0} à la {1}"
+},
+"Usar esta em todas": {
+"en": "Use this on all",
+"es": "Usar esta en todas",
+"fr": "Utiliser partout"
+},
+"Antes": {
+"en": "Earlier",
+"es": "Antes",
+"fr": "Avant"
+},
+"Depois": {
+"en": "Later",
+"es": "Después",
+"fr": "Après"
+},
+"Dividir": {
+"en": "Split",
+"es": "Dividir",
+"fr": "Couper"
+},
+"Com som": {
+"en": "Sound on",
+"es": "Con sonido",
+"fr": "Avec son"
+},
+"Tempo na tela": {
+"en": "Time on screen",
+"es": "Tiempo en pantalla",
+"fr": "Durée à l'écran"
+},
+"Movimento": {
+"en": "Movement",
+"es": "Movimiento",
+"fr": "Mouvement"
+},
+"Encaixe na tela": {
+"en": "Fit on screen",
+"es": "Ajuste en pantalla",
+"fr": "Cadrage"
+},
+"Preencher": {
+"en": "Fill",
+"es": "Llenar",
+"fr": "Remplir"
+},
+"Inteiro": {
+"en": "Whole",
+"es": "Completo",
+"fr": "Entier"
+},
+"Preenche a tela quando perde pouco nas bordas. Senão, mostra inteiro com fundo.": {
+"en": "Fills the screen when little is lost at the edges. Otherwise shows it whole with a background.",
+"es": "Llena la pantalla cuando se pierde poco en los bordes. Si no, lo muestra completo con fondo.",
+"fr": "Remplit l'écran si on perd peu sur les bords. Sinon, l'affiche en entier avec un fond."
+},
+"Ocupa a tela toda e corta as sobras.": {
+"en": "Takes up the whole screen and crops the rest.",
+"es": "Ocupa toda la pantalla y corta lo que sobra.",
+"fr": "Occupe tout l'écran et coupe le reste."
+},
+"Aparece por completo, com fundo nas sobras.": {
+"en": "Shown whole, with a background around it.",
+"es": "Se ve completo, con fondo alrededor.",
+"fr": "Affiché en entier, avec un fond autour."
+},
+"Pedaço usado": {
+"en": "Part used",
+"es": "Parte usada",
+"fr": "Partie utilisée"
+},
+"Junte vários vídeos e fotos num vídeo só. O app põe as transições, dá movimento às fotos e troca de cena no ritmo da música.": {
+"en": "Combine several videos and photos into one. The app adds transitions, brings photos to life and changes scenes to the music.",
+"es": "Une varios videos y fotos en uno solo. La app pone las transiciones, da movimiento a las fotos y cambia de escena al ritmo de la música.",
+"fr": "Réunissez plusieurs vidéos et photos en une seule. L'appli ajoute les transitions, anime les photos et change de scène en rythme."
+},
+"Transição entre as cenas": {
+"en": "Transition between scenes",
+"es": "Transición entre escenas",
+"fr": "Transition entre les scènes"
+},
+"Velocidade da transição": {
+"en": "Transition speed",
+"es": "Velocidad de la transición",
+"fr": "Vitesse de la transition"
+},
+"Rápida": {
+"en": "Fast",
+"es": "Rápida",
+"fr": "Rapide"
+},
+"Lenta": {
+"en": "Slow",
+"es": "Lenta",
+"fr": "Lente"
+},
+"Tempo de todas as fotos": {
+"en": "Time for all photos",
+"es": "Tiempo de todas las fotos",
+"fr": "Durée de toutes les photos"
+},
+"Movimento de todas as fotos": {
+"en": "Movement for all photos",
+"es": "Movimiento de todas las fotos",
+"fr": "Mouvement de toutes les photos"
+},
+"Som dos vídeos": {
+"en": "Video sound",
+"es": "Sonido de los videos",
+"fr": "Son des vidéos"
+},
+"Desligue para deixar só a música": {
+"en": "Turn off to keep only the music",
+"es": "Apágalo para dejar solo la música",
+"fr": "Désactivez pour ne garder que la musique"
+},
+"Estilo {0}, {1} cenas e a música {2}": {
+"en": "{0} style, {1} scenes and the song {2}",
+"es": "Estilo {0}, {1} escenas y la canción {2}",
+"fr": "Style {0}, {1} scènes et le morceau {2}"
+},
+"Estilo {0} e {1} cenas": {
+"en": "{0} style and {1} scenes",
+"es": "Estilo {0} y {1} escenas",
+"fr": "Style {0} et {1} scènes"
+},
+"Estilo {0} e a música {1}": {
+"en": "{0} style and the song {1}",
+"es": "Estilo {0} y la canción {1}",
+"fr": "Style {0} et le morceau {1}"
+},
+"Estilo {0}": {
+"en": "{0} style",
+"es": "Estilo {0}",
+"fr": "Style {0}"
+},
+"Juntos, os vídeos passam de 12 minutos. Tire algum ou escolha um mais curto.": {
+"en": "Together the videos are over 12 minutes. Remove one or pick a shorter one.",
+"es": "Juntos, los videos pasan de 12 minutos. Quita alguno o elige uno más corto.",
+"fr": "Ensemble, les vidéos dépassent 12 minutes. Retirez-en une ou choisissez-en une plus courte."
+},
+"O celular está quase sem espaço. Apague alguns arquivos e tente de novo.": {
+"en": "Your phone is almost out of space. Delete some files and try again.",
+"es": "El celular casi no tiene espacio. Borra algunos archivos e inténtalo de nuevo.",
+"fr": "Le téléphone manque de place. Supprimez des fichiers et réessayez."
+},
+"Automática": {
+"en": "Automatic",
+"es": "Automática",
+"fr": "Automatique"
+},
+"O app escolhe as que combinam com o estilo, sem exagerar.": {
+"en": "The app picks ones that suit the style, without overdoing it.",
+"es": "La app elige las que combinan con el estilo, sin exagerar.",
+"fr": "L'appli choisit celles qui vont avec le style, sans excès."
+},
+"Uma cena cola direto na outra.": {
+"en": "One scene cuts straight to the next.",
+"es": "Una escena pasa directo a la otra.",
+"fr": "Une scène enchaîne directement sur l'autre."
+},
+"Dissolver": {
+"en": "Dissolve",
+"es": "Disolver",
+"fr": "Fondu"
+},
+"Uma cena some enquanto a outra aparece.": {
+"en": "One scene fades while the other appears.",
+"es": "Una escena se desvanece mientras aparece la otra.",
+"fr": "Une scène disparaît pendant que l'autre apparaît."
+},
+"Desfoque": {
+"en": "Blur",
+"es": "Desenfoque",
+"fr": "Flou"
+},
+"A cena perde o foco e a outra surge.": {
+"en": "The scene goes out of focus and the next appears.",
+"es": "La escena pierde el foco y surge la otra.",
+"fr": "La scène devient floue et l'autre surgit."
+},
+"Deslizar para a esquerda": {
+"en": "Slide left",
+"es": "Deslizar a la izquierda",
+"fr": "Glisser à gauche"
+},
+"A cena sai para a esquerda e mostra a outra.": {
+"en": "The scene slides left and reveals the next.",
+"es": "La escena sale a la izquierda y muestra la otra.",
+"fr": "La scène part à gauche et dévoile l'autre."
+},
+"Deslizar para a direita": {
+"en": "Slide right",
+"es": "Deslizar a la derecha",
+"fr": "Glisser à droite"
+},
+"A cena sai para a direita e mostra a outra.": {
+"en": "The scene slides right and reveals the next.",
+"es": "La escena sale a la derecha y muestra la otra.",
+"fr": "La scène part à droite et dévoile l'autre."
+},
+"Deslizar para cima": {
+"en": "Slide up",
+"es": "Deslizar hacia arriba",
+"fr": "Glisser vers le haut"
+},
+"A cena sobe e mostra a outra.": {
+"en": "The scene slides up and reveals the next.",
+"es": "La escena sube y muestra la otra.",
+"fr": "La scène monte et dévoile l'autre."
+},
+"Deslizar para baixo": {
+"en": "Slide down",
+"es": "Deslizar hacia abajo",
+"fr": "Glisser vers le bas"
+},
+"A cena desce e mostra a outra.": {
+"en": "The scene slides down and reveals the next.",
+"es": "La escena baja y muestra la otra.",
+"fr": "La scène descend et dévoile l'autre."
+},
+"Empurrar para a esquerda": {
+"en": "Push left",
+"es": "Empujar a la izquierda",
+"fr": "Pousser à gauche"
+},
+"A cena nova entra empurrando a antiga.": {
+"en": "The new scene pushes the old one out.",
+"es": "La escena nueva entra empujando a la anterior.",
+"fr": "La nouvelle scène pousse l'ancienne."
+},
+"Empurrar para a direita": {
+"en": "Push right",
+"es": "Empujar a la derecha",
+"fr": "Pousser à droite"
+},
+"Empurrar para cima": {
+"en": "Push up",
+"es": "Empujar hacia arriba",
+"fr": "Pousser vers le haut"
+},
+"A cena nova entra por baixo, como rolar a tela.": {
+"en": "The new scene comes from below, like scrolling.",
+"es": "La escena nueva entra por abajo, como deslizar la pantalla.",
+"fr": "La nouvelle scène arrive par le bas, comme un défilement."
+},
+"Empurrar para baixo": {
+"en": "Push down",
+"es": "Empujar hacia abajo",
+"fr": "Pousser vers le bas"
+},
+"A cena nova entra por cima.": {
+"en": "The new scene comes from above.",
+"es": "La escena nueva entra por arriba.",
+"fr": "La nouvelle scène arrive par le haut."
+},
+"Chicote": {
+"en": "Whip pan",
+"es": "Latigazo",
+"fr": "Panoramique filé"
+},
+"A câmera vira de repente para o lado, com borrão.": {
+"en": "The camera whips sideways with blur.",
+"es": "La cámara gira de golpe hacia un lado, con barrido.",
+"fr": "La caméra pivote d'un coup, avec un flou."
+},
+"Mergulho": {
+"en": "Dive",
+"es": "Zambullida",
+"fr": "Plongée"
+},
+"A câmera entra na imagem e sai na outra cena.": {
+"en": "The camera dives in and comes out in the next scene.",
+"es": "La cámara entra en la imagen y sale en la otra escena.",
+"fr": "La caméra plonge dans l'image et ressort dans l'autre scène."
+},
+"Encolher": {
+"en": "Shrink",
+"es": "Encoger",
+"fr": "Rétrécir"
+},
+"A cena diminui até sumir no meio.": {
+"en": "The scene shrinks away in the middle.",
+"es": "La escena se encoge hasta desaparecer en el centro.",
+"fr": "La scène rétrécit jusqu'à disparaître au centre."
+},
+"Rodopio": {
+"en": "Spin",
+"es": "Giro completo",
+"fr": "Tourbillon"
+},
+"A cena gira e cresce até virar a outra.": {
+"en": "The scene spins and grows into the next.",
+"es": "La escena gira y crece hasta ser la otra.",
+"fr": "La scène tourne et grandit jusqu'à devenir l'autre."
+},
+"Queda": {
+"en": "Fall",
+"es": "Caída",
+"fr": "Chute"
+},
+"A cena se solta e cai da tela.": {
+"en": "The scene comes loose and falls off.",
+"es": "La escena se suelta y cae de la pantalla.",
+"fr": "La scène se détache et tombe de l'écran."
+},
+"Virar a página": {
+"en": "Page turn",
+"es": "Pasar la página",
+"fr": "Tourner la page"
+},
+"A cena vira como folha de revista.": {
+"en": "The scene turns like a magazine page.",
+"es": "La escena pasa como hoja de revista.",
+"fr": "La scène se tourne comme une page de magazine."
+},
+"Porta": {
+"en": "Door",
+"es": "Puerta",
+"fr": "Porte"
+},
+"A cena abre como uma porta.": {
+"en": "The scene opens like a door.",
+"es": "La escena se abre como una puerta.",
+"fr": "La scène s'ouvre comme une porte."
+},
+"Cortina": {
+"en": "Curtain",
+"es": "Cortina",
+"fr": "Rideau"
+},
+"A cena se abre no meio, para os lados.": {
+"en": "The scene opens from the middle to the sides.",
+"es": "La escena se abre en el centro, hacia los lados.",
+"fr": "La scène s'ouvre au milieu, vers les côtés."
+},
+"Cofre": {
+"en": "Vault",
+"es": "Caja fuerte",
+"fr": "Coffre"
+},
+"A cena se abre no meio, para cima e para baixo.": {
+"en": "The scene opens from the middle, up and down.",
+"es": "La escena se abre en el centro, arriba y abajo.",
+"fr": "La scène s'ouvre au milieu, vers le haut et le bas."
+},
+"Círculo abrindo": {
+"en": "Circle opening",
+"es": "Círculo que se abre",
+"fr": "Cercle qui s'ouvre"
+},
+"A cena nova aparece por um círculo que cresce.": {
+"en": "The new scene appears through a growing circle.",
+"es": "La escena nueva aparece por un círculo que crece.",
+"fr": "La nouvelle scène apparaît dans un cercle qui grandit."
+},
+"Círculo fechando": {
+"en": "Circle closing",
+"es": "Círculo que se cierra",
+"fr": "Cercle qui se ferme"
+},
+"A cena antiga fecha num círculo, como em desenho antigo.": {
+"en": "The old scene closes in a circle, like old cartoons.",
+"es": "La escena anterior se cierra en un círculo, como en dibujos antiguos.",
+"fr": "L'ancienne scène se ferme en cercle, comme dans les vieux dessins animés."
+},
+"A cena nova aparece dentro de um coração.": {
+"en": "The new scene appears inside a heart.",
+"es": "La escena nueva aparece dentro de un corazón.",
+"fr": "La nouvelle scène apparaît dans un cœur."
+},
+"A cena nova aparece dentro de uma estrela.": {
+"en": "The new scene appears inside a star.",
+"es": "La escena nueva aparece dentro de una estrella.",
+"fr": "La nouvelle scène apparaît dans une étoile."
+},
+"Janela": {
+"en": "Window",
+"es": "Ventana",
+"fr": "Fenêtre"
+},
+"Um quadro abre no meio e toma a tela.": {
+"en": "A frame opens in the middle and takes over.",
+"es": "Un cuadro se abre en el centro y ocupa la pantalla.",
+"fr": "Un cadre s'ouvre au centre et prend tout l'écran."
+},
+"Diagonal": {
+"en": "Diagonal",
+"es": "Diagonal",
+"fr": "Diagonale"
+},
+"A cena nova cobre a tela na diagonal.": {
+"en": "The new scene covers the screen diagonally.",
+"es": "La escena nueva cubre la pantalla en diagonal.",
+"fr": "La nouvelle scène couvre l'écran en diagonale."
+},
+"Zigue-zague": {
+"en": "Zigzag",
+"es": "Zigzag",
+"fr": "Zigzag"
+},
+"A troca atravessa a tela em pontas.": {
+"en": "The change crosses the screen in spikes.",
+"es": "El cambio cruza la pantalla en puntas.",
+"fr": "Le changement traverse l'écran en pointes."
+},
+"Onda": {
+"en": "Wave",
+"es": "Onda",
+"fr": "Vague"
+},
+"A troca atravessa a tela em ondas.": {
+"en": "The change crosses the screen in waves.",
+"es": "El cambio cruza la pantalla en ondas.",
+"fr": "Le changement traverse l'écran en vagues."
+},
+"Relógio": {
+"en": "Clock",
+"es": "Reloj",
+"fr": "Horloge"
+},
+"A cena nova aparece girando como ponteiro.": {
+"en": "The new scene sweeps in like a clock hand.",
+"es": "La escena nueva aparece girando como aguja.",
+"fr": "La nouvelle scène apparaît comme une aiguille qui tourne."
+},
+"Persianas": {
+"en": "Blinds",
+"es": "Persianas",
+"fr": "Stores"
+},
+"A cena some em faixas, como uma persiana.": {
+"en": "The scene disappears in strips, like blinds.",
+"es": "La escena desaparece en franjas, como una persiana.",
+"fr": "La scène disparaît en bandes, comme un store."
+},
+"Tiras": {
+"en": "Strips",
+"es": "Tiras",
+"fr": "Bandes"
+},
+"A cena se parte em tiras que sobem e descem.": {
+"en": "The scene splits into strips going up and down.",
+"es": "La escena se parte en tiras que suben y bajan.",
+"fr": "La scène se divise en bandes qui montent et descendent."
+},
+"Mosaico": {
+"en": "Mosaic",
+"es": "Mosaico",
+"fr": "Mosaïque"
+},
+"A cena some em quadradinhos.": {
+"en": "The scene disappears in little squares.",
+"es": "La escena desaparece en cuadritos.",
+"fr": "La scène disparaît en petits carrés."
+},
+"Gotas": {
+"en": "Drops",
+"es": "Gotas",
+"fr": "Gouttes"
+},
+"A cena nova aparece em bolhas que crescem.": {
+"en": "The new scene appears in growing bubbles.",
+"es": "La escena nueva aparece en burbujas que crecen.",
+"fr": "La nouvelle scène apparaît dans des bulles qui grandissent."
+},
+"Pincelada": {
+"en": "Brush stroke",
+"es": "Pincelada",
+"fr": "Coup de pinceau"
+},
+"A cena nova é pintada por cima, com pincel.": {
+"en": "The new scene is painted over with a brush.",
+"es": "La escena nueva se pinta encima, con pincel.",
+"fr": "La nouvelle scène est peinte par-dessus au pinceau."
+},
+"Papel rasgado": {
+"en": "Torn paper",
+"es": "Papel rasgado",
+"fr": "Papier déchiré"
+},
+"A cena rasga no meio como papel.": {
+"en": "The scene tears in half like paper.",
+"es": "La escena se rasga por la mitad como papel.",
+"fr": "La scène se déchire au milieu comme du papier."
+},
+"Foto instantânea": {
+"en": "Instant photo",
+"es": "Foto instantánea",
+"fr": "Photo instantanée"
+},
+"A cena vira uma foto e voa para fora.": {
+"en": "The scene becomes a photo and flies away.",
+"es": "La escena se vuelve una foto y sale volando.",
+"fr": "La scène devient une photo et s'envole."
+},
+"Um clarão branco, como foto.": {
+"en": "A white flash, like a photo.",
+"es": "Un destello blanco, como foto.",
+"fr": "Un éclair blanc, comme une photo."
+},
+"Escurecer": {
+"en": "Fade to black",
+"es": "Oscurecer",
+"fr": "Fondu au noir"
+},
+"Apaga e acende na outra cena.": {
+"en": "Goes dark and lights up in the next scene.",
+"es": "Se apaga y enciende en la otra escena.",
+"fr": "S'éteint et se rallume sur l'autre scène."
+},
+"Filme queimado": {
+"en": "Burned film",
+"es": "Película quemada",
+"fr": "Pellicule brûlée"
+},
+"A cena queima em laranja, como filme antigo.": {
+"en": "The scene burns orange, like old film.",
+"es": "La escena se quema en naranja, como película antigua.",
+"fr": "La scène brûle en orange, comme un vieux film."
+},
+"A cena se parte em faixas coloridas.": {
+"en": "The scene breaks into colored bands.",
+"es": "La escena se parte en franjas de colores.",
+"fr": "La scène se casse en bandes colorées."
+},
+"Misturar todas": {
+"en": "Mix them all",
+"es": "Mezclar todas",
+"fr": "Tout mélanger"
+},
+"Cada troca usa uma diferente.": {
+"en": "Each change uses a different one.",
+"es": "Cada cambio usa una diferente.",
+"fr": "Chaque changement en utilise une différente."
+},
+"Editar vídeos e fotos": {
+"en": "Edit videos and photos",
+"es": "Editar videos y fotos",
+"fr": "Monter vidéos et photos"
+},
+"Um vídeo seu falando, ou vários vídeos e fotos juntos. Legenda, cortes, transições e música saem prontos.": {
+"en": "A video of you talking, or several videos and photos together. Captions, cuts, transitions and music come ready.",
+"es": "Un video tuyo hablando, o varios videos y fotos juntos. Subtítulos, cortes, transiciones y música salen listos.",
+"fr": "Une vidéo où vous parlez, ou plusieurs vidéos et photos ensemble. Sous-titres, coupes, transitions et musique sont prêts."
+},
+"Grave você falando, olhando pra câmera, de até 3 minutos. Toque em \"Editar vídeos e fotos\" e escolha na galeria. Pode marcar vários de uma vez, com fotos também.": {
+"en": "Record yourself talking to the camera, up to 3 minutes. Tap \"Edit videos and photos\" and choose from the gallery. You can pick several at once, photos too.",
+"es": "Grábate hablando a la cámara, hasta 3 minutos. Toca \"Editar videos y fotos\" y elige en la galería. Puedes marcar varios a la vez, también fotos.",
+"fr": "Filmez-vous face caméra, 3 minutes maximum. Touchez \"Monter vidéos et photos\" et choisissez dans la galerie. Vous pouvez en cocher plusieurs, photos comprises."
+},
+"Cada foto se mexe de um jeito, sem repetir a anterior.": {
+"en": "Each photo moves its own way, never repeating the last.",
+"es": "Cada foto se mueve de una forma, sin repetir la anterior.",
+"fr": "Chaque photo bouge à sa façon, sans répéter la précédente."
+},
+"Aproximar": {
+"en": "Zoom in",
+"es": "Acercar",
+"fr": "Rapprocher"
+},
+"Chega perto devagar.": {
+"en": "Slowly moves closer.",
+"es": "Se acerca despacio.",
+"fr": "S'approche lentement."
+},
+"Afastar": {
+"en": "Zoom out",
+"es": "Alejar",
+"fr": "Éloigner"
+},
+"Começa de perto e abre.": {
+"en": "Starts close and opens up.",
+"es": "Empieza de cerca y se abre.",
+"fr": "Commence de près et s'ouvre."
+},
+"Para a esquerda": {
+"en": "To the left",
+"es": "A la izquierda",
+"fr": "Vers la gauche"
+},
+"A câmera passeia para a esquerda.": {
+"en": "The camera drifts left.",
+"es": "La cámara se mueve a la izquierda.",
+"fr": "La caméra glisse vers la gauche."
+},
+"Para a direita": {
+"en": "To the right",
+"es": "A la derecha",
+"fr": "Vers la droite"
+},
+"A câmera passeia para a direita.": {
+"en": "The camera drifts right.",
+"es": "La cámara se mueve a la derecha.",
+"fr": "La caméra glisse vers la droite."
+},
+"Para cima": {
+"en": "Up",
+"es": "Hacia arriba",
+"fr": "Vers le haut"
+},
+"A câmera sobe pela foto.": {
+"en": "The camera moves up the photo.",
+"es": "La cámara sube por la foto.",
+"fr": "La caméra monte sur la photo."
+},
+"Para baixo": {
+"en": "Down",
+"es": "Hacia abajo",
+"fr": "Vers le bas"
+},
+"A câmera desce pela foto.": {
+"en": "The camera moves down the photo.",
+"es": "La cámara baja por la foto.",
+"fr": "La caméra descend sur la photo."
+},
+"Batida": {
+"en": "Beat",
+"es": "Golpe",
+"fr": "Battement"
+},
+"Dá um pulinho para a frente quando a foto entra.": {
+"en": "A little jump forward when the photo appears.",
+"es": "Da un saltito hacia adelante cuando entra la foto.",
+"fr": "Un petit bond en avant quand la photo arrive."
+},
+"Parada": {
+"en": "Still",
+"es": "Quieta",
+"fr": "Fixe"
+},
+"A foto não se mexe.": {
+"en": "The photo does not move.",
+"es": "La foto no se mueve.",
+"fr": "La photo ne bouge pas."
+},
+"Cenas": {
+"en": "Scenes",
+"es": "Escenas",
+"fr": "Scènes"
+},
+"Abrindo os seus vídeos e fotos": {
+"en": "Opening your videos and photos",
+"es": "Abriendo tus videos y fotos",
+"fr": "Ouverture de vos vidéos et photos"
+},
+"Não consegui abrir o que você escolheu. Se estiver só na nuvem do Google Fotos, baixe primeiro.": {
+"en": "I could not open what you chose. If it is only in the Google Photos cloud, download it first.",
+"es": "No pude abrir lo que elegiste. Si está solo en la nube de Google Fotos, descárgalo primero.",
+"fr": "Je n'ai pas pu ouvrir votre choix. S'il est seulement dans le cloud Google Photos, téléchargez-le d'abord."
+},
+"Juntando os seus vídeos e fotos": {
+"en": "Joining your videos and photos",
+"es": "Uniendo tus videos y fotos",
+"fr": "Assemblage de vos vidéos et photos"
+},
+"{0} não abriram e ficaram de fora. Se estiverem só na nuvem do Google Fotos, baixe primeiro.": {
+"en": "{0} did not open and were left out. If they are only in the Google Photos cloud, download them first.",
+"es": "{0} no se abrieron y quedaron fuera. Si están solo en la nube de Google Fotos, descárgalos primero.",
+"fr": "{0} n'ont pas pu s'ouvrir et ont été écartés. S'ils sont seulement dans le cloud Google Photos, téléchargez-les d'abord."
+},
+"Cabem até {0} vídeos e fotos. Os que passaram ficaram de fora.": {
+"en": "Up to {0} videos and photos fit. The extra ones were left out.",
+"es": "Caben hasta {0} videos y fotos. Los que sobraron quedaron fuera.",
+"fr": "{0} vidéos et photos maximum. Les autres ont été écartées."
+},
+"Adicionar mais": {
+"en": "Add more",
+"es": "Añadir más",
+"fr": "Ajouter"
+},
+"Atenção": {
+"en": "Attention",
+"es": "Atención",
+"fr": "Attention"
+},
+"Entendi": {
+"en": "Got it",
+"es": "Entendido",
+"fr": "Compris"
+},
+"Escolher vídeos e fotos": {
+"en": "Choose videos and photos",
+"es": "Elegir videos y fotos",
+"fr": "Choisir vidéos et photos"
+},
+"Pode marcar vários de uma vez, na ordem em que devem aparecer. O app junta tudo num vídeo só, já editado.": {
+"en": "You can pick several at once, in the order they should appear. The app joins everything into one edited video.",
+"es": "Puedes marcar varios a la vez, en el orden en que deben aparecer. La app une todo en un solo video, ya editado.",
+"fr": "Vous pouvez en cocher plusieurs, dans l'ordre voulu. L'appli réunit tout en une seule vidéo, déjà montée."
+},
+"Seus vídeos, fotos e o Google Fotos": {
+"en": "Your videos, photos and Google Photos",
+"es": "Tus videos, fotos y Google Fotos",
+"fr": "Vos vidéos, photos et Google Photos"
+},
+"um ou vários de uma vez": {
+"en": "one or several at once",
+"es": "uno o varios a la vez",
+"fr": "une ou plusieurs à la fois"
+}
+}

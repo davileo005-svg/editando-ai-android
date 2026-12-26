@@ -193,11 +193,11 @@ fun TelaInicio(
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(tr("Editar um vídeo"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(tr("Editar vídeos e fotos"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    tr("Escolha um vídeo seu falando. Legenda, cortes e animações saem prontos."),
+                    tr("Um vídeo seu falando, ou vários vídeos e fotos juntos. Legenda, cortes, transições e música saem prontos."),
                     color = p.textoSuave,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
@@ -346,7 +346,7 @@ private data class Passo(val numero: String, val titulo: String, val texto: Stri
 private val PASSOS = listOf(
     Passo(
         "1", tr("Escolha o seu vídeo"),
-        tr("Grave você falando, olhando pra câmera, de até 3 minutos. Toque em \"Editar um vídeo\" e escolha ele na galeria."),
+        tr("Grave você falando, olhando pra câmera, de até 3 minutos. Toque em \"Editar vídeos e fotos\" e escolha na galeria. Pode marcar vários de uma vez, com fotos também."),
     ),
     Passo(
         "2", tr("O app edita sozinho"),

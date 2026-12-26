@@ -35,8 +35,11 @@ import kotlin.math.roundToInt
  * Caminho da "câmera" que segue o rosto, já no tempo do vídeo final (30 pontos por segundo).
  * x e y vão de 0 a 1 (0,0 = canto de cima à esquerda da imagem original); tam = altura do rosto (fração da imagem).
  */
-class TrilhaRosto(private val tempos: DoubleArray, private val xs: FloatArray, private val ys: FloatArray, private val tams: FloatArray = FloatArray(xs.size) { 0.25f }) {
-    fun em(t: Double): FloatArray {
+open class TrilhaRosto(private val tempos: DoubleArray, private val xs: FloatArray, private val ys: FloatArray, private val tams: FloatArray = FloatArray(xs.size) { 0.25f }) {
+    /** Achou o rosto neste momento? (com várias mídias, umas têm rosto e outras não) */
+    open fun existe(t: Double) = true
+
+    open fun em(t: Double): FloatArray {
         if (tempos.isEmpty()) return floatArrayOf(0.5f, 0.42f, 0.25f)
         if (t <= tempos[0]) return floatArrayOf(xs[0], ys[0], tams[0])
         val ult = tempos.size - 1
@@ -51,6 +54,13 @@ class TrilhaRosto(private val tempos: DoubleArray, private val xs: FloatArray, p
         val f = if (span > 0) ((t - tempos[lo]) / span).toFloat() else 0f
         return floatArrayOf(xs[lo] + (xs[hi] - xs[lo]) * f, ys[lo] + (ys[hi] - ys[lo]) * f, tams[lo] + (tams[hi] - tams[lo]) * f)
     }
+}
+
+/** Uma trilha para cada cena: a câmera nunca desliza do rosto de um vídeo para o do outro. */
+class TrilhaCenas(private val plano: Plano, private val trilhas: List<TrilhaRosto?>) : TrilhaRosto(DoubleArray(0), FloatArray(0), FloatArray(0)) {
+    private fun de(t: Double) = plano.cenaEm(t)?.let { trilhas.getOrNull(it.indice) }
+    override fun existe(t: Double) = de(t) != null
+    override fun em(t: Double): FloatArray = de(t)?.em(t - (plano.cenaEm(t)?.inicio ?: 0.0)) ?: floatArrayOf(0.5f, 0.42f, 0.25f)
 }
 
 /**
@@ -149,19 +159,21 @@ object Rosto {
         duracaoMs: Long,
         aoProgresso: (Float) -> Unit,
         cancelado: () -> Boolean,
+        /** Em que parte das olhadas precisa ter rosto (com várias mídias, basta um pouco). */
+        minimo: Double = 0.3,
     ): Amostras? {
         val dur = duracaoMs / 1000.0
         if (dur <= 0.5) return null
         val hz = frequencia(dur)
         val denso = try {
-            amostrarDecodificando(ctx, uri, dur, hz, aoProgresso, cancelado)
+            amostrarDecodificando(ctx, uri, dur, hz, aoProgresso, cancelado, minimo)
         } catch (_: Throwable) {
             null
         }
         if (cancelado()) return null
         // funcionou: devolve o que achou (mesmo que seja "nenhum rosto")
         if (denso != null) return denso.second
-        return amostrarPorFotos(ctx, uri, dur, aoProgresso, cancelado)
+        return amostrarPorFotos(ctx, uri, dur, aoProgresso, cancelado, minimo)
     }
 
     /** Jeito principal: decodifica o vídeo e entrega os quadros direto (YUV) ao detector. */
@@ -172,6 +184,7 @@ object Rosto {
         hz: Double,
         aoProgresso: (Float) -> Unit,
         cancelado: () -> Boolean,
+        minimo: Double,
     ): Pair<Boolean, Amostras?>? {
         val ex = MediaExtractor()
         var codec: MediaCodec? = null
@@ -271,7 +284,7 @@ object Rosto {
         // Não conseguiu olhar quase nada: o aparelho não colaborou, tenta o outro jeito.
         if (olhadas < max(4, (dur * hz * 0.4).toInt())) return null
         // Precisa achar rosto em pelo menos 30% das olhadas para valer a pena.
-        if (tempos.size < max(2, (olhadas * 0.3).toInt())) return true to null
+        if (tempos.size < max(2, (olhadas * minimo).toInt())) return true to null
         return true to Amostras(tempos, rostos, dur)
     }
 
@@ -282,6 +295,7 @@ object Rosto {
         dur: Double,
         aoProgresso: (Float) -> Unit,
         cancelado: () -> Boolean,
+        minimo: Double,
     ): Amostras? {
         val passo = max(0.2, dur / 300.0)
         val amostrasT = ArrayList<Double>()
@@ -338,7 +352,7 @@ object Rosto {
             try { r.release() } catch (_: Exception) {}
         }
         val esperado = (dur / passo).toInt().coerceAtLeast(1)
-        if (amostrasT.size < max(2, (esperado * 0.3).toInt())) return null
+        if (amostrasT.size < max(2, (esperado * minimo).toInt())) return null
         return Amostras(amostrasT, amostrasR, dur)
     }
 
@@ -365,6 +379,7 @@ object Rosto {
      * Quando muda a pessoa que fala, a câmera corta seco para a outra (como troca de câmera).
      */
     fun trilha(a: Amostras, plano: Plano, quem: String = "fala", nivel: String = "medio"): TrilhaRosto? {
+        if (plano.cenas.isNotEmpty()) return trilhaDasCenas(a, plano, quem, nivel)
         val tAm = a.tempos
         val n = tAm.size
         if (n == 0) return null
@@ -438,6 +453,26 @@ object Rosto {
         }
         if (outT.size < 2) return null
         return TrilhaRosto(outT.toDoubleArray(), outX.toFloatArray(), outY.toFloatArray(), outS.toFloatArray())
+    }
+
+    /** Várias mídias: separa as olhadas de cada uma e desconta as sobras do quadro quadrado do vídeo leve. */
+    private fun trilhaDasCenas(a: Amostras, plano: Plano, quem: String, nivel: String): TrilhaRosto? {
+        val trilhas = plano.cenas.map { c ->
+            val m = c.midia
+            if (m.foto) return@map null
+            val meus = plano.trechos.filter { it.midia >= 0 && plano.midias[it.midia] === m }
+            val ks = a.tempos.indices.filter { a.tempos[it] >= m.offset && a.tempos[it] <= m.offset + m.dur - 0.05 }
+            if (ks.size < 3) return@map null
+            val lx = minOf(1f, m.proporcao)
+            val ly = minOf(1f, 1f / m.proporcao)
+            val rostos = ks.map { k -> a.rostos[k].map { r -> floatArrayOf(((r[0] - 0.5f) / lx + 0.5f).coerceIn(0f, 1f), ((r[1] - 0.5f) / ly + 0.5f).coerceIn(0f, 1f), r[2] / lx, r[3] / ly, r[4]) } }
+            try {
+                trilha(Amostras(ks.map { a.tempos[it] - m.offset }, rostos, m.dur), Plano(meus.map { Trecho(it.inicio - m.offset, it.fim - m.offset) }, plano.velocidade), quem, nivel)
+            } catch (_: Throwable) {
+                null
+            }
+        }
+        return if (trilhas.all { it == null }) null else TrilhaCenas(plano, trilhas)
     }
 
     /** Onde não teve olhada, põe o valor ligando as olhadas vizinhas (com peso quase zero). */

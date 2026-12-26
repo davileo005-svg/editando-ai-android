@@ -56,8 +56,9 @@ fun PainelFerramenta(f: Ferramenta, pr: Projeto, prefs: Preferencias, foto: Bitm
 @Composable
 private fun PainelLegendas(pr: Projeto, prefs: Preferencias) {
     val videos = pr.midias.filter { !it.foto }
-    val alvo = if (videos.size > 1) videos.firstOrNull { it.id == pr.videoDaLegenda } else null
-    if (videos.size > 1) EscolhaDoVideo(pr, alvo)
+    val alvo = pr.alvo(videos)
+    EscolhaDoVideo(pr, videos, { it.legenda != null }) { it.copy(legenda = null) }
+    if (alvo != null) AvisoSemFala(pr, alvo)
     val l = pr.legendaDe(alvo)
     fun mudar(como: (AjusteLegenda) -> AjusteLegenda) = pr.mudarLegenda(alvo?.id, como)
     LinhaSwitch(tr("Legendas animadas"), null, l.legendas) { v -> mudar { it.copy(legendas = v) } }
@@ -312,46 +313,55 @@ private fun PainelAudio(pr: Projeto) {
 
 @Composable
 private fun PainelCor(pr: Projeto, foto: Bitmap?) {
-    CartoesDe(Filtros.TODOS.map { Escolha(it.id, it.nome, it.explicacao) }, pr.filtro, 84.dp, 106.dp, { pr.filtro = it }) { o ->
+    val alvo = pr.alvo(pr.midias)
+    EscolhaDoVideo(pr, pr.midias, { it.cor != null }) { it.copy(cor = null) }
+    val a = pr.corDe(alvo)
+    fun mudar(como: (AjusteCor) -> AjusteCor) = pr.mudarCor(alvo?.id, como)
+    CartoesDe(Filtros.TODOS.map { Escolha(it.id, it.nome, it.explicacao) }, a.filtro, 84.dp, 106.dp, { v -> mudar { it.copy(filtro = v) } }) { o ->
         FotoComFiltro(foto, Filtros.soFiltro(o.id, 100f))
     }
-    if (pr.filtro != "natural") LinhaSlider(tr("Intensidade"), pr.intensidadeFiltro, { pr.intensidadeFiltro = it })
-    LinhaSwitch(tr("Correção automática"), tr("Arruma brilho, contraste e vídeo de iPhone (HDR)"), pr.corAuto) { pr.corAuto = it }
+    if (a.filtro != "natural") LinhaSlider(tr("Intensidade"), a.intensidadeFiltro, { v -> mudar { it.copy(intensidadeFiltro = v) } })
+    LinhaSwitch(tr("Correção automática"), tr("Arruma brilho, contraste e vídeo de iPhone (HDR)"), a.corAuto) { v -> mudar { it.copy(corAuto = v) } }
     val g = lembrarGavetas()
-    val mexidos = listOf(pr.brilho, pr.contraste, pr.saturacao, pr.temperatura, pr.desbotado, pr.vinheta).count { it != 0f }
+    val mexidos = listOf(a.brilho, a.contraste, a.saturacao, a.temperatura, a.desbotado, if (alvo == null) pr.vinheta else 0f).count { it != 0f }
     Gaveta(g, tr("Ajustes finos"), if (mexidos == 0) "" else tr("{0} mudados", mexidos)) {
-    LinhaAjuste(tr("Brilho"), pr.brilho) { pr.brilho = it }
-    LinhaAjuste(tr("Contraste"), pr.contraste) { pr.contraste = it }
-    LinhaAjuste(tr("Saturação"), pr.saturacao) { pr.saturacao = it }
-    LinhaAjuste(tr("Temperatura (frio e quente)"), pr.temperatura) { pr.temperatura = it }
-    LinhaAjuste(tr("Desbotar"), pr.desbotado, 0f..100f) { pr.desbotado = it }
-    LinhaAjuste(tr("Bordas escuras"), pr.vinheta, 0f..100f) { pr.vinheta = it }
+    LinhaAjuste(tr("Brilho"), a.brilho) { v -> mudar { it.copy(brilho = v) } }
+    LinhaAjuste(tr("Contraste"), a.contraste) { v -> mudar { it.copy(contraste = v) } }
+    LinhaAjuste(tr("Saturação"), a.saturacao) { v -> mudar { it.copy(saturacao = v) } }
+    LinhaAjuste(tr("Temperatura (frio e quente)"), a.temperatura) { v -> mudar { it.copy(temperatura = v) } }
+    LinhaAjuste(tr("Desbotar"), a.desbotado, 0f..100f) { v -> mudar { it.copy(desbotado = v) } }
+    if (alvo == null) LinhaAjuste(tr("Bordas escuras"), pr.vinheta, 0f..100f) { pr.vinheta = it }
     }
 }
 
 @Composable
 private fun PainelZoom(pr: Projeto) {
-    LinhaSwitch(tr("Zoom dinâmico"), tr("Troca o enquadramento no ritmo da fala"), pr.zoom) { pr.zoom = it }
-    if (pr.zoom) {
-        PilulasDe(TiposZoom.TODOS, pr.tipoZoom) { pr.tipoZoom = it }
+    val videos = pr.midias.filter { !it.foto }
+    val alvo = pr.alvo(videos)
+    EscolhaDoVideo(pr, videos, { it.zoom != null }) { it.copy(zoom = null) }
+    val a = pr.zoomDe(alvo)
+    fun mudar(como: (AjusteZoom) -> AjusteZoom) = pr.mudarZoom(alvo?.id, como)
+    LinhaSwitch(tr("Zoom dinâmico"), tr("Troca o enquadramento no ritmo da fala"), a.zoom) { v -> mudar { it.copy(zoom = v) } }
+    if (a.zoom) {
+        PilulasDe(TiposZoom.TODOS, a.tipoZoom) { v -> mudar { it.copy(tipoZoom = v) } }
     }
     val g = lembrarGavetas()
     Spacer(Modifier.height(6.dp))
     val forcas = listOf("suave" to tr("Suave"), "medio" to tr("Médio"), "forte" to tr("Forte"), "maximo" to tr("Máximo"))
-    if (pr.zoom) Gaveta(g, tr("Intensidade"), forcas.firstOrNull { it.first == pr.intensidadeZoom }?.second ?: "") {
+    if (a.zoom) Gaveta(g, tr("Intensidade"), forcas.firstOrNull { it.first == a.intensidadeZoom }?.second ?: "") {
         Pilulas(
             forcas,
-            pr.intensidadeZoom,
+            a.intensidadeZoom,
             explicacoes = mapOf(
                 "suave" to tr("Aproxima pouquinho. Quase não se percebe, mas dá movimento."),
                 "medio" to tr("Aproximação que se nota, sem exagero."),
                 "forte" to tr("Aproxima bastante: efeito forte nos momentos importantes."),
                 "maximo" to tr("Bem de perto. Para vídeo engraçado ou de impacto."),
             ),
-        ) { pr.intensidadeZoom = it }
-        LinhaSwitch(tr("Tremida nos destaques"), tr("Um leve tremor nos momentos fortes"), pr.tremida) { pr.tremida = it }
+        ) { v -> mudar { it.copy(intensidadeZoom = v) } }
+        LinhaSwitch(tr("Tremida nos destaques"), tr("Um leve tremor nos momentos fortes"), a.tremida) { v -> mudar { it.copy(tremida = v) } }
     }
-    Gaveta(g, tr("Seguir o rosto"), simNao(pr.seguirRosto)) {
+    if (alvo == null) Gaveta(g, tr("Seguir o rosto"), simNao(pr.seguirRosto)) {
     LinhaSwitch(
         tr("Câmera segue o rosto"),
         tr("O rosto fica sempre no centro, a câmera anda junto com você. Dá para ver na prévia lá em cima."),
@@ -380,12 +390,15 @@ private fun PainelZoom(pr: Projeto) {
 
 @Composable
 private fun PainelVelocidade(pr: Projeto) {
+    val videos = pr.midias.filter { !it.foto }
+    val alvo = pr.alvo(videos)
+    EscolhaDoVideo(pr, videos, { it.velocidade != null }) { it.copy(velocidade = null) }
     Pilulas(
         listOf(
             "0.5" to "0,5x", "0.75" to "0,75x", "0.9" to "0,9x", "1.0" to "1x", "1.1" to "1,1x", "1.2" to "1,2x", "1.3" to "1,3x", "1.4" to "1,4x",
             "1.5" to "1,5x", "1.75" to "1,75x", "2.0" to "2x", "2.5" to "2,5x", "3.0" to "3x",
         ),
-        pr.velocidade,
+        pr.velocidadeDe(alvo),
         explicacoes = mapOf(
             "0.5" to tr("Câmera lenta: metade da velocidade."),
             "0.75" to tr("Um pouco lento, bom para mostrar um detalhe."),
@@ -401,9 +414,9 @@ private fun PainelVelocidade(pr: Projeto) {
             "2.5" to tr("Acelerado, como receita e faça você mesmo."),
             "3.0" to tr("Bem acelerado. A fala já não dá para entender direito."),
         ),
-    ) { pr.velocidade = it }
+    ) { pr.mudarVelocidade(alvo?.id, it) }
     pr.resumoCortes?.let { (_, antes, depois) -> Text(tr("Duração: de {0} para {1}", tempoCurto(antes), tempoCurto(depois)), color = LocalPaleta.current.textoSuave, fontSize = 13.sp) }
-    if (pr.velocidade != "1.0") {
+    if (pr.velocidade != "1.0" || pr.midias.any { it.velocidade != null }) {
         LinhaSwitch(tr("Manter o tom da voz"), tr("Desligado, a voz afina quando acelera e engrossa quando fica lento"), pr.manterTom) { pr.manterTom = it }
     }
 }

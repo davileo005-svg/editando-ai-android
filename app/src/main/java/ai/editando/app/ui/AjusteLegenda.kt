@@ -134,13 +134,18 @@ fun AvisoSemFala(pr: Projeto, m: Midia) {
     BotaoPainel(tr("Ouvir de novo")) { pr.ouvirDeNovo(m) }
 }
 
-/** Com vários vídeos: mudar a legenda de todos ou de um só. */
+/** O vídeo escolhido entre os [entre], ou nulo quando a mudança é em todos. */
+fun Projeto.alvo(entre: List<Midia>): Midia? = if (entre.size > 1) entre.firstOrNull { it.id == videoEscolhido } else null
+
+/** Com vários vídeos: mudar todos ou um só. [propria] diz quais têm um ajuste só deles e [igualar] tira esse ajuste. */
 @Composable
-fun EscolhaDoVideo(pr: Projeto, escolhido: Midia?) {
+fun EscolhaDoVideo(pr: Projeto, entre: List<Midia>, propria: (Midia) -> Boolean, igualar: (Midia) -> Midia) {
+    if (entre.size < 2) return
+    val escolhido = pr.alvo(entre)
     val p = LocalPaleta.current
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         @Composable
-        fun cartao(nome: String, sel: Boolean, propria: Boolean, aoTocar: () -> Unit, dentro: @Composable () -> Unit) {
+        fun cartao(nome: String, sel: Boolean, tem: Boolean, aoTocar: () -> Unit, dentro: @Composable () -> Unit) {
             Column(Modifier.clip(RoundedCornerShape(11.dp)).clickable { aoTocar() }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     Modifier.size(width = 58.dp, height = 76.dp).clip(RoundedCornerShape(11.dp)).background(p.superficie2)
@@ -148,25 +153,24 @@ fun EscolhaDoVideo(pr: Projeto, escolhido: Midia?) {
                     contentAlignment = Alignment.Center,
                 ) {
                     dentro()
-                    // bolinha: este vídeo tem uma legenda só dele
-                    if (propria) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(11.dp).border(1.5.dp, Color.White, CircleShape).padding(1.dp).background(p.roxo, CircleShape))
+                    // bolinha: este vídeo tem um ajuste só dele
+                    if (tem) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(11.dp).border(1.5.dp, Color.White, CircleShape).padding(1.dp).background(p.roxo, CircleShape))
                 }
                 Text(nome, color = if (sel) p.roxoTexto else p.textoSuave, fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))
             }
         }
-        cartao(tr("Todos"), escolhido == null, false, { pr.videoDaLegenda = null }) {
+        cartao(tr("Todos"), escolhido == null, false, { pr.videoEscolhido = null }) {
             Icon(Icons.Outlined.ClosedCaption, contentDescription = null, tint = if (escolhido == null) p.roxoTexto else p.texto, modifier = Modifier.size(26.dp))
         }
         pr.midias.forEachIndexed { i, m ->
-            if (!m.foto) androidx.compose.runtime.key(m.id) {
-                cartao(tr("Vídeo {0}", i + 1), escolhido?.id == m.id, m.legenda != null, { pr.videoDaLegenda = m.id; pr.mostrar(m.id) }) { MiniaturaDe(m) }
+            if (entre.any { it.id == m.id }) androidx.compose.runtime.key(m.id) {
+                cartao(if (m.foto) tr("Foto {0}", i + 1) else tr("Vídeo {0}", i + 1), escolhido?.id == m.id, propria(m), { pr.videoEscolhido = m.id; pr.mostrar(m.id) }) { MiniaturaDe(m) }
             }
         }
     }
-    if (escolhido == null) Explicacao(tr("O que você mudar vale para todos. Toque num vídeo para mudar só a legenda dele."))
+    if (escolhido == null) Explicacao(tr("O que você mudar vale para todos. Toque em um para mudar só nele."))
     else {
-        Explicacao(tr("O que você mudar vale só para este vídeo."))
-        if (escolhido.legenda != null) BotaoPainel(tr("Deixar igual aos outros")) { pr.midias = pr.midias.map { if (it.id == escolhido.id) it.copy(legenda = null) else it } }
-        AvisoSemFala(pr, escolhido)
+        Explicacao(tr("O que você mudar aqui vale só para este."))
+        if (propria(escolhido)) BotaoPainel(tr("Deixar igual aos outros")) { pr.midias = pr.midias.map { if (it.id == escolhido.id) igualar(it) else it } }
     }
 }

@@ -503,8 +503,8 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         if (duracao > 0) projeto.resumoCortes = Triple((montagem.plano.trechos.size - 1 - (montagem.plano.cenas.size - 1).coerceAtLeast(0)).coerceAtLeast(0), usado, montagem.plano.duracaoSaida)
     }
     // mede a luz por trás; quando termina, a prévia já aparece corrigida
-    LaunchedEffect(video, projeto.midias.size, projeto.corAuto) {
-        if (!projeto.corAuto) return@LaunchedEffect
+    LaunchedEffect(video, projeto.midias.size, projeto.corAuto || projeto.midias.any { it.cor?.corAuto == true }) {
+        if (!projeto.corAuto && projeto.midias.none { it.cor?.corAuto == true }) return@LaunchedEffect
         delay(400)
         withContext(Dispatchers.IO) {
             if (projeto.midias.isEmpty()) LuzAuto.medir(ctx, projeto, video, false, (duracao.coerceAtLeast(1.0) * 1000).toLong())
@@ -552,12 +552,12 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
     // com várias mídias: qual pedaço está tocando e qual cena aparece
     var pedacoAtual by remember(video) { mutableStateOf(0) }
     var cenaAtual by remember(video) { mutableStateOf<CenaPlano?>(null) }
-    val corFiltro = remember(projeto.filtro, projeto.intensidadeFiltro, projeto.corAuto, projeto.brilho, projeto.contraste, projeto.saturacao, projeto.temperatura, projeto.desbotado, projeto.luzPronta, cenaAtual?.midia?.uri) {
-        android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(Filtros.conta(projeto, LuzAuto.de(projeto, cenaAtual?.midia?.uri ?: projeto.midias.firstOrNull()?.uri ?: video)).android()) }
+    val corFiltro = remember(projeto.corDe(cenaAtual?.midia), projeto.luzPronta, cenaAtual?.midia?.uri) {
+        android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(Filtros.conta(projeto, LuzAuto.de(projeto, cenaAtual?.midia?.uri ?: projeto.midias.firstOrNull()?.uri ?: video), cenaAtual?.midia).android()) }
     }
     val montagemAtual by rememberUpdatedState(montagem)
     val mudoAtual by rememberUpdatedState(mudo)
-    val velAtual by rememberUpdatedState(projeto.velocidade.toFloatOrNull() ?: 1f)
+    val velAtual by rememberUpdatedState(projeto.velocidadeDe(cenaAtual?.midia).toFloatOrNull() ?: 1f)
 
     // janela por cima (exportando, por exemplo) ou fora do app: a prévia para
     val comFoco = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
@@ -578,7 +578,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         onDispose { dono.lifecycle.removeObserver(ouvinte) }
     }
 
-    LaunchedEffect(tocar, arrastando, mudo, projeto.velocidade, pronto, cenaAtual?.midia?.mudo, cenaAtual?.midia?.foto) {
+    LaunchedEffect(tocar, arrastando, mudo, projeto.velocidadeDe(cenaAtual?.midia), pronto, cenaAtual?.midia?.mudo, cenaAtual?.midia?.foto) {
         val mp = tocador ?: return@LaunchedEffect
         if (!pronto) return@LaunchedEffect
         try {
@@ -714,7 +714,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                         val fundo = midia?.let { UltimosQuadros.BORROES.get(it.id) } ?: borrao
                         if (fundo != null) Image(
                             fundo.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize(),
-                            colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(Filtros.conta(projeto, LuzAuto.de(projeto, midia?.uri ?: video)).android())),
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(Filtros.conta(projeto, LuzAuto.de(projeto, midia?.uri ?: video), midia).android())),
                         ) else Box(Modifier.fillMaxSize().background(Color(0xFF1A1A22)))
                     }
                     // arrastar o vídeo junto com o rosto no modo "cortar e seguir o rosto"

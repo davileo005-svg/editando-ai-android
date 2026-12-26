@@ -125,7 +125,7 @@ fun BotaoEditarSozinho(pr: Projeto, video: String) {
 
 /** As cenas em fila, como na linha do tempo: toque para ajustar, segure e arraste para trocar a ordem. */
 @Composable
-fun FaixaCenas(pr: Projeto, aoLegenda: (Int) -> Unit, aoAdicionar: () -> Unit) {
+fun FaixaCenas(pr: Projeto, aoAjustar: (Int, Ferramenta) -> Unit, aoAdicionar: () -> Unit) {
     if (pr.midias.isEmpty()) return
     val p = LocalPaleta.current
     var cena by remember { mutableStateOf<Int?>(null) }
@@ -190,7 +190,7 @@ fun FaixaCenas(pr: Projeto, aoLegenda: (Int) -> Unit, aoAdicionar: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Outlined.Add, contentDescription = tr("Adicionar vídeos e fotos"), tint = p.roxoTexto, modifier = Modifier.size(26.dp)) }
         }
-        pr.midias.firstOrNull { it.id == cena }?.let { m -> Cartao(tr("Cena {0}", pr.midias.indexOf(m) + 1), { cena = null }) { EditorCena(pr, m, aoLegenda) { cena = null } } }
+        pr.midias.firstOrNull { it.id == cena }?.let { m -> Cartao(tr("Cena {0}", pr.midias.indexOf(m) + 1), { cena = null }) { EditorCena(pr, m, aoAjustar) { cena = null } } }
         pr.midias.firstOrNull { it.id == troca }?.let { m ->
             val i = pr.midias.indexOf(m)
             if (i > 0) Cartao(tr("Da cena {0} para a {1}", i, i + 1), { troca = null }) {
@@ -228,7 +228,7 @@ internal fun MiniaturaDe(m: Midia) {
 }
 
 @Composable
-private fun EditorCena(pr: Projeto, m: Midia, aoLegenda: (Int) -> Unit, aoApagar: () -> Unit) {
+private fun EditorCena(pr: Projeto, m: Midia, aoAjustar: (Int, Ferramenta) -> Unit, aoApagar: () -> Unit) {
     val i = pr.midias.indexOfFirst { it.id == m.id }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Acao(Icons.Outlined.ChevronLeft, tr("Antes"), i > 0, Modifier.weight(1f)) { pr.mover(m.id, -1) }
@@ -255,10 +255,12 @@ private fun EditorCena(pr: Projeto, m: Midia, aoLegenda: (Int) -> Unit, aoApagar
     if (!m.foto && pr.midias.count { !it.foto } > 1) {
         val l = pr.legendaDe(m)
         LinhaSwitch(tr("Legenda neste vídeo"), null, l.legendas) { v -> pr.mudarLegenda(m.id) { it.copy(legendas = v) } }
-        if (l.legendas) {
-            AvisoSemFala(pr, m)
-            BotaoPainel(tr("Mudar a legenda deste vídeo")) { aoLegenda(m.id) }
-        }
+        if (l.legendas) AvisoSemFala(pr, m)
+    }
+    if (pr.midias.size > 1) {
+        val so = if (m.foto) listOf(Ferramenta.Cor) else listOf(Ferramenta.Legendas, Ferramenta.Cor, Ferramenta.Zoom, Ferramenta.Velocidade)
+        RotuloPainel(if (m.foto) tr("Mudar só nesta foto") else tr("Mudar só neste vídeo"))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) { so.forEach { f -> BotaoPainel(f.rotulo) { aoAjustar(m.id, f) } } }
     }
     RotuloPainel(tr("Encaixe na tela"))
     Pilulas(

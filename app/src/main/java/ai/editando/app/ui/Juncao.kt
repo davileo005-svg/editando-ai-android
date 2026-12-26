@@ -386,7 +386,7 @@ class UltimosQuadros(
         cv.drawColor(android.graphics.Color.BLACK)
         if (b == null) return s
         val m = c.midia
-        val cor = Filtros.conta(pr, if (final) balancos[m.id] else LuzAuto.de(pr, m.uri)).android()
+        val cor = Filtros.conta(pr, if (final) balancos[m.id] else LuzAuto.de(pr, m.uri), m).android()
         val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { colorFilter = ColorMatrixColorFilter(ColorMatrix(cor)) }
         val lw = w.toFloat()
         val lh = h.toFloat()

@@ -126,21 +126,22 @@ object Filtros {
     fun porId(id: String) = TODOS.firstOrNull { it.id == id } ?: TODOS[0]
 
     /** Tudo o que a aba Cor faz: correção automática, filtro e os ajustes na mão. */
-    /** [luz]: o que a correção automática mediu neste vídeo (ver [LuzAuto]). */
-    fun conta(pr: Projeto, luz: FloatArray? = null): ContaCor {
+    /** [luz]: o que a correção automática mediu neste vídeo (ver [LuzAuto]). [m]: de qual vídeo, se ele tiver cor própria. */
+    fun conta(pr: Projeto, luz: FloatArray? = null, m: Midia? = null): ContaCor {
+        val a = pr.corDe(m)
         val c = ContaCor()
-        if (pr.corAuto) {
+        if (a.corAuto) {
             if (luz != null && luz.size >= 4) { c.ganho(luz[0], luz[1], luz[2]); c.somar(luz[3], luz[3], luz[3]) }
             c.contraste(0.03f)
             c.saturar(1.03f)
         }
-        porId(pr.filtro).aplicar(c, pr.intensidadeFiltro / 100f)
-        val t = pr.temperatura / 100f
+        porId(a.filtro).aplicar(c, a.intensidadeFiltro / 100f)
+        val t = a.temperatura / 100f
         if (t != 0f) c.ganho(1f + 0.14f * t, 1f + 0.02f * t, 1f - 0.14f * t)
-        if (pr.brilho != 0f) (pr.brilho / 100f).let { b -> c.ganho(1f + 0.28f * b, 1f + 0.28f * b, 1f + 0.28f * b); c.somar(0.06f * b, 0.06f * b, 0.06f * b) }
-        if (pr.contraste != 0f) c.contraste(pr.contraste / 100f * 0.35f)
-        if (pr.saturacao != 0f) c.saturar(1f + pr.saturacao / 100f)
-        if (pr.desbotado != 0f) c.desbotar(pr.desbotado / 100f * 0.25f)
+        if (a.brilho != 0f) (a.brilho / 100f).let { b -> c.ganho(1f + 0.28f * b, 1f + 0.28f * b, 1f + 0.28f * b); c.somar(0.06f * b, 0.06f * b, 0.06f * b) }
+        if (a.contraste != 0f) c.contraste(a.contraste / 100f * 0.35f)
+        if (a.saturacao != 0f) c.saturar(1f + a.saturacao / 100f)
+        if (a.desbotado != 0f) c.desbotar(a.desbotado / 100f * 0.25f)
         return c
     }
 

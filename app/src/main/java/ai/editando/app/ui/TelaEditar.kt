@@ -162,8 +162,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var naBatida by mutableStateOf(true)
     /** A fala de cada mídia, para não ouvir de novo quando a pessoa acrescenta outra. */
     val falaDaMidia: MutableMap<String, List<ai.editando.app.Whisper.Palavra>> = java.util.concurrent.ConcurrentHashMap()
-    /** Na aba Legendas: de qual vídeo é a legenda que a pessoa está mudando (nulo = todos). */
-    var videoDaLegenda by mutableStateOf<Int?>(null)
+    /** Nas abas Legendas, Cor, Zoom e Velocidade: qual vídeo a pessoa está mudando (nulo = todos). */
+    var videoEscolhido by mutableStateOf<Int?>(null)
     /** Assim que terminar de ouvir, o app monta a edição sozinho. */
     var editarSozinho = false
     /** As que a pessoa acabou de acrescentar. */
@@ -331,7 +331,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         efeitoVisual, forcaEfeito, barraProgresso, vinheta,
         zoom, tipoZoom, intensidadeZoom, tremida, seguirRosto, nivelRosto, quemSeguir, rostoPronto, fundoFormato, corFundo,
         marca, textoMarca, posicaoMarca, visualMarca, corMarca, fonteMarca, tamanhoMarca, opacidadeMarca, logoMarca,
-        midias, transicaoCenas, duracaoTransicao, versaoAutomatica, combinacao, naBatida && musica, bpmMusica, faseMusica, luzPronta,
+        midias.map { it.copy(cor = null) }, transicaoCenas, duracaoTransicao, versaoAutomatica, combinacao, naBatida && musica, bpmMusica, faseMusica, luzPronta,
     ).joinToString("|")
 
     /** Opções do projeto em JSON (para reeditar pelo Histórico). */
@@ -731,7 +731,7 @@ fun TelaEditar(
                             )
                         }
                         Ferramenta.Cenas -> {
-                            FaixaCenas(projeto, aoLegenda = { projeto.videoDaLegenda = it; ferramenta = Ferramenta.Legendas }) { adicionar() }
+                            FaixaCenas(projeto, aoAjustar = { id, f -> projeto.videoEscolhido = id; ferramenta = f }) { adicionar() }
                             Column(borda) {
                                 if (video != null) Row(verticalAlignment = Alignment.CenterVertically) {
                                     TextButton(onClick = { abrirGaleria() }) {

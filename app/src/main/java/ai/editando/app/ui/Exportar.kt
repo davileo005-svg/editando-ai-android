@@ -172,10 +172,10 @@ private fun tamanhoSaida(formato: String, base: Int): Pair<Int, Int> = when (for
     else -> base to base * 16 / 9
 }
 
-private fun efeitosDeCor(pr: Projeto, balanco: FloatArray?): List<Effect> {
+private fun efeitosDeCor(pr: Projeto, balanco: FloatArray?, m: Midia? = null): List<Effect> {
     val l = mutableListOf<Effect>()
     // a correção automática (tom da luz e claridade) entra antes do filtro, na mesma conta da prévia
-    val conta = Filtros.conta(pr, balanco)
+    val conta = Filtros.conta(pr, balanco, m)
     if (!conta.igual()) l += conta.exportar()
     return l
 }
@@ -330,7 +330,7 @@ class Exportacao(private val ctx: Context) {
     } * (when (resolucaoBase(prefs)) { 720 -> 6; 1440 -> 16; else -> 10 }) / 10
 
     private fun conferirEspaco(pr: Projeto, video: String, prefs: Preferencias): Saidas.Falta? = try {
-        val segundos = ai.editando.app.modelos.duracaoVideo(ctx, Uri.parse(video)) / (pr.velocidade.toDoubleOrNull() ?: 1.0)
+        val segundos = ai.editando.app.modelos.duracaoVideo(ctx, Uri.parse(video)) / (pr.midias.filter { !it.foto }.map { pr.velocidadeDe(it) }.ifEmpty { listOf(pr.velocidade) }.minOf { it.toDoubleOrNull() ?: 1.0 })
         Saidas.faltaEspaco(ctx, segundos, taxaMbps(prefs))
     } catch (_: Exception) {
         null
@@ -387,7 +387,7 @@ class Exportacao(private val ctx: Context) {
         val velocidade = pr.velocidade.toFloatOrNull() ?: 1f
         Musicas.medirImportada(ctx, pr)
         Musicas.sortear(ctx, pr)
-        val usaTexto = pr.legendas || pr.cortarPausas || pr.tirarMuletas || pr.tirarVicios || pr.tirarRepeticoes || pr.zoom ||
+        val usaTexto = pr.legendas || pr.cortarPausas || pr.tirarMuletas || pr.tirarVicios || pr.tirarRepeticoes || pr.zoom || pr.midias.any { it.zoom?.zoom == true } ||
             pr.graficos || pr.motion || (pr.titulo && pr.textoTitulo.isBlank()) || (pr.sfx && (pr.sfxTransicoes || pr.sfxCliques)) || pr.midias.isNotEmpty()
         val usaAudio = usaTexto || pr.nivelarVolume || pr.reduzirRuido || pr.removerEco || (pr.musica && pr.abaixarMusica)
 
@@ -436,7 +436,7 @@ class Exportacao(private val ctx: Context) {
         val piso = if (audio.isNotEmpty()) Audio.pisoRuido(audio, 16000) else 0.005f
         mudar(tr("Tratando o áudio"))
         var vozNaFaixa = false
-        fun somar(taxa: Int): File? = montarSons(pr, plano, frases, destaques, titulo, uri, ganho, piso, velocidade, cenas, taxa) { vozNaFaixa = it }
+        fun somar(taxa: Int): File? = montarSons(pr, plano, frases, destaques, titulo, uri, ganho, piso, cenas, taxa) { vozNaFaixa = it }
         val sons = try {
             somar(44100)
         } catch (_: Throwable) {
@@ -450,7 +450,7 @@ class Exportacao(private val ctx: Context) {
             }
         }
         val varias = pr.midias.isNotEmpty()
-        val balancos = if (!varias || !pr.corAuto) emptyMap() else pr.midias.associate { m -> m.id to LuzAuto.medir(ctx, pr, m.uri, m.foto, (m.dur * 1000).toLong()) }
+        val balancos = if (!varias) emptyMap() else pr.midias.filter { pr.corDe(it).corAuto }.associate { m -> m.id to LuzAuto.medir(ctx, pr, m.uri, m.foto, (m.dur * 1000).toLong()) }
         val balanco = if (!pr.corAuto || varias) null else LuzAuto.medir(ctx, pr, video, false, duracaoMs)
         // Câmera que segue o rosto (zoom no rosto e reenquadramento do vídeo deitado)
         val rosto = if (pr.seguirRosto || pr.fundoFormato == "rosto") {
@@ -473,7 +473,7 @@ class Exportacao(private val ctx: Context) {
     /** Voz, efeitos sonoros e música numa faixa só, já cortada e acelerada, do tamanho do vídeo final. */
     private fun montarSons(
         pr: Projeto, plano: Plano, frases: List<Frase>, destaques: List<Destaque>, titulo: String,
-        uri: Uri, ganho: Float, piso: Float, velocidade: Float, cenas: List<Cena>, taxa: Int, temVoz: (Boolean) -> Unit,
+        uri: Uri, ganho: Float, piso: Float, cenas: List<Cena>, taxa: Int, temVoz: (Boolean) -> Unit,
     ): File? {
         val dur = plano.duracaoSaida
         val mix = Mixagem(taxa, dur)
@@ -487,17 +487,17 @@ class Exportacao(private val ctx: Context) {
                 bruto, taxa, DoubleArray(tr.size) { tr[it].inicio }, DoubleArray(tr.size) { tr[it].fim },
             )
             if (pr.volumeVoz <= 0f) mix.somar(FloatArray(1), 0.0, 0f) // voz em 0%: a faixa existe, calada, no lugar do som gravado
-            else if (plano.cenas.none { it.midia.foto } || velocidade == 1f) mix.somar(Vozes.tratar(pr, voz, taxa, ganho, piso, velocidade), 0.0, pr.volumeVoz / 100f)
+            else if (tr.indices.all { plano.vel(it) == plano.vel(0) }) mix.somar(Vozes.tratar(pr, voz, taxa, ganho, piso, plano.vel(0)), 0.0, pr.volumeVoz / 100f)
             else {
-                // foto não acelera: trata cada pedaço de vídeo separado e põe no lugar dele
+                // foto não acelera e cada vídeo pode ter a sua velocidade: trata cada pedaço separado e põe no lugar dele
                 var de = 0
                 while (de < tr.size) {
                     var ate = de
                     val foto = plano.midias[tr[de].midia].foto
-                    while (ate + 1 < tr.size && plano.midias[tr[ate + 1].midia].foto == foto) ate++
+                    while (ate + 1 < tr.size && plano.midias[tr[ate + 1].midia].foto == foto && plano.vel(ate + 1) == plano.vel(de)) ate++
                     if (!foto) {
                         val v = VozDsp.juntar(bruto, taxa, DoubleArray(ate - de + 1) { tr[de + it].inicio }, DoubleArray(ate - de + 1) { tr[de + it].fim })
-                        mix.somar(Vozes.tratar(pr, v, taxa, ganho, piso, velocidade), plano.comeco(de), pr.volumeVoz / 100f)
+                        mix.somar(Vozes.tratar(pr, v, taxa, ganho, piso, plano.vel(de)), plano.comeco(de), pr.volumeVoz / 100f)
                     }
                     de = ate + 1
                 }
@@ -630,7 +630,8 @@ class Exportacao(private val ctx: Context) {
                 val a = m.proporcao
                 val cheia = Encaixe.encher(pr, m, a, aSaida)
                 if (!m.foto) {
-                    if (velocidade != 1f) e += SpeedChangeEffect(velocidade)
+                    val v = p.plano.velDe(m)
+                    if (v != 1f) e += SpeedChangeEffect(v)
                     if (fps != null && fps < 50f) e += FrameDropEffect.createDefaultFrameDropEffect(fps)
                 }
                 if (cheia) {
@@ -644,7 +645,7 @@ class Exportacao(private val ctx: Context) {
                     e += if (a > aSaida) GaussianBlurWithFrameOverlaid(25f, 1f, aSaida / a) else GaussianBlurWithFrameOverlaid(25f, a / aSaida, 1f)
                 }
                 if (zoom != null) e += comRelogio(zoom, relogio)
-                e += efeitosDeCor(pr, p.balancos[m.id])
+                e += efeitosDeCor(pr, p.balancos[m.id], m)
                 e += OverlayEffect(ImmutableList.of<TextureOverlay>(CamadaVideo(desenhista, relogio)))
                 return e
             }

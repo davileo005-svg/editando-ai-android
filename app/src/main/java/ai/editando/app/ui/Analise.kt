@@ -18,8 +18,9 @@ data class Destaque(val tipo: String, val texto: String, val inicio: Double)
 
 /** O que fica e em que ordem. Com várias mídias os trechos podem estar fora da ordem do vídeo leve. */
 class Plano(val trechos: List<Trecho>, val velocidade: Float, val midias: List<Midia> = emptyList()) {
-    /** A velocidade do trecho [i]: foto não acelera, fica na tela o tempo que a pessoa escolheu. */
-    fun vel(i: Int): Float = if (midias.getOrNull(trechos.getOrNull(i)?.midia ?: -1)?.foto == true) 1f else velocidade
+    /** A velocidade do trecho [i]: a do vídeo dele. Foto não acelera, fica na tela o tempo que a pessoa escolheu. */
+    fun vel(i: Int): Float = velDe(midias.getOrNull(trechos.getOrNull(i)?.midia ?: -1))
+    fun velDe(m: Midia?): Float = if (m?.foto == true) 1f else m?.velocidade?.toFloatOrNull() ?: velocidade
     private val comecos = DoubleArray(trechos.size + 1).also { a -> for (i in trechos.indices) a[i + 1] = a[i] + (trechos[i].fim - trechos[i].inicio) / vel(i) }
     val duracaoSaida = comecos.last()
 
@@ -148,10 +149,10 @@ object Analise {
             val a = m.offset + m.inicio
             var b = m.offset + m.fim
             val fala = falaDe(palavras, m)
-            val v = if (m.foto) 1f else velocidade
+            val v = if (m.foto) 1f else m.velocidade?.toFloatOrNull() ?: velocidade
             if (fala.size >= 3) {
                 val (tr, mant) = cortar(fala, a, b, pr)
-                tr.forEach { trechos += it.copy(midia = k); saida += (it.fim - it.inicio) / velocidade }
+                tr.forEach { trechos += it.copy(midia = k); saida += (it.fim - it.inicio) / v }
                 ficam += mant
             } else {
                 if (bat > 0) {

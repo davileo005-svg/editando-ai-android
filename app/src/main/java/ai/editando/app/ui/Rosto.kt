@@ -467,7 +467,7 @@ object Rosto {
             val ly = minOf(1f, 1f / m.proporcao)
             val rostos = ks.map { k -> a.rostos[k].map { r -> floatArrayOf(((r[0] - 0.5f) / lx + 0.5f).coerceIn(0f, 1f), ((r[1] - 0.5f) / ly + 0.5f).coerceIn(0f, 1f), r[2] / lx, r[3] / ly, r[4]) } }
             try {
-                trilha(Amostras(ks.map { a.tempos[it] - m.offset }, rostos, m.dur), Plano(meus.map { Trecho(it.inicio - m.offset, it.fim - m.offset) }, plano.velocidade), quem, nivel)
+                trilha(Amostras(ks.map { a.tempos[it] - m.offset }, rostos, m.dur), Plano(meus.map { Trecho(it.inicio - m.offset, it.fim - m.offset) }, plano.velDe(m)), quem, nivel)
             } catch (_: Throwable) {
                 null
             }

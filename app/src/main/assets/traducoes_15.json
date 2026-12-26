@@ -7,7 +7,7 @@
 "Todos": {
 "en": "All",
 "es": "Todos",
-"fr": "Toutes"
+"fr": "Tous"
 },
 "O som deste vídeo está desligado, por isso ele fica sem legenda. Ligue o som na aba Cenas.": {
 "en": "This video is muted, so it has no captions. Turn the sound on in the Scenes tab.",
@@ -24,16 +24,6 @@
 "es": "Escuchar de nuevo",
 "fr": "Réécouter"
 },
-"O que você mudar vale para todos. Toque num vídeo para mudar só a legenda dele.": {
-"en": "Changes apply to every video. Tap one to change only its captions.",
-"es": "Los cambios valen para todos. Toca un video para cambiar solo sus subtítulos.",
-"fr": "Les changements valent pour toutes les vidéos. Touche une vidéo pour ne changer que ses sous-titres."
-},
-"O que você mudar vale só para este vídeo.": {
-"en": "Changes apply only to this video.",
-"es": "Los cambios valen solo para este video.",
-"fr": "Les changements ne valent que pour cette vidéo."
-},
 "Deixar igual aos outros": {
 "en": "Match the others",
 "es": "Dejar igual que los otros",
@@ -44,9 +34,29 @@
 "es": "Subtítulos en este video",
 "fr": "Sous-titres dans cette vidéo"
 },
-"Mudar a legenda deste vídeo": {
-"en": "Change this video's captions",
-"es": "Cambiar los subtítulos de este video",
-"fr": "Modifier les sous-titres de cette vidéo"
+"O que você mudar vale para todos. Toque em um para mudar só nele.": {
+"en": "Changes apply to all. Tap one to change only that one.",
+"es": "Los cambios valen para todos. Toca uno para cambiar solo ese.",
+"fr": "Les changements valent pour tous. Touche un élément pour ne changer que lui."
+},
+"O que você mudar aqui vale só para este.": {
+"en": "Changes here apply only to this one.",
+"es": "Los cambios aquí valen solo para este.",
+"fr": "Les changements ici ne valent que pour celui-ci."
+},
+"Mudar só neste vídeo": {
+"en": "Change only this video",
+"es": "Cambiar solo este video",
+"fr": "Changer seulement cette vidéo"
+},
+"Mudar só nesta foto": {
+"en": "Change only this photo",
+"es": "Cambiar solo esta foto",
+"fr": "Changer seulement cette photo"
+},
+"Foto {0}": {
+"en": "Photo {0}",
+"es": "Foto {0}",
+"fr": "Photo {0}"
 }
 }

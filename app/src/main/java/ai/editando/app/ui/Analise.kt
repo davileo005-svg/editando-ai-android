@@ -18,7 +18,9 @@ data class Destaque(val tipo: String, val texto: String, val inicio: Double)
 
 /** O que fica e em que ordem. Com várias mídias os trechos podem estar fora da ordem do vídeo leve. */
 class Plano(val trechos: List<Trecho>, val velocidade: Float, val midias: List<Midia> = emptyList()) {
-    private val comecos = DoubleArray(trechos.size + 1).also { a -> for (i in trechos.indices) a[i + 1] = a[i] + (trechos[i].fim - trechos[i].inicio) / velocidade }
+    /** A velocidade do trecho [i]: foto não acelera, fica na tela o tempo que a pessoa escolheu. */
+    fun vel(i: Int): Float = if (midias.getOrNull(trechos.getOrNull(i)?.midia ?: -1)?.foto == true) 1f else velocidade
+    private val comecos = DoubleArray(trechos.size + 1).also { a -> for (i in trechos.indices) a[i + 1] = a[i] + (trechos[i].fim - trechos[i].inicio) / vel(i) }
     val duracaoSaida = comecos.last()
 
     /** Em que segundo do vídeo final começa o trecho [i]. */
@@ -47,12 +49,12 @@ class Plano(val trechos: List<Trecho>, val velocidade: Float, val midias: List<M
         if (trechos.isEmpty()) return 0.0
         val i = trechoNaSaida(s.coerceAtLeast(0.0))
         val x = trechos[i]
-        return (x.inicio + (s - comecos[i]) * velocidade).coerceIn(x.inicio, x.fim)
+        return (x.inicio + (s - comecos[i]) * vel(i)).coerceIn(x.inicio, x.fim)
     }
 
     /** Converte um instante do vídeo original para o vídeo final (depois dos cortes e da velocidade). */
     fun paraSaida(t: Double): Double {
-        for (i in trechos.indices) if (t >= trechos[i].inicio && t <= trechos[i].fim) return comecos[i] + (t - trechos[i].inicio) / velocidade
+        for (i in trechos.indices) if (t >= trechos[i].inicio && t <= trechos[i].fim) return comecos[i] + (t - trechos[i].inicio) / vel(i)
         // caiu num pedaço cortado: vai para o começo do próximo que ficou
         var melhor = -1
         for (i in trechos.indices) if (trechos[i].inicio > t && (melhor < 0 || trechos[i].inicio < trechos[melhor].inicio)) melhor = i
@@ -65,8 +67,8 @@ class Plano(val trechos: List<Trecho>, val velocidade: Float, val midias: List<M
         val meio = (de + ate) / 2
         val i = trechos.indices.minByOrNull { k -> val x = trechos[k]; if (meio < x.inicio) x.inicio - meio else if (meio > x.fim) meio - x.fim else 0.0 } ?: return 0.0 to 0.12
         val x = trechos[i]
-        val a = comecos[i] + (de.coerceIn(x.inicio, x.fim) - x.inicio) / velocidade
-        val b = comecos[i] + (ate.coerceIn(x.inicio, x.fim) - x.inicio) / velocidade
+        val a = comecos[i] + (de.coerceIn(x.inicio, x.fim) - x.inicio) / vel(i)
+        val b = comecos[i] + (ate.coerceIn(x.inicio, x.fim) - x.inicio) / vel(i)
         return a to maxOf(b, a + 0.12)
     }
 }
@@ -139,12 +141,14 @@ object Analise {
     private fun planejarVarias(palavras: List<Whisper.Palavra>, pr: Projeto, velocidade: Float): Pair<Plano, List<Whisper.Palavra>> {
         val trechos = ArrayList<Trecho>()
         val ficam = ArrayList<Whisper.Palavra>()
-        val bat = if (pr.musica && pr.naBatida && pr.bpmMusica > 40f && pr.inicioMusica < 0) 60.0 / pr.bpmMusica else 0.0
+        val bat = if (pr.musica && pr.naBatida && pr.bpmMusica > 40f) 60.0 / pr.bpmMusica else 0.0
+        val fase = pr.faseMusica.toDouble()
         var saida = 0.0
         pr.midias.forEachIndexed { k, m ->
             val a = m.offset + m.inicio
             var b = m.offset + m.fim
             val fala = falaDe(palavras, m)
+            val v = if (m.foto) 1f else velocidade
             if (fala.size >= 3) {
                 val (tr, mant) = cortar(fala, a, b, pr)
                 tr.forEach { trechos += it.copy(midia = k); saida += (it.fim - it.inicio) / velocidade }
@@ -152,15 +156,15 @@ object Analise {
             } else {
                 if (bat > 0) {
                     // a próxima cena entra na batida mais perto do fim escolhido
-                    val alvo = saida + (b - a) / velocidade
+                    val alvo = saida + (b - a) / v
                     val limite = m.offset + m.dur - (if (m.foto) 0.0 else 0.04)
-                    var n = Math.round(alvo / bat).toDouble()
-                    while (a + (n * bat - saida) * velocidade > limite && n > 0) n--
-                    val novo = a + (n * bat - saida) * velocidade
-                    if (novo - a >= 0.5 && kotlin.math.abs(novo - b) <= bat * velocidade * 1.05) b = novo
+                    var n = Math.round((alvo - fase) / bat).toDouble()
+                    while (a + (fase + n * bat - saida) * v > limite && n > 0) n--
+                    val novo = a + (fase + n * bat - saida) * v
+                    if (novo - a >= 0.5 && kotlin.math.abs(novo - b) <= bat * v * 1.05) b = novo
                 }
                 trechos += Trecho(a, maxOf(b, a + 0.2), k)
-                saida += maxOf(b - a, 0.2) / velocidade
+                saida += maxOf(b - a, 0.2) / v
                 ficam += fala
             }
         }

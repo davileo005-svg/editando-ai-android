@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,7 +39,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.AspectRatio
-import androidx.compose.material.icons.outlined.AutoGraph
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.ContentCut
@@ -100,15 +103,17 @@ import kotlinx.coroutines.withContext
 
 /** Ferramentas do editor (as abas de baixo, estilo CapCut). */
 enum class Ferramenta(val rotulo: String, val icone: ImageVector) {
+    Tudo(tr("Editar tudo"), Icons.Outlined.AutoAwesome),
     Cenas(tr("Cenas"), Icons.Outlined.ViewCarousel),
+    Estilos(tr("Estilos"), Icons.Outlined.Style),
     Legendas(tr("Legendas"), Icons.Outlined.ClosedCaption),
+    Musica(tr("Música"), Icons.Outlined.MusicNote),
     Cortes(tr("Cortes"), Icons.Outlined.ContentCut),
     Titulos(tr("Títulos"), Icons.Outlined.Title),
     Efeitos(tr("Efeitos"), Icons.Outlined.GraphicEq),
-    Musica(tr("Música"), Icons.Outlined.MusicNote),
-    Audio(tr("Áudio"), Icons.Outlined.Mic),
-    Cor(tr("Cor"), Icons.Outlined.Palette),
     Zoom(tr("Zoom"), Icons.Outlined.ZoomIn),
+    Cor(tr("Cor"), Icons.Outlined.Palette),
+    Audio(tr("Áudio"), Icons.Outlined.Mic),
     Velocidade(tr("Velocidade"), Icons.Outlined.Speed),
     Formato(tr("Formato"), Icons.Outlined.AspectRatio),
     Marca(tr("Marca"), Icons.Outlined.Badge),
@@ -222,6 +227,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     /** A faixa que o app sorteou quando a pessoa deixa no automático: a mesma na prévia e no vídeo final. */
     var faixaSorteada by mutableStateOf("")
     var bpmMusica by mutableFloatStateOf(0f)
+    /** Em que segundo do vídeo cai a primeira batida. */
+    var faseMusica by mutableFloatStateOf(0f)
     /** Em que segundo da música começar (menor que zero = na melhor parte). */
     var inicioMusica by mutableFloatStateOf(-1f)
 
@@ -236,9 +243,10 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
 
     // Guardados para a próxima exportação do mesmo vídeo ser rápida (não lê nem procura de novo).
     var cacheAudio: Pair<String, FloatArray>? = null
-    var cacheBalanco: Pair<String, FloatArray?>? = null
     var cacheRosto: Pair<String, Rosto.Amostras?>? = null
-    val balancosMidia = HashMap<String, FloatArray?>()
+    /** A luz medida em cada vídeo e foto (ver LuzAuto). */
+    val luzes = java.util.concurrent.ConcurrentHashMap<String, FloatArray>()
+    var luzPronta by mutableStateOf(0)
     /** Muda quando o rosto termina de ser encontrado (para a prévia usar). */
     var rostoPronto by mutableStateOf(0)
 
@@ -321,7 +329,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         efeitoVisual, forcaEfeito, barraProgresso, vinheta,
         zoom, tipoZoom, intensidadeZoom, tremida, seguirRosto, nivelRosto, quemSeguir, rostoPronto, fundoFormato, corFundo,
         marca, textoMarca, posicaoMarca, visualMarca, corMarca, fonteMarca, tamanhoMarca, opacidadeMarca, logoMarca,
-        midias, transicaoCenas, duracaoTransicao, versaoAutomatica, combinacao, naBatida && musica, bpmMusica, inicioMusica < 0,
+        midias, transicaoCenas, duracaoTransicao, versaoAutomatica, combinacao, naBatida && musica, bpmMusica, faseMusica, luzPronta,
     ).joinToString("|")
 
     /** Opções do projeto em JSON (para reeditar pelo Histórico). */
@@ -349,6 +357,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         o.put("posicaoMarca", posicaoMarca)
         o.put("legendas", legendas)
         o.put("caixaAlta", caixaAlta)
+        o.put("caixaVale", true)
         o.put("emojis", emojis)
         o.put("palavrasChave", palavrasChave)
         o.put("cortarPausas", cortarPausas)
@@ -406,6 +415,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         if (o.has("posicaoMarca")) posicaoMarca = o.optString("posicaoMarca", posicaoMarca)
         if (o.has("legendas")) legendas = o.optBoolean("legendas", legendas)
         if (o.has("caixaAlta")) caixaAlta = o.optBoolean("caixaAlta", caixaAlta)
+        // projetos antigos: nestes visuais o botão de maiúsculas não valia, então mantém a cara que tinham
+        if (!o.has("caixaVale")) VisuaisLegenda.caixaNatural(o.optString("visualLegenda"))?.let { caixaAlta = it }
         if (o.has("emojis")) emojis = o.optBoolean("emojis", emojis)
         if (o.has("palavrasChave")) palavrasChave = o.optBoolean("palavrasChave", palavrasChave)
         if (o.has("cortarPausas")) cortarPausas = o.optBoolean("cortarPausas", cortarPausas)
@@ -483,7 +494,7 @@ fun TelaEditar(
     var semOriginal by remember { mutableStateOf(false) }
     var miniatura by remember { mutableStateOf<Bitmap?>(null) }
     var duracao by remember { mutableStateOf("") }
-    var ferramenta by remember { mutableStateOf(ferramentaInicial ?: Ferramenta.Legendas) }
+    var ferramenta by remember { mutableStateOf(ferramentaInicial ?: Ferramenta.Tudo) }
     var exportar by remember { mutableStateOf(false) }
     var revisar by remember { mutableStateOf(false) }
     var escolhendo by remember { mutableStateOf(false) }
@@ -517,7 +528,7 @@ fun TelaEditar(
                 projeto.midiasNovas = if (sozinho) emptySet() else novas.map { it.id }.toSet()
                 projeto.editarSozinho = sozinho
                 if (sozinho) projeto.resumoAutomatico = ""
-                ferramenta = Ferramenta.Cenas
+                ferramenta = if (sozinho) Ferramenta.Tudo else Ferramenta.Cenas
                 video = leve
                 if (ruins > 0) problema = tr("{0} não abriram e ficaram de fora. Se estiverem só na nuvem do Google Fotos, baixe primeiro.", ruins)
                 else if (uris.size > cabem) problema = tr("Cabem até {0} vídeos e fotos. Os que passaram ficaram de fora.", Juncao.MAXIMO)
@@ -681,138 +692,135 @@ fun TelaEditar(
             ) { Text(if (projeto.reconhecendo) tr("Carregando") else tr("Exportar"), fontWeight = FontWeight.SemiBold) }
         }
 
-        // Prévia FIXA em cima: as opções rolam por baixo e o vídeo continua à vista,
-        // então dá para trocar fonte, cor, zoom etc. e ver na hora sem subir a tela.
-        // Com o teclado aberto a prévia encolhe e a barra de baixo some, para o campo do texto ficar à vista.
+        // A prévia fica sempre à vista: dá para trocar fonte, cor, zoom etc. e ver na hora.
+        // Com o teclado aberto ela encolhe e a barra de baixo some, para o campo do texto ficar à vista.
         val escrevendo = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-        val alturaTela = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(max = (alturaTela * (if (escrevendo) 0.24f else 0.42f)).dp)
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-                val atualPrevia = video
-                // Exportando: a prévia sai da tela e solta o leitor de vídeo do celular para a exportação usar.
-                if (!exportar && !projeto.reconhecendo && atualPrevia != null && projeto.videoTranscrito == atualPrevia && projeto.palavras != null) {
-                    PreviaAoVivo(projeto, atualPrevia)
-                } else {
-                    Previa(
-                        projeto = projeto,
-                        miniatura = miniatura,
-                        temVideo = video != null,
-                        duracao = duracao,
-                        aoEscolher = { abrirGaleria() },
-                    )
-                }
+        val tela = androidx.compose.ui.platform.LocalConfiguration.current
+        val deitado = tela.screenWidthDp >= 600 && tela.screenWidthDp > tela.screenHeightDp
+        val previa: @Composable () -> Unit = {
+            val atualPrevia = video
+            // Exportando: a prévia sai da tela e solta o leitor de vídeo do celular para a exportação usar.
+            if (!exportar && !projeto.reconhecendo && atualPrevia != null && projeto.videoTranscrito == atualPrevia && projeto.palavras != null) {
+                PreviaAoVivo(projeto, atualPrevia)
+            } else {
+                Previa(
+                    projeto = projeto,
+                    miniatura = miniatura,
+                    temVideo = video != null,
+                    duracao = duracao,
+                    aoEscolher = { abrirGaleria() },
+                )
+            }
         }
-
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            if (video != null) {
-                Row(
-                    Modifier.align(Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = { abrirGaleria() }) { Text(tr("Trocar"), color = p.roxoTexto) }
-                    if (projeto.midias.isEmpty()) TextButton(onClick = { adicionar() }, enabled = !projeto.reconhecendo) {
-                        Icon(Icons.Outlined.AddCircleOutline, contentDescription = null, tint = p.roxoTexto, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text(tr("Adicionar mais"), color = p.roxoTexto)
-                    }
-                    if (projeto.palavras != null && projeto.videoTranscrito == video) {
-                        TextButton(onClick = { revisar = true }) {
-                            Icon(Icons.Outlined.Edit, contentDescription = null, tint = p.roxoTexto)
-                            Spacer(Modifier.width(6.dp))
-                            Text(tr("Arrumar a legenda"), color = p.roxoTexto, fontWeight = FontWeight.SemiBold)
+        // Um assunto por vez: só o que é da aba escolhida.
+        val painel: @Composable () -> Unit = {
+            video?.let { BotaoPreviaReal(projeto, prefs, it) }
+            // Enquanto a fala é reconhecida as opções ficam apagadas: não daria para ver o resultado na prévia.
+            Box {
+                Column(Modifier.fillMaxWidth().alpha(if (projeto.reconhecendo) 0.35f else 1f)) {
+                    val borda = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
+                    when (ferramenta) {
+                        Ferramenta.Tudo -> Column(borda.padding(top = 10.dp)) {
+                            val v = video
+                            if (v == null) BotaoCheio(tr("Escolher vídeos e fotos")) { abrirGaleria() } else BotaoEditarSozinho(projeto, v)
+                            if (projeto.resumoAutomatico.isEmpty()) Text(
+                                tr("Um toque e o vídeo sai editado: estilo, cortes, legenda e música. Depois você muda o que quiser nas outras abas."),
+                                color = p.textoSuave, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 12.dp),
+                            )
+                        }
+                        Ferramenta.Cenas -> {
+                            FaixaCenas(projeto) { adicionar() }
+                            Column(borda) {
+                                if (video != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = { abrirGaleria() }) {
+                                        Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = p.roxoTexto, modifier = Modifier.size(20.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(if (projeto.midias.isEmpty()) tr("Trocar o vídeo") else tr("Começar com outros"), color = p.roxoTexto)
+                                    }
+                                }
+                                PainelCenas(projeto) { if (video == null) abrirGaleria() else adicionar() }
+                            }
+                        }
+                        Ferramenta.Estilos -> {
+                            Text(tr("Estilos de vídeo"), color = p.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = borda.padding(top = 4.dp, bottom = 2.dp))
+                            FileiraEstilos(projeto, prefs, miniatura)
+                        }
+                        else -> Column(borda) {
+                            if (ferramenta == Ferramenta.Legendas && projeto.palavras != null && projeto.videoTranscrito == video && video != null) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp)).background(p.superficie2).clickable { revisar = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(Icons.Outlined.Edit, contentDescription = null, tint = p.roxoTexto, modifier = Modifier.size(20.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(tr("Arrumar a legenda"), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            PainelFerramenta(ferramenta, projeto, prefs, miniatura)
                         }
                     }
                 }
+                if (projeto.reconhecendo) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .pointerInput(Unit) { detectTapGestures { } },
+                    )
+                }
             }
-
-            video?.let { BotaoPreviaReal(projeto, prefs, it) }
-
-            // Enquanto a fala é reconhecida as opções ficam apagadas: não daria para ver o resultado na prévia.
-            Box {
-            Column(Modifier.alpha(if (projeto.reconhecendo) 0.35f else 1f)) {
-            FaixaCenas(projeto) { adicionar() }
-            video?.let { BotaoEditarSozinho(projeto, it) }
-            FileiraEstilos(projeto, prefs, miniatura)
-
-            // Painel da ferramenta escolhida
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(p.superficie)
-                    .border(1.dp, p.borda, RoundedCornerShape(18.dp))
-                    .padding(16.dp),
-            ) {
-                Text(ferramenta.rotulo, color = p.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(4.dp))
-                if (ferramenta == Ferramenta.Cenas) PainelCenas(projeto) { if (video == null) abrirGaleria() else adicionar() }
-                else PainelFerramenta(ferramenta, projeto, prefs, miniatura)
-            }
-            }
-            if (projeto.reconhecendo) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .pointerInput(Unit) { detectTapGestures { } },
-                )
-            }
-            }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(16.dp))
         }
 
-        // Barra de ferramentas (fixa embaixo)
-        if (!escrevendo) Row(
+        if (deitado) Row(Modifier.fillMaxWidth().weight(1f)) {
+            // tablet ou celular deitado: vídeo grande de um lado, opções do outro
+            Box(Modifier.weight(1f).fillMaxHeight().padding(12.dp), contentAlignment = Alignment.Center) { previa() }
+            androidx.compose.runtime.key(ferramenta) {
+                Column(Modifier.width(if (tela.screenWidthDp >= 900) 420.dp else 330.dp).fillMaxHeight().verticalScroll(rememberScrollState())) { painel() }
+            }
+        } else {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = (tela.screenHeightDp * (if (escrevendo) 0.24f else if (tela.screenWidthDp >= 600) 0.52f else 0.45f)).dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) { previa() }
+            androidx.compose.runtime.key(ferramenta) {
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
+                    Column(Modifier.fillMaxHeight().widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState())) { painel() }
+                }
+            }
+        }
+
+        // Barra de abas (fixa embaixo). No tablet cabe tudo e fica no meio; no celular rola para o lado.
+        if (!escrevendo) Box(Modifier.fillMaxWidth().background(p.superficie), contentAlignment = Alignment.Center) { Row(
             Modifier
-                .fillMaxWidth()
-                .background(p.superficie)
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(horizontal = 8.dp, vertical = if (deitado && tela.screenHeightDp < 480) 2.dp else 6.dp),
         ) {
             Ferramenta.entries.forEach { f ->
                 val ativo = f == ferramenta
+                val cor = if (ativo) p.roxoTexto else p.textoSuave
                 Column(
                     Modifier
-                        .width(70.dp)
+                        .width(74.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { ferramenta = f }
-                        .padding(vertical = 6.dp),
+                        .padding(vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(
                         Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (ativo) p.roxo else p.fundo),
+                            .size(width = 48.dp, height = 30.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (ativo) p.roxoClaro else Color.Transparent),
                         contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            f.icone,
-                            contentDescription = null,
-                            tint = if (ativo) Color.White else p.texto,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        f.rotulo,
-                        color = if (ativo) p.roxoTexto else p.textoSuave,
-                        fontSize = 11.sp,
-                        fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Normal,
-                        maxLines = 1,
-                    )
+                    ) { Icon(f.icone, contentDescription = null, tint = cor, modifier = Modifier.size(22.dp)) }
+                    Spacer(Modifier.height(3.dp))
+                    Text(f.rotulo, color = cor, fontSize = 11.sp, fontWeight = if (ativo) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
                 }
             }
-        }
+        } }
     }
 
     val atual = video
@@ -905,6 +913,16 @@ internal fun proporcao(formato: String): Float = when (formato) {
     else -> 9f / 16f
 }
 
+/** O botão principal de uma aba vazia. */
+@Composable
+private fun BotaoCheio(texto: String, aoClicar: () -> Unit) {
+    val p = LocalPaleta.current
+    Text(
+        texto, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.roxo).clickable { aoClicar() }.padding(vertical = 14.dp),
+    )
+}
+
 @Composable
 private fun Previa(
     projeto: Projeto,
@@ -915,9 +933,9 @@ private fun Previa(
 ) {
     val p = LocalPaleta.current
     val prop = proporcao(projeto.formato)
-    val largura = if (prop < 1f) Modifier.heightIn(max = 340.dp) else Modifier.fillMaxWidth()
+    val largura = if (prop < 1f) Modifier else Modifier.fillMaxWidth()
     if (projeto.reconhecendo) {
-        Box(Modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(18.dp)).background(FundoExemplo)) {
+        Box(Modifier.widthIn(max = 560.dp).fillMaxWidth().height(460.dp).clip(RoundedCornerShape(18.dp)).background(FundoExemplo)) {
             if (miniatura != null) {
                 Image(miniatura.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }

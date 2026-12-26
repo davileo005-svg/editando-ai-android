@@ -1,0 +1,52 @@
+{
+"Reconhecendo a fala do vídeo {0} de {1}": {
+"en": "Recognizing speech in video {0} of {1}",
+"es": "Reconociendo la voz del video {0} de {1}",
+"fr": "Reconnaissance de la voix, vidéo {0} sur {1}"
+},
+"Todos": {
+"en": "All",
+"es": "Todos",
+"fr": "Toutes"
+},
+"O som deste vídeo está desligado, por isso ele fica sem legenda. Ligue o som na aba Cenas.": {
+"en": "This video is muted, so it has no captions. Turn the sound on in the Scenes tab.",
+"es": "Este video está sin sonido, por eso no tiene subtítulos. Activa el sonido en la pestaña Escenas.",
+"fr": "Cette vidéo est muette, donc sans sous-titres. Active le son dans l'onglet Scènes."
+},
+"Não achei fala neste vídeo. Se tem alguém falando, mande ouvir de novo.": {
+"en": "No speech found in this video. If someone is talking, listen again.",
+"es": "No encontré voz en este video. Si alguien habla, vuelve a escucharlo.",
+"fr": "Aucune voix trouvée dans cette vidéo. Si quelqu'un parle, relance l'écoute."
+},
+"Ouvir de novo": {
+"en": "Listen again",
+"es": "Escuchar de nuevo",
+"fr": "Réécouter"
+},
+"O que você mudar vale para todos. Toque num vídeo para mudar só a legenda dele.": {
+"en": "Changes apply to every video. Tap one to change only its captions.",
+"es": "Los cambios valen para todos. Toca un video para cambiar solo sus subtítulos.",
+"fr": "Les changements valent pour toutes les vidéos. Touche une vidéo pour ne changer que ses sous-titres."
+},
+"O que você mudar vale só para este vídeo.": {
+"en": "Changes apply only to this video.",
+"es": "Los cambios valen solo para este video.",
+"fr": "Les changements ne valent que pour cette vidéo."
+},
+"Deixar igual aos outros": {
+"en": "Match the others",
+"es": "Dejar igual que los otros",
+"fr": "Remettre comme les autres"
+},
+"Legenda neste vídeo": {
+"en": "Captions in this video",
+"es": "Subtítulos en este video",
+"fr": "Sous-titres dans cette vidéo"
+},
+"Mudar a legenda deste vídeo": {
+"en": "Change this video's captions",
+"es": "Cambiar los subtítulos de este video",
+"fr": "Modifier les sous-titres de cette vidéo"
+}
+}

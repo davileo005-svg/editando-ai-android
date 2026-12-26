@@ -80,6 +80,7 @@ import ai.editando.app.R
 import ai.editando.app.Whisper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -253,6 +254,7 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
     if (projeto.videoTranscrito == video && projeto.palavras != null) return
 
     var ouvindo by remember(video) { mutableStateOf(false) }
+    var qualVideo by remember(video) { mutableStateOf(0 to 1) }
 
     // Começa a reconhecer a fala (sozinho, logo depois de escolher o vídeo, ou pelo botão).
     fun comecar() {
@@ -266,21 +268,20 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
                     val palavras = withContext(Dispatchers.IO) {
                         // guarda o áudio no projeto: a exportação usa sem ler de novo
                         val audio = Audio.deUri(ctx, Uri.parse(video), 16000).also { projeto.cacheAudio = video to it }
-                        val pedacos = FalaDasMidias(projeto, audio)
-                        if (pedacos.nadaNovo) pedacos.juntar(emptyList())
-                        else pedacos.juntar(Whisper.transcreverPalavras(
-                            ctx, pedacos.audio, prefs.texto("idioma", ai.editando.app.Idioma.atual), true,
+                        FalaDosVideos.ouvir(
+                            ctx, projeto, audio, prefs.texto("idioma", ai.editando.app.Idioma.atual), prefs.ligado("leg_corrigir", true),
                             aoBaixar = {
                                 projeto.etapaFala = tr("Baixando o reconhecimento de voz (só na primeira vez)")
                                 projeto.progressoFala = it
                             },
-                            aoComecar = {
-                                projeto.etapaFala = tr("Reconhecendo a fala")
-                                projeto.progressoFala = 0f
+                            aoOuvir = { i, n ->
+                                projeto.etapaFala = if (n > 1) tr("Reconhecendo a fala do vídeo {0} de {1}", i + 1, n) else tr("Reconhecendo a fala")
+                                projeto.progressoFala = i / n.toFloat()
+                                qualVideo = i to n
                                 ouvindo = true
                             },
-                            corrigir = prefs.ligado("leg_corrigir", true),
-                        ))
+                            parar = { !isActive },
+                        )
                     }
                     if (projeto.editarSozinho) {
                         projeto.etapaFala = tr("Escolhendo as melhores partes")
@@ -297,7 +298,7 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
                     }
                     projeto.palavras = palavras
                     projeto.videoTranscrito = video
-                    estado = "pronto"
+                    estado = "parado" // se a pessoa mandar ouvir de novo, começa sozinho
                 } catch (e: Throwable) {
                     erro = tr("Não deu para gerar a prévia: ") + (e.message ?: e.javaClass.simpleName)
                     estado = "erro"
@@ -317,7 +318,7 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
         while (estado == "rodando") {
             if (ouvindo) {
                 try {
-                    projeto.progressoFala = Whisper.progresso() / 100f
+                    projeto.progressoFala = (qualVideo.first + Whisper.progresso() / 100f) / qualVideo.second
                 } catch (_: Throwable) {
                 }
             }
@@ -462,7 +463,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
     val montagem = remember(chave, palavras) {
         val vel = projeto.velocidade.toFloatOrNull() ?: 1f
         val (plano, mantidas) = Analise.planejar(palavras, maxOf(duracao, 1.0), projeto, vel)
-        val frases = Analise.frases(mantidas, plano, estiloDasFrases(projeto))
+        val frases = Analise.frases(mantidas, plano, estiloDasFrases(projeto)) { estiloDasFrases(projeto, it) }
         val destaques = Analise.destaques(frases, projeto)
         val titulo = if (!projeto.titulo) "" else projeto.textoTitulo.ifBlank {
             mantidas.take(6).joinToString(" ") { it.texto.trim() }.trimEnd('.', ',', '!', '?')
@@ -809,45 +810,5 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         aoArrastar = irPara,
         aoSoltar = { arrastando = false },
     )
-    }
-}
-
-/**
- * Com várias mídias, ouve só o que ainda não foi ouvido: quem acrescenta um vídeo não espera tudo de novo nem perde
- * as palavras que já corrigiu. Com um vídeo só, é o áudio inteiro.
- */
-private class FalaDasMidias(private val pr: Projeto, tudo: FloatArray) {
-    private val taxa = 16000
-    private val bases = pr.midias.filter { !it.foto }.distinctBy { it.offset }
-    private val novas = bases.filter { it.uri !in pr.falaDaMidia }
-    private val comeco = HashMap<String, Double>()
-    val audio: FloatArray
-    val nadaNovo: Boolean
-
-    init {
-        if (pr.midias.isEmpty()) { audio = tudo; nadaNovo = false } else {
-            val pausa = taxa * 6 / 10
-            fun pedaco(m: Midia): IntRange { val a = (m.offset * taxa).toInt().coerceIn(0, tudo.size); return a until ((m.offset + m.dur) * taxa).toInt().coerceIn(a, tudo.size) }
-            // vídeo mudo ou quase: nem precisa ouvir
-            val comSom = novas.filter { m -> val f = pedaco(m); var s = 0.0; for (i in f) s += tudo[i] * tudo[i]; !f.isEmpty() && kotlin.math.sqrt(s / (f.last - f.first + 1)) > 0.0025 }
-            novas.filter { it !in comSom }.forEach { pr.falaDaMidia[it.uri] = emptyList() }
-            audio = FloatArray(comSom.sumOf { pedaco(it).count() + pausa })
-            var pos = 0
-            for (m in comSom) {
-                comeco[m.uri] = pos / taxa.toDouble()
-                val f = pedaco(m)
-                if (!f.isEmpty()) System.arraycopy(tudo, f.first, audio, pos, f.last - f.first + 1)
-                pos += f.count() + pausa
-            }
-            nadaNovo = comSom.isEmpty()
-        }
-    }
-
-    fun juntar(ouvidas: List<Whisper.Palavra>): List<Whisper.Palavra> {
-        if (pr.midias.isEmpty()) return ouvidas
-        for (m in novas) comeco[m.uri]?.let { c ->
-            pr.falaDaMidia[m.uri] = ouvidas.filter { (it.inicio + it.fim) / 2 in c..(c + m.dur) }.map { it.copy(inicio = it.inicio - c, fim = it.fim - c) }
-        }
-        return bases.flatMap { m -> (pr.falaDaMidia[m.uri] ?: emptyList()).map { it.copy(inicio = it.inicio + m.offset, fim = it.fim + m.offset) } }.sortedBy { it.inicio }
     }
 }

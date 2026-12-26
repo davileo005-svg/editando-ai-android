@@ -403,11 +403,11 @@ class Exportacao(private val ctx: Context) {
             mudar(tr("Usando a fala já reconhecida (com as suas correções)"))
             palavras = jaReconhecido
         } else if (usaTexto && audio.size > 8000) {
-            palavras = Whisper.transcreverPalavras(
-                ctx, audio, prefs.texto("idioma", ai.editando.app.Idioma.atual), true,
+            palavras = FalaDosVideos.ouvir(
+                ctx, pr, audio, prefs.texto("idioma", ai.editando.app.Idioma.atual), prefs.ligado("leg_corrigir", true),
                 aoBaixar = { mudar(tr("Baixando o reconhecimento de voz (só na primeira vez)"), "baixando", it) },
-                aoComecar = { mudar(tr("Reconhecendo a fala"), "transcrevendo") },
-                corrigir = prefs.ligado("leg_corrigir", true),
+                aoOuvir = { i, n -> mudar(if (n > 1) tr("Reconhecendo a fala do vídeo {0} de {1}", i + 1, n) else tr("Reconhecendo a fala"), "transcrevendo") },
+                parar = { cancelado },
             )
             // Guarda no projeto: "Arrumar a edição" e a próxima exportação usam sem reconhecer de novo.
             val reconhecidas = palavras
@@ -425,7 +425,7 @@ class Exportacao(private val ctx: Context) {
         if (pr.marca && pr.fonteMarca != "padrao") FontesLegenda.baixar(ctx, pr.fonteMarca)
         mudar(tr("Montando cortes, legendas e efeitos"))
         val (plano, mantidas) = Analise.planejar(palavras, duracaoMs / 1000.0, pr, velocidade)
-        val frases = Analise.frases(mantidas, plano, estiloDasFrases(pr))
+        val frases = Analise.frases(mantidas, plano, estiloDasFrases(pr)) { estiloDasFrases(pr, it) }
         val destaques = Analise.destaques(frases, pr)
         val cenas = Motion.roteiro(frases, pr, plano.duracaoSaida)
         val titulo = if (!pr.titulo) "" else pr.textoTitulo.ifBlank {
@@ -890,7 +890,7 @@ class Exportacao(private val ctx: Context) {
         cancelado = true
         handler.removeCallbacks(acompanhar)
         try {
-            Whisper.cancelar()
+            Whisper.parar()
         } catch (_: Throwable) {
         }
         try {

@@ -55,33 +55,38 @@ fun PainelFerramenta(f: Ferramenta, pr: Projeto, prefs: Preferencias, foto: Bitm
 
 @Composable
 private fun PainelLegendas(pr: Projeto, prefs: Preferencias) {
-    LinhaSwitch(tr("Legendas animadas"), null, pr.legendas) { pr.legendas = it }
-    if (!pr.legendas) return
-    CartoesDe(VisuaisLegenda.TODOS, pr.visualLegenda, 122.dp, 74.dp, { VisuaisLegenda.escolher(pr, it) }) { o ->
-        val chave = "leg|${o.id}|${pr.estilo}|${pr.corDestaque}|${pr.corTextoLegenda}|${pr.fonteLegenda}|${FontesLegenda.pronta(pr.fonteLegenda)}|${pr.caixaAlta}|${pr.fontesProntas}"
-        Amostra(chave) { Amostras.legenda(prefs, o.id, pr) }
+    val videos = pr.midias.filter { !it.foto }
+    val alvo = if (videos.size > 1) videos.firstOrNull { it.id == pr.videoDaLegenda } else null
+    if (videos.size > 1) EscolhaDoVideo(pr, alvo)
+    val l = pr.legendaDe(alvo)
+    fun mudar(como: (AjusteLegenda) -> AjusteLegenda) = pr.mudarLegenda(alvo?.id, como)
+    LinhaSwitch(tr("Legendas animadas"), null, l.legendas) { v -> mudar { it.copy(legendas = v) } }
+    if (!l.legendas) return
+    CartoesDe(VisuaisLegenda.TODOS, l.visualLegenda, 122.dp, 74.dp, { id -> mudar { VisuaisLegenda.escolher(it, id, pr.estilo) } }) { o ->
+        val chave = "leg|${o.id}|${pr.estilo}|${l.corDestaque}|${l.corTextoLegenda}|${l.fonteLegenda}|${FontesLegenda.pronta(l.fonteLegenda)}|${l.caixaAlta}|${pr.fontesProntas}"
+        Amostra(chave) { Amostras.legenda(prefs, o.id, pr.estilo, l) }
     }
     val g = lembrarGavetas()
     Spacer(Modifier.height(6.dp))
-    Gaveta(g, tr("Cores"), if (pr.corDestaque == "padrao") tr("Do estilo") else tr("Personalizadas")) {
+    Gaveta(g, tr("Cores"), if (l.corDestaque == "padrao") tr("Do estilo") else tr("Personalizadas")) {
         RotuloPainel(tr("Cor do destaque"))
-        BolinhasCor(VisuaisLegenda.CORES, pr.corDestaque) { pr.corDestaque = it }
-        if (pr.corDestaque == "padrao") Explicacao(tr("A cor que combina com o estilo escolhido. As outras mudam a cor da palavra falada e das palavras-chave."))
+        BolinhasCor(VisuaisLegenda.CORES, l.corDestaque) { v -> mudar { it.copy(corDestaque = v) } }
+        if (l.corDestaque == "padrao") Explicacao(tr("A cor que combina com o estilo escolhido. As outras mudam a cor da palavra falada e das palavras-chave."))
         RotuloPainel(tr("Cor das letras"))
-        BolinhasCor(VisuaisLegenda.CORES_TEXTO, pr.corTextoLegenda) { pr.corTextoLegenda = it }
+        BolinhasCor(VisuaisLegenda.CORES_TEXTO, l.corTextoLegenda) { v -> mudar { it.copy(corTextoLegenda = v) } }
     }
-    Gaveta(g, tr("Fonte"), FontesLegenda.OPCOES.firstOrNull { it.id == pr.fonteLegenda }?.nome ?: "") {
+    Gaveta(g, tr("Fonte"), FontesLegenda.OPCOES.firstOrNull { it.id == l.fonteLegenda }?.nome ?: "") {
         Pilulas(
             FontesLegenda.OPCOES.map { it.id to it.nome },
-            pr.fonteLegenda,
+            l.fonteLegenda,
             explicacoes = FontesLegenda.OPCOES.associate { it.id to it.explicacao },
-        ) { pr.fonteLegenda = it }
+        ) { v -> mudar { it.copy(fonteLegenda = v) } }
     }
     val tamanhos = listOf("pp" to tr("Mínima"), "p" to tr("Pequena"), "m" to tr("Média"), "g" to tr("Grande"), "gg" to tr("Gigante"))
-    Gaveta(g, tr("Tamanho"), tamanhos.firstOrNull { it.first == pr.tamanhoLegenda }?.second ?: "") {
+    Gaveta(g, tr("Tamanho"), tamanhos.firstOrNull { it.first == l.tamanhoLegenda }?.second ?: "") {
         Pilulas(
             tamanhos,
-            pr.tamanhoLegenda,
+            l.tamanhoLegenda,
             explicacoes = mapOf(
                 "pp" to tr("A menor de todas: discreta, quase não tampa o vídeo."),
                 "p" to tr("Pequena, para vídeos com bastante coisa na tela."),
@@ -89,16 +94,16 @@ private fun PainelLegendas(pr: Projeto, prefs: Preferencias) {
                 "g" to tr("Grande, para chamar bastante atenção."),
                 "gg" to tr("Enorme: a legenda vira a estrela do vídeo."),
             ),
-        ) { pr.tamanhoLegenda = it }
+        ) { v -> mudar { it.copy(tamanhoLegenda = v) } }
     }
     val lugares = listOf(
         "cima" to tr("Em cima"), "meio" to tr("Meio"), "esquerda" to tr("Meio-esquerda"),
         "direita" to tr("Meio-direita"), "meio_baixo" to tr("Meio-baixo"), "baixo" to tr("Embaixo"),
     )
-    Gaveta(g, tr("Posição"), lugares.firstOrNull { it.first == pr.posicaoLegenda }?.second ?: "") {
+    Gaveta(g, tr("Posição"), lugares.firstOrNull { it.first == l.posicaoLegenda }?.second ?: "") {
         Pilulas(
             lugares,
-            pr.posicaoLegenda,
+            l.posicaoLegenda,
             explicacoes = mapOf(
                 "cima" to tr("Legenda na parte de cima da tela. Boa quando você aparece da cintura pra baixo."),
                 "meio" to tr("Bem no centro da tela, chama mais atenção."),
@@ -107,20 +112,20 @@ private fun PainelLegendas(pr: Projeto, prefs: Preferencias) {
                 "meio_baixo" to tr("Entre o meio e embaixo: não tampa o rosto e fica longe dos botões do Reels e do TikTok."),
                 "baixo" to tr("Na parte de baixo, como legenda de filme."),
             ),
-        ) { pr.posicaoLegenda = it; pr.alturaLegenda = 0f }
-        LinhaAjuste(tr("Subir ou descer um pouco"), pr.alturaLegenda) { pr.alturaLegenda = it }
+        ) { v -> mudar { it.copy(posicaoLegenda = v, alturaLegenda = 0f) } }
+        LinhaAjuste(tr("Subir ou descer um pouco"), l.alturaLegenda) { v -> mudar { it.copy(alturaLegenda = v) } }
     }
-    if (pr.visualLegenda != "palavra") Gaveta(g, tr("Entrada e ritmo"), nomeDe(VisuaisLegenda.ANIMACOES, pr.animacaoLegenda)) {
+    if (l.visualLegenda != "palavra") Gaveta(g, tr("Entrada e ritmo"), nomeDe(VisuaisLegenda.ANIMACOES, l.animacaoLegenda)) {
         RotuloPainel(tr("Como a frase entra"))
-        PilulasDe(VisuaisLegenda.ANIMACOES, pr.animacaoLegenda) { pr.animacaoLegenda = it }
+        PilulasDe(VisuaisLegenda.ANIMACOES, l.animacaoLegenda) { v -> mudar { it.copy(animacaoLegenda = v) } }
         RotuloPainel(tr("Palavras por vez"))
-        Pilulas(listOf("auto" to tr("Automático"), "2" to tr("Até 2"), "3" to tr("Até 3"), "4" to tr("Até 4"), "6" to tr("Até 6"), "9" to tr("Frase inteira")), pr.palavrasPorVez) { pr.palavrasPorVez = it }
+        Pilulas(listOf("auto" to tr("Automático"), "2" to tr("Até 2"), "3" to tr("Até 3"), "4" to tr("Até 4"), "6" to tr("Até 6"), "9" to tr("Frase inteira")), l.palavrasPorVez) { v -> mudar { it.copy(palavrasPorVez = v) } }
     }
-    Gaveta(g, tr("Palavras e emojis"), tr("{0} ligados", listOf(pr.caixaAlta, pr.palavrasChave, pr.coresInteligentes, pr.emojis).count { it })) {
-        LinhaSwitch(tr("Letras maiúsculas"), tr("Escreve a legenda toda em LETRAS GRANDES."), pr.caixaAlta) { pr.caixaAlta = it }
-        LinhaSwitch(tr("Palavras-chave em destaque"), tr("Números, preços e palavras fortes ganham cor"), pr.palavrasChave) { pr.palavrasChave = it }
-        LinhaSwitch(tr("Cores inteligentes"), tr("Verde para número e palavra boa, vermelho para o que deu errado"), pr.coresInteligentes) { pr.coresInteligentes = it }
-        LinhaSwitch(tr("Emojis automáticos"), tr("Coloca um emoji nas frases mais fortes"), pr.emojis) { pr.emojis = it }
+    Gaveta(g, tr("Palavras e emojis"), tr("{0} ligados", listOf(l.caixaAlta, l.palavrasChave, l.coresInteligentes, l.emojis).count { it })) {
+        LinhaSwitch(tr("Letras maiúsculas"), tr("Escreve a legenda toda em LETRAS GRANDES."), l.caixaAlta) { v -> mudar { it.copy(caixaAlta = v) } }
+        LinhaSwitch(tr("Palavras-chave em destaque"), tr("Números, preços e palavras fortes ganham cor"), l.palavrasChave) { v -> mudar { it.copy(palavrasChave = v) } }
+        LinhaSwitch(tr("Cores inteligentes"), tr("Verde para número e palavra boa, vermelho para o que deu errado"), l.coresInteligentes) { v -> mudar { it.copy(coresInteligentes = v) } }
+        LinhaSwitch(tr("Emojis automáticos"), tr("Coloca um emoji nas frases mais fortes"), l.emojis) { v -> mudar { it.copy(emojis = v) } }
     }
 }
 

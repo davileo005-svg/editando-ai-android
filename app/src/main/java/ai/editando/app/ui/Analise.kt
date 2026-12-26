@@ -238,15 +238,20 @@ object Analise {
     }
 
     /** Agrupa as palavras em frases curtas para a legenda. */
-    fun frases(mantidas: List<Whisper.Palavra>, plano: Plano, estilo: String): List<Frase> {
-        val escolhido = estilo.removePrefix("n:").toIntOrNull()
-        val max = escolhido ?: when (estilo) { "viral", "publicitario" -> 3; "podcast" -> 7; else -> 5 }
-        val maxLetras = escolhido?.let { it * 7 + 4 } ?: when (estilo) { "viral", "publicitario" -> 18; "podcast" -> 42; else -> 30 }
+    fun frases(mantidas: List<Whisper.Palavra>, plano: Plano, estilo: String, /** O tamanho de frase de cada vídeo, quando ele tem legenda própria. */ doVideo: (Midia) -> String = { estilo }): List<Frase> {
+        fun limites(estilo: String): Pair<Int, Int> {
+            val escolhido = estilo.removePrefix("n:").toIntOrNull()
+            val max = escolhido ?: when (estilo) { "viral", "publicitario" -> 3; "podcast" -> 7; else -> 5 }
+            return max to (escolhido?.let { it * 7 + 4 } ?: when (estilo) { "viral", "publicitario" -> 18; "podcast" -> 42; else -> 30 })
+        }
+        val geral = limites(estilo)
+        val porVideo = plano.midias.filter { it.legenda != null }.associate { it.id to limites(doVideo(it)) }
         val out = mutableListOf<Frase>()
         var atual = mutableListOf<PalavraSaida>()
         var letras = 0
         for ((i, w) in mantidas.withIndex()) {
             val (ini, fim) = plano.palavra(w.inicio, w.fim)
+            val (max, maxLetras) = if (porVideo.isEmpty()) geral else porVideo[plano.cenaEm(ini + 0.01)?.midia?.id] ?: geral
             val ps = PalavraSaida(w.texto.trim(), ini, fim, forte(w.texto))
             if (atual.isNotEmpty()) {
                 val prev = mantidas[i - 1]

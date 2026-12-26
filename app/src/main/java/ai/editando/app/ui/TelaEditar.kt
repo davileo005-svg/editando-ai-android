@@ -161,7 +161,9 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     /** Troca de cena em cima da batida da música. */
     var naBatida by mutableStateOf(true)
     /** A fala de cada mídia, para não ouvir de novo quando a pessoa acrescenta outra. */
-    val falaDaMidia = HashMap<String, List<ai.editando.app.Whisper.Palavra>>()
+    val falaDaMidia: MutableMap<String, List<ai.editando.app.Whisper.Palavra>> = java.util.concurrent.ConcurrentHashMap()
+    /** Na aba Legendas: de qual vídeo é a legenda que a pessoa está mudando (nulo = todos). */
+    var videoDaLegenda by mutableStateOf<Int?>(null)
     /** Assim que terminar de ouvir, o app monta a edição sozinho. */
     var editarSozinho = false
     /** As que a pessoa acabou de acrescentar. */
@@ -629,7 +631,7 @@ fun TelaEditar(
     }
 
     // Fonte da legenda: baixa quando a pessoa escolhe (uma vez só) e a prévia redesenha.
-    LaunchedEffect(projeto.fonteLegenda, projeto.visualLegenda, projeto.estilo, projeto.efeitoVisual) {
+    LaunchedEffect(FontesLegenda.precisa(projeto)) {
         for (id in FontesLegenda.precisa(projeto)) if (!FontesLegenda.pronta(id)) {
             val ok = withContext(Dispatchers.IO) { FontesLegenda.baixar(contexto, id) }
             if (ok) projeto.fontesProntas++
@@ -729,7 +731,7 @@ fun TelaEditar(
                             )
                         }
                         Ferramenta.Cenas -> {
-                            FaixaCenas(projeto) { adicionar() }
+                            FaixaCenas(projeto, aoLegenda = { projeto.videoDaLegenda = it; ferramenta = Ferramenta.Legendas }) { adicionar() }
                             Column(borda) {
                                 if (video != null) Row(verticalAlignment = Alignment.CenterVertically) {
                                     TextButton(onClick = { abrirGaleria() }) {

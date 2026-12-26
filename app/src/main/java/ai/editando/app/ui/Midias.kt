@@ -30,12 +30,15 @@ data class Midia(
     val movimento: String = "auto",
     /** Como esta cena entra (auto = a do projeto). */
     val transicao: String = "auto",
+    /** A legenda só deste vídeo (nulo = igual à dos outros). */
+    val legenda: AjusteLegenda? = null,
 ) {
     val usado get() = (fim - inicio).coerceAtLeast(0.0)
 
     fun paraJson(): JSONObject = JSONObject().put("id", id).put("uri", uri).put("foto", foto).put("proporcao", proporcao.toDouble())
         .put("offset", offset).put("dur", dur).put("inicio", inicio).put("fim", fim).put("mudo", mudo)
         .put("enquadrar", enquadrar).put("movimento", movimento).put("transicao", transicao)
+        .apply { legenda?.let { put("legenda", it.paraJson()) } }
 
     companion object {
         /** Quanto tempo cada foto ocupa no vídeo leve: é o máximo que ela pode ficar na tela. */
@@ -46,6 +49,7 @@ data class Midia(
             Midia(
                 o.getInt("id"), o.getString("uri"), o.getBoolean("foto"), o.getDouble("proporcao").toFloat(), o.getDouble("offset"), o.getDouble("dur"),
                 o.getDouble("inicio"), o.getDouble("fim"), o.optBoolean("mudo"), o.optString("enquadrar", "auto"), o.optString("movimento", "auto"), o.optString("transicao", "auto"),
+                AjusteLegenda.deJson(o.optJSONObject("legenda")),
             )
         }
     }

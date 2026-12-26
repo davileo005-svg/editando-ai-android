@@ -167,8 +167,8 @@ object Amostras {
     private const val H = 484
 
     /** "ISSO VAI MUDAR" no visual pedido, com a palavra do fim sendo falada. */
-    fun legenda(prefs: Preferencias, id: String, de: Projeto): Bitmap {
-        val pr = Projeto(prefs, de.estilo)
+    fun legenda(prefs: Preferencias, id: String, estilo: String, de: AjusteLegenda): Bitmap {
+        val pr = Projeto(prefs, estilo)
         pr.visualLegenda = id
         pr.animacaoLegenda = "nenhuma"
         pr.corDestaque = de.corDestaque

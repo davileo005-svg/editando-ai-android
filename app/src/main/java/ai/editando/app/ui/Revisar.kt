@@ -124,10 +124,10 @@ private fun tempo(s: Double): String {
 }
 
 /** Junta as palavras em linhas curtas (até o ponto final ou 8 palavras) para ficar fácil de achar. */
-private fun linhas(palavras: List<Whisper.Palavra>): List<List<Int>> {
+private fun linhas(palavras: List<Whisper.Palavra>, quais: List<Int> = palavras.indices.toList()): List<List<Int>> {
     val out = mutableListOf<MutableList<Int>>()
     var atual = mutableListOf<Int>()
-    for (i in palavras.indices) {
+    for (i in quais) {
         atual += i
         val t = palavras[i].texto.trimEnd()
         val fim = t.endsWith(".") || t.endsWith("?") || t.endsWith("!")
@@ -147,9 +147,16 @@ private fun AbaLegenda(projeto: Projeto) {
     val p = LocalPaleta.current
     val palavras = projeto.palavras ?: emptyList()
     var editando by remember { mutableIntStateOf(-1) }
-    val grupos = remember(palavras) { linhas(palavras) }
+    // com vários vídeos, as palavras vêm separadas por vídeo, na ordem em que eles aparecem
+    val partes = remember(palavras, projeto.midias) {
+        if (projeto.midias.isEmpty()) listOf(null to linhas(palavras))
+        else projeto.midias.mapIndexedNotNull { n, m ->
+            if (m.foto) null
+            else (n to m) to linhas(palavras, palavras.indices.filter { (palavras[it].inicio + palavras[it].fim) / 2 in (m.offset + m.inicio)..(m.offset + m.fim) })
+        }
+    }
 
-    if (palavras.isEmpty()) {
+    if (palavras.isEmpty() && projeto.midias.isEmpty()) {
         Text(
             tr("Ainda não tem legenda para arrumar. Toque em \"Ver prévia com legendas\" ou exporte o vídeo primeiro."),
             color = p.textoSuave,
@@ -172,6 +179,11 @@ private fun AbaLegenda(projeto: Projeto) {
                 modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
             )
         }
+        partes.forEach { (qual, grupos) ->
+        if (qual != null) item {
+            Text(tr("Vídeo {0}", qual.first + 1), color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+            if (grupos.isEmpty()) AvisoSemFala(projeto, qual.second)
+        }
         items(grupos) { linha ->
             Column(
                 Modifier
@@ -181,7 +193,7 @@ private fun AbaLegenda(projeto: Projeto) {
                     .border(1.dp, p.borda, RoundedCornerShape(16.dp))
                     .padding(12.dp),
             ) {
-                Text(tempo(palavras[linha.first()].inicio), color = p.textoSuave, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(tempo(palavras[linha.first()].inicio - (qual?.second?.offset ?: 0.0)), color = p.textoSuave, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -202,6 +214,7 @@ private fun AbaLegenda(projeto: Projeto) {
                     }
                 }
             }
+        }
         }
     }
 
@@ -347,7 +360,7 @@ private fun AbaAnimacoes(projeto: Projeto, video: String) {
         val cenas = remember(chave) {
             val vel = projeto.velocidade.toFloatOrNull() ?: 1f
             val (plano, mantidas) = Analise.planejar(palavras, duracao, projeto, vel)
-            val frases = Analise.frases(mantidas, plano, estiloDasFrases(projeto))
+            val frases = Analise.frases(mantidas, plano, estiloDasFrases(projeto)) { estiloDasFrases(projeto, it) }
             Motion.roteiro(frases, projeto, plano.duracaoSaida, comRemovidas = true)
         }
         if (cenas.isEmpty()) {

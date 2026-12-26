@@ -15,18 +15,20 @@ private const val ROXO = 0xFF6F3FF5.toInt()
 private const val LIMAO_LEG = 0xFFD7FF3A.toInt()
 
 /** Os visuais "palavra" e "revista" pedem frases de outro tamanho do que o estilo. */
-fun estiloDasFrases(pr: Projeto): String = when (pr.visualLegenda) {
+fun estiloDasFrases(pr: Projeto, m: Midia? = null): String = estiloDasFrases(pr.legendaDe(m), pr.estilo)
+
+private fun estiloDasFrases(l: AjusteLegenda, estilo: String): String = when (l.visualLegenda) {
     // "n:4" = até 4 palavras por frase, escolhido pela pessoa ou pelo visual
     "palavra" -> "viral"
     else -> when {
-        pr.palavrasPorVez != "auto" -> "n:" + pr.palavrasPorVez
-        pr.visualLegenda == "revista" -> "clean"
-        pr.visualLegenda == "empilhada" -> "n:4"
-        pr.visualLegenda == "balao" || pr.visualLegenda == "maquina" -> "n:8"
-        pr.visualLegenda == "duas_cores" || pr.visualLegenda == "minimo" -> "n:6"
-        pr.visualLegenda == "quadrinhos" || pr.visualLegenda == "inclinada" -> "n:3"
-        pr.visualLegenda == "cinema" -> "n:9"
-        else -> pr.estilo
+        l.palavrasPorVez != "auto" -> "n:" + l.palavrasPorVez
+        l.visualLegenda == "revista" -> "clean"
+        l.visualLegenda == "empilhada" -> "n:4"
+        l.visualLegenda == "balao" || l.visualLegenda == "maquina" -> "n:8"
+        l.visualLegenda == "duas_cores" || l.visualLegenda == "minimo" -> "n:6"
+        l.visualLegenda == "quadrinhos" || l.visualLegenda == "inclinada" -> "n:3"
+        l.visualLegenda == "cinema" -> "n:9"
+        else -> estilo
     }
 }
 
@@ -60,17 +62,23 @@ class Desenhista(
 ) {
     private val varias = plano != null && plano.cenas.isNotEmpty()
     private val estilo = pr.estilo
+    private val legGeral = pr.legendaGeral()
+    /** A legenda de cada frase: a do vídeo em que ela é falada. */
+    private val legDaFrase = frases.map { f -> if (varias) pr.legendaDe(plano?.cenaEm(f.inicio + 0.01)?.midia) else legGeral }
+    /** A legenda que está sendo desenhada agora. */
+    private var leg = legGeral
     /**
      * Medida base dos textos: a largura no 9:16. Em 1:1, 4:5 e 16:9 a legenda fica
      * do mesmo tamanho em relação à pessoa (não cresce só porque o vídeo é mais largo).
      */
     private val u: Float = minOf(w.toFloat(), h * 0.62f)
     private val corEstilo = estiloPorId(estilo).cor.toArgb()
-    private val corDestaque = VisuaisLegenda.cor(pr.corDestaque).let { if (it != 0) it else when (estilo) { "viral" -> 0xFFFFD400.toInt(); "publicitario" -> 0xFFFF8A00.toInt(); else -> corEstilo } }
-    private val animacao = VisuaisLegenda.entrada(pr)
-    private val corTexto = VisuaisLegenda.corTexto(pr.corTextoLegenda)
+    private val corDestaque: Int get() = corDe(leg)
+    private fun corDe(l: AjusteLegenda): Int = VisuaisLegenda.cor(l.corDestaque).let { if (it != 0) it else when (estilo) { "viral" -> 0xFFFFD400.toInt(); "publicitario" -> 0xFFFF8A00.toInt(); else -> corEstilo } }
+    private val animacao: String get() = VisuaisLegenda.entrada(leg, estilo)
+    private val corTexto: Int get() = VisuaisLegenda.corTexto(leg.corTextoLegenda)
     /** Letra escura pede borda clara para dar para ler. */
-    private val corContorno = if (pr.corTextoLegenda == "preto") Color.WHITE else Color.BLACK
+    private val corContorno: Int get() = if (leg.corTextoLegenda == "preto") Color.WHITE else Color.BLACK
     private val barra = if (estilo == "cinematografico") h * 0.08f else 0f
     private val chamada = pr.chamadaFinal && pr.textoChamada.isNotBlank() && duracaoS > 1.5
     /** Onde a imagem do vídeo aparece (com fundo desfocado ou colorido, sobram faixas em volta). */
@@ -92,7 +100,7 @@ class Desenhista(
     private var fracao = 8
     private val motion = DesenhoMotion(
         w, h, pr.fundoMotion != "escuro",
-        if (pr.posicaoLegenda == "cima") h * 0.50f else h * 0.06f + barra,
+        if (leg.posicaoLegenda == "cima") h * 0.50f else h * 0.06f + barra,
     )
 
     private fun criarBase(): Bitmap {
@@ -124,7 +132,8 @@ class Desenhista(
         val cha = chamada && t >= iniCha && t < iniCha + cc.duracao
         val passoTit = if (tit) passoTitulo(ct, titulo, t - ct.inicio) else 0
         val passoCha = if (cha) passoTitulo(cc, pr.textoChamada, t - iniCha) else 0
-        val fi = if (pr.legendas) fraseEm(t) else -1
+        val fi = fraseEm(t).let { if (it >= 0 && legDaFrase[it].legendas) it else -1 }
+        leg = if (fi >= 0) legDaFrase[fi] else legGeral
         val wi = if (fi >= 0) frases[fi].palavras.indexOfLast { it.inicio <= t + 0.02 } else -1
         val di = destaques.indexOfLast { t >= it.inicio && t < it.inicio + 1.1 }
         val passo = if (di >= 0) passoAnimacao(t - destaques[di].inicio) else 0
@@ -136,13 +145,13 @@ class Desenhista(
         // e pesa bem menos para o celular do que redesenhar a tela inteira a cada quadro.
         val quadroMotion = if (cena != null) "m$ci:${(t * (if (leve) 10 else 20)).toLong()}" else ""
         // "Uma palavra por vez": a palavra entra com um pulo (4 passos em 0,12 s).
-        popPasso = if (pr.visualLegenda in COM_PULO && fi >= 0 && wi >= 0) {
+        popPasso = if (leg.visualLegenda in COM_PULO && fi >= 0 && wi >= 0) {
             ((t - frases[fi].palavras[wi].inicio) / 0.035).toInt().coerceIn(0, 3)
         } else 3
-        entrada = if (fi >= 0 && animacao != "nenhuma" && pr.visualLegenda != "palavra") {
+        entrada = if (fi >= 0 && animacao != "nenhuma" && leg.visualLegenda != "palavra") {
             ((t - frases[fi].inicio + 0.05) / 0.035).toInt().coerceIn(0, 7)
         } else 7
-        fracao = if (fi >= 0 && wi >= 0 && pr.visualLegenda in COM_FRACAO) {
+        fracao = if (fi >= 0 && wi >= 0 && leg.visualLegenda in COM_FRACAO) {
             val pw = frases[fi].palavras[wi]
             ((t - pw.inicio) / (pw.fim - pw.inicio).coerceAtLeast(0.12) * 8).toInt().coerceIn(0, 8)
         } else 8
@@ -180,7 +189,7 @@ class Desenhista(
         if (fi >= 0 && !cheia) desenharFrase(c, frases[fi], wi)
         if (tit) desenharTitulo(c, w, h, u, barra, titulo, ct, t - ct.inicio)
         if (cha) desenharTitulo(c, w, h, u, barra, pr.textoChamada, cc, t - iniCha)
-        if (barraCheia > 0) EfeitosVisuais.progresso(c, w, h, u, pr.barraProgresso, if (corDestaque == Color.WHITE) ROXO else corDestaque, barraCheia / 240f)
+        if (barraCheia > 0) EfeitosVisuais.progresso(c, w, h, u, pr.barraProgresso, corDe(legGeral).let { if (it == Color.WHITE) ROXO else it }, barraCheia / 240f)
         if (troca != null && troca.cena < 0) Transicoes.desenhar(c, troca.tipo, troca.k, w, h, t - troca.t)
         return bmp
     }
@@ -201,22 +210,22 @@ class Desenhista(
         else -> 3
     }
 
-    private fun escalaLegenda(): Float = when (pr.tamanhoLegenda) { "pp" -> 0.5f; "p" -> 0.72f; "g" -> 1.25f; "gg" -> 1.5f; else -> 1f }
-    private val lateral: Boolean get() = pr.posicaoLegenda == "esquerda" || pr.posicaoLegenda == "direita"
+    private fun escalaLegenda(): Float = when (leg.tamanhoLegenda) { "pp" -> 0.5f; "p" -> 0.72f; "g" -> 1.25f; "gg" -> 1.5f; else -> 1f }
+    private val lateral: Boolean get() = leg.posicaoLegenda == "esquerda" || leg.posicaoLegenda == "direita"
     /** Largura máxima de uma linha: metade da tela quando a legenda fica de lado. */
     private fun larguraMaxLegenda(): Float = if (lateral) w * 0.46f else w * 0.84f
-    private fun xCentroLegenda(): Float = when (pr.posicaoLegenda) { "esquerda" -> w * 0.28f; "direita" -> w * 0.72f; else -> w / 2f }
+    private fun xCentroLegenda(): Float = when (leg.posicaoLegenda) { "esquerda" -> w * 0.28f; "direita" -> w * 0.72f; else -> w / 2f }
     /** Onde começa cada linha: no meio, ou alinhada na esquerda/direita. */
-    private fun inicioLinha(larguraLinha: Float): Float = when (pr.posicaoLegenda) {
+    private fun inicioLinha(larguraLinha: Float): Float = when (leg.posicaoLegenda) {
         "esquerda" -> w * 0.05f
         "direita" -> w * 0.95f - larguraLinha
         else -> (w - larguraLinha) / 2f
     }
     /** Fonte escolhida pela pessoa (se já baixou), senão a do estilo. */
     private fun fonteLegenda(padrao: Typeface): Typeface =
-        FontesLegenda.tipo(if (pr.fonteLegenda == "padrao") FontesLegenda.doEstilo(estilo) else pr.fonteLegenda) ?: padrao
+        FontesLegenda.tipo(if (leg.fonteLegenda == "padrao") FontesLegenda.doEstilo(estilo) else leg.fonteLegenda) ?: padrao
 
-    private fun centroLegenda(): Float = -pr.alturaLegenda / 100f * h * 0.2f + when (pr.posicaoLegenda) {
+    private fun centroLegenda(): Float = -leg.alturaLegenda / 100f * h * 0.2f + when (leg.posicaoLegenda) {
         "cima" -> h * 0.22f + barra
         "meio", "esquerda", "direita" -> h * 0.5f
         "meio_baixo" -> h * 0.64f
@@ -266,20 +275,20 @@ class Desenhista(
     }
 
     /** Cor da palavra em destaque: com as cores inteligentes, verde para coisa boa e vermelho para ruim. */
-    private fun corDe(texto: String, padrao: Int): Int = if (pr.coresInteligentes) Analise.sentido(texto).let { if (it != 0) it else padrao } else padrao
+    private fun corDe(texto: String, padrao: Int): Int = if (leg.coresInteligentes) Analise.sentido(texto).let { if (it != 0) it else padrao } else padrao
     /**
      * A cor de uma palavra que merece destaque mesmo sem estar sendo falada, ou 0 se for uma palavra comum:
      * verde e vermelho com as cores inteligentes; [cor] para as palavras-chave.
      */
     private fun corEspecial(f: Frase, i: Int, cor: Int): Int {
-        val s = if (pr.coresInteligentes) Analise.sentido(f.palavras[i].texto) else 0
-        return if (s != 0) s else if (pr.palavrasChave && f.palavras[i].forte) cor else 0
+        val s = if (leg.coresInteligentes) Analise.sentido(f.palavras[i].texto) else 0
+        return if (s != 0) s else if (leg.palavrasChave && f.palavras[i].forte) cor else 0
     }
     /** A palavra principal da frase: a forte, ou a mais comprida. */
     private fun principal(f: Frase): Int = f.palavras.indexOfFirst { it.forte }.takeIf { it >= 0 }
         ?: f.palavras.indices.maxByOrNull { k -> f.palavras[k].texto.count { it.isLetterOrDigit() } } ?: 0
     private fun misturar(a: Int, b: Int, v: Float) = Color.rgb((Color.red(a) + (Color.red(b) - Color.red(a)) * v).toInt(), (Color.green(a) + (Color.green(b) - Color.green(a)) * v).toInt(), (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * v).toInt())
-    private val escolheuLetra = pr.corTextoLegenda != "branco"
+    private val escolheuLetra: Boolean get() = leg.corTextoLegenda != "branco"
     /** Letra em cima de um fundo colorido: a cor que a pessoa escolheu, ou preto/branco, o que der para ler. */
     private fun letraSobre(fundo: Int): Int = if (escolheuLetra) corTexto else if (clara(fundo)) 0xFF111111.toInt() else Color.WHITE
     /** Letra clara em fundo claro (ou escura em escuro) ganha uma borda fina para não sumir. */
@@ -297,7 +306,7 @@ class Desenhista(
     }
     /** O tamanho da palavra que acabou de entrar: passa um pouco e assenta, como mola. */
     private val mola: Float get() = floatArrayOf(1.22f, 1.14f, 1.10f, 1.07f)[popPasso]
-    private fun corChave(): Int = if (pr.corDestaque == "padrao") LIMAO_LEG else corDestaque
+    private fun corChave(): Int = if (leg.corDestaque == "padrao") LIMAO_LEG else corDestaque
     private fun clara(cor: Int) = Color.red(cor) * 0.299 + Color.green(cor) * 0.587 + Color.blue(cor) * 0.114 > 160
 
     /** Visual "Uma palavra por vez": só a palavra falada, enorme, com um pulo ao entrar. */
@@ -305,11 +314,11 @@ class Desenhista(
         val i = if (atual in f.palavras.indices) atual else f.palavras.lastIndex
         val pw = f.palavras[i]
         var txt = pw.texto.trim().trim(',', '.', ';', ':')
-        if (pr.caixaAlta) txt = txt.uppercase()
+        if (leg.caixaAlta) txt = txt.uppercase()
         if (txt.isEmpty()) return
-        if (pr.emojis) Analise.emojiPara(pw.texto)?.let { txt += " $it" }
+        if (leg.emojis) Analise.emojiPara(pw.texto)?.let { txt += " $it" }
         val escala = escalaLegenda()
-        val chave = pr.palavrasChave && pw.forte
+        val chave = leg.palavrasChave && pw.forte
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = fonteLegenda(TiposMotion.titulo())
             textSize = u * 0.09f * escala * (if (chave) 1.15f else 1f)
@@ -356,15 +365,15 @@ class Desenhista(
             typeface = fonteLegenda(TiposMotion.titulo())
             textSize = u * 0.112f * escala
             textAlign = Paint.Align.CENTER
-            color = corDe(ps[iChave].texto, if (pr.palavrasChave) corChave() else corTexto)
+            color = corDe(ps[iChave].texto, if (leg.palavrasChave) corChave() else corTexto)
             setShadowLayer(u * 0.016f, 0f, u * 0.004f, Color.argb(170, 0, 0, 0))
         }
         val visivel = { k: Int -> atual < 0 || k <= atual }
         val antes = (0 until iChave).filter(visivel).joinToString(" ") { limpas[it].lowercase() }
         val depois = (iChave + 1 until ps.size).filter(visivel).joinToString(" ") { limpas[it].lowercase() }
         var chaveTxt = limpas[iChave]
-        chaveTxt = if (pr.caixaAlta) chaveTxt.uppercase() else chaveTxt.lowercase()
-        if (pr.emojis) ps.firstNotNullOfOrNull { Analise.emojiPara(it.texto) }?.let { chaveTxt += " $it" }
+        chaveTxt = if (leg.caixaAlta) chaveTxt.uppercase() else chaveTxt.lowercase()
+        if (leg.emojis) ps.firstNotNullOfOrNull { Analise.emojiPara(it.texto) }?.let { chaveTxt += " $it" }
         val maxW = larguraMaxLegenda() * 1.04f
         val lg = grande.measureText(chaveTxt)
         if (lg > maxW) grande.textSize = grande.textSize * maxW / lg
@@ -508,8 +517,8 @@ class Desenhista(
     private fun visivel(i: Int, atual: Int) = animacao != "aparece" || i <= maxOf(atual, 0)
 
     private fun textosDe(f: Frase): List<String> {
-        val t = f.palavras.map { it.texto.trim().let { s -> if (pr.caixaAlta) s.uppercase() else s } }.toMutableList()
-        if (pr.emojis) {
+        val t = f.palavras.map { it.texto.trim().let { s -> if (leg.caixaAlta) s.uppercase() else s } }.toMutableList()
+        if (leg.emojis) {
             val i = f.palavras.indexOfFirst { Analise.emojiPara(it.texto) != null }
             if (i >= 0) t[i] = t[i] + " " + Analise.emojiPara(f.palavras[i].texto)
         }
@@ -534,7 +543,7 @@ class Desenhista(
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = fonteLegenda(TiposMotion.titulo()) }
         val pincel = Paint(Paint.ANTI_ALIAS_FLAG)
         val cor = corChave()
-        val forte = { i: Int -> pr.palavrasChave && f.palavras[i].forte }
+        val forte = { i: Int -> leg.palavrasChave && f.palavras[i].forte }
         val especial = { i: Int -> corEspecial(f, i, cor) }
         /** A cor da palavra falada. */
         val viva = { i: Int -> corDe(f.palavras[i].texto, cor) }
@@ -558,7 +567,7 @@ class Desenhista(
             }
             "fita" -> {
                 val b = bloco(textosDe(f), p, tam0 * 0.95f, junto = 0.02f, folga = 0.9f, linha = 1.36f)
-                val fundo = if (pr.corDestaque == "padrao") Color.WHITE else corDestaque
+                val fundo = if (leg.corDestaque == "padrao") Color.WHITE else corDestaque
                 val letra = letraSobre(fundo)
                 pincel.color = fundo
                 b.linhas.forEachIndexed { k, linha ->
@@ -632,7 +641,7 @@ class Desenhista(
             }
             "neon" -> {
                 val b = bloco(textosDe(f), p, tam0, junto = 0.12f)
-                val tubo = if (pr.corDestaque == "padrao") 0xFFFF2FA0.toInt() else corDestaque
+                val tubo = if (leg.corDestaque == "padrao") 0xFFFF2FA0.toInt() else corDestaque
                 // letreiro de duas cores: a palavra-chave acende em outra
                 val outra = if (Color.red(tubo) > Color.blue(tubo) * 0.8f && Color.red(tubo) > 150) 0xFF1FE0D0.toInt() else 0xFFFF4FA3.toInt()
                 cada(b, atual) { i, x, y ->
@@ -724,7 +733,7 @@ class Desenhista(
             }
             "balao" -> {
                 val b = bloco(textosDe(f), p.apply { typeface = fonteLegenda(Typeface.create("sans-serif-medium", Typeface.NORMAL)) }, tam0 * 0.86f, junto = 0f, folga = 1.6f, linha = 1.30f)
-                val fundo = if (pr.corDestaque == "padrao") 0xFF1E88FF.toInt() else corDestaque
+                val fundo = if (leg.corDestaque == "padrao") 0xFF1E88FF.toInt() else corDestaque
                 val maior = b.linhas.maxOf { larguraDe(b, it) }
                 val x0 = inicioLinha(maior)
                 val r = RectF(x0 - b.tam * 0.6f, b.topo - b.tam * 0.32f, x0 + maior + b.tam * 0.6f, b.topo + b.alt * b.linhas.size + b.tam * 0.36f)
@@ -748,7 +757,7 @@ class Desenhista(
                 }
             }
             "maquina" -> {
-                p.typeface = FontesLegenda.tipo(pr.fonteLegenda) ?: Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+                p.typeface = FontesLegenda.tipo(leg.fonteLegenda) ?: Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
                 val b = bloco(textosDe(f), p, tam0 * 0.80f, junto = 0f, folga = 1f, linha = 1.44f)
                 var y = b.topo + b.tam * 0.98f
                 pincel.color = Color.argb(205, 12, 12, 14)
@@ -771,7 +780,7 @@ class Desenhista(
                 }
             }
             "quadrinhos" -> {
-                p.typeface = FontesLegenda.tipo(if (pr.fonteLegenda == "padrao") "luckiest" else pr.fonteLegenda) ?: p.typeface
+                p.typeface = FontesLegenda.tipo(if (leg.fonteLegenda == "padrao") "luckiest" else leg.fonteLegenda) ?: p.typeface
                 val b = bloco(textosDe(f), p, tam0 * 1.22f, junto = 0.20f, folga = 0.7f, linha = 1.20f)
                 cada(b, atual) { i, x, y ->
                     val on = i == atual
@@ -792,10 +801,10 @@ class Desenhista(
                 }
             }
             "inclinada" -> {
-                p.typeface = FontesLegenda.tipo(if (pr.fonteLegenda == "padrao") "archivo" else pr.fonteLegenda) ?: p.typeface
+                p.typeface = FontesLegenda.tipo(if (leg.fonteLegenda == "padrao") "archivo" else leg.fonteLegenda) ?: p.typeface
                 p.textSkewX = -0.20f
                 val b = bloco(textosDe(f), p, tam0 * 1.12f, junto = 0.16f, folga = 0.9f, linha = 1.26f)
-                val vermelho = if (pr.corDestaque == "padrao") 0xFFE8202A.toInt() else corDestaque
+                val vermelho = if (leg.corDestaque == "padrao") 0xFFE8202A.toInt() else corDestaque
                 cada(b, atual) { i, x, y ->
                     val on = i == atual
                     val bloco = corDe(f.palavras[i].texto, vermelho)
@@ -824,10 +833,10 @@ class Desenhista(
                 p.textSkewX = 0f
             }
             "cinema" -> {
-                p.typeface = FontesLegenda.tipo(if (pr.fonteLegenda == "padrao") "classica" else pr.fonteLegenda) ?: Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                p.typeface = FontesLegenda.tipo(if (leg.fonteLegenda == "padrao") "classica" else leg.fonteLegenda) ?: Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 val b = bloco(textosDe(f), p, tam0 * 0.64f, junto = 0.02f, linha = 1.30f)
                 val amarelo = if (escolheuLetra) corTexto else 0xFFF4E27A.toInt()
-                val chave = if (pr.corDestaque == "padrao") 0xFFFFA62B.toInt() else corDestaque
+                val chave = if (leg.corDestaque == "padrao") 0xFFFFA62B.toInt() else corDestaque
                 cada(b, atual) { i, x, y ->
                     contornar(c, b.textos[i], x, y, p, b.tam * 0.13f, Color.argb(225, 0, 0, 0))
                     p.setShadowLayer(b.tam * 0.14f, 0f, b.tam * 0.05f, Color.argb(160, 0, 0, 0))
@@ -839,10 +848,10 @@ class Desenhista(
             "minimo" -> {
                 p.typeface = fonteLegenda(Typeface.create("sans-serif", Typeface.NORMAL))
                 p.letterSpacing = 0.02f
-                val b = bloco(textosDe(f).map { if (pr.caixaAlta) it else it.lowercase() }, p, tam0 * 0.68f, junto = 0.02f)
+                val b = bloco(textosDe(f).map { if (leg.caixaAlta) it else it.lowercase() }, p, tam0 * 0.68f, junto = 0.02f)
                 p.setShadowLayer(b.tam * 0.18f, 0f, b.tam * 0.05f, Color.argb(210, 0, 0, 0))
                 cada(b, atual) { i, x, y ->
-                    p.color = if (i <= atual || atual < 0) corEspecial(f, i, if (pr.corDestaque != "padrao") corDestaque else 0xFFFDE68A.toInt()).let { if (it != 0) it else corTexto } else comAlfa(corTexto, 150)
+                    p.color = if (i <= atual || atual < 0) corEspecial(f, i, if (leg.corDestaque != "padrao") corDestaque else 0xFFFDE68A.toInt()).let { if (it != 0) it else corTexto } else comAlfa(corTexto, 150)
                     c.drawText(b.textos[i], x, y, p)
                 }
             }
@@ -869,7 +878,7 @@ class Desenhista(
         val max = alturaMaxLegenda * 1.15f
         if (alt > max) { for (k in tams.indices) tams[k] = tams[k] * max / alt; alt = max }
         var y = centroSeguro(centroLegenda(), alt) - alt / 2f
-        val destaque = if (!pr.palavrasChave) linhas.indexOfLast { it.first() <= maxOf(atual, 0) } else linhas.indices.firstOrNull { k -> linhas[k].any { f.palavras[it].forte } } ?: tams.indices.minByOrNull { tams[it] } ?: 0
+        val destaque = if (!leg.palavrasChave) linhas.indexOfLast { it.first() <= maxOf(atual, 0) } else linhas.indices.firstOrNull { k -> linhas[k].any { f.palavras[it].forte } } ?: tams.indices.minByOrNull { tams[it] } ?: 0
         linhas.forEachIndexed { k, l ->
             p.textSize = tams[k]
             y += tams[k] * 0.93f
@@ -884,11 +893,11 @@ class Desenhista(
     }
 
     private fun desenharVisual(c: Canvas, f: Frase, atual: Int) {
-        when (pr.visualLegenda) {
+        when (leg.visualLegenda) {
             "palavra" -> { desenharPalavraSolo(c, f, atual); return }
             "revista" -> { desenharRevista(c, f, atual); return }
             "caixa" -> { desenharCaixa(c, f, atual); return }
-            else -> if (desenharNovo(c, pr.visualLegenda, f, atual)) return
+            else -> if (desenharNovo(c, leg.visualLegenda, f, atual)) return
         }
         desenharDoEstilo(c, f, atual)
     }
@@ -903,7 +912,7 @@ class Desenhista(
             "viral" -> {
                 p.typeface = fonteLegenda(Typeface.create("sans-serif-black", Typeface.BOLD))
                 val b = bloco(textosDe(f), p, u * 0.084f * e, junto = 0.13f, folga = 0.55f, linha = 1.20f)
-                val temForte = f.palavras.any { it.forte } && pr.palavrasChave
+                val temForte = f.palavras.any { it.forte } && leg.palavrasChave
                 cada(b, atual) { i, x, y ->
                     val on = i == atual
                     val cor = corEspecial(f, i, corDestaque).let { if (it != 0) it else if (on && !temForte) corDestaque else corTexto }
@@ -965,7 +974,7 @@ class Desenhista(
                 val b = bloco(textosDe(f), p, u * 0.066f * e, junto = 0.02f, linha = 1.18f)
                 p.setShadowLayer(b.tam * 0.22f, 0f, b.tam * 0.04f, Color.argb(200, 0, 0, 0))
                 cada(b, atual) { i, x, y ->
-                    p.color = if (i <= atual || atual < 0) corEspecial(f, i, if (pr.corDestaque == "padrao") 0xFFF0CF94.toInt() else corDestaque).let { if (it != 0) it else if (corTexto == Color.WHITE) 0xFFFBF6EA.toInt() else corTexto } else comAlfa(corTexto, 120)
+                    p.color = if (i <= atual || atual < 0) corEspecial(f, i, if (leg.corDestaque == "padrao") 0xFFF0CF94.toInt() else corDestaque).let { if (it != 0) it else if (corTexto == Color.WHITE) 0xFFFBF6EA.toInt() else corTexto } else comAlfa(corTexto, 120)
                     c.drawText(b.textos[i], x, y, p)
                 }
             }
@@ -973,7 +982,7 @@ class Desenhista(
             else -> {
                 p.typeface = fonteLegenda(Typeface.create("sans-serif-medium", Typeface.NORMAL))
                 val b = bloco(textosDe(f), p, u * 0.062f * e, junto = 0.03f, linha = 1.26f)
-                val suave = if (pr.corDestaque == "padrao") 0xFFFDE047.toInt() else corDestaque
+                val suave = if (leg.corDestaque == "padrao") 0xFFFDE047.toInt() else corDestaque
                 cada(b, atual) { i, x, y ->
                     contornar(c, b.textos[i], x, y, p, b.tam * 0.075f, if (corContorno == Color.BLACK) Color.argb(150, 0, 0, 0) else corContorno)
                     p.setShadowLayer(b.tam * 0.20f, 0f, b.tam * 0.05f, Color.argb(190, 0, 0, 0))
@@ -992,7 +1001,7 @@ class Desenhista(
         val cor = if (corDestaque == Color.WHITE) ROXO else corDestaque
         val direita = destaques.indexOf(d) % 2 == 0
         if (d.tipo == "seta") {
-            val yLegenda = when (pr.posicaoLegenda) {
+            val yLegenda = when (leg.posicaoLegenda) {
                 "cima" -> h * 0.22f + barra
                 "meio" -> h * 0.5f
                 "meio_baixo" -> h * 0.64f

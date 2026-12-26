@@ -90,7 +90,7 @@ fun TelaGancho(prefs: Preferencias, aoVoltar: () -> Unit) {
     TelaFerramenta(
         titulo = tr("Nota do Gancho"),
         subtitulo = tr("Descubra se os 3 primeiros segundos do seu vídeo seguram quem está rolando o feed, e receba ganchos prontos para regravar."),
-        aoVoltar = { if (tarefa.trabalhando) { tarefa.cancelar(); try { ai.editando.app.Whisper.cancelar() } catch (_: Throwable) {} }; aoVoltar() },
+        aoVoltar = { if (tarefa.trabalhando) { tarefa.cancelar(); try { ai.editando.app.Whisper.parar() } catch (_: Throwable) {} }; aoVoltar() },
     ) {
         val u = uri
         if (u != null) when (tarefa.estado) {

@@ -79,7 +79,7 @@ private fun Projeto.mover(id: Int, passo: Int): Boolean {
 }
 
 /** Mostra na prévia o momento da cena (ou um pouco antes, para ver a transição entrar). */
-private fun Projeto.mostrar(id: Int, antes: Double = 0.0) {
+internal fun Projeto.mostrar(id: Int, antes: Double = 0.0) {
     val c = planoAtual?.cenas?.firstOrNull { it.midia.id == id } ?: return
     EstadoPrevia.irPara = (c.inicio - antes).coerceAtLeast(0.0)
 }
@@ -125,7 +125,7 @@ fun BotaoEditarSozinho(pr: Projeto, video: String) {
 
 /** As cenas em fila, como na linha do tempo: toque para ajustar, segure e arraste para trocar a ordem. */
 @Composable
-fun FaixaCenas(pr: Projeto, aoAdicionar: () -> Unit) {
+fun FaixaCenas(pr: Projeto, aoLegenda: (Int) -> Unit, aoAdicionar: () -> Unit) {
     if (pr.midias.isEmpty()) return
     val p = LocalPaleta.current
     var cena by remember { mutableStateOf<Int?>(null) }
@@ -190,7 +190,7 @@ fun FaixaCenas(pr: Projeto, aoAdicionar: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Outlined.Add, contentDescription = tr("Adicionar vídeos e fotos"), tint = p.roxoTexto, modifier = Modifier.size(26.dp)) }
         }
-        pr.midias.firstOrNull { it.id == cena }?.let { m -> Cartao(tr("Cena {0}", pr.midias.indexOf(m) + 1), { cena = null }) { EditorCena(pr, m) { cena = null } } }
+        pr.midias.firstOrNull { it.id == cena }?.let { m -> Cartao(tr("Cena {0}", pr.midias.indexOf(m) + 1), { cena = null }) { EditorCena(pr, m, aoLegenda) { cena = null } } }
         pr.midias.firstOrNull { it.id == troca }?.let { m ->
             val i = pr.midias.indexOf(m)
             if (i > 0) Cartao(tr("Da cena {0} para a {1}", i, i + 1), { troca = null }) {
@@ -219,7 +219,7 @@ private fun Cartao(titulo: String, aoFechar: () -> Unit, conteudo: @Composable (
 }
 
 @Composable
-private fun MiniaturaDe(m: Midia) {
+internal fun MiniaturaDe(m: Midia) {
     val ctx = LocalContext.current
     val b by produceState(UltimosQuadros.MINIATURAS.get(m.id), m.id) {
         if (value == null) value = withContext(Dispatchers.IO) { Juncao.miniatura(ctx, m)?.also { UltimosQuadros.guardarMiniatura(m.id, it) } }
@@ -228,7 +228,7 @@ private fun MiniaturaDe(m: Midia) {
 }
 
 @Composable
-private fun EditorCena(pr: Projeto, m: Midia, aoApagar: () -> Unit) {
+private fun EditorCena(pr: Projeto, m: Midia, aoLegenda: (Int) -> Unit, aoApagar: () -> Unit) {
     val i = pr.midias.indexOfFirst { it.id == m.id }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Acao(Icons.Outlined.ChevronLeft, tr("Antes"), i > 0, Modifier.weight(1f)) { pr.mover(m.id, -1) }
@@ -252,6 +252,14 @@ private fun EditorCena(pr: Projeto, m: Midia, aoApagar: () -> Unit) {
         RotuloPainel(tr("Movimento"))
         PilulasDe(MovimentoFoto.TODOS, m.movimento) { v -> pr.trocar(m.id) { it.copy(movimento = v) }; pr.mostrar(m.id) }
     } else CorteVideo(m) { a, b -> pr.trocar(m.id) { it.copy(inicio = a, fim = b) }; pr.mostrar(m.id) }
+    if (!m.foto && pr.midias.count { !it.foto } > 1) {
+        val l = pr.legendaDe(m)
+        LinhaSwitch(tr("Legenda neste vídeo"), null, l.legendas) { v -> pr.mudarLegenda(m.id) { it.copy(legendas = v) } }
+        if (l.legendas) {
+            AvisoSemFala(pr, m)
+            BotaoPainel(tr("Mudar a legenda deste vídeo")) { aoLegenda(m.id) }
+        }
+    }
     RotuloPainel(tr("Encaixe na tela"))
     Pilulas(
         listOf("auto" to tr("Automático"), "encher" to tr("Preencher"), "inteiro" to tr("Inteiro")), m.enquadrar,

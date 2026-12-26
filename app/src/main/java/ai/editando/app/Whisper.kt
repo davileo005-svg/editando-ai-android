@@ -108,25 +108,44 @@ object Whisper {
         }
     }
 
+    /** Alguém pediu para parar: vale também para os vídeos que ainda estão na fila. */
+    @Volatile private var pedidoParar = false
+
+    fun parar() {
+        pedidoParar = true
+        cancelar()
+    }
+
     fun transcreverPalavras(
         ctx: Context,
         audio16k: FloatArray,
         idioma: String,
-        preciso: Boolean,
+        @Suppress("UNUSED_PARAMETER") preciso: Boolean,
         aoBaixar: (Float) -> Unit,
         aoComecar: () -> Unit,
         corrigir: Boolean = false,
-    ): List<Palavra> {
-        val modelo = baixarModelo(ctx, preciso, aoBaixar)
+    ): List<Palavra> = abrir(ctx, aoBaixar, aoComecar).use { it.ouvir(audio16k, idioma, corrigir) }
+
+    /** Abre o reconhecimento uma vez só, para ouvir um ou vários vídeos em seguida. Feche no fim. */
+    fun abrir(ctx: Context, aoBaixar: (Float) -> Unit, aoComecar: () -> Unit = {}): Ouvido {
+        pedidoParar = false
+        val modelo = baixarModelo(ctx, true, aoBaixar)
         aoComecar()
         val c = carregar(modelo.absolutePath)
         if (c == 0L) {
             modelo.delete()
             throw IllegalStateException(tr("o arquivo de reconhecimento de voz estava corrompido, tente de novo"))
         }
-        try {
+        return Ouvido(c)
+    }
+
+    class Ouvido internal constructor(private val c: Long) : java.io.Closeable {
+        val parado: Boolean get() = pedidoParar
+
+        /** [comExemplo]: mostra ao reconhecimento uma frase bem escrita, para ele pontuar e acentuar igual. */
+        fun ouvir(audio16k: FloatArray, idioma: String, corrigir: Boolean, comExemplo: Boolean = true): List<Palavra> {
             val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
-            val prompt = when (idioma) {
+            val prompt = if (!comExemplo) "" else when (idioma) {
                 "pt" -> "Olá, tudo bem? Hoje eu vou te mostrar uma coisa muito importante."
                 "es" -> "Hola, ¿qué tal? Hoy te voy a mostrar algo muy importante."
                 "en" -> "Hey, how are you? Today I'm going to show you something really important."
@@ -145,8 +164,8 @@ object Whisper {
             }.toList().let { if (corrigir) corrigirTexto(it) else it }
                 // encaixa cada palavra onde a voz realmente está (legenda sincronizada)
                 .let { lista -> try { Sincronia.ajustar(lista, audio16k) } catch (_: Throwable) { lista } }
-        } finally {
-            liberar(c)
         }
+
+        override fun close() = liberar(c)
     }
 }

@@ -59,17 +59,15 @@ object VisuaisLegenda {
     }
 
     /** Troca o visual já com as letras no jeito dele. Depois a pessoa muda como quiser em "Letras maiúsculas". */
-    fun escolher(pr: Projeto, id: String) {
-        val vinha = caixaNatural(pr.visualLegenda)
-        pr.visualLegenda = id
+    fun escolher(l: AjusteLegenda, id: String, estilo: String): AjusteLegenda {
         val natural = caixaNatural(id)
-        if (natural != null) pr.caixaAlta = natural
-        else if (vinha != null) pr.caixaAlta = pr.estilo == "viral" || pr.estilo == "publicitario"
+        val caixa = natural ?: if (caixaNatural(l.visualLegenda) != null) estilo == "viral" || estilo == "publicitario" else l.caixaAlta
+        return l.copy(visualLegenda = id, caixaAlta = caixa)
     }
 
     /** A entrada de verdade quando a pessoa deixa em "Do estilo". */
-    fun entrada(pr: Projeto): String = if (pr.animacaoLegenda != "auto") pr.animacaoLegenda else when (pr.visualLegenda) {
-        "padrao" -> if (pr.estilo == "cinematografico" || pr.estilo == "clean") "surgir" else if (pr.estilo == "podcast") "subir" else "nenhuma"
+    fun entrada(l: AjusteLegenda, estilo: String): String = if (l.animacaoLegenda != "auto") l.animacaoLegenda else when (l.visualLegenda) {
+        "padrao" -> if (estilo == "cinematografico" || estilo == "clean") "surgir" else if (estilo == "podcast") "subir" else "nenhuma"
         "revista", "minimo", "cinema" -> "surgir"
         "fita", "balao" -> "pulo"
         else -> "nenhuma"

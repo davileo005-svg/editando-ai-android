@@ -13,6 +13,7 @@ object VisuaisLegenda {
         Escolha("revista", tr("Revista"), tr("As palavras comuns aparecem pequenas em itálico e a palavra principal da frase aparece enorme e colorida embaixo. Visual elegante, de revista.")),
         Escolha("fita", tr("Fita"), tr("Texto numa tira colorida, como a letra com fundo do Instagram e do TikTok.")),
         Escolha("marcador", tr("Marca-texto"), tr("Passa uma caneta marca-texto na palavra falada e nas palavras fortes.")),
+        Escolha("marcador_um", tr("Marca-texto só no principal"), tr("A caneta passa só na palavra mais importante de cada frase, na hora em que ela é falada. Bom para aula e explicação.")),
         Escolha("sublinhado", tr("Sublinhado"), tr("Um risco colorido cresce embaixo da palavra enquanto ela é falada.")),
         Escolha("neon", tr("Neon"), tr("Letras de letreiro aceso. A palavra falada brilha mais.")),
         Escolha("tresd", tr("3D"), tr("Letras com volume, que saltam da tela.")),
@@ -49,6 +50,22 @@ object VisuaisLegenda {
         "branco" to 0xFFFFFFFF.toInt(), "creme" to 0xFFFFF1D6.toInt(), "amarelo" to 0xFFFFE14D.toInt(), "limao" to 0xFFD7FF3A.toInt(),
         "rosa" to 0xFFFFB3D4.toInt(), "azul" to 0xFFBFE0FF.toInt(), "preto" to 0xFF111111.toInt(),
     )
+
+    /** Alguns visuais têm um jeito próprio de escrever: discreta em minúsculas, quadrinhos em maiúsculas. Nulo = tanto faz. */
+    fun caixaNatural(id: String): Boolean? = when (id) {
+        "minimo", "cinema", "balao", "maquina" -> false
+        "quadrinhos", "inclinada" -> true
+        else -> null
+    }
+
+    /** Troca o visual já com as letras no jeito dele. Depois a pessoa muda como quiser em "Letras maiúsculas". */
+    fun escolher(pr: Projeto, id: String) {
+        val vinha = caixaNatural(pr.visualLegenda)
+        pr.visualLegenda = id
+        val natural = caixaNatural(id)
+        if (natural != null) pr.caixaAlta = natural
+        else if (vinha != null) pr.caixaAlta = pr.estilo == "viral" || pr.estilo == "publicitario"
+    }
 
     /** A entrada de verdade quando a pessoa deixa em "Do estilo". */
     fun entrada(pr: Projeto): String = if (pr.animacaoLegenda != "auto") pr.animacaoLegenda else when (pr.visualLegenda) {

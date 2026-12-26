@@ -1,0 +1,197 @@
+{
+"Cores": {
+"en": "Colors",
+"es": "Colores",
+"fr": "Couleurs"
+},
+"Personalizadas": {
+"en": "Custom",
+"es": "Personalizados",
+"fr": "Personnalisées"
+},
+"Entrada e ritmo": {
+"en": "Entrance and rhythm",
+"es": "Entrada y ritmo",
+"fr": "Entrée et rythme"
+},
+"Palavras e emojis": {
+"en": "Words and emojis",
+"es": "Palabras y emojis",
+"fr": "Mots et emojis"
+},
+"{0} ligados": {
+"en": "{0} on",
+"es": "{0} activados",
+"fr": "{0} activés"
+},
+"Limpar a fala": {
+"en": "Clean up speech",
+"es": "Limpiar el habla",
+"fr": "Nettoyer la parole"
+},
+"Sons de efeito": {
+"en": "Sound effects",
+"es": "Sonidos de efecto",
+"fr": "Sons d'effet"
+},
+"Desligado": {
+"en": "Off",
+"es": "Desactivado",
+"fr": "Désactivé"
+},
+"Ligado": {
+"en": "On",
+"es": "Activado",
+"fr": "Activé"
+},
+"Limpar o som": {
+"en": "Clean up the sound",
+"es": "Limpiar el sonido",
+"fr": "Nettoyer le son"
+},
+"Mudar a voz": {
+"en": "Change the voice",
+"es": "Cambiar la voz",
+"fr": "Changer la voix"
+},
+"Ajustes finos": {
+"en": "Fine tuning",
+"es": "Ajustes finos",
+"fr": "Réglages fins"
+},
+"{0} mudados": {
+"en": "{0} changed",
+"es": "{0} cambiados",
+"fr": "{0} modifiés"
+},
+"Quando sobrar espaço": {
+"en": "When there is empty space",
+"es": "Cuando sobra espacio",
+"fr": "Quand il reste de l'espace"
+},
+"Minha logo": {
+"en": "My logo",
+"es": "Mi logo",
+"fr": "Mon logo"
+},
+"Sem logo": {
+"en": "No logo",
+"es": "Sin logo",
+"fr": "Sans logo"
+},
+"Colocada": {
+"en": "Added",
+"es": "Puesto",
+"fr": "Ajouté"
+},
+"Visual e cor": {
+"en": "Look and color",
+"es": "Aspecto y color",
+"fr": "Style et couleur"
+},
+"Tamanho e transparência": {
+"en": "Size and transparency",
+"es": "Tamaño y transparencia",
+"fr": "Taille et transparence"
+},
+"Marca-texto só no principal": {
+"en": "Highlighter on the key word",
+"es": "Marcador solo en lo principal",
+"fr": "Surligneur sur le mot clé"
+},
+"A caneta passa só na palavra mais importante de cada frase, na hora em que ela é falada. Bom para aula e explicação.": {
+"en": "The marker only goes over the most important word of each phrase, right when it is spoken. Good for lessons and explanations.",
+"es": "El marcador pasa solo por la palabra más importante de cada frase, justo cuando se dice. Bueno para clases y explicaciones.",
+"fr": "Le feutre passe seulement sur le mot le plus important de chaque phrase, au moment où il est dit. Bien pour les cours et explications."
+},
+"Sons em alta no TikTok": {
+"en": "Trending sounds on TikTok",
+"es": "Sonidos de moda en TikTok",
+"fr": "Sons tendance sur TikTok"
+},
+"Tocando: {0}. Por enquanto é a única deste estilo.": {
+"en": "Playing: {0}. For now it is the only one in this style.",
+"es": "Sonando: {0}. Por ahora es la única de este estilo.",
+"fr": "En lecture : {0}. Pour l'instant, c'est la seule de ce style."
+},
+"Usar uma música minha": {
+"en": "Use my own music",
+"es": "Usar una música mía",
+"fr": "Utiliser ma musique"
+},
+"Em uso": {
+"en": "In use",
+"es": "En uso",
+"fr": "Utilisée"
+},
+"Volume e começo": {
+"en": "Volume and start",
+"es": "Volumen y comienzo",
+"fr": "Volume et début"
+},
+"Igual às outras": {
+"en": "Same as the others",
+"es": "Igual a las otras",
+"fr": "Comme les autres"
+},
+"Usa a transição escolhida para todas as cenas.": {
+"en": "Uses the transition chosen for all scenes.",
+"es": "Usa la transición elegida para todas las escenas.",
+"fr": "Utilise la transition choisie pour toutes les scènes."
+},
+"Todas as fotos": {
+"en": "All photos",
+"es": "Todas las fotos",
+"fr": "Toutes les photos"
+},
+"Aproxima e afasta sem parar. Com música, acompanha a batida.": {
+"en": "Zooms in and out nonstop. With music, it follows the beat.",
+"es": "Acerca y aleja sin parar. Con música, sigue el ritmo.",
+"fr": "Zoome et dézoome sans arrêt. Avec de la musique, suit le rythme."
+},
+"Ideias de frase": {
+"en": "Phrase ideas",
+"es": "Ideas de frases",
+"fr": "Idées de phrases"
+},
+"Letra": {
+"en": "Lettering",
+"es": "Letra",
+"fr": "Lettres"
+},
+"Lugar e entrada": {
+"en": "Place and entrance",
+"es": "Lugar y entrada",
+"fr": "Place et entrée"
+},
+"Editar tudo": {
+"en": "Edit all",
+"es": "Editar todo",
+"fr": "Tout monter"
+},
+"Estilos": {
+"en": "Styles",
+"es": "Estilos",
+"fr": "Styles"
+},
+"Estilos de vídeo": {
+"en": "Video styles",
+"es": "Estilos de video",
+"fr": "Styles de vidéo"
+},
+"Um toque e o vídeo sai editado: estilo, cortes, legenda e música. Depois você muda o que quiser nas outras abas.": {
+"en": "One tap and the video comes out edited: style, cuts, captions and music. Then change whatever you want in the other tabs.",
+"es": "Un toque y el video sale editado: estilo, cortes, subtítulos y música. Después cambias lo que quieras en las otras pestañas.",
+"fr": "Un geste et la vidéo est montée : style, coupes, sous-titres et musique. Ensuite, changez ce que vous voulez dans les autres onglets."
+},
+"Trocar o vídeo": {
+"en": "Change the video",
+"es": "Cambiar el video",
+"fr": "Changer la vidéo"
+},
+"Começar com outros": {
+"en": "Start over with others",
+"es": "Empezar con otros",
+"fr": "Recommencer avec d'autres"
+}
+}

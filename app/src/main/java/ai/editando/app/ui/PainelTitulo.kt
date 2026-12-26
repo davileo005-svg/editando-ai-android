@@ -28,49 +28,52 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
-/** Quando aparece, quanto tempo fica, fonte, posição e fundo de um título. */
+/** Ideias de frase, quando aparece, letra, visual e lugar de um título: cada assunto na sua gaveta. */
 @Composable
-fun AjustesTitulo(cfg: ConfigTitulo, chamada: Boolean) {
-    if (chamada) {
-        LinhaSegundos(tr("Aparece antes do fim"), cfg.inicio, 1f..15f) { cfg.inicio = it; if (cfg.duracao > it) cfg.duracao = it }
-        LinhaSegundos(tr("Fica na tela por"), cfg.duracao, 0.5f..maxOf(0.5f, cfg.inicio)) { cfg.duracao = it }
-        Explicacao(tr("A chamada aparece {0} antes do vídeo acabar e some depois de {1}.", seg(cfg.inicio), seg(cfg.duracao)))
-    } else {
-        LinhaSegundos(tr("Aparece no segundo"), cfg.inicio, 0f..15f) { cfg.inicio = it }
-        LinhaSegundos(tr("Fica na tela por"), cfg.duracao, 0.5f..15f) { cfg.duracao = it }
-        Explicacao(tr("O título aparece em {0} e some em {1}.", seg(cfg.inicio), seg(cfg.inicio + cfg.duracao)))
+fun AjustesTitulo(cfg: ConfigTitulo, chamada: Boolean, ideias: @Composable () -> Unit) {
+    val g = lembrarGavetas()
+    Gaveta(g, tr("Ideias de frase")) { ideias() }
+    Gaveta(g, tr("Visual"), nomeDe(CoresTitulo.FUNDOS, cfg.fundo)) {
+        CartoesDe(CoresTitulo.FUNDOS, cfg.fundo, 118.dp, 68.dp, { cfg.fundo = it }) { o ->
+            Amostra("tit|${o.id}|${cfg.corFundo}|${cfg.corTexto}|${cfg.opacidade.toInt() / 10}|${cfg.fonte}|${FontesLegenda.pronta(cfg.fonte)}") { Amostras.titulo(o.id, cfg) }
+        }
+        if (cfg.fundo != "nenhum") {
+            RotuloPainel(if (cfg.fundo in CoresTitulo.COM_CAIXA) tr("Cor do fundo") else tr("Cor do detalhe"))
+            BolinhasCor(CoresTitulo.FUNDO, cfg.corFundo) { cfg.corFundo = it }
+            if (cfg.fundo in CoresTitulo.COM_CAIXA) LinhaSlider(tr("Força do fundo"), cfg.opacidade, { cfg.opacidade = it }, 15f..100f)
+        }
+        RotuloPainel(tr("Cor do texto"))
+        BolinhasCor(CoresTitulo.TEXTO, cfg.corTexto) { cfg.corTexto = it }
+        if (cfg.corTexto == "auto") Explicacao(tr("Automática: branco ou preto, o que der para ler melhor em cima do fundo."))
     }
-
-    RotuloPainel(tr("Fonte"))
-    Pilulas(
-        FontesLegenda.OPCOES.map { it.id to (if (it.id == "padrao") tr("Padrão") else it.nome) },
-        cfg.fonte,
-        explicacoes = FontesLegenda.OPCOES.associate {
-            it.id to (if (it.id == "padrao") tr("A fonte grossa padrão dos títulos.") else it.explicacao)
-        },
-    ) { cfg.fonte = it }
-
-    LinhaSlider(tr("Tamanho"), cfg.tamanho, { cfg.tamanho = it }, 60f..200f)
-    LinhaSwitch(tr("Letras maiúsculas"), null, cfg.maiusculas) { cfg.maiusculas = it }
-
-    RotuloPainel(tr("Visual"))
-    CartoesDe(CoresTitulo.FUNDOS, cfg.fundo, 118.dp, 68.dp, { cfg.fundo = it }) { o ->
-        Amostra("tit|${o.id}|${cfg.corFundo}|${cfg.corTexto}|${cfg.opacidade.toInt() / 10}|${cfg.fonte}|${FontesLegenda.pronta(cfg.fonte)}") { Amostras.titulo(o.id, cfg) }
+    Gaveta(g, tr("Letra"), FontesLegenda.OPCOES.firstOrNull { it.id == cfg.fonte }?.let { if (it.id == "padrao") tr("Padrão") else it.nome } ?: "") {
+        Pilulas(
+            FontesLegenda.OPCOES.map { it.id to (if (it.id == "padrao") tr("Padrão") else it.nome) },
+            cfg.fonte,
+            explicacoes = FontesLegenda.OPCOES.associate {
+                it.id to (if (it.id == "padrao") tr("A fonte grossa padrão dos títulos.") else it.explicacao)
+            },
+        ) { cfg.fonte = it }
+        LinhaSlider(tr("Tamanho"), cfg.tamanho, { cfg.tamanho = it }, 60f..200f)
+        LinhaSwitch(tr("Letras maiúsculas"), null, cfg.maiusculas) { cfg.maiusculas = it }
     }
-    if (cfg.fundo != "nenhum") {
-        RotuloPainel(if (cfg.fundo in CoresTitulo.COM_CAIXA) tr("Cor do fundo") else tr("Cor do detalhe"))
-        BolinhasCor(CoresTitulo.FUNDO, cfg.corFundo) { cfg.corFundo = it }
-        if (cfg.fundo in CoresTitulo.COM_CAIXA) LinhaSlider(tr("Força do fundo"), cfg.opacidade, { cfg.opacidade = it }, 15f..100f)
+    Gaveta(g, tr("Lugar e entrada"), nomeDe(CoresTitulo.POSICOES, cfg.posicao)) {
+        RotuloPainel(tr("Posição"))
+        PilulasDe(CoresTitulo.POSICOES, cfg.posicao) { cfg.posicao = it }
+        RotuloPainel(tr("Como aparece"))
+        PilulasDe(CoresTitulo.ANIMACOES, cfg.animacao) { cfg.animacao = it }
     }
-
-    RotuloPainel(tr("Cor do texto"))
-    BolinhasCor(CoresTitulo.TEXTO, cfg.corTexto) { cfg.corTexto = it }
-    if (cfg.corTexto == "auto") Explicacao(tr("Automática: branco ou preto, o que der para ler melhor em cima do fundo."))
-
-    RotuloPainel(tr("Como aparece"))
-    PilulasDe(CoresTitulo.ANIMACOES, cfg.animacao) { cfg.animacao = it }
-    RotuloPainel(tr("Posição"))
-    PilulasDe(CoresTitulo.POSICOES, cfg.posicao) { cfg.posicao = it }
+    Gaveta(g, tr("Tempo na tela"), seg(cfg.duracao)) {
+        if (chamada) {
+            LinhaSegundos(tr("Aparece antes do fim"), cfg.inicio, 1f..15f) { cfg.inicio = it; if (cfg.duracao > it) cfg.duracao = it }
+            LinhaSegundos(tr("Fica na tela por"), cfg.duracao, 0.5f..maxOf(0.5f, cfg.inicio)) { cfg.duracao = it }
+            Explicacao(tr("A chamada aparece {0} antes do vídeo acabar e some depois de {1}.", seg(cfg.inicio), seg(cfg.duracao)))
+        } else {
+            LinhaSegundos(tr("Aparece no segundo"), cfg.inicio, 0f..15f) { cfg.inicio = it }
+            LinhaSegundos(tr("Fica na tela por"), cfg.duracao, 0.5f..15f) { cfg.duracao = it }
+            Explicacao(tr("O título aparece em {0} e some em {1}.", seg(cfg.inicio), seg(cfg.inicio + cfg.duracao)))
+        }
+    }
 }
 
 private fun seg(v: Float): String {

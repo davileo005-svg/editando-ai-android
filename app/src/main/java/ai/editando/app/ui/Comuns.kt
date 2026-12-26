@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -194,7 +193,7 @@ fun LinhaSegmentos(
     }
 }
 
-/** Caixinha que explica a opção escolhida (aparece logo embaixo das opções). */
+/** Uma frase curta que explica a opção escolhida (aparece logo embaixo das opções). */
 @Composable
 fun Explicacao(texto: String?) {
     if (texto.isNullOrBlank()) return
@@ -202,24 +201,8 @@ fun Explicacao(texto: String?) {
     androidx.compose.animation.AnimatedContent(
         targetState = texto,
         label = "explicacao",
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-    ) { t ->
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(p.roxoClaro)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-        ) {
-            androidx.compose.material3.Icon(
-                Icons.Outlined.Info,
-                contentDescription = null,
-                tint = p.roxoTexto,
-                modifier = Modifier.padding(end = 8.dp, top = 1.dp).size(18.dp),
-            )
-            Text(t, color = p.texto, fontSize = 13.sp, lineHeight = 18.sp)
-        }
-    }
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
+    ) { t -> Text(t, color = p.textoSuave, fontSize = 13.sp, lineHeight = 18.sp) }
 }
 
 @Composable

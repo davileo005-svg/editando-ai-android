@@ -141,7 +141,7 @@ object Combinacoes {
             som("Dançante", 16f)
         },
         Combinacao("aula", tr("Aula"), tr("Marca-texto só na palavra importante, frase calma e barra de progresso. Para dica, tutorial e explicação."), "podcast", tr("anote esta DICA")) {
-            visualLegenda = "marcador"; corDestaque = "manteiga"; fonteLegenda = "poppins"; palavrasPorVez = "4"; caixaAlta = false; intensidadeCortes = "normal"; respiroCortes = 60f
+            visualLegenda = "marcador_um"; corDestaque = "manteiga"; fonteLegenda = "poppins"; palavrasPorVez = "4"; caixaAlta = false; intensidadeCortes = "normal"; respiroCortes = 60f
             tipoZoom = "editor"; intensidadeZoom = "suave"; barraProgresso = "baixo"; filtro = "estudio"; intensidadeFiltro = 45f; vinheta = 0f
             sfx = true; kitSons = "estalos"; quantidadeSfx = "pouco"; volumeSfx = 50f
             configTitulo.usar(fonte = "poppins", fundo = "caixa", corFundo = "amarelo", corTexto = "preto", animacao = "subir", maiusculas = false, tamanho = 110f)

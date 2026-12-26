@@ -38,6 +38,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.MutableState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.Icons
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +69,40 @@ internal fun RotuloPainel(texto: String) {
         modifier = Modifier.padding(top = 8.dp),
     )
 }
+
+/**
+ * Uma gaveta: mostra só o nome e o que está escolhido agora; as opções aparecem quando a pessoa toca.
+ * [aberta] guarda qual está aberta no painel, então abrir uma fecha a outra.
+ */
+@Composable
+fun Gaveta(aberta: MutableState<String>, titulo: String, agora: String = "", conteudo: @Composable () -> Unit) {
+    val p = LocalPaleta.current
+    val abriu = aberta.value == titulo
+    val giro by animateFloatAsState(if (abriu) 180f else 0f, label = "gaveta")
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { aberta.value = if (abriu) "" else titulo }.padding(vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(titulo, color = p.texto, fontSize = 15.sp, fontWeight = if (abriu) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+            Text(
+                if (abriu) "" else agora, color = p.textoSuave, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f).padding(start = 14.dp, end = 6.dp),
+            )
+            Icon(Icons.Outlined.ExpandMore, contentDescription = if (abriu) tr("Fechar") else tr("Abrir"), tint = p.textoSuave, modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = giro })
+        }
+        AnimatedVisibility(visible = abriu) { Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) { conteudo() } }
+        HorizontalDivider(color = p.borda)
+    }
+}
+
+/** Qual gaveta do painel está aberta (nenhuma, no começo). */
+@Composable
+fun lembrarGavetas(): MutableState<String> = remember { mutableStateOf("") }
+
+internal fun simNao(v: Boolean) = if (v) tr("Ligado") else tr("Desligado")
+internal fun porcento(v: Float) = "${v.roundToInt()}%"
+internal fun nomeDe(l: List<Escolha>, id: String) = l.firstOrNull { it.id == id }?.nome ?: ""
 
 /** Pílulas de uma lista de opções, com a explicação da escolhida embaixo. */
 @Composable
@@ -131,7 +174,7 @@ object Amostras {
         pr.corDestaque = de.corDestaque
         pr.corTextoLegenda = de.corTextoLegenda
         pr.fonteLegenda = de.fonteLegenda
-        pr.caixaAlta = de.caixaAlta
+        pr.caixaAlta = if (id == de.visualLegenda) de.caixaAlta else VisuaisLegenda.caixaNatural(id) ?: de.caixaAlta
         pr.posicaoLegenda = "meio"
         pr.tamanhoLegenda = if (id == "empilhada") "p" else "m"
         pr.marca = false

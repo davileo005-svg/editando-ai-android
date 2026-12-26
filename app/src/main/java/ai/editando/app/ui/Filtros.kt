@@ -126,9 +126,11 @@ object Filtros {
     fun porId(id: String) = TODOS.firstOrNull { it.id == id } ?: TODOS[0]
 
     /** Tudo o que a aba Cor faz: correção automática, filtro e os ajustes na mão. */
-    fun conta(pr: Projeto): ContaCor {
+    /** [luz]: o que a correção automática mediu neste vídeo (ver [LuzAuto]). */
+    fun conta(pr: Projeto, luz: FloatArray? = null): ContaCor {
         val c = ContaCor()
         if (pr.corAuto) {
+            if (luz != null && luz.size >= 4) { c.ganho(luz[0], luz[1], luz[2]); c.somar(luz[3], luz[3], luz[3]) }
             c.contraste(0.03f)
             c.saturar(1.03f)
         }

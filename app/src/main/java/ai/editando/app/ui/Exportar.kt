@@ -60,7 +60,6 @@ import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.GaussianBlurWithFrameOverlaid
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
-import androidx.media3.effect.RgbAdjustment
 import androidx.media3.effect.SpeedChangeEffect
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
@@ -175,9 +174,8 @@ private fun tamanhoSaida(formato: String, base: Int): Pair<Int, Int> = when (for
 
 private fun efeitosDeCor(pr: Projeto, balanco: FloatArray?): List<Effect> {
     val l = mutableListOf<Effect>()
-    // Tira o tom que a luz deu ao vídeo (ex.: lilás de LED) antes de qualquer filtro.
-    if (pr.corAuto && balanco != null) l += RgbAdjustment.Builder().setRedScale(balanco[0]).setGreenScale(balanco[1]).setBlueScale(balanco[2]).build()
-    val conta = Filtros.conta(pr)
+    // a correção automática (tom da luz e claridade) entra antes do filtro, na mesma conta da prévia
+    val conta = Filtros.conta(pr, balanco)
     if (!conta.igual()) l += conta.exportar()
     return l
 }
@@ -387,9 +385,10 @@ class Exportacao(private val ctx: Context) {
         }
         if (pr.midias.isNotEmpty()) duracaoMs = maxOf(duracaoMs, (Juncao.duracao(pr.midias) * 1000).toLong())
         val velocidade = pr.velocidade.toFloatOrNull() ?: 1f
+        Musicas.medirImportada(ctx, pr)
         Musicas.sortear(ctx, pr)
         val usaTexto = pr.legendas || pr.cortarPausas || pr.tirarMuletas || pr.tirarVicios || pr.tirarRepeticoes || pr.zoom ||
-            pr.graficos || pr.motion || (pr.titulo && pr.textoTitulo.isBlank()) || (pr.sfx && (pr.sfxTransicoes || pr.sfxCliques))
+            pr.graficos || pr.motion || (pr.titulo && pr.textoTitulo.isBlank()) || (pr.sfx && (pr.sfxTransicoes || pr.sfxCliques)) || pr.midias.isNotEmpty()
         val usaAudio = usaTexto || pr.nivelarVolume || pr.reduzirRuido || pr.removerEco || (pr.musica && pr.abaixarMusica)
 
         mudar(tr("Lendo o áudio do vídeo"))
@@ -437,20 +436,22 @@ class Exportacao(private val ctx: Context) {
         val piso = if (audio.isNotEmpty()) Audio.pisoRuido(audio, 16000) else 0.005f
         mudar(tr("Tratando o áudio"))
         var vozNaFaixa = false
+        fun somar(taxa: Int): File? = montarSons(pr, plano, frases, destaques, titulo, uri, ganho, piso, velocidade, cenas, taxa) { vozNaFaixa = it }
         val sons = try {
-            montarSons(pr, plano, frases, destaques, titulo, uri, ganho, piso, velocidade, cenas) { vozNaFaixa = it }
+            somar(44100)
         } catch (_: Throwable) {
             vozNaFaixa = false
-            null
+            // celular com pouca memória: tenta de novo mais leve antes de desistir
+            try { System.gc(); somar(24000) } catch (e: Throwable) {
+                vozNaFaixa = false
+                // com várias mídias não existe som original para usar no lugar: melhor avisar do que entregar um vídeo mudo
+                if (pr.midias.any { !it.foto && !it.mudo } || pr.musica) throw e
+                null
+            }
         }
-        val balancoGuardado = pr.cacheBalanco
         val varias = pr.midias.isNotEmpty()
-        val balancos = if (!varias || !pr.corAuto) emptyMap() else pr.midias.associate { m ->
-            m.id to pr.balancosMidia.getOrPut(m.uri) { if (m.foto) medirFoto(m.uri) else medirBalanco(Uri.parse(m.uri), (m.dur * 1000).toLong()) }
-        }
-        val balanco = if (!pr.corAuto || varias) null
-        else if (balancoGuardado != null && balancoGuardado.first == video) balancoGuardado.second
-        else medirBalanco(uri, duracaoMs).also { pr.cacheBalanco = video to it }
+        val balancos = if (!varias || !pr.corAuto) emptyMap() else pr.midias.associate { m -> m.id to LuzAuto.medir(ctx, pr, m.uri, m.foto, (m.dur * 1000).toLong()) }
+        val balanco = if (!pr.corAuto || varias) null else LuzAuto.medir(ctx, pr, video, false, duracaoMs)
         // Câmera que segue o rosto (zoom no rosto e reenquadramento do vídeo deitado)
         val rosto = if (pr.seguirRosto || pr.fundoFormato == "rosto") {
             try {
@@ -469,59 +470,38 @@ class Exportacao(private val ctx: Context) {
         return Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, sons, balanco, vozNaFaixa && sons != null, rosto, balancos)
     }
 
-    /** Efeitos sonoros e música numa faixa só, do tamanho do vídeo final. */
-    /** Olha 5 quadros do vídeo e mede o tom da luz para o balanço de branco. */
-    private fun medirBalanco(uri: Uri, duracaoMs: Long): FloatArray? = try {
-        val r = MediaMetadataRetriever()
-        try {
-            r.setDataSource(ctx, uri)
-            val todos = ArrayList<Int>()
-            for (k in 1..5) {
-                val t = duracaoMs * 1000L * k / 6
-                val q = r.getFrameAtTime(t, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: continue
-                val p = android.graphics.Bitmap.createScaledBitmap(q, 64, (64f * q.height / q.width).toInt().coerceAtLeast(16), true)
-                val px = IntArray(p.width * p.height)
-                p.getPixels(px, 0, p.width, 0, 0, p.width, p.height)
-                px.forEach { todos += it }
-                if (p !== q) p.recycle()
-                q.recycle()
-            }
-            if (todos.isEmpty()) null else CorDsp.balanco(todos.toIntArray())
-        } finally {
-            r.release()
-        }
-    } catch (_: Throwable) {
-        null
-    }
-
-    private fun medirFoto(uri: String): FloatArray? = try {
-        Juncao.foto(uri, 64)?.let { b ->
-            val px = IntArray(b.width * b.height)
-            b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
-            CorDsp.balanco(px)
-        }
-    } catch (_: Throwable) {
-        null
-    }
-
     /** Voz, efeitos sonoros e música numa faixa só, já cortada e acelerada, do tamanho do vídeo final. */
     private fun montarSons(
         pr: Projeto, plano: Plano, frases: List<Frase>, destaques: List<Destaque>, titulo: String,
-        uri: Uri, ganho: Float, piso: Float, velocidade: Float, cenas: List<Cena>, temVoz: (Boolean) -> Unit,
+        uri: Uri, ganho: Float, piso: Float, velocidade: Float, cenas: List<Cena>, taxa: Int, temVoz: (Boolean) -> Unit,
     ): File? {
-        val taxa = 44100
         val dur = plano.duracaoSaida
         val mix = Mixagem(taxa, dur)
         // A voz é tratada aqui, amostra por amostra: transição suave nos cortes, limpeza,
         // aceleração sem mudar o tom e limitador no final (sem fritar, sem estalar).
-        val bruto = if (pr.midias.isNotEmpty()) Juncao.audio(ctx, pr, taxa)
+        val bruto = if (pr.midias.isNotEmpty()) Juncao.audio(ctx, pr, taxa, uri)
         else try { Audio.deUri(ctx, uri, taxa) } catch (_: Exception) { FloatArray(0) }
         if (bruto.size > taxa / 10) {
             val tr = plano.trechos
             val voz = VozDsp.juntar(
                 bruto, taxa, DoubleArray(tr.size) { tr[it].inicio }, DoubleArray(tr.size) { tr[it].fim },
             )
-            if (pr.volumeVoz > 0f) mix.somar(Vozes.tratar(pr, voz, taxa, ganho, piso, velocidade), 0.0, pr.volumeVoz / 100f)
+            if (pr.volumeVoz <= 0f) mix.somar(FloatArray(1), 0.0, 0f) // voz em 0%: a faixa existe, calada, no lugar do som gravado
+            else if (plano.cenas.none { it.midia.foto } || velocidade == 1f) mix.somar(Vozes.tratar(pr, voz, taxa, ganho, piso, velocidade), 0.0, pr.volumeVoz / 100f)
+            else {
+                // foto não acelera: trata cada pedaço de vídeo separado e põe no lugar dele
+                var de = 0
+                while (de < tr.size) {
+                    var ate = de
+                    val foto = plano.midias[tr[de].midia].foto
+                    while (ate + 1 < tr.size && plano.midias[tr[ate + 1].midia].foto == foto) ate++
+                    if (!foto) {
+                        val v = VozDsp.juntar(bruto, taxa, DoubleArray(ate - de + 1) { tr[de + it].inicio }, DoubleArray(ate - de + 1) { tr[de + it].fim })
+                        mix.somar(Vozes.tratar(pr, v, taxa, ganho, piso, velocidade), plano.comeco(de), pr.volumeVoz / 100f)
+                    }
+                    de = ate + 1
+                }
+            }
             temVoz(true)
         }
         if (pr.sfx) {
@@ -550,9 +530,11 @@ class Exportacao(private val ctx: Context) {
                     mix.somar(som(sons[k++ % sons.size]), maxOf(0.0, x.t - 0.08), vol * 0.55f)
                     ultimo = x.t
                 }
-                if (k == 0) for (i in 1 until frases.size) {
-                    val t = frases[i].inicio
-                    if ((i % 2 == 0 || vao < 2) && t - ultimo >= vao && t > 3.2) {
+                // sem transição escolhida, o som vai nos cortes (e, num vídeo sem cortes, no começo de algumas frases)
+                val cortes = Transicoes.emendas(plano, 0.5).filter { t -> plano.cenas.none { kotlin.math.abs(it.inicio - t) < 0.5 } }
+                val lugares = if (cortes.isNotEmpty()) cortes else frases.map { it.inicio }.filterIndexed { i, _ -> i > 0 && (i % 2 == 0 || vao < 2) }
+                if (k == 0 && Transicoes.doProjeto(pr, plano).isEmpty()) for (t in lugares) {
+                    if (t - ultimo >= vao && t > 2.0) {
                         mix.somar(som(sons[k % sons.size]), maxOf(0.0, t - 0.12), vol * 0.55f)
                         ultimo = t
                         k++
@@ -712,7 +694,7 @@ class Exportacao(private val ctx: Context) {
             val trechos = p.plano.trechos
             val itens = if (varias) trechos.mapIndexed { i, tr ->
                 val m = p.plano.midias[tr.midia]
-                val b = if (m.foto) MediaItem.Builder().setUri(Uri.parse(m.uri)).setImageDurationMs(Math.round((tr.fim - tr.inicio) * 1000 / velocidade).coerceAtLeast(40))
+                val b = if (m.foto) MediaItem.Builder().setUri(Uri.parse(m.uri)).setImageDurationMs(Math.round((tr.fim - tr.inicio) * 1000 / p.plano.vel(i)).coerceAtLeast(40))
                 else MediaItem.Builder().setUri(Uri.parse(m.uri)).setClippingConfiguration(
                     MediaItem.ClippingConfiguration.Builder()
                         .setStartPositionMs(((tr.inicio - m.offset) * 1000).toLong().coerceAtLeast(0))
@@ -785,7 +767,7 @@ class Exportacao(private val ctx: Context) {
                             }
                         }
                         // O som só sai na última tentativa e só se o erro foi nele: vídeo sem a voz tratada é pior.
-                        val semSom = degrau == 3 && p.sons != null && exportException.errorCode in 6000..6999
+                        val semSom = degrau == 3 && p.sons != null && p.plano.cenas.isEmpty() && exportException.errorCode in 6000..6999
                         remontar(pr, prefs, if (semSom) p.semSons() else p)
                     }
                 })
@@ -821,6 +803,12 @@ class Exportacao(private val ctx: Context) {
         }
         refeito = true
         val somSumiu = p.sons != null && !Saidas.existe(p.sons)
+        if (somSumiu && p.plano.cenas.isNotEmpty()) {
+            // sem o som montado, o vídeo com várias cenas sairia mudo: prepara tudo de novo
+            iniciado = false
+            iniciar(pr, videoOriginal, prefs, mesmoAssim = true)
+            return
+        }
         montar(pr, prefs, if (somSumiu) p.semSons() else p)
     }
 

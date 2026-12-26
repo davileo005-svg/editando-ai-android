@@ -73,7 +73,7 @@ object Musicas {
             ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
         } catch (_: Exception) { null }
         val certo = tmp.renameTo(importada(ctx))
-        if (certo) prefs(ctx).edit().putString("nome_importada", (nome ?: "").substringBeforeLast('.')).apply()
+        if (certo) prefs(ctx).edit().putString("nome_importada", (nome ?: "").substringBeforeLast('.')).remove("bpm_importada").remove("batida_importada").apply()
         certo
     } catch (_: Exception) {
         false
@@ -90,7 +90,13 @@ object Musicas {
      * no vídeo. [outra] troca por uma diferente.
      */
     fun sortear(ctx: Context, pr: Projeto, outra: Boolean = false) {
-        if (!pr.musica || pr.faixaMusica == "importada") { if (pr.bpmMusica != 0f) pr.bpmMusica = 0f; return }
+        if (!pr.musica || pr.faixaMusica == "importada") {
+            val b = if (pr.musica) prefs(ctx).getFloat("bpm_importada", 0f) else 0f
+            val f = if (b > 0f) Compasso.fase(b.toDouble(), prefs(ctx).getFloat("batida_importada", 0f).toDouble(), pr.inicioMusica.coerceAtLeast(0f).toDouble()) else 0f
+            if (pr.bpmMusica != b) pr.bpmMusica = b
+            if (pr.faseMusica != f) pr.faseMusica = f
+            return
+        }
         if (Faixas.porId(ctx, pr.faixaMusica) == null) {
             val l = doClima(ctx, pr.climaMusica)
             if (outra || l.none { it.id == pr.faixaSorteada }) {
@@ -103,6 +109,16 @@ object Musicas {
         }
         val b = faixa(ctx, pr)?.bpm?.toFloat() ?: 0f
         if (b != pr.bpmMusica) pr.bpmMusica = b
+        // as músicas do app começam, na melhor parte, bem em cima da batida; em outro começo, calcula onde ela cai
+        val fase = faixa(ctx, pr)?.takeIf { b > 0f }?.let { Compasso.fase(b.toDouble(), it.inicio, comeco(it, pr)) } ?: 0f
+        if (fase != pr.faseMusica) pr.faseMusica = fase
+    }
+
+    /** Descobre o ritmo da música do celular uma vez só. Rodar fora da tela principal. */
+    fun medirImportada(ctx: Context, pr: Projeto) {
+        if (!pr.musica || pr.faixaMusica != "importada" || prefs(ctx).contains("bpm_importada")) return
+        val r = try { Compasso.achar(Audio.deArquivo(importada(ctx), 11025), 11025) } catch (_: Throwable) { null }
+        prefs(ctx).edit().putFloat("bpm_importada", r?.first?.toFloat() ?: 0f).putFloat("batida_importada", r?.second?.toFloat() ?: 0f).apply()
     }
 
     fun comeco(f: Faixa, pr: Projeto): Double = if (pr.inicioMusica < 0) f.inicio else pr.inicioMusica.toDouble().coerceIn(0.0, maxOf(0.0, f.dur - 8))
@@ -181,8 +197,9 @@ fun PainelMusica(pr: Projeto) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     LinhaSwitch(tr("Música de fundo"), tr("Gravadas por artistas de verdade e livres para postar"), pr.musica) { pr.musica = it; pr.musicaDoEstilo = false }
+    val g = lembrarGavetas()
     if (!pr.musica) {
-        CartaoSomEmAlta()
+        Gaveta(g, tr("Sons em alta no TikTok")) { CartaoSomEmAlta() }
         return
     }
 
@@ -192,7 +209,7 @@ fun PainelMusica(pr: Projeto) {
     var tocando by remember { mutableStateOf("") }      // id que está tocando
     var carregando by remember { mutableStateOf("") }   // id que está baixando
     var aviso by remember { mutableStateOf("") }
-    var mostrar by remember(pr.climaMusica) { mutableStateOf(8) }
+    var mostrar by remember(pr.climaMusica) { mutableStateOf(3) }
     fun parar() {
         try { tocador?.release() } catch (_: Exception) {}
         tocador = null
@@ -247,7 +264,6 @@ fun PainelMusica(pr: Projeto) {
     }
 
     val climas = remember { listOf("todas" to tr("Todas")) + Musicas.climas(ctx).map { it to tr(it) } }
-    RotuloPainel(tr("Estilo da música"))
     Pilulas(climas, if (climas.any { it.first == pr.climaMusica }) pr.climaMusica else "todas") {
         pr.climaMusica = it
         if (pr.faixaMusica != "importada") pr.faixaMusica = "auto"
@@ -259,7 +275,7 @@ fun PainelMusica(pr: Projeto) {
     DisposableEffect(Unit) { onDispose { EstadoPrevia.calar = false } }
     val sorteada = if (pr.faixaMusica == "auto") Faixas.porId(ctx, pr.faixaSorteada) else null
     LinhaFaixa(
-        tr("Surpresa"), if (sorteada != null) tr("Tocando: {0}. Toque para trocar.", sorteada.nome) else tr("O app escolhe uma deste estilo, sem repetir a última"), pr.faixaMusica == "auto", null,
+        tr("Surpresa"), if (sorteada != null) (if (Musicas.doClima(ctx, pr.climaMusica).size > 1) tr("Tocando: {0}. Toque para trocar.", sorteada.nome) else tr("Tocando: {0}. Por enquanto é a única deste estilo.", sorteada.nome)) else tr("O app escolhe uma deste estilo, sem repetir a última"), pr.faixaMusica == "auto", null,
         { pr.faixaMusica = "auto"; pr.inicioMusica = -1f; pr.musicaDoEstilo = false; Musicas.sortear(ctx, pr, outra = true); parar() }, {},
     )
     if (temImportada) {
@@ -286,13 +302,11 @@ fun PainelMusica(pr: Projeto) {
     }
     if (aviso.isNotEmpty()) Text(aviso, color = p.textoSuave, fontSize = 13.sp)
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Gaveta(g, tr("Usar uma música minha"), if (pr.faixaMusica == "importada") tr("Em uso") else "") { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         TextButton(onClick = { importar.launch("audio/*") }) { Text(tr("Música do celular"), color = p.roxoTexto) }
         TextButton(onClick = { importar.launch("video/*") }) { Text(tr("Som de um vídeo"), color = p.roxoTexto) }
-    }
-    CartaoSomEmAlta()
-
-    Divisor()
+    } }
+    Gaveta(g, tr("Volume e começo"), porcento(pr.volumeMusica)) {
     val escolhida = remember(pr.faixaMusica) { Faixas.porId(ctx, pr.faixaMusica) }
     if (escolhida != null && escolhida.dur > 20) {
         val agora = Musicas.comeco(escolhida, pr).toFloat()
@@ -304,6 +318,8 @@ fun PainelMusica(pr: Projeto) {
     if (pr.midias.size > 1) LinhaSwitch(tr("Trocar de cena na batida"), tr("As fotos e os vídeos sem fala mudam junto com a música"), pr.naBatida) { pr.naBatida = it }
     LinhaSlider(tr("Volume da música"), pr.volumeMusica, { pr.volumeMusica = it })
     LinhaSwitch(tr("Abaixar quando falar"), tr("A música fica baixinha enquanto você fala"), pr.abaixarMusica) { pr.abaixarMusica = it }
+    }
+    Gaveta(g, tr("Sons em alta no TikTok")) { CartaoSomEmAlta() }
 }
 
 /** Os hits do TikTok têm dono: só dá para usar dentro do próprio TikTok ou Instagram. Aqui explica como. */

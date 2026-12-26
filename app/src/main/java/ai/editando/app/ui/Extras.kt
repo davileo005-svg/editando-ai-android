@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.requiredSize
@@ -502,8 +501,15 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         val usado = if (projeto.midias.isEmpty()) duracao else projeto.midias.sumOf { it.usado }
         if (duracao > 0) projeto.resumoCortes = Triple((montagem.plano.trechos.size - 1 - (montagem.plano.cenas.size - 1).coerceAtLeast(0)).coerceAtLeast(0), usado, montagem.plano.duracaoSaida)
     }
-    val corFiltro = remember(projeto.filtro, projeto.intensidadeFiltro, projeto.corAuto, projeto.brilho, projeto.contraste, projeto.saturacao, projeto.temperatura, projeto.desbotado) {
-        android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(Filtros.conta(projeto).android()) }
+    // mede a luz por trás; quando termina, a prévia já aparece corrigida
+    LaunchedEffect(video, projeto.midias.size, projeto.corAuto) {
+        if (!projeto.corAuto) return@LaunchedEffect
+        delay(400)
+        withContext(Dispatchers.IO) {
+            if (projeto.midias.isEmpty()) LuzAuto.medir(ctx, projeto, video, false, (duracao.coerceAtLeast(1.0) * 1000).toLong())
+            else projeto.midias.forEach { LuzAuto.medir(ctx, projeto, it.uri, it.foto, (it.dur * 1000).toLong()) }
+        }
+        projeto.luzPronta++
     }
     // um quadro bem pequeno, esticado, faz as vezes do fundo borrado
     val borrao by produceState<Bitmap?>(null, video) {
@@ -545,6 +551,9 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
     // com várias mídias: qual pedaço está tocando e qual cena aparece
     var pedacoAtual by remember(video) { mutableStateOf(0) }
     var cenaAtual by remember(video) { mutableStateOf<CenaPlano?>(null) }
+    val corFiltro = remember(projeto.filtro, projeto.intensidadeFiltro, projeto.corAuto, projeto.brilho, projeto.contraste, projeto.saturacao, projeto.temperatura, projeto.desbotado, projeto.luzPronta, cenaAtual?.midia?.uri) {
+        android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(Filtros.conta(projeto, LuzAuto.de(projeto, cenaAtual?.midia?.uri ?: projeto.midias.firstOrNull()?.uri ?: video)).android()) }
+    }
     val montagemAtual by rememberUpdatedState(montagem)
     val mudoAtual by rememberUpdatedState(mudo)
     val velAtual by rememberUpdatedState(projeto.velocidade.toFloatOrNull() ?: 1f)
@@ -568,7 +577,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         onDispose { dono.lifecycle.removeObserver(ouvinte) }
     }
 
-    LaunchedEffect(tocar, arrastando, mudo, projeto.velocidade, pronto, cenaAtual?.midia?.mudo) {
+    LaunchedEffect(tocar, arrastando, mudo, projeto.velocidade, pronto, cenaAtual?.midia?.mudo, cenaAtual?.midia?.foto) {
         val mp = tocador ?: return@LaunchedEffect
         if (!pronto) return@LaunchedEffect
         try {
@@ -576,7 +585,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
             mp.setVolume(v, v)
             if (tocar && !arrastando) {
                 // velocidade igual à do vídeo final (mudar a velocidade parado faria o vídeo tocar)
-                try { mp.playbackParams = mp.playbackParams.setSpeed(velAtual) } catch (_: Exception) {}
+                try { mp.playbackParams = mp.playbackParams.setSpeed(if (cenaAtual?.midia?.foto == true) 1f else velAtual) } catch (_: Exception) {}
                 if (!mp.isPlaying) mp.start()
             } else if (mp.isPlaying) {
                 mp.pause()
@@ -628,7 +637,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                 }
                 val saida = if (varias) trechos[pedacoAtual].let { x ->
                     val onde = if (busca.livre()) pos else if (destino != null) pos else busca.alvo
-                    montagem.plano.comeco(pedacoAtual) + (onde.coerceIn(x.inicio, x.fim) - x.inicio) / montagem.plano.velocidade
+                    montagem.plano.comeco(pedacoAtual) + (onde.coerceIn(x.inicio, x.fim) - x.inicio) / montagem.plano.vel(pedacoAtual)
                 } else montagem.plano.paraSaida(pos)
                 if (varias) {
                     cenaAtual = montagem.plano.cenaEm(saida)
@@ -650,7 +659,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         }
     }
 
-    val largura = if (prop < 1f) Modifier.heightIn(max = 380.dp) else Modifier.fillMaxWidth()
+    val largura = if (prop < 1f) Modifier else Modifier.fillMaxWidth()
     val duracaoFinal = montagem.plano.duracaoSaida
     val irPara: (Double) -> Unit = { s ->
         val alvo = s.coerceIn(0.0, (duracaoFinal - 0.05).coerceAtLeast(0.0))
@@ -704,7 +713,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                         val fundo = midia?.let { UltimosQuadros.BORROES.get(it.id) } ?: borrao
                         if (fundo != null) Image(
                             fundo.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize(),
-                            colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(Filtros.conta(projeto).android())),
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(Filtros.conta(projeto, LuzAuto.de(projeto, midia?.uri ?: video)).android())),
                         ) else Box(Modifier.fillMaxSize().background(Color(0xFF1A1A22)))
                     }
                     // arrastar o vídeo junto com o rosto no modo "cortar e seguir o rosto"

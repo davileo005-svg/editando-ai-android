@@ -79,6 +79,58 @@ public final class VozEfeitos {
         for (int i = 0; i < fim; i++) if (soma[i] > 0.4f) x[i] = saida[i] / soma[i];
     }
 
+    /**
+     * Tira o eco de sala: o que soa agora e ainda é resto do que soou há pouco (o "rabo" da voz batendo nas paredes)
+     * é calculado em cada frequência e abaixado. A voz direta, que é bem mais forte que o resto, passa quase inteira.
+     */
+    public static void tirarEco(float[] x, int taxa) {
+        int n = taxa > 30000 ? 2048 : 1024;
+        if (x.length < n * 8) return;
+        int h = n / 4, bins = n / 2 + 1;
+        float[] jan = new float[n];
+        for (int i = 0; i < n; i++) jan[i] = (float) Math.sqrt(0.5 - 0.5 * Math.cos(2 * Math.PI * i / n));
+        int quadros = (x.length - n) / h + 1;
+        double passo = h / (double) taxa;
+        // o eco começa a atrapalhar uns 50 ms depois do som; uma sala vazia comum leva uns 0,6 s para calar
+        int atraso = Math.max(1, (int) Math.round(0.048 / passo));
+        double cai = Math.exp(-2 * 6.9 * passo / 0.60);
+        double[][] pot = new double[atraso][bins];
+        double[] rabo = new double[bins], liso = new double[bins];
+        float[] ganho = new float[bins];
+        java.util.Arrays.fill(ganho, 1f);
+        double[] re = new double[n], im = new double[n];
+        float[] saida = new float[x.length], soma = new float[x.length];
+        for (int q = 0; q < quadros; q++) {
+            int o = q * h;
+            for (int i = 0; i < n; i++) { re[i] = x[o + i] * jan[i]; im[i] = 0; }
+            fft(re, im, false);
+            double[] antiga = pot[q % atraso];
+            for (int b = 0; b < bins; b++) {
+                double p = re[b] * re[b] + im[b] * im[b];
+                // resto do que soou até [atraso] atrás, já enfraquecido
+                rabo[b] = Math.max(rabo[b] * cai, antiga[b] * Math.pow(cai, atraso));
+                liso[b] = liso[b] * 0.5 + p * 0.5;
+                antiga[b] = p;
+                double v = p <= 1e-14 ? 0 : 1 - Math.sqrt(Math.min(1, 0.9 * rabo[b] / Math.max(p, liso[b] * 0.5)));
+                float g = (float) Math.max(0.12, v);
+                ganho[b] = g > ganho[b] ? g * 0.8f + ganho[b] * 0.2f : ganho[b] * 0.55f + g * 0.45f;
+            }
+            for (int b = 0; b < bins; b++) {
+                float g = (ganho[Math.max(0, b - 1)] + 2 * ganho[b] + ganho[Math.min(bins - 1, b + 1)]) / 4;
+                re[b] *= g; im[b] *= g;
+                if (b > 0 && b < n / 2) { re[n - b] = re[b]; im[n - b] = -im[b]; }
+            }
+            fft(re, im, true);
+            for (int i = 0; i < n; i++) { saida[o + i] += (float) re[i] * jan[i]; soma[o + i] += jan[i] * jan[i]; }
+        }
+        // devolve à voz o volume que ela tinha
+        int fim = (quadros - 1) * h + n;
+        double antes = 0, depois = 0;
+        for (int i = 0; i < fim; i++) if (soma[i] > 0.4f) { float y = saida[i] / soma[i]; antes += x[i] * x[i]; depois += y * y; saida[i] = y; } else saida[i] = x[i];
+        float g = depois <= 0 ? 1f : (float) Math.min(1.8, Math.sqrt(antes / depois));
+        for (int i = 0; i < fim; i++) x[i] = saida[i] * g;
+    }
+
     private static double[] tabCos, tabSen;
 
     /** FFT comum (tamanho potência de 2), no lugar. Os senos ficam prontos numa tabela, para ser rápida no celular. */

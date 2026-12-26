@@ -26,6 +26,7 @@ fun MusicaPrevia(pr: Projeto, tocando: Boolean, mudo: Boolean, posicao: () -> Do
 
     LaunchedEffect(pr.musica, pr.faixaMusica, pr.climaMusica, pr.faixaSorteada, pr.inicioMusica) {
         if (!pr.musica) { arquivo = null; Musicas.sortear(ctx, pr); return@LaunchedEffect }
+        withContext(Dispatchers.IO) { Musicas.medirImportada(ctx, pr) }
         Musicas.sortear(ctx, pr)
         delay(350)
         arquivo = withContext(Dispatchers.IO) {

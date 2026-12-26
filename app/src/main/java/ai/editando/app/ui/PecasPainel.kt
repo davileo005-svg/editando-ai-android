@@ -171,6 +171,43 @@ object Amostras {
         return b
     }
 
+    /** A transição parada no meio do caminho, entre duas cenas da pessoa. */
+    fun transicao(id: String, sai: Bitmap?, entra: Bitmap?): Bitmap {
+        val w = 200
+        val h = 294
+        fun cheia(b: Bitmap?, cores: IntArray): Bitmap {
+            val s = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(s)
+            if (b == null) {
+                c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), android.graphics.Paint().apply { shader = android.graphics.LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), cores, null, android.graphics.Shader.TileMode.CLAMP) })
+            } else {
+                val z = maxOf(w / b.width.toFloat(), h / b.height.toFloat())
+                c.drawBitmap(b, null, android.graphics.RectF((w - b.width * z) / 2, (h - b.height * z) / 2, (w + b.width * z) / 2, (h + b.height * z) / 2), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+            }
+            return s
+        }
+        val a = cheia(sai, intArrayOf(0xFFE8A15C.toInt(), 0xFF9C4A3C.toInt()))
+        val b = cheia(entra, intArrayOf(0xFF4E7FA8.toInt(), 0xFF1D2F4A.toInt()))
+        val s = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(s)
+        if (id == "nenhuma") {
+            c.drawBitmap(b, 0f, 0f, null)
+            c.save(); c.clipRect(0f, 0f, w / 2f, h.toFloat()); c.drawBitmap(a, 0f, 0f, null); c.restore()
+            return s
+        }
+        val e = when (id) { "flash" -> 0.45f; "escuro" -> 0.36f; "chicote" -> 0.34f; "queda" -> 0.62f; "polaroid" -> 0.5f; "tiras", "persianas", "pincel" -> 0.4f; "mosaico" -> 0.55f; else -> 0.48f }
+        val m = TransicoesCena.mover(id, 0, e) ?: floatArrayOf(1f, 0f, 0f, 0f)
+        c.save()
+        c.translate(w / 2f + m[1] * w / 2, h / 2f - m[2] * h / 2)
+        c.scale(m[0], m[0])
+        c.rotate(-m[3])
+        c.translate(-w / 2f, -h / 2f)
+        c.drawBitmap(b, 0f, 0f, null)
+        c.restore()
+        TransicoesCena.desenhar(c, id, a, w, h, e, 0)
+        return s
+    }
+
     fun titulo(id: String, de: ConfigTitulo): Bitmap {
         val cfg = ConfigTitulo("x", 0f, de.corFundo, true)
         cfg.fundo = id

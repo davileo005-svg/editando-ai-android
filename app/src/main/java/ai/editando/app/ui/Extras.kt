@@ -267,8 +267,10 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
                     val palavras = withContext(Dispatchers.IO) {
                         // guarda o áudio no projeto: a exportação usa sem ler de novo
                         val audio = Audio.deUri(ctx, Uri.parse(video), 16000).also { projeto.cacheAudio = video to it }
-                        Whisper.transcreverPalavras(
-                            ctx, audio, prefs.texto("idioma", ai.editando.app.Idioma.atual), true,
+                        val pedacos = FalaDasMidias(projeto, audio)
+                        if (pedacos.nadaNovo) pedacos.juntar(emptyList())
+                        else pedacos.juntar(Whisper.transcreverPalavras(
+                            ctx, pedacos.audio, prefs.texto("idioma", ai.editando.app.Idioma.atual), true,
                             aoBaixar = {
                                 projeto.etapaFala = tr("Baixando o reconhecimento de voz (só na primeira vez)")
                                 projeto.progressoFala = it
@@ -279,7 +281,20 @@ fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
                                 ouvindo = true
                             },
                             corrigir = prefs.ligado("leg_corrigir", true),
-                        )
+                        ))
+                    }
+                    if (projeto.editarSozinho) {
+                        projeto.etapaFala = tr("Escolhendo as melhores partes")
+                        projeto.progressoFala = 0f
+                        ouvindo = false
+                        try { EdicaoAutomatica.editar(ctx, projeto, video, palavras) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Throwable) {}
+                        projeto.editarSozinho = false
+                    }
+                    if (projeto.midiasNovas.isNotEmpty()) {
+                        // o que acabou de chegar já entra no melhor pedaço
+                        val ids = projeto.midiasNovas
+                        projeto.midiasNovas = emptySet()
+                        projeto.midias = withContext(Dispatchers.IO) { EdicaoAutomatica.cortarSemFala(ctx, projeto.midias, video, palavras, 2.4, ids) {} }
                     }
                     projeto.palavras = palavras
                     projeto.videoTranscrito = video
@@ -392,6 +407,8 @@ private class MontagemPrevia(
     val desenhista: Desenhista,
     val zoom: CameraVideo?,
     val trilha: TrilhaRosto?,
+    val quadros: UltimosQuadros?,
+    val frases: List<Frase>,
 )
 
 /**
@@ -434,7 +451,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         if (precisa && (guardado == null || guardado.first != video) && info.third > 0) {
             procurandoRosto = true
             val amostras = withContext(Dispatchers.IO) {
-                try { Rosto.amostrar(ctx, Uri.parse(video), info.third, {}, { false }) } catch (_: Throwable) { null }
+                try { Rosto.amostrar(ctx, Uri.parse(video), info.third, {}, { false }, if (projeto.midias.isEmpty()) 0.3 else 0.03) } catch (_: Throwable) { null }
             }
             projeto.cacheRosto = video to amostras
             projeto.rostoPronto++
@@ -459,15 +476,31 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         val seguirCorte = trilha != null && projeto.fundoFormato == "rosto" && kotlin.math.abs(aspectoVideo - prop) >= 0.02f
         val fx = if (seguirCorte) minOf(1f, prop / aspectoVideo) else 1f
         val fy = if (seguirCorte) minOf(1f, aspectoVideo / prop) else 1f
+        val camera = criarZoom(
+            projeto, plano, frases, destaques, prop, if (projeto.seguirRosto) trilha else null, fx, fy,
+            visivel = if (plano.cenas.isEmpty()) null else { t ->
+                plano.cenaEm(t)?.midia?.let { m -> if (Encaixe.encher(projeto, m, m.proporcao, prop)) minOf(1f, prop / m.proporcao) to minOf(1f, m.proporcao / prop) else null } ?: (1f to 1f)
+            },
+        )
+        val quadros = if (plano.cenas.size < 2) null else UltimosQuadros(ctx, projeto, plano, w, h, video, camera, trilha, final = false)
         MontagemPrevia(
             plano,
-            Desenhista(projeto, w, h, plano.duracaoSaida, frases, destaques, titulo, cenas, emendas = Transicoes.doProjeto(projeto, plano), aOrigem = aspectoVideo),
-            criarZoom(projeto, plano, frases, destaques, prop, if (projeto.seguirRosto) trilha else null, fx, fy),
-            trilha,
+            Desenhista(
+                projeto, w, h, plano.duracaoSaida, frases, destaques, titulo, cenas, trocas = Transicoes.doProjeto(projeto, plano), aOrigem = aspectoVideo,
+                plano = plano, saindo = quadros?.let { q -> { c -> q.quadro(c) } },
+            ),
+            camera, trilha, quadros, frases,
         )
     }
+    // os quadros que saem nas transições são tirados por trás, sem travar a tela
     LaunchedEffect(montagem) {
-        if (duracao > 0) projeto.resumoCortes = Triple((montagem.plano.trechos.size - 1).coerceAtLeast(0), duracao, montagem.plano.duracaoSaida)
+        montagem.quadros?.let { q -> delay(150); withContext(Dispatchers.IO) { q.preparar() } }
+    }
+    val varias = montagem.plano.cenas.isNotEmpty()
+    LaunchedEffect(montagem) {
+        projeto.planoAtual = montagem.plano
+        val usado = if (projeto.midias.isEmpty()) duracao else projeto.midias.sumOf { it.usado }
+        if (duracao > 0) projeto.resumoCortes = Triple((montagem.plano.trechos.size - 1 - (montagem.plano.cenas.size - 1).coerceAtLeast(0)).coerceAtLeast(0), usado, montagem.plano.duracaoSaida)
     }
     val corFiltro = remember(projeto.filtro, projeto.intensidadeFiltro, projeto.corAuto, projeto.brilho, projeto.contraste, projeto.saturacao, projeto.temperatura, projeto.desbotado) {
         android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(Filtros.conta(projeto).android()) }
@@ -509,6 +542,9 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
     var pedido by remember(video) { mutableStateOf<Double?>(null) } // para onde ir, em segundos do vídeo FINAL
     var posSaida by remember(video) { mutableStateOf(0.0) }
     val busca = remember(video) { BuscaPrevia() }
+    // com várias mídias: qual pedaço está tocando e qual cena aparece
+    var pedacoAtual by remember(video) { mutableStateOf(0) }
+    var cenaAtual by remember(video) { mutableStateOf<CenaPlano?>(null) }
     val montagemAtual by rememberUpdatedState(montagem)
     val mudoAtual by rememberUpdatedState(mudo)
     val velAtual by rememberUpdatedState(projeto.velocidade.toFloatOrNull() ?: 1f)
@@ -516,6 +552,10 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
     // janela por cima (exportando, por exemplo) ou fora do app: a prévia para
     val comFoco = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(comFoco) { if (!comFoco) tocar = false }
+    LaunchedEffect(EstadoPrevia.calar) { if (EstadoPrevia.calar) tocar = false }
+    LaunchedEffect(EstadoPrevia.irPara) {
+        EstadoPrevia.irPara?.let { pedido = it.coerceIn(0.0, (montagemAtual.plano.duracaoSaida - 0.05).coerceAtLeast(0.0)); tocar = true; EstadoPrevia.irPara = null }
+    }
     val dono = androidx.compose.ui.platform.LocalLifecycleOwner.current
     DisposableEffect(dono) {
         val ouvinte = androidx.lifecycle.LifecycleEventObserver { _, e ->
@@ -528,11 +568,11 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         onDispose { dono.lifecycle.removeObserver(ouvinte) }
     }
 
-    LaunchedEffect(tocar, arrastando, mudo, projeto.velocidade, pronto) {
+    LaunchedEffect(tocar, arrastando, mudo, projeto.velocidade, pronto, cenaAtual?.midia?.mudo) {
         val mp = tocador ?: return@LaunchedEffect
         if (!pronto) return@LaunchedEffect
         try {
-            val v = if (mudo) 0f else 1f
+            val v = if (mudo || cenaAtual?.midia?.mudo == true) 0f else 1f
             mp.setVolume(v, v)
             if (tocar && !arrastando) {
                 // velocidade igual à do vídeo final (mudar a velocidade parado faria o vídeo tocar)
@@ -545,11 +585,22 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         }
     }
 
+    LaunchedEffect(montagem) {
+        // mudou a ordem ou o corte: continua no mesmo ponto do vídeo final
+        if (varias && pronto && pedido == null) pedido = posSaida.coerceAtMost((montagem.plano.duracaoSaida - 0.05).coerceAtLeast(0.0))
+    }
+    MusicaPrevia(projeto, tocar && !arrastando && pronto, mudo, { posSaida }) { t -> montagemAtual.frases.any { t >= it.inicio - 0.15 && t <= it.fim + 0.25 } }
     LaunchedEffect(montagem, pronto) {
         while (true) {
             val mp = tocador
             if (mp != null && pronto) {
                 val destino = pedido
+                if (varias && pedacoAtual >= montagem.plano.trechos.size) {
+                    // a pessoa tirou cenas: volta para um ponto que existe
+                    pedacoAtual = 0
+                    if (destino == null) busca.ir(mp, montagem.plano.trechos.first().inicio)
+                }
+                if (destino != null && varias) pedacoAtual = montagem.plano.trechoNaSaida(destino)
                 if (destino != null && busca.livre()) {
                     busca.ir(mp, montagem.plano.paraEntrada(destino))
                     if (pedido == destino) pedido = null
@@ -561,12 +612,31 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                 }
                 val trechos = montagem.plano.trechos
                 // pula os pedaços que os cortes tiram (como no vídeo final)
-                if (!arrastando && destino == null && busca.livre() && trechos.isNotEmpty() && trechos.none { pos >= it.inicio - 0.02 && pos <= it.fim }) {
+                if (varias && !arrastando && destino == null && busca.livre()) {
+                    val este = trechos[pedacoAtual]
+                    if (pos >= este.fim - 0.01 || pos < este.inicio - 0.25) {
+                        // acabou este pedaço: passa para o próximo da ordem que a pessoa montou
+                        val prox = (pedacoAtual + 1) % trechos.size
+                        val emendado = prox != 0 && kotlin.math.abs(trechos[prox].inicio - este.fim) < 0.02 && pos < trechos[prox].fim
+                        pedacoAtual = prox
+                        if (!emendado) busca.ir(mp, trechos[prox].inicio)
+                    }
+                }
+                if (!varias && !arrastando && destino == null && busca.livre() && trechos.isNotEmpty() && trechos.none { pos >= it.inicio - 0.02 && pos <= it.fim }) {
                     val proximo = trechos.firstOrNull { it.inicio > pos } ?: trechos.first()
                     busca.ir(mp, proximo.inicio)
                 }
-                posSaida = montagem.plano.paraSaida(pos)
-                val us = (montagem.plano.paraSaida(pos) * 1_000_000).toLong()
+                val saida = if (varias) trechos[pedacoAtual].let { x ->
+                    val onde = if (busca.livre()) pos else if (destino != null) pos else busca.alvo
+                    montagem.plano.comeco(pedacoAtual) + (onde.coerceIn(x.inicio, x.fim) - x.inicio) / montagem.plano.velocidade
+                } else montagem.plano.paraSaida(pos)
+                if (varias) {
+                    cenaAtual = montagem.plano.cenaEm(saida)
+                    cenaAtual?.midia?.id?.let { if (projeto.cenaTocando != it) projeto.cenaTocando = it }
+                }
+                projeto.posicaoPrevia = saida
+                posSaida = saida
+                val us = (saida * 1_000_000).toLong()
                 camada = montagem.desenhista.quadro(us)
                 val v = montagem.zoom?.em(us / 1_000_000.0)
                 if (v != null) {
@@ -616,7 +686,9 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                val cortar = projeto.fundoFormato == "rosto" || projeto.fundoFormato == "cortar" || kotlin.math.abs(aspectoVideo - prop) < 0.02f
+                val midia = cenaAtual?.midia ?: if (varias) montagem.plano.cenas.first().midia else null
+                val aspectoVideo = midia?.proporcao ?: aspectoVideo
+                val cortar = Encaixe.encher(projeto, midia, aspectoVideo, prop)
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                     val cw = maxWidth
                     val ch = maxHeight
@@ -629,7 +701,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                     }
                     if (!cortar && projeto.fundoFormato == "desfocado") {
                         // sobras com o próprio vídeo borrado (aproximação da exportação)
-                        val fundo = borrao
+                        val fundo = midia?.let { UltimosQuadros.BORROES.get(it.id) } ?: borrao
                         if (fundo != null) Image(
                             fundo.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize(),
                             colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(Filtros.conta(projeto).android())),
@@ -638,9 +710,15 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                     // arrastar o vídeo junto com o rosto no modo "cortar e seguir o rosto"
                     val sobraX = (vw - cw).value.coerceAtLeast(0f)
                     val sobraY = (vh - ch).value.coerceAtLeast(0f)
-                    val seguirCorte = projeto.fundoFormato == "rosto" && montagem.trilha != null
+                    val seguirCorte = projeto.fundoFormato == "rosto" && montagem.trilha != null && midia?.foto != true && montagem.trilha.existe(posSaida)
                     val dxDp = if (seguirCorte) ((cw.value / 2f - rostoX * vw.value) + sobraX / 2f).coerceIn(-sobraX / 2f, sobraX / 2f) else 0f
                     val dyDp = if (seguirCorte) ((ch.value / 2f - rostoY * vh.value) + sobraY / 2f).coerceIn(-sobraY / 2f, sobraY / 2f) else 0f
+                    // com várias mídias o vídeo leve é quadrado, com cada uma inteira dentro: mostra só a parte dela
+                    val lado = if (vw > vh) vw else vh
+                    Box(
+                        Modifier.align(Alignment.Center).requiredSize(vw, vh).graphicsLayer { translationX = dxDp * density; translationY = dyDp * density; clip = midia != null },
+                        contentAlignment = Alignment.Center,
+                    ) {
                     AndroidView(
                         factory = { c ->
                             android.view.TextureView(c).apply {
@@ -680,14 +758,9 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                             }
                         },
                         update = { v -> v.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, corFiltro) },
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .requiredSize(vw, vh)
-                            .graphicsLayer {
-                                translationX = dxDp * density
-                                translationY = dyDp * density
-                            },
+                        modifier = if (midia != null) Modifier.requiredSize(lado, lado) else Modifier.requiredSize(vw, vh),
                     )
+                    }
                 }
             }
             camada?.let {
@@ -727,5 +800,45 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         aoArrastar = irPara,
         aoSoltar = { arrastando = false },
     )
+    }
+}
+
+/**
+ * Com várias mídias, ouve só o que ainda não foi ouvido: quem acrescenta um vídeo não espera tudo de novo nem perde
+ * as palavras que já corrigiu. Com um vídeo só, é o áudio inteiro.
+ */
+private class FalaDasMidias(private val pr: Projeto, tudo: FloatArray) {
+    private val taxa = 16000
+    private val bases = pr.midias.filter { !it.foto }.distinctBy { it.offset }
+    private val novas = bases.filter { it.uri !in pr.falaDaMidia }
+    private val comeco = HashMap<String, Double>()
+    val audio: FloatArray
+    val nadaNovo: Boolean
+
+    init {
+        if (pr.midias.isEmpty()) { audio = tudo; nadaNovo = false } else {
+            val pausa = taxa * 6 / 10
+            fun pedaco(m: Midia): IntRange { val a = (m.offset * taxa).toInt().coerceIn(0, tudo.size); return a until ((m.offset + m.dur) * taxa).toInt().coerceIn(a, tudo.size) }
+            // vídeo mudo ou quase: nem precisa ouvir
+            val comSom = novas.filter { m -> val f = pedaco(m); var s = 0.0; for (i in f) s += tudo[i] * tudo[i]; !f.isEmpty() && kotlin.math.sqrt(s / (f.last - f.first + 1)) > 0.0025 }
+            novas.filter { it !in comSom }.forEach { pr.falaDaMidia[it.uri] = emptyList() }
+            audio = FloatArray(comSom.sumOf { pedaco(it).count() + pausa })
+            var pos = 0
+            for (m in comSom) {
+                comeco[m.uri] = pos / taxa.toDouble()
+                val f = pedaco(m)
+                if (!f.isEmpty()) System.arraycopy(tudo, f.first, audio, pos, f.last - f.first + 1)
+                pos += f.count() + pausa
+            }
+            nadaNovo = comSom.isEmpty()
+        }
+    }
+
+    fun juntar(ouvidas: List<Whisper.Palavra>): List<Whisper.Palavra> {
+        if (pr.midias.isEmpty()) return ouvidas
+        for (m in novas) comeco[m.uri]?.let { c ->
+            pr.falaDaMidia[m.uri] = ouvidas.filter { (it.inicio + it.fim) / 2 in c..(c + m.dur) }.map { it.copy(inicio = it.inicio - c, fim = it.fim - c) }
+        }
+        return bases.flatMap { m -> (pr.falaDaMidia[m.uri] ?: emptyList()).map { it.copy(inicio = it.inicio + m.offset, fim = it.fim + m.offset) } }.sortedBy { it.inicio }
     }
 }

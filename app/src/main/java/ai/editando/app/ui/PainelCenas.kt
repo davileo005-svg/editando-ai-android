@@ -93,7 +93,7 @@ fun BotaoEditarSozinho(pr: Projeto, video: String) {
     var fazendo by remember { mutableStateOf(false) }
     val palavras = pr.palavras ?: return
     if (pr.videoTranscrito != video) return
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -119,7 +119,7 @@ fun BotaoEditarSozinho(pr: Projeto, video: String) {
                 color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
             )
         }
-        if (pr.resumoAutomatico.isNotEmpty()) Text(pr.resumoAutomatico, color = p.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+        if (pr.resumoAutomatico.isNotEmpty()) Text(pr.resumoAutomatico, color = p.textoSuave, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp))
     }
 }
 
@@ -314,7 +314,7 @@ private fun CartoesTransicao(pr: Projeto, entra: Midia, escolhida: String, comAu
     val i = pr.midias.indexOfFirst { it.id == entra.id }.coerceAtLeast(0)
     val a = pr.midias.getOrNull(i - 1)?.let { UltimosQuadros.MINIATURAS.get(it.id) }
     val b = UltimosQuadros.MINIATURAS.get(entra.id)
-    val lista = if (comAuto) TransicoesCena.TODAS.filter { it.id != "misturar" } else TransicoesCena.TODAS
+    val lista = if (comAuto) TransicoesCena.TODAS.filter { it.id != "misturar" }.map { if (it.id == "auto") Escolha("auto", tr("Igual às outras"), tr("Usa a transição escolhida para todas as cenas.")) else it } else TransicoesCena.TODAS
     CartoesDe(lista, escolhida, 76.dp, 112.dp, aoEscolher) { t ->
         when (t.id) {
             "auto", "misturar" -> Icon(if (t.id == "auto") Icons.Outlined.AutoAwesome else Icons.Outlined.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
@@ -346,17 +346,16 @@ fun PainelCenas(pr: Projeto, aoAdicionar: () -> Unit) {
         pr.midias = pr.midias.map { it.copy(transicao = "auto") }
         pr.mostrar(pr.midias[1].id, 0.9)
     }
-    if (pr.transicaoCenas != "nenhuma") LinhaSegmentos(tr("Velocidade da transição"), null, listOf("rapida" to tr("Rápida"), "normal" to tr("Normal"), "lenta" to tr("Lenta")), pr.duracaoTransicao) { pr.duracaoTransicao = it }
+    val g = lembrarGavetas()
+    if (pr.transicaoCenas != "nenhuma") Gaveta(g, tr("Velocidade da transição"), when (pr.duracaoTransicao) { "rapida" -> tr("Rápida"); "lenta" -> tr("Lenta"); else -> tr("Normal") }) { LinhaSegmentos(tr("Velocidade da transição"), null, listOf("rapida" to tr("Rápida"), "normal" to tr("Normal"), "lenta" to tr("Lenta")), pr.duracaoTransicao) { pr.duracaoTransicao = it } }
     val fotos = pr.midias.filter { it.foto }
-    if (fotos.isNotEmpty()) {
-        Divisor()
+    if (fotos.isNotEmpty()) Gaveta(g, tr("Todas as fotos"), segundos(fotos.map { it.fim }.average())) {
         DuracaoFoto(tr("Tempo de todas as fotos"), fotos.map { it.fim }.average()) { v -> pr.midias = pr.midias.map { if (it.foto) it.copy(fim = v) else it } }
         RotuloPainel(tr("Movimento de todas as fotos"))
         PilulasDe(MovimentoFoto.TODOS, fotos.first().movimento.takeIf { m -> fotos.all { it.movimento == m } } ?: "") { v -> pr.midias = pr.midias.map { if (it.foto) it.copy(movimento = v) else it } }
     }
     val videos = pr.midias.filter { !it.foto }
     if (videos.isNotEmpty()) {
-        Divisor()
         LinhaSwitch(tr("Som dos vídeos"), tr("Desligue para deixar só a música"), videos.any { !it.mudo }) { l -> pr.midias = pr.midias.map { if (it.foto) it else it.copy(mudo = !l) } }
     }
     if (pr.musica) LinhaSwitch(tr("Trocar de cena na batida"), tr("As fotos e os vídeos sem fala mudam junto com a música"), pr.naBatida) { pr.naBatida = it }

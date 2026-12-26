@@ -30,6 +30,11 @@ fun estiloDasFrases(pr: Projeto): String = when (pr.visualLegenda) {
     }
 }
 
+/** Onde fica uma imagem de proporção [a] mostrada inteira numa tela [w] x [h]. */
+fun areaDe(a: Float, w: Int, h: Int): RectF =
+    if (a > w.toFloat() / h) (w / a).let { x -> RectF(0f, (h - x) / 2f, w.toFloat(), (h + x) / 2f) }
+    else (h * a).let { x -> RectF((w - x) / 2f, 0f, (w + x) / 2f, h.toFloat()) }
+
 /**
  * Desenha tudo o que vai por cima do vídeo: legenda animada, gráficos, título,
  * chamada final, marca d'água e barras de cinema. Só redesenha quando algo muda.
@@ -44,11 +49,16 @@ class Desenhista(
     private val titulo: String,
     private val cenas: List<Cena> = emptyList(),
     private val leve: Boolean = false,
-    /** Emendas dos cortes que recebem transição, em segundos do vídeo final. */
-    private val emendas: DoubleArray = DoubleArray(0),
+    /** As transições do vídeo final. */
+    private val trocas: List<Troca> = emptyList(),
     /** Largura dividida pela altura do vídeo original (0 = não sei): diz onde a imagem fica quando sobram faixas. */
     aOrigem: Float = 0f,
+    /** Com várias mídias: em que cena está cada momento. */
+    private val plano: Plano? = null,
+    /** O último quadro da cena anterior à cena pedida, do tamanho da tela. */
+    private val saindo: ((Int) -> Bitmap?)? = null,
 ) {
+    private val varias = plano != null && plano.cenas.isNotEmpty()
     private val estilo = pr.estilo
     /**
      * Medida base dos textos: a largura no 9:16. Em 1:1, 4:5 e 16:9 a legenda fica
@@ -66,10 +76,9 @@ class Desenhista(
     /** Onde a imagem do vídeo aparece (com fundo desfocado ou colorido, sobram faixas em volta). */
     private val area: RectF = run {
         val aSaida = w.toFloat() / h
-        val inteira = aOrigem <= 0f || pr.fundoFormato == "rosto" || pr.fundoFormato == "cortar" || kotlin.math.abs(aOrigem - aSaida) < 0.02f
+        val inteira = aOrigem <= 0f || varias || pr.fundoFormato == "rosto" || pr.fundoFormato == "cortar" || kotlin.math.abs(aOrigem - aSaida) < 0.02f
         if (inteira) RectF(0f, 0f, w.toFloat(), h.toFloat())
-        else if (aOrigem > aSaida) (w / aOrigem).let { a -> RectF(0f, (h - a) / 2f, w.toFloat(), (h + a) / 2f) }
-        else (h * aOrigem).let { l -> RectF((w - l) / 2f, 0f, (w + l) / 2f, h.toFloat()) }
+        else areaDe(aOrigem, w, h)
     }
     private val base = criarBase()
     private val telas = arrayOf(
@@ -94,7 +103,7 @@ class Desenhista(
             c.drawRect(0f, 0f, w.toFloat(), barra, preto)
             c.drawRect(0f, h - barra, w.toFloat(), h.toFloat(), preto)
         }
-        FundosFormato.desenhar(c, pr, w, h, area)
+        if (!varias) FundosFormato.desenhar(c, pr, w, h, area)
         EfeitosVisuais.vinheta(c, w, h, pr.vinheta)
         if (pr.efeitoVisual != "nenhum" && !EfeitosVisuais.animado(pr.efeitoVisual)) {
             EfeitosVisuais.desenhar(c, pr.efeitoVisual, w, h, u, barra, 0.0, pr.forcaEfeito / 100f)
@@ -139,17 +148,25 @@ class Desenhista(
         } else 8
         val animado = EfeitosVisuais.animado(pr.efeitoVisual)
         val qe = if (animado) (t * (if (leve) 8 else 15)).toInt() else 0
-        val emenda = if (Transicoes.temImagem(pr.transicaoCorte)) Transicoes.atual(emendas, t) else -1
-        val qt = if (emenda >= 0) ((t - emendas[emenda]) * 30).toInt() else 0
+        val troca = Transicoes.atual(trocas, t)?.takeIf { it.cena >= 0 || Transicoes.temImagem(it.tipo) }
+        val qt = if (troca != null) "${troca.t}.${((t - troca.t) * 30).toInt()}" else ""
+        val pintado = varias && FundosFormato.pintado(pr.fundoFormato)
+        val cenaMidia = if (pintado) plano?.cenaEm(t) else null
         val barraCheia = if (pr.barraProgresso != "nenhuma") (t / duracaoS.coerceAtLeast(0.1) * 240).toInt() else 0
         val lugarMarca = if (pr.marca && pr.posicaoMarca == "passeia") MarcaDagua.volta(t) else 0
-        val nova = "$tit$passoTit|$cha$passoCha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso|$entrada|$fracao|$qe|$emenda.$qt|$barraCheia|$lugarMarca"
+        val nova = "$tit$passoTit|$cha$passoCha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso|$entrada|$fracao|$qe|$qt|$barraCheia|$lugarMarca|${cenaMidia?.indice}"
         if (nova == chave) return telas[qual]
         chave = nova
         qual = 1 - qual
         val bmp = telas[qual]
         bmp.eraseColor(Color.TRANSPARENT)
         val c = Canvas(bmp)
+        if (cenaMidia != null) {
+            val m = cenaMidia.midia
+            if (!Encaixe.encher(pr, m, m.proporcao, w.toFloat() / h)) FundosFormato.desenhar(c, pr, w, h, areaDe(m.proporcao, w, h))
+        }
+        // a cena que está saindo vai por cima do vídeo e por baixo da legenda
+        if (troca != null && troca.cena >= 0) saindo?.invoke(troca.cena)?.let { TransicoesCena.desenhar(c, troca.tipo, it, w, h, ((t - troca.t) / troca.dura).toFloat().coerceIn(0f, 1f), troca.k) }
         c.drawBitmap(base, 0f, 0f, null)
         if (animado) EfeitosVisuais.desenhar(c, pr.efeitoVisual, w, h, u, barra, t, pr.forcaEfeito / 100f)
         if (pr.marca && pr.posicaoMarca == "passeia") MarcaDagua.desenhar(c, pr, area, u, barra, t)
@@ -164,7 +181,7 @@ class Desenhista(
         if (tit) desenharTitulo(c, w, h, u, barra, titulo, ct, t - ct.inicio)
         if (cha) desenharTitulo(c, w, h, u, barra, pr.textoChamada, cc, t - iniCha)
         if (barraCheia > 0) EfeitosVisuais.progresso(c, w, h, u, pr.barraProgresso, if (corDestaque == Color.WHITE) ROXO else corDestaque, barraCheia / 240f)
-        if (emenda >= 0) Transicoes.desenhar(c, Transicoes.tipo(pr.transicaoCorte, emenda), emenda, w, h, t - emendas[emenda])
+        if (troca != null && troca.cena < 0) Transicoes.desenhar(c, troca.tipo, troca.k, w, h, t - troca.t)
         return bmp
     }
 

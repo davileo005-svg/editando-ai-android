@@ -16,7 +16,7 @@ object TiposZoom {
         Escolha("palavra", tr("Na palavra forte"), tr("Dá um pulo de zoom rápido quando sai uma palavra importante.")),
         Escolha("lento", tr("Aproximando"), tr("Chega perto bem devagar o tempo todo, como em filme.")),
         Escolha("afasta", tr("Afastando"), tr("Começa a frase de perto e vai abrindo.")),
-        Escolha("vaivem", tr("Vai e vem"), tr("Aproxima e afasta sem parar, bem suave.")),
+        Escolha("vaivem", tr("Vai e vem"), tr("Aproxima e afasta sem parar. Com música, acompanha a batida.")),
         Escolha("balanco", tr("Câmera na mão"), tr("Balança de leve, como se alguém estivesse segurando a câmera.")),
     )
 }
@@ -86,11 +86,9 @@ fun criarZoom(
     // "A cada corte": em que segundo começa cada pedaço (os muito curtos ficam junto com o anterior)
     val pedacos = ArrayList<Double>().apply {
         add(0.0)
-        var soma = 0.0
-        for (tr in plano.trechos) {
-            val t = soma / plano.velocidade
+        for (i in plano.trechos.indices) {
+            val t = plano.comeco(i)
             if (t - last() >= (if (pr.tipoZoom == "editor") 2.2 else 0.9)) add(t)
-            soma += tr.fim - tr.inicio
         }
         // vídeo sem cortes: troca a cada 2 frases, para o efeito existir
         if (size < 3 || pr.tipoZoom == "editor") {
@@ -107,6 +105,10 @@ fun criarZoom(
     }
     // tremer demais cansa: no máximo uma vez a cada 5 segundos
     val tremer = if (pr.tremida) ArrayList<Double>().apply { for (t in destaques.map { it.inicio }.ifEmpty { fortes }) if (t - (lastOrNull() ?: -9.0) >= 5.0) add(t) }.toDoubleArray() else DoubleArray(0)
+
+    // "Vai e vem": com música, uma volta a cada 4 batidas, chegando perto bem em cima da batida
+    val volta = if (pr.musica && pr.bpmMusica > 40f) 240.0 / pr.bpmMusica else 5.0
+    val noRitmo = volta != 5.0
 
     fun zoomEm(t: Double): Float {
         if (!pr.zoom) return 1f
@@ -139,7 +141,7 @@ fun criarZoom(
                 val sobe = if (i < 0) 1f else suave(d / 0.25)
                 1f + (nivel - 1f) * 1.2f * sobe * (1f - suave((d - 0.25) / 3.6))
             }
-            "vaivem" -> 1f + (nivel - 1f) * (0.5f - 0.5f * cos(t * 2 * PI / 5.0).toFloat())
+            "vaivem" -> if (noRitmo) 1f + (nivel - 1f) * 0.75f * (0.5f + 0.5f * cos((t - pr.faseMusica) * 2 * PI / volta).toFloat()) else 1f + (nivel - 1f) * (0.5f - 0.5f * cos(t * 2 * PI / volta).toFloat())
             "balanco" -> 1f + (nivel - 1f) * 0.9f
             else -> {
                 var v = 1f

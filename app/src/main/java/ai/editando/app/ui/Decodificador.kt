@@ -71,10 +71,11 @@ fun leitorDeVideo(ctx: Context, soPrograma: Boolean): AssetLoader.Factory =
     DefaultAssetLoaderFactory(ctx, DecodificadorTeimoso(ctx, soPrograma), Clock.DEFAULT)
 
 /** Gravação do vídeo final, também com prioridade máxima. */
-fun gravadorDeVideo(ctx: Context, bitsPorSegundo: Int): Codec.EncoderFactory =
+/** [chave]: de quantos em quantos segundos vai um quadro inteiro (pouco = dá para pular pelo vídeo sem engasgar). */
+fun gravadorDeVideo(ctx: Context, bitsPorSegundo: Int, chave: Float = 1f): Codec.EncoderFactory =
     DefaultEncoderFactory.Builder(ctx)
         .setCodecPriority(C.PRIORITY_MAX)
-        .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(bitsPorSegundo).build())
+        .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(bitsPorSegundo).setiFrameIntervalSeconds(chave).build())
         .build()
 
 /** O erro foi para ler o vídeo original? (aí o certo é trocar o leitor, não tirar os efeitos) */

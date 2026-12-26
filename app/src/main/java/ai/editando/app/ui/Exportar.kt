@@ -183,7 +183,7 @@ private fun efeitosDeCor(pr: Projeto, balanco: FloatArray?): List<Effect> {
 }
 
 /** Só liga a conversão de HDR quando o vídeo é HDR de verdade (iPhone etc.). */
-private fun ehHdr(ctx: Context, uri: Uri): Boolean = try {
+internal fun ehHdr(ctx: Context, uri: Uri): Boolean = try {
     val ex = android.media.MediaExtractor()
     try {
         ex.setDataSource(ctx, uri, null)
@@ -274,8 +274,10 @@ class Exportacao(private val ctx: Context) {
         val balanco: FloatArray?,
         val vozNaFaixa: Boolean,
         val rosto: TrilhaRosto? = null,
+        /** Com várias mídias, o tom da luz de cada uma. */
+        val balancos: Map<Int, FloatArray?> = emptyMap(),
     ) {
-        fun semSons() = Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, null, balanco, false, rosto)
+        fun semSons() = Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, null, balanco, false, rosto, balancos)
     }
 
     private val acompanhar = object : Runnable {
@@ -383,7 +385,9 @@ class Exportacao(private val ctx: Context) {
         } finally {
             r.release()
         }
+        if (pr.midias.isNotEmpty()) duracaoMs = maxOf(duracaoMs, (Juncao.duracao(pr.midias) * 1000).toLong())
         val velocidade = pr.velocidade.toFloatOrNull() ?: 1f
+        Musicas.sortear(ctx, pr)
         val usaTexto = pr.legendas || pr.cortarPausas || pr.tirarMuletas || pr.tirarVicios || pr.tirarRepeticoes || pr.zoom ||
             pr.graficos || pr.motion || (pr.titulo && pr.textoTitulo.isBlank()) || (pr.sfx && (pr.sfxTransicoes || pr.sfxCliques))
         val usaAudio = usaTexto || pr.nivelarVolume || pr.reduzirRuido || pr.removerEco || (pr.musica && pr.abaixarMusica)
@@ -428,7 +432,8 @@ class Exportacao(private val ctx: Context) {
         val titulo = if (!pr.titulo) "" else pr.textoTitulo.ifBlank {
             mantidas.take(6).joinToString(" ") { it.texto.trim() }.trimEnd('.', ',', '!', '?')
         }
-        val ganho = if (pr.nivelarVolume && audio.isNotEmpty()) Audio.ganhoNivelar(audio, 16000) else 1f
+        // com várias mídias cada uma já foi nivelada na montagem do som
+        val ganho = if (pr.nivelarVolume && audio.isNotEmpty() && pr.midias.isEmpty()) Audio.ganhoNivelar(audio, 16000) else 1f
         val piso = if (audio.isNotEmpty()) Audio.pisoRuido(audio, 16000) else 0.005f
         mudar(tr("Tratando o áudio"))
         var vozNaFaixa = false
@@ -439,7 +444,11 @@ class Exportacao(private val ctx: Context) {
             null
         }
         val balancoGuardado = pr.cacheBalanco
-        val balanco = if (!pr.corAuto) null
+        val varias = pr.midias.isNotEmpty()
+        val balancos = if (!varias || !pr.corAuto) emptyMap() else pr.midias.associate { m ->
+            m.id to pr.balancosMidia.getOrPut(m.uri) { if (m.foto) medirFoto(m.uri) else medirBalanco(Uri.parse(m.uri), (m.dur * 1000).toLong()) }
+        }
+        val balanco = if (!pr.corAuto || varias) null
         else if (balancoGuardado != null && balancoGuardado.first == video) balancoGuardado.second
         else medirBalanco(uri, duracaoMs).also { pr.cacheBalanco = video to it }
         // Câmera que segue o rosto (zoom no rosto e reenquadramento do vídeo deitado)
@@ -449,7 +458,7 @@ class Exportacao(private val ctx: Context) {
                 val amostras = if (rostoGuardado != null && rostoGuardado.first == video) rostoGuardado.second
                 else {
                     mudar(tr("Encontrando o seu rosto no vídeo"), "preparando", 0f)
-                    Rosto.amostrar(ctx, uri, duracaoMs, { progresso = it }, { cancelado }).also { pr.cacheRosto = video to it }
+                    Rosto.amostrar(ctx, uri, duracaoMs, { progresso = it }, { cancelado }, if (varias) 0.03 else 0.3).also { pr.cacheRosto = video to it }
                 }
                 amostras?.let { Rosto.trilha(it, plano, pr.quemSeguir, pr.nivelRosto) }
             } catch (_: Throwable) {
@@ -457,7 +466,7 @@ class Exportacao(private val ctx: Context) {
             }
         } else null
         if (cancelado) throw InterruptedException("cancelado")
-        return Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, sons, balanco, vozNaFaixa && sons != null, rosto)
+        return Preparo(uri, largura, altura, plano, frases, destaques, titulo, ganho, piso, sons, balanco, vozNaFaixa && sons != null, rosto, balancos)
     }
 
     /** Efeitos sonoros e música numa faixa só, do tamanho do vídeo final. */
@@ -485,6 +494,16 @@ class Exportacao(private val ctx: Context) {
         null
     }
 
+    private fun medirFoto(uri: String): FloatArray? = try {
+        Juncao.foto(uri, 64)?.let { b ->
+            val px = IntArray(b.width * b.height)
+            b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
+            CorDsp.balanco(px)
+        }
+    } catch (_: Throwable) {
+        null
+    }
+
     /** Voz, efeitos sonoros e música numa faixa só, já cortada e acelerada, do tamanho do vídeo final. */
     private fun montarSons(
         pr: Projeto, plano: Plano, frases: List<Frase>, destaques: List<Destaque>, titulo: String,
@@ -495,7 +514,8 @@ class Exportacao(private val ctx: Context) {
         val mix = Mixagem(taxa, dur)
         // A voz é tratada aqui, amostra por amostra: transição suave nos cortes, limpeza,
         // aceleração sem mudar o tom e limitador no final (sem fritar, sem estalar).
-        val bruto = try { Audio.deUri(ctx, uri, taxa) } catch (_: Exception) { FloatArray(0) }
+        val bruto = if (pr.midias.isNotEmpty()) Juncao.audio(ctx, pr, taxa)
+        else try { Audio.deUri(ctx, uri, taxa) } catch (_: Exception) { FloatArray(0) }
         if (bruto.size > taxa / 10) {
             val tr = plano.trechos
             val voz = VozDsp.juntar(
@@ -524,9 +544,11 @@ class Exportacao(private val ctx: Context) {
                 var ultimo = -10.0
                 var k = 0
                 // com transição nos cortes, o som toca bem em cima de cada uma
-                if (pr.transicaoCorte != "nenhuma") for (t in Transicoes.doProjeto(pr, plano)) if (t - ultimo >= vao * 0.6) {
-                    mix.somar(som(sons[k++ % sons.size]), maxOf(0.0, t - 0.10), vol * 0.55f)
-                    ultimo = t
+                for (x in Transicoes.doProjeto(pr, plano)) if (x.t - ultimo >= (if (x.cena >= 0) minOf(vao * 0.6, 1.2) else vao * 0.6)) {
+                    // troca macia pede silêncio: "vush" em cima de um dissolver fica estranho
+                    if (x.tipo in setOf("dissolver", "desfocar", "escuro", "queimar")) continue
+                    mix.somar(som(sons[k++ % sons.size]), maxOf(0.0, x.t - 0.08), vol * 0.55f)
+                    ultimo = x.t
                 }
                 if (k == 0) for (i in 1 until frases.size) {
                     val t = frases[i].inicio
@@ -578,7 +600,7 @@ class Exportacao(private val ctx: Context) {
             mudar(tr("Baixando a música"))
             // sem internet a música não vem, mas a voz e os efeitos continuam no vídeo
             val m = try { Musicas.amostras(ctx, pr, dur, taxa) { mudar(tr("Preparando a música")) } } catch (_: Exception) { FloatArray(0) }
-            if (m.isNotEmpty()) mix.musica(m, pr.volumeMusica / 100f * 0.85f, frases.map { it.inicio to it.fim }, pr.abaixarMusica)
+            if (m.isNotEmpty()) mix.musica(m, pr.volumeMusica / 100f * (if (frases.isEmpty()) 1.35f else 0.85f), frases.map { it.inicio to it.fim }, pr.abaixarMusica)
         }
         if (!mix.usado) return null
         val f = File(Saidas.pasta(ctx), "sons.wav")
@@ -597,11 +619,6 @@ class Exportacao(private val ctx: Context) {
             val base = if (degrau >= 3) 720 else resolucaoBase(prefs)
             val (ow, oh) = tamanhoSaida(pr.formato, base)
             val cenas = Motion.roteiro(p.frases, pr, p.plano.duracaoSaida)
-            val desenhista = Desenhista(
-                pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo, cenas, leve = seguro,
-                emendas = Transicoes.doProjeto(pr, p.plano),
-                aOrigem = p.largura.toFloat() / p.altura,
-            )
             val fps = prefs.texto("fps", "30").toFloatOrNull()
             val aOrigem = p.largura.toFloat() / p.altura
             val aSaida = ow.toFloat() / oh
@@ -609,7 +626,46 @@ class Exportacao(private val ctx: Context) {
             val seguir = p.rosto != null && pr.fundoFormato == "rosto" && !seguro && abs(aOrigem - aSaida) >= 0.02f
             val fx = if (seguir) minOf(1f, aSaida / aOrigem) else 1f
             val fy = if (seguir) minOf(1f, aOrigem / aSaida) else 1f
-            val zoom = criarZoom(pr, p.plano, p.frases, p.destaques, aSaida, if (pr.seguirRosto) p.rosto else null, fx, fy)
+            val varias = p.plano.cenas.isNotEmpty()
+            // com várias mídias, quanto de cada uma aparece na tela depois do corte
+            fun parte(a: Float) = minOf(1f, aSaida / a) to minOf(1f, a / aSaida)
+            val zoom = criarZoom(
+                pr, p.plano, p.frases, p.destaques, aSaida, if (pr.seguirRosto) p.rosto else null, fx, fy,
+                visivel = if (!varias) null else { t -> p.plano.cenaEm(t)?.midia?.let { if (Encaixe.encher(pr, it, it.proporcao, aSaida)) parte(it.proporcao) else null } ?: (1f to 1f) },
+            )
+            val saindo = if (!varias) null else UltimosQuadros(ctx, pr, p.plano, ow, oh, p.uri.toString(), zoom, p.rosto, final = true, balancos = p.balancos)
+            val desenhista = Desenhista(
+                pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo, cenas, leve = seguro,
+                trocas = Transicoes.doProjeto(pr, p.plano),
+                aOrigem = p.largura.toFloat() / p.altura,
+                plano = p.plano, saindo = saindo?.let { q -> { c -> q.quadro(c) } },
+            )
+
+            /** Os efeitos de um pedaço que veio da mídia [m]. */
+            fun videoDe(inicioSaida: Double, m: Midia): List<Effect> {
+                val relogio = RelogioTrecho((inicioSaida * 1_000_000).toLong())
+                val e = mutableListOf<Effect>()
+                val a = m.proporcao
+                val cheia = Encaixe.encher(pr, m, a, aSaida)
+                if (!m.foto) {
+                    if (velocidade != 1f) e += SpeedChangeEffect(velocidade)
+                    if (fps != null && fps < 50f) e += FrameDropEffect.createDefaultFrameDropEffect(fps)
+                }
+                if (cheia) {
+                    val (px, py) = parte(a)
+                    if (p.rosto != null && pr.fundoFormato == "rosto" && !seguro && p.rosto.existe(inicioSaida + 0.01) && abs(a - aSaida) >= 0.02f) e += comRelogio(Rosto.enquadramento(p.rosto, px, py), relogio)
+                    e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+                } else if (seguro || pr.fundoFormato != "desfocado") {
+                    e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT)
+                } else {
+                    e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_STRETCH_TO_FIT)
+                    e += if (a > aSaida) GaussianBlurWithFrameOverlaid(25f, 1f, aSaida / a) else GaussianBlurWithFrameOverlaid(25f, a / aSaida, 1f)
+                }
+                if (zoom != null) e += comRelogio(zoom, relogio)
+                e += efeitosDeCor(pr, p.balancos[m.id])
+                e += OverlayEffect(ImmutableList.of<TextureOverlay>(CamadaVideo(desenhista, relogio)))
+                return e
+            }
 
             fun video(inicioSaida: Double): List<Effect> {
                 val relogio = RelogioTrecho((inicioSaida * 1_000_000).toLong())
@@ -654,7 +710,18 @@ class Exportacao(private val ctx: Context) {
             }
 
             val trechos = p.plano.trechos
-            val itens = trechos.map { tr ->
+            val itens = if (varias) trechos.mapIndexed { i, tr ->
+                val m = p.plano.midias[tr.midia]
+                val b = if (m.foto) MediaItem.Builder().setUri(Uri.parse(m.uri)).setImageDurationMs(Math.round((tr.fim - tr.inicio) * 1000 / velocidade).coerceAtLeast(40))
+                else MediaItem.Builder().setUri(Uri.parse(m.uri)).setClippingConfiguration(
+                    MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(((tr.inicio - m.offset) * 1000).toLong().coerceAtLeast(0))
+                        .setEndPositionMs(((tr.fim - m.offset) * 1000).toLong())
+                        .build(),
+                )
+                EditedMediaItem.Builder(b.build()).setRemoveAudio(true).setEffects(Effects(ImmutableList.of(), videoDe(p.plano.comeco(i), m)))
+                    .apply { if (m.foto) setFrameRate(30) }.build()
+            } else trechos.map { tr ->
                 val mi = if (trechos.size == 1 && tr.inicio < 0.05) {
                     MediaItem.fromUri(p.uri)
                 } else {
@@ -675,7 +742,7 @@ class Exportacao(private val ctx: Context) {
                 sequencias += EditedMediaItemSequence(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(it))).build())
             }
             val composicao = Composition.Builder(sequencias).apply {
-                if (!seguro && Build.VERSION.SDK_INT >= 29 && ehHdr(ctx, p.uri)) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+                if (!seguro && Build.VERSION.SDK_INT >= 29 && (if (varias) p.plano.midias.any { !it.foto && ehHdr(ctx, Uri.parse(it.uri)) } else ehHdr(ctx, p.uri))) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
             }.build()
 
             val mbps = taxaMbps(prefs)
@@ -724,10 +791,22 @@ class Exportacao(private val ctx: Context) {
                 })
                 .build()
             transformer = t
-            etapa = tr("Exportando o vídeo")
-            estado = "exportando"
-            progresso = 0f
-            t.start(composicao, saida.absolutePath)
+            fun comecar() {
+                etapa = tr("Exportando o vídeo")
+                estado = "exportando"
+                progresso = 0f
+                ultimoAvanco = android.os.SystemClock.elapsedRealtime()
+                t.start(composicao, saida.absolutePath)
+            }
+            if (saindo == null) comecar() else {
+                // os quadros das transições saem do vídeo original, fora da tela principal
+                etapa = tr("Preparando as transições")
+                estado = "preparando"
+                Thread {
+                    saindo.preparar { cancelado }
+                    handler.post { if (!cancelado) try { comecar() } catch (e: Exception) { falhar(motivoSimplesGeral(e), e) } }
+                }.start()
+            }
         } catch (e: Exception) {
             falhar(motivoSimplesGeral(e), e)
         }

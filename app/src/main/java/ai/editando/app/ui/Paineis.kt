@@ -10,6 +10,9 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -19,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
@@ -34,7 +38,7 @@ fun PainelFerramenta(f: Ferramenta, pr: Projeto, prefs: Preferencias, foto: Bitm
         foto?.let { b -> try { Bitmap.createScaledBitmap(b, 200, (200f * b.height / b.width).toInt().coerceAtLeast(1), true) } catch (_: Throwable) { null } }
     }
     when (f) {
-        Ferramenta.Cenas -> Unit // tem painel próprio (PainelCenas)
+        Ferramenta.Tudo, Ferramenta.Cenas, Ferramenta.Estilos -> Unit // têm painel próprio (TelaEditar)
         Ferramenta.Legendas -> PainelLegendas(pr, prefs)
         Ferramenta.Cortes -> PainelCortes(pr)
         Ferramenta.Titulos -> PainelTitulos(pr)
@@ -51,66 +55,73 @@ fun PainelFerramenta(f: Ferramenta, pr: Projeto, prefs: Preferencias, foto: Bitm
 
 @Composable
 private fun PainelLegendas(pr: Projeto, prefs: Preferencias) {
-    LinhaSwitch(tr("Legendas animadas"), tr("Liga ou desliga as legendas. Elas aparecem junto com a fala, palavra por palavra."), pr.legendas) { pr.legendas = it }
+    LinhaSwitch(tr("Legendas animadas"), null, pr.legendas) { pr.legendas = it }
     if (!pr.legendas) return
-    RotuloPainel(tr("Visual da legenda"))
-    CartoesDe(VisuaisLegenda.TODOS, pr.visualLegenda, 122.dp, 74.dp, { pr.visualLegenda = it }) { o ->
+    CartoesDe(VisuaisLegenda.TODOS, pr.visualLegenda, 122.dp, 74.dp, { VisuaisLegenda.escolher(pr, it) }) { o ->
         val chave = "leg|${o.id}|${pr.estilo}|${pr.corDestaque}|${pr.corTextoLegenda}|${pr.fonteLegenda}|${FontesLegenda.pronta(pr.fonteLegenda)}|${pr.caixaAlta}|${pr.fontesProntas}"
         Amostra(chave) { Amostras.legenda(prefs, o.id, pr) }
     }
-    if (pr.visualLegenda != "palavra") {
+    val g = lembrarGavetas()
+    Spacer(Modifier.height(6.dp))
+    Gaveta(g, tr("Cores"), if (pr.corDestaque == "padrao") tr("Do estilo") else tr("Personalizadas")) {
+        RotuloPainel(tr("Cor do destaque"))
+        BolinhasCor(VisuaisLegenda.CORES, pr.corDestaque) { pr.corDestaque = it }
+        if (pr.corDestaque == "padrao") Explicacao(tr("A cor que combina com o estilo escolhido. As outras mudam a cor da palavra falada e das palavras-chave."))
+        RotuloPainel(tr("Cor das letras"))
+        BolinhasCor(VisuaisLegenda.CORES_TEXTO, pr.corTextoLegenda) { pr.corTextoLegenda = it }
+    }
+    Gaveta(g, tr("Fonte"), FontesLegenda.OPCOES.firstOrNull { it.id == pr.fonteLegenda }?.nome ?: "") {
+        Pilulas(
+            FontesLegenda.OPCOES.map { it.id to it.nome },
+            pr.fonteLegenda,
+            explicacoes = FontesLegenda.OPCOES.associate { it.id to it.explicacao },
+        ) { pr.fonteLegenda = it }
+    }
+    val tamanhos = listOf("pp" to tr("Mínima"), "p" to tr("Pequena"), "m" to tr("Média"), "g" to tr("Grande"), "gg" to tr("Gigante"))
+    Gaveta(g, tr("Tamanho"), tamanhos.firstOrNull { it.first == pr.tamanhoLegenda }?.second ?: "") {
+        Pilulas(
+            tamanhos,
+            pr.tamanhoLegenda,
+            explicacoes = mapOf(
+                "pp" to tr("A menor de todas: discreta, quase não tampa o vídeo."),
+                "p" to tr("Pequena, para vídeos com bastante coisa na tela."),
+                "m" to tr("Tamanho padrão, fácil de ler no celular."),
+                "g" to tr("Grande, para chamar bastante atenção."),
+                "gg" to tr("Enorme: a legenda vira a estrela do vídeo."),
+            ),
+        ) { pr.tamanhoLegenda = it }
+    }
+    val lugares = listOf(
+        "cima" to tr("Em cima"), "meio" to tr("Meio"), "esquerda" to tr("Meio-esquerda"),
+        "direita" to tr("Meio-direita"), "meio_baixo" to tr("Meio-baixo"), "baixo" to tr("Embaixo"),
+    )
+    Gaveta(g, tr("Posição"), lugares.firstOrNull { it.first == pr.posicaoLegenda }?.second ?: "") {
+        Pilulas(
+            lugares,
+            pr.posicaoLegenda,
+            explicacoes = mapOf(
+                "cima" to tr("Legenda na parte de cima da tela. Boa quando você aparece da cintura pra baixo."),
+                "meio" to tr("Bem no centro da tela, chama mais atenção."),
+                "esquerda" to tr("No meio da altura, encostada do lado esquerdo. Use quando você está do lado direito do vídeo."),
+                "direita" to tr("No meio da altura, encostada do lado direito. Use quando você está do lado esquerdo do vídeo."),
+                "meio_baixo" to tr("Entre o meio e embaixo: não tampa o rosto e fica longe dos botões do Reels e do TikTok."),
+                "baixo" to tr("Na parte de baixo, como legenda de filme."),
+            ),
+        ) { pr.posicaoLegenda = it; pr.alturaLegenda = 0f }
+        LinhaAjuste(tr("Subir ou descer um pouco"), pr.alturaLegenda) { pr.alturaLegenda = it }
+    }
+    if (pr.visualLegenda != "palavra") Gaveta(g, tr("Entrada e ritmo"), nomeDe(VisuaisLegenda.ANIMACOES, pr.animacaoLegenda)) {
         RotuloPainel(tr("Como a frase entra"))
         PilulasDe(VisuaisLegenda.ANIMACOES, pr.animacaoLegenda) { pr.animacaoLegenda = it }
         RotuloPainel(tr("Palavras por vez"))
         Pilulas(listOf("auto" to tr("Automático"), "2" to tr("Até 2"), "3" to tr("Até 3"), "4" to tr("Até 4"), "6" to tr("Até 6"), "9" to tr("Frase inteira")), pr.palavrasPorVez) { pr.palavrasPorVez = it }
     }
-    Divisor()
-    RotuloPainel(tr("Cor do destaque"))
-    BolinhasCor(VisuaisLegenda.CORES, pr.corDestaque) { pr.corDestaque = it }
-    if (pr.corDestaque == "padrao") Explicacao(tr("A cor que combina com o estilo escolhido. As outras mudam a cor da palavra falada e das palavras-chave."))
-    RotuloPainel(tr("Cor das letras"))
-    BolinhasCor(VisuaisLegenda.CORES_TEXTO, pr.corTextoLegenda) { pr.corTextoLegenda = it }
-    RotuloPainel(tr("Fonte"))
-    Pilulas(
-        FontesLegenda.OPCOES.map { it.id to it.nome },
-        pr.fonteLegenda,
-        explicacoes = FontesLegenda.OPCOES.associate { it.id to it.explicacao },
-    ) { pr.fonteLegenda = it }
-    RotuloPainel(tr("Tamanho"))
-    Pilulas(
-        listOf("pp" to tr("Mínima"), "p" to tr("Pequena"), "m" to tr("Média"), "g" to tr("Grande"), "gg" to tr("Gigante")),
-        pr.tamanhoLegenda,
-        explicacoes = mapOf(
-            "pp" to tr("A menor de todas: discreta, quase não tampa o vídeo."),
-            "p" to tr("Pequena, para vídeos com bastante coisa na tela."),
-            "m" to tr("Tamanho padrão, fácil de ler no celular."),
-            "g" to tr("Grande, para chamar bastante atenção."),
-            "gg" to tr("Enorme: a legenda vira a estrela do vídeo."),
-        ),
-    ) { pr.tamanhoLegenda = it }
-    Divisor()
-    RotuloPainel(tr("Posição"))
-    Pilulas(
-        listOf(
-            "cima" to tr("Em cima"), "meio" to tr("Meio"), "esquerda" to tr("Meio-esquerda"),
-            "direita" to tr("Meio-direita"), "meio_baixo" to tr("Meio-baixo"), "baixo" to tr("Embaixo"),
-        ),
-        pr.posicaoLegenda,
-        explicacoes = mapOf(
-            "cima" to tr("Legenda na parte de cima da tela. Boa quando você aparece da cintura pra baixo."),
-            "meio" to tr("Bem no centro da tela, chama mais atenção."),
-            "esquerda" to tr("No meio da altura, encostada do lado esquerdo. Use quando você está do lado direito do vídeo."),
-            "direita" to tr("No meio da altura, encostada do lado direito. Use quando você está do lado esquerdo do vídeo."),
-            "meio_baixo" to tr("Entre o meio e embaixo: não tampa o rosto e fica longe dos botões do Reels e do TikTok."),
-            "baixo" to tr("Na parte de baixo, como legenda de filme."),
-        ),
-    ) { pr.posicaoLegenda = it; pr.alturaLegenda = 0f }
-    LinhaAjuste(tr("Subir ou descer um pouco"), pr.alturaLegenda) { pr.alturaLegenda = it }
-    Divisor()
-    LinhaSwitch(tr("Letras maiúsculas"), tr("Escreve a legenda toda em LETRAS GRANDES."), pr.caixaAlta) { pr.caixaAlta = it }
-    LinhaSwitch(tr("Palavras-chave em destaque"), tr("Números, preços e palavras fortes ganham cor"), pr.palavrasChave) { pr.palavrasChave = it }
-    LinhaSwitch(tr("Cores inteligentes"), tr("Verde para número e palavra boa, vermelho para o que deu errado"), pr.coresInteligentes) { pr.coresInteligentes = it }
-    LinhaSwitch(tr("Emojis automáticos"), tr("Coloca um emoji nas frases mais fortes"), pr.emojis) { pr.emojis = it }
+    Gaveta(g, tr("Palavras e emojis"), tr("{0} ligados", listOf(pr.caixaAlta, pr.palavrasChave, pr.coresInteligentes, pr.emojis).count { it })) {
+        LinhaSwitch(tr("Letras maiúsculas"), tr("Escreve a legenda toda em LETRAS GRANDES."), pr.caixaAlta) { pr.caixaAlta = it }
+        LinhaSwitch(tr("Palavras-chave em destaque"), tr("Números, preços e palavras fortes ganham cor"), pr.palavrasChave) { pr.palavrasChave = it }
+        LinhaSwitch(tr("Cores inteligentes"), tr("Verde para número e palavra boa, vermelho para o que deu errado"), pr.coresInteligentes) { pr.coresInteligentes = it }
+        LinhaSwitch(tr("Emojis automáticos"), tr("Coloca um emoji nas frases mais fortes"), pr.emojis) { pr.emojis = it }
+    }
 }
 
 private fun tempoCurto(s: Double) = "%d:%02d".format(s.toInt() / 60, s.toInt() % 60)
@@ -134,19 +145,22 @@ private fun PainelCortes(pr: Projeto) {
                 "turbo" to tr("Corta quase todo respiro. Uma fala emenda na outra."),
             ),
         ) { pr.intensidadeCortes = it }
-        LinhaSlider(tr("Respiro entre as falas"), pr.respiroCortes, { pr.respiroCortes = it })
     }
-    Divisor()
+    val g = lembrarGavetas()
+    Spacer(Modifier.height(6.dp))
+    if (pr.cortarPausas) Gaveta(g, tr("Respiro entre as falas"), porcento(pr.respiroCortes)) { LinhaSlider(tr("Respiro entre as falas"), pr.respiroCortes, { pr.respiroCortes = it }) }
+    Gaveta(g, tr("Limpar a fala"), tr("{0} ligados", listOf(pr.tirarMuletas, pr.tirarVicios, pr.tirarRepeticoes).count { it })) {
     LinhaSwitch(tr("Tirar \"éé\", \"hum\" e \"tipo\""), tr("Remove as palavras de enrolação"), pr.tirarMuletas) { pr.tirarMuletas = it }
     LinhaSwitch(tr("Tirar \"né\", \"tá\", \"aí\" e \"então\""), tr("Só quando a palavra está solta entre pausas"), pr.tirarVicios) { pr.tirarVicios = it }
     LinhaSwitch(tr("Tirar repetições"), tr("Remove gaguejadas como \"eu eu\""), pr.tirarRepeticoes) { pr.tirarRepeticoes = it }
-    Divisor()
-    RotuloPainel(tr("Transição nos cortes"))
+    }
+    Gaveta(g, tr("Transição nos cortes"), nomeDe(Transicoes.TODAS, pr.transicaoCorte)) {
     PilulasDe(Transicoes.TODAS, pr.transicaoCorte) { pr.transicaoCorte = it }
     if (pr.transicaoCorte != "nenhuma") LinhaSegmentos(
         tr("Quando usar"), null, listOf("algumas" to tr("De vez em quando"), "todas" to tr("Em todos os cortes")), pr.frequenciaTransicao,
         explicacoes = mapOf("algumas" to tr("No máximo uma a cada 6 segundos. É como os profissionais usam."), "todas" to tr("Em cada corte. Fica mais agitado.")),
     ) { pr.frequenciaTransicao = it }
+    }
 }
 
 @Composable
@@ -154,44 +168,43 @@ private fun PainelTitulos(pr: Projeto) {
     LinhaSwitch(tr("Título no início"), tr("Aparece nos primeiros segundos para prender a atenção"), pr.titulo) { pr.titulo = it }
     if (pr.titulo) {
         CampoTexto(pr.textoTitulo, tr("Deixe vazio para usar o começo da fala")) { pr.textoTitulo = it }
-        FrasesProntas(
+        AjustesTitulo(pr.configTitulo, chamada = false) { FrasesProntas(
             listOf(
                 tr("Ninguém te conta isso"), tr("Pare de fazer isso agora"), tr("3 erros que todo mundo comete"), tr("Eu queria saber disso antes"),
                 tr("Assista até o final"), tr("O segredo que mudou tudo"), tr("Você está fazendo errado"), tr("Isso vai te surpreender"), tr("Antes e depois"), tr("Parte 1"),
             ),
-        ) { pr.textoTitulo = it }
-        AjustesTitulo(pr.configTitulo, chamada = false)
+        ) { pr.textoTitulo = it } }
+        Spacer(Modifier.height(14.dp))
     }
-    Divisor()
     LinhaSwitch(tr("Chamada no final"), tr("Ex.: \"Siga para mais dicas\""), pr.chamadaFinal) { pr.chamadaFinal = it }
     if (pr.chamadaFinal) {
         CampoTexto(pr.textoChamada, tr("Texto da chamada")) { pr.textoChamada = it }
-        FrasesProntas(
+        AjustesTitulo(pr.configChamada, chamada = true) { FrasesProntas(
             listOf(
                 tr("Siga para mais dicas"), tr("Salva para ver depois"), tr("Comenta EU QUERO"), tr("Link na bio"), tr("Manda para um amigo"),
                 tr("Segue para a parte 2"), tr("Chama no WhatsApp"), tr("Qual você escolhe?"),
             ),
-        ) { pr.textoChamada = it }
-        AjustesTitulo(pr.configChamada, chamada = true)
+        ) { pr.textoChamada = it } }
     }
 }
 
 @Composable
 private fun PainelEfeitos(pr: Projeto, foto: Bitmap?) {
-    RotuloPainel(tr("Efeito no vídeo"))
     CartoesDe(EfeitosVisuais.TODOS, pr.efeitoVisual, 84.dp, 112.dp, { pr.efeitoVisual = it }) { o ->
         Amostra("ef|${o.id}|${foto?.hashCode() ?: 0}") { Amostras.efeito(o.id, foto, 80f) }
     }
     if (pr.efeitoVisual != "nenhum") LinhaSlider(tr("Força do efeito"), pr.forcaEfeito, { pr.forcaEfeito = it })
-    RotuloPainel(tr("Barra de progresso"))
-    Pilulas(
-        listOf("nenhuma" to tr("Sem barra"), "cima" to tr("Em cima"), "baixo" to tr("Embaixo")), pr.barraProgresso,
+    val g = lembrarGavetas()
+    Spacer(Modifier.height(6.dp))
+    val barras = listOf("nenhuma" to tr("Sem barra"), "cima" to tr("Em cima"), "baixo" to tr("Embaixo"))
+    Gaveta(g, tr("Barra de progresso"), barras.firstOrNull { it.first == pr.barraProgresso }?.second ?: "") { Pilulas(
+        barras, pr.barraProgresso,
         explicacoes = mapOf(
             "cima" to tr("Uma barra que enche conforme o vídeo passa. Ajuda a pessoa a ficar até o fim."),
             "baixo" to tr("Uma barra que enche conforme o vídeo passa. Ajuda a pessoa a ficar até o fim."),
         ),
-    ) { pr.barraProgresso = it }
-    Divisor()
+    ) { pr.barraProgresso = it } }
+    Gaveta(g, tr("Sons de efeito"), if (pr.sfx) nomeDe(SonsEfeito.KITS, pr.kitSons) else tr("Desligado")) {
     LinhaSwitch(tr("Efeitos sonoros"), tr("Sons nas transições e nos momentos fortes"), pr.sfx) { pr.sfx = it }
     if (pr.sfx) {
         RotuloPainel(tr("Pacote de sons"))
@@ -209,6 +222,7 @@ private fun PainelEfeitos(pr: Projeto, foto: Bitmap?) {
         LinhaSwitch(tr("Transições (whoosh)"), tr("Um \"vush\" nos cortes e nas trocas de cena."), pr.sfxTransicoes) { pr.sfxTransicoes = it }
         LinhaSwitch(tr("Impacto nos destaques"), tr("Uma batida nos momentos fortes da fala."), pr.sfxImpacto) { pr.sfxImpacto = it }
         LinhaSwitch(tr("Clique nas palavras"), tr("Um clique baixinho quando aparece uma palavra-chave."), pr.sfxCliques) { pr.sfxCliques = it }
+    }
     }
 }
 
@@ -261,60 +275,67 @@ private fun BotaoOuvir(texto: String, chave: String, preparar: (android.content.
 
 @Composable
 private fun PainelAudio(pr: Projeto) {
-    RotuloPainel(tr("Voz"))
-    PilulasDe(Vozes.TODAS, pr.vozEfeito) { pr.vozEfeito = it }
+    LinhaSlider(tr("Volume da voz"), pr.volumeVoz, { pr.volumeVoz = it }, 0f..200f)
+    if (pr.volumeVoz < 1f) Explicacao(tr("Com a voz em 0%, o som gravado some do vídeo e ficam só a música e os efeitos."))
+    LinhaSwitch(tr("Melhorar voz"), tr("Voz mais clara e presente"), pr.melhorarVoz) { pr.melhorarVoz = it }
+    val g = lembrarGavetas()
+    Spacer(Modifier.height(6.dp))
+    Gaveta(g, tr("Limpar o som"), tr("{0} ligados", listOf(pr.reduzirRuido, pr.removerEco, pr.nivelarVolume).count { it })) {
+        LinhaSwitch(tr("Reduzir ruído"), tr("Tira chiado, ventilador e barulho de fundo"), pr.reduzirRuido) { pr.reduzirRuido = it }
+        if (pr.reduzirRuido) {
+            LinhaSegmentos(
+                tr("Força da limpeza"), null,
+                listOf("leve" to tr("Leve"), "medio" to tr("Média"), "forte" to tr("Forte")), pr.forcaRuido,
+                explicacoes = mapOf(
+                    "leve" to tr("Para gravação que já está boa: tira só um chiado."),
+                    "medio" to tr("Tira ventilador e barulho de rua sem mexer na voz."),
+                    "forte" to tr("Para lugar muito barulhento. A voz pode mudar um pouquinho."),
+                ),
+            ) { pr.forcaRuido = it }
+        }
+        LinhaSwitch(tr("Remover eco"), tr("Para gravações em lugar vazio"), pr.removerEco) { pr.removerEco = it }
+        LinhaSwitch(tr("Nivelar volume"), tr("Volume igual ao das redes sociais"), pr.nivelarVolume) { pr.nivelarVolume = it }
+    }
+    Gaveta(g, tr("Mudar a voz"), nomeDe(Vozes.TODAS, pr.vozEfeito)) { PilulasDe(Vozes.TODAS, pr.vozEfeito) { pr.vozEfeito = it } }
     if (pr.cacheAudio != null) {
         BotaoOuvir(tr("Ouvir a minha voz assim"), "${pr.vozEfeito}|${pr.reduzirRuido}|${pr.forcaRuido}|${pr.melhorarVoz}|${pr.removerEco}") {
             Vozes.amostra(pr)?.let { it to 16000 }
         }
     }
     Explicacao(tr("Na prévia lá em cima toca o som original. A voz tratada entra no vídeo pronto."))
-    LinhaSlider(tr("Volume da voz"), pr.volumeVoz, { pr.volumeVoz = it }, 0f..200f)
-    if (pr.volumeVoz < 1f) Explicacao(tr("Com a voz em 0%, o som gravado some do vídeo e ficam só a música e os efeitos."))
-    Divisor()
-    LinhaSwitch(tr("Melhorar voz"), tr("Voz mais clara e presente"), pr.melhorarVoz) { pr.melhorarVoz = it }
-    LinhaSwitch(tr("Reduzir ruído"), tr("Tira chiado, ventilador e barulho de fundo"), pr.reduzirRuido) { pr.reduzirRuido = it }
-    if (pr.reduzirRuido) {
-        LinhaSegmentos(
-            tr("Força da limpeza"), null,
-            listOf("leve" to tr("Leve"), "medio" to tr("Média"), "forte" to tr("Forte")), pr.forcaRuido,
-            explicacoes = mapOf(
-                "leve" to tr("Para gravação que já está boa: tira só um chiado."),
-                "medio" to tr("Tira ventilador e barulho de rua sem mexer na voz."),
-                "forte" to tr("Para lugar muito barulhento. A voz pode mudar um pouquinho."),
-            ),
-        ) { pr.forcaRuido = it }
-    }
-    LinhaSwitch(tr("Nivelar volume"), tr("Volume igual ao das redes sociais"), pr.nivelarVolume) { pr.nivelarVolume = it }
-    LinhaSwitch(tr("Remover eco"), tr("Para gravações em lugar vazio"), pr.removerEco) { pr.removerEco = it }
 }
 
 @Composable
 private fun PainelCor(pr: Projeto, foto: Bitmap?) {
-    RotuloPainel(tr("Filtro"))
     CartoesDe(Filtros.TODOS.map { Escolha(it.id, it.nome, it.explicacao) }, pr.filtro, 84.dp, 106.dp, { pr.filtro = it }) { o ->
         FotoComFiltro(foto, Filtros.soFiltro(o.id, 100f))
     }
     if (pr.filtro != "natural") LinhaSlider(tr("Intensidade"), pr.intensidadeFiltro, { pr.intensidadeFiltro = it })
-    Divisor()
     LinhaSwitch(tr("Correção automática"), tr("Arruma brilho, contraste e vídeo de iPhone (HDR)"), pr.corAuto) { pr.corAuto = it }
+    val g = lembrarGavetas()
+    val mexidos = listOf(pr.brilho, pr.contraste, pr.saturacao, pr.temperatura, pr.desbotado, pr.vinheta).count { it != 0f }
+    Gaveta(g, tr("Ajustes finos"), if (mexidos == 0) "" else tr("{0} mudados", mexidos)) {
     LinhaAjuste(tr("Brilho"), pr.brilho) { pr.brilho = it }
     LinhaAjuste(tr("Contraste"), pr.contraste) { pr.contraste = it }
     LinhaAjuste(tr("Saturação"), pr.saturacao) { pr.saturacao = it }
     LinhaAjuste(tr("Temperatura (frio e quente)"), pr.temperatura) { pr.temperatura = it }
     LinhaAjuste(tr("Desbotar"), pr.desbotado, 0f..100f) { pr.desbotado = it }
     LinhaAjuste(tr("Bordas escuras"), pr.vinheta, 0f..100f) { pr.vinheta = it }
+    }
 }
 
 @Composable
 private fun PainelZoom(pr: Projeto) {
     LinhaSwitch(tr("Zoom dinâmico"), tr("Troca o enquadramento no ritmo da fala"), pr.zoom) { pr.zoom = it }
     if (pr.zoom) {
-        RotuloPainel(tr("Tipo de zoom"))
         PilulasDe(TiposZoom.TODOS, pr.tipoZoom) { pr.tipoZoom = it }
-        RotuloPainel(tr("Intensidade"))
+    }
+    val g = lembrarGavetas()
+    Spacer(Modifier.height(6.dp))
+    val forcas = listOf("suave" to tr("Suave"), "medio" to tr("Médio"), "forte" to tr("Forte"), "maximo" to tr("Máximo"))
+    if (pr.zoom) Gaveta(g, tr("Intensidade"), forcas.firstOrNull { it.first == pr.intensidadeZoom }?.second ?: "") {
         Pilulas(
-            listOf("suave" to tr("Suave"), "medio" to tr("Médio"), "forte" to tr("Forte"), "maximo" to tr("Máximo")),
+            forcas,
             pr.intensidadeZoom,
             explicacoes = mapOf(
                 "suave" to tr("Aproxima pouquinho. Quase não se percebe, mas dá movimento."),
@@ -325,7 +346,7 @@ private fun PainelZoom(pr: Projeto) {
         ) { pr.intensidadeZoom = it }
         LinhaSwitch(tr("Tremida nos destaques"), tr("Um leve tremor nos momentos fortes"), pr.tremida) { pr.tremida = it }
     }
-    Divisor()
+    Gaveta(g, tr("Seguir o rosto"), simNao(pr.seguirRosto)) {
     LinhaSwitch(
         tr("Câmera segue o rosto"),
         tr("O rosto fica sempre no centro, a câmera anda junto com você. Dá para ver na prévia lá em cima."),
@@ -349,11 +370,11 @@ private fun PainelZoom(pr: Projeto) {
         }
     }
     PainelVariasPessoas(pr)
+    }
 }
 
 @Composable
 private fun PainelVelocidade(pr: Projeto) {
-    RotuloPainel(tr("Velocidade do vídeo"))
     Pilulas(
         listOf(
             "0.5" to "0,5x", "0.75" to "0,75x", "0.9" to "0,9x", "1.0" to "1x", "1.1" to "1,1x", "1.2" to "1,2x", "1.3" to "1,3x", "1.4" to "1,4x",
@@ -384,7 +405,6 @@ private fun PainelVelocidade(pr: Projeto) {
 
 @Composable
 private fun PainelFormato(pr: Projeto) {
-    RotuloPainel(tr("Formato"))
     Pilulas(
         listOf(
             "9:16" to tr("9:16 Reels/TikTok"), "4:5" to tr("4:5 Retrato"), "3:4" to tr("3:4 Grade do Instagram"), "1:1" to tr("1:1 Feed"),
@@ -401,6 +421,9 @@ private fun PainelFormato(pr: Projeto) {
             "21:9" to tr("Bem largo, como tela de cinema."),
         ),
     ) { pr.formato = it }
+    val g = lembrarGavetas()
+    Spacer(Modifier.height(6.dp))
+    Gaveta(g, tr("Quando sobrar espaço"), nomeDe(FundosFormato.TODOS, pr.fundoFormato)) {
     RotuloPainel(tr("Quando o vídeo não for do mesmo formato"))
     PilulasDe(FundosFormato.TODOS, pr.fundoFormato) { pr.fundoFormato = it }
     if (FundosFormato.pintado(pr.fundoFormato)) {
@@ -408,6 +431,7 @@ private fun PainelFormato(pr: Projeto) {
         BolinhasCor(FundosFormato.CORES, pr.corFundo) { pr.corFundo = it }
     }
     if (!pr.seguirRosto) PainelVariasPessoas(pr)
+    }
 }
 
 @Composable
@@ -425,6 +449,11 @@ private fun PainelMarca(pr: Projeto) {
     LinhaSwitch(tr("Marca d'água"), tr("Seu @ ou a sua logo no vídeo"), pr.marca) { pr.marca = it }
     if (!pr.marca) return
     CampoTexto(pr.textoMarca, tr("@seuperfil")) { pr.textoMarca = it }
+    RotuloPainel(tr("Toque onde ela deve ficar"))
+    GradeLugares(MarcaDagua.LUGARES, pr.posicaoMarca, proporcao(pr.formato)) { pr.posicaoMarca = it }
+    LinhaSwitch(tr("Passear pelos cantos"), tr("Troca de canto a cada 5 segundos: fica difícil alguém cortar o seu @"), pr.posicaoMarca == "passeia") { pr.posicaoMarca = if (it) "passeia" else "bd" }
+    val g = lembrarGavetas()
+    Gaveta(g, tr("Minha logo"), if (pr.logoMarca.isBlank()) tr("Sem logo") else tr("Colocada")) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         BotaoPainel(if (pr.logoMarca.isBlank()) tr("Colocar minha logo") else tr("Trocar a logo")) {
             escolherLogo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -432,10 +461,8 @@ private fun PainelMarca(pr: Projeto) {
         if (pr.logoMarca.isNotBlank()) BotaoPainel(tr("Tirar a logo")) { pr.logoMarca = "" }
     }
     if (aviso.isNotEmpty()) Explicacao(aviso)
-    RotuloPainel(tr("Toque onde ela deve ficar"))
-    GradeLugares(MarcaDagua.LUGARES, pr.posicaoMarca, proporcao(pr.formato)) { pr.posicaoMarca = it }
-    LinhaSwitch(tr("Passear pelos cantos"), tr("Troca de canto a cada 5 segundos: fica difícil alguém cortar o seu @"), pr.posicaoMarca == "passeia") { pr.posicaoMarca = if (it) "passeia" else "bd" }
-    if (pr.textoMarca.isNotBlank()) {
+    }
+    if (pr.textoMarca.isNotBlank()) Gaveta(g, tr("Visual e cor"), nomeDe(MarcaDagua.VISUAIS, pr.visualMarca)) {
         RotuloPainel(tr("Visual"))
         PilulasDe(MarcaDagua.VISUAIS, pr.visualMarca) { pr.visualMarca = it }
         RotuloPainel(tr("Cor"))
@@ -443,8 +470,10 @@ private fun PainelMarca(pr: Projeto) {
         RotuloPainel(tr("Fonte"))
         Pilulas(FontesLegenda.OPCOES.map { it.id to (if (it.id == "padrao") tr("Padrão") else it.nome) }, pr.fonteMarca) { pr.fonteMarca = it }
     }
+    Gaveta(g, tr("Tamanho e transparência"), porcento(pr.tamanhoMarca)) {
     LinhaSlider(tr("Tamanho"), pr.tamanhoMarca, { pr.tamanhoMarca = it }, 50f..300f)
     LinhaSlider(tr("Transparência (100% = cheia)"), pr.opacidadeMarca, { pr.opacidadeMarca = it }, 20f..100f)
+    }
 }
 
 @Composable

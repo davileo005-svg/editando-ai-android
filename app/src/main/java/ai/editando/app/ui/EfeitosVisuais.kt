@@ -421,11 +421,9 @@ object Transicoes {
     /** As emendas que recebem transição: pelo menos 1,2 s entre uma e outra, para não piscar demais. */
     fun emendas(plano: Plano, minimo: Double = 1.2): DoubleArray {
         val r = ArrayList<Double>()
-        var soma = 0.0
-        plano.trechos.forEachIndexed { i, tr ->
-            val t = soma / plano.velocidade
+        for (i in plano.trechos.indices) {
+            val t = plano.comeco(i)
             if (i > 0 && t - (r.lastOrNull() ?: -99.0) >= minimo) r += t
-            soma += tr.fim - tr.inicio
         }
         return r.toDoubleArray()
     }

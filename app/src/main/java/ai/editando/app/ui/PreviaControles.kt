@@ -46,17 +46,10 @@ import androidx.compose.ui.unit.sp
 /** O som da prévia fica como a pessoa deixou, mesmo trocando de vídeo ou de tela. */
 object EstadoPrevia {
     var mudo by mutableStateOf(false)
-}
-
-/** Um instante do vídeo final de volta para o vídeo original (o contrário de paraSaida). */
-internal fun Plano.paraEntrada(s: Double): Double {
-    var resta = s.coerceAtLeast(0.0) * velocidade
-    for (tr in trechos) {
-        val d = tr.fim - tr.inicio
-        if (resta <= d) return tr.inicio + resta
-        resta -= d
-    }
-    return trechos.lastOrNull()?.fim ?: 0.0
+    /** A pessoa está ouvindo uma música da lista: a prévia espera. */
+    var calar by mutableStateOf(false)
+    /** Pedido para mostrar um ponto do vídeo final (tocar numa cena, por exemplo). */
+    var irPara by mutableStateOf<Double?>(null)
 }
 
 /** "0:07" a partir de segundos. */

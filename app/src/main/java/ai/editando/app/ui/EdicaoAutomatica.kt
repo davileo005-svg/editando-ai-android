@@ -15,15 +15,27 @@ import kotlinx.coroutines.withContext
  * melhor pedaço de cada vídeo sem fala. Tudo o que ele escolhe continua podendo ser mudado na mão.
  */
 object EdicaoAutomatica {
+    /** Palavras que só aparecem quando o assunto é aquele mesmo. */
     private val ASSUNTOS = mapOf(
-        "loja" to listOf("reais", "r$", "preço", "frete", "desconto", "promoção", "loja", "comprar", "compre", "produto", "oferta", "grátis", "entrega", "cupom", "link", "achadinho", "barato", "estoque", "tamanho", "shopee", "pix"),
-        "treino" to listOf("treino", "academia", "músculo", "força", "corrida", "correr", "dieta", "suplemento", "agachamento", "série", "séries", "repetição", "perna", "supino", "creatina", "emagrecer", "whey", "disciplina"),
-        "jogo" to listOf("jogo", "jogar", "jogando", "partida", "mapa", "boss", "skin", "gameplay", "ranque", "kill", "minecraft", "roblox", "fortnite", "valorant", "gol", "player", "fase"),
-        "aula" to listOf("dica", "dicas", "passo", "aprender", "aprenda", "como", "tutorial", "explicar", "exemplo", "aula", "curso", "erro", "erros", "primeiro", "segundo", "terceiro", "configurar"),
-        "historia" to listOf("aconteceu", "história", "naquele", "naquela", "lembro", "descobri", "crime", "mistério", "polícia", "desapareceu", "anos", "ninguém", "sabia", "noite"),
-        "zoeira" to listOf("kkk", "mano", "engraçado", "zoeira", "meme", "piada", "véi", "rapaz", "doido", "louco", "caraca"),
-        "vlog" to listOf("viagem", "praia", "rotina", "vlog", "acordei", "almoço", "café", "passeio", "hotel", "gente", "cheguei"),
-        "luxo" to listOf("joia", "joias", "perfume", "coleção", "elegante", "elegância", "exclusivo", "imóvel", "apartamento", "cobertura", "design", "arquitetura"),
+        "loja" to setOf("reais", "preço", "preços", "frete", "desconto", "descontos", "promoção", "loja", "comprar", "compre", "compra", "produto", "produtos", "oferta", "entrega", "cupom", "achadinho", "achadinhos", "barato", "estoque", "shopee", "pix", "revenda", "atacado", "vestido", "blusa", "sandália"),
+        "treino" to setOf("treino", "treinar", "academia", "músculo", "músculos", "agachamento", "supino", "creatina", "whey", "hipertrofia", "bíceps", "tríceps", "glúteo", "musculação", "suplemento", "corrida", "maratona", "crossfit", "repetições", "emagrecer"),
+        "jogo" to setOf("jogo", "jogar", "jogando", "partida", "boss", "skin", "gameplay", "ranqueada", "kill", "minecraft", "roblox", "fortnite", "valorant", "player", "gamer", "freefire", "gta", "videogame"),
+        "aula" to setOf("dica", "dicas", "aprender", "aprenda", "tutorial", "aula", "curso", "explicar", "configurar", "aprendi", "ensinar", "estudar", "prova", "exercício"),
+        "historia" to setOf("aconteceu", "história", "descobri", "crime", "mistério", "polícia", "desapareceu", "assassinato", "lenda", "segredo", "investigação", "naquela", "naquele"),
+        "zoeira" to setOf("kkk", "kkkk", "engraçado", "engraçada", "zoeira", "meme", "piada", "trollei", "pegadinha", "micão"),
+        "vlog" to setOf("viagem", "praia", "rotina", "vlog", "acordei", "passeio", "hotel", "viajar", "viajando", "aeroporto", "almoço"),
+        "luxo" to setOf("joia", "joias", "perfume", "elegante", "elegância", "exclusivo", "exclusiva", "imóvel", "apartamento", "cobertura", "arquitetura", "mansão", "relógio"),
+    )
+    /** Palavras comuns: sozinhas não querem dizer nada, só reforçam. */
+    private val APOIO = mapOf(
+        "loja" to setOf("link", "grátis", "tamanho", "chegou", "off", "corre", "hoje", "novo", "nova"),
+        "treino" to setOf("força", "série", "séries", "perna", "dieta", "disciplina", "peso", "correr", "corpo"),
+        "jogo" to setOf("mapa", "fase", "gol", "rank", "matei", "ganhei", "time"),
+        "aula" to setOf("como", "passo", "primeiro", "segundo", "terceiro", "exemplo", "erro", "erros", "aprende"),
+        "historia" to setOf("anos", "ninguém", "sabia", "noite", "lembro", "dia", "medo", "casa"),
+        "zoeira" to setOf("mano", "véi", "rapaz", "doido", "louco", "caraca"),
+        "vlog" to setOf("café", "cheguei", "gente", "comigo", "hoje", "manhã"),
+        "luxo" to setOf("coleção", "design", "luxo", "detalhe"),
     )
     /** Do que combina com quase tudo para o mais marcante: é a ordem de "Outra versão". */
     private val COM_FALA = listOf("viral", "clean", "cartaz", "publicitario", "podcast", "vlog", "aula")
@@ -35,11 +47,18 @@ object EdicaoAutomatica {
     fun ordem(palavras: List<Whisper.Palavra>, claro: Boolean): List<String> {
         if (palavras.size < 4) return if (claro) SEM_FALA_CLARO else SEM_FALA_ESCURO
         val ditas = palavras.map { Analise.normal(it.texto) }
-        val notas = ASSUNTOS.mapValues { (_, l) -> ditas.count { it in l } * 100.0 / ditas.size.coerceAtLeast(25) }.toMutableMap()
+        val vezes = ditas.groupingBy { it }.eachCount()
+        // Uma palavra solta não decide: precisa de duas do assunto, ou de uma com bastante apoio.
+        val notas = ASSUNTOS.mapValues { (id, l) ->
+            l.sumOf { w -> (vezes[w] ?: 0).let { if (it == 0) 0.0 else 1.0 + 0.5 * minOf(it - 1, 2) } } + 0.4 * minOf(3, APOIO.getValue(id).count { it in vezes })
+        }.toMutableMap()
+        // preço falado: "R$ 49", "49 reais", "20% off"
+        val junto = palavras.joinToString(" ") { it.texto.trim() }.lowercase()
+        if (Regex("r\\$ ?\\d|\\d ?reais|\\d ?% ?(off|de desconto)").containsMatchIn(junto)) notas["loja"] = (notas["loja"] ?: 0.0) + 1.5
         // conversa comprida pede o jeito calmo de podcast
         val falando = palavras.sumOf { it.fim - it.inicio }
-        if (falando > 100) notas["podcast"] = 2.5
-        return (notas.filter { it.value >= 2.0 }.entries.sortedByDescending { it.value }.map { it.key } + COM_FALA).distinct()
+        if (falando > 100) notas["podcast"] = 1.9
+        return (notas.filter { it.value >= 1.7 }.entries.sortedByDescending { it.value }.map { it.key } + COM_FALA).distinct()
     }
 
     /** Monta a edição inteira. [outra] = a pessoa pediu uma versão diferente. */

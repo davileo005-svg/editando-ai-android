@@ -223,14 +223,20 @@ object Juncao {
     }
 
     /** O áudio de todas as mídias no lugar de cada uma, com o volume igualado, para a mixagem final. */
-    fun audio(ctx: Context, pr: Projeto, taxa: Int): FloatArray {
+    fun audio(ctx: Context, pr: Projeto, taxa: Int, leve: Uri): FloatArray {
         val midias = pr.midias
+        var reserva: FloatArray? = null
         val tudo = FloatArray((duracao(midias) * taxa).toInt() + taxa / 10)
         for (b in bases(midias)) {
             if (b.foto) continue
             val usos = midias.filter { it.offset == b.offset }
             if (usos.all { it.mudo }) continue
-            val a = try { Audio.deUri(ctx, Uri.parse(b.uri), taxa) } catch (_: Exception) { continue }
+            val a = try { Audio.deUri(ctx, Uri.parse(b.uri), taxa) } catch (_: Exception) {
+                // o original não abriu: usa o som que já está no vídeo leve, em vez de deixar esta cena muda
+                val r = reserva ?: (try { Audio.deUri(ctx, leve, taxa) } catch (_: Exception) { FloatArray(0) }).also { reserva = it }
+                val de = (b.offset * taxa).toInt().coerceIn(0, r.size)
+                r.copyOfRange(de, ((b.offset + b.dur) * taxa).toInt().coerceIn(de, r.size))
+            }
             val falada = usos.any { Analise.temFala(pr.palavras ?: emptyList(), it) }
             // cada celular grava num volume: iguala a fala; som ambiente fica baixinho quando tem música
             val g = if (falada && pr.nivelarVolume && a.size > taxa / 2) Audio.ganhoNivelar(a, taxa).coerceIn(0.35f, 4f) else if (falada) 1f else if (pr.musica) 0.35f else 0.8f
@@ -380,8 +386,7 @@ class UltimosQuadros(
         cv.drawColor(android.graphics.Color.BLACK)
         if (b == null) return s
         val m = c.midia
-        val cor = Filtros.conta(pr).android().copyOf()
-        balancos[m.id]?.let { g -> for (l in 0..2) for (k in 0..2) cor[l * 5 + k] *= g[k] }
+        val cor = Filtros.conta(pr, if (final) balancos[m.id] else LuzAuto.de(pr, m.uri)).android()
         val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { colorFilter = ColorMatrixColorFilter(ColorMatrix(cor)) }
         val lw = w.toFloat()
         val lh = h.toFloat()

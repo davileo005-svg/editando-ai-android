@@ -6,20 +6,17 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.media.MediaPlayer
 import android.net.Uri
 import android.view.Surface
 import android.view.TextureView
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -120,7 +117,7 @@ private fun iconeInstalado(ctx: Context, pacote: String): ImageBitmap? = try {
 } catch (_: Exception) { null }
 
 /**
- * Tela de vídeo pronto: o vídeo toca no fundo, em tela cheia, e embaixo ficam os botões para postar (com a tela deitada, ao lado).
+ * Tela de vídeo pronto: o vídeo toca inteiro, no meio, e embaixo ficam os botões para postar (com a tela deitada, ao lado).
  * Tocar no vídeo esconde os botões, para assistir sem nada na frente.
  */
 @Composable
@@ -143,36 +140,82 @@ fun TelaPronto(
         val emCima = with(dens) { maxOf(emCimaFora, WindowInsets.statusBars.getTop(dens)).toDp() }
         var limpo by remember { mutableStateOf(false) }
         var mudo by remember { mutableStateOf(false) }
-        BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF0B0A0F))) {
+            FundoSuave(video.uri)
             val alto = maxHeight
             if (maxWidth > maxHeight && maxWidth >= 560.dp) {
                 // deitado: o vídeo inteiro de um lado e os botões do outro, sem um tampar o outro
                 Row(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(1f).fillMaxHeight()) { VideoNoFundo(video.uri, mudo, Modifier.fillMaxSize()) }
+                    Box(Modifier.weight(1f).fillMaxHeight().padding(top = emCima + 24.dp, bottom = embaixo + 24.dp, start = 24.dp, end = 12.dp), contentAlignment = Alignment.Center) {
+                        VideoInteiro(video, mudo, 20.dp)
+                    }
                     Box(Modifier.width(380.dp).fillMaxHeight().padding(top = emCima + 48.dp), contentAlignment = Alignment.Center) {
                         Botoes(video, naGaleria, aoArrumarLegenda, aoOutro, apertado = alto < 480.dp, Modifier.padding(start = 12.dp, end = 24.dp, bottom = embaixo + 16.dp))
                     }
                 }
                 BarraDeCima(mudo, emCima, aoFechar) { mudo = !mudo }
-            } else {
-                VideoNoFundo(video.uri, mudo, Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { limpo = !limpo } })
-                AnimatedVisibility(visible = !limpo, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
-                    Box(
-                        Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xB3000000), Color(0xF2000000)))),
-                        contentAlignment = Alignment.BottomCenter,
-                    ) {
-                        Botoes(
-                            video, naGaleria, aoArrumarLegenda, aoOutro, apertado = alto < 640.dp,
-                            Modifier.padding(start = 20.dp, end = 20.dp, top = if (alto < 640.dp) 40.dp else 72.dp, bottom = embaixo + 16.dp),
-                        )
-                    }
-                }
-                AnimatedVisibility(visible = !limpo, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter)) {
-                    BarraDeCima(mudo, emCima, aoFechar) { mudo = !mudo }
-                }
+            } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                // em pé: em cima o vídeo inteiro, no meio, no tamanho certo; embaixo os botões, sem tampar o vídeo
+                if (!limpo) BarraDeCima(mudo, emCima, aoFechar) { mudo = !mudo }
+                Box(
+                    Modifier.weight(1f).fillMaxWidth()
+                        .padding(horizontal = if (limpo) 0.dp else 28.dp, vertical = if (limpo) 0.dp else 6.dp)
+                        .pointerInput(Unit) { detectTapGestures { limpo = !limpo } },
+                    contentAlignment = Alignment.Center,
+                ) { VideoInteiro(video, mudo, if (limpo) 0.dp else 20.dp) }
+                if (!limpo) Botoes(
+                    video, naGaleria, aoArrumarLegenda, aoOutro, apertado = alto < 720.dp,
+                    Modifier.padding(start = 20.dp, end = 20.dp, top = if (alto < 720.dp) 8.dp else 16.dp, bottom = embaixo + 16.dp),
+                )
             }
         }
+    }
+}
+
+/** Largura dividida pela altura do vídeo pronto, já virado do lado certo. */
+private fun proporcaoDe(ctx: Context, uri: String): Float? {
+    val r = android.media.MediaMetadataRetriever()
+    return try {
+        r.setDataSource(ctx, Uri.parse(uri))
+        val w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toFloatOrNull() ?: return null
+        val h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toFloatOrNull() ?: return null
+        val g = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+        if (w < 2f || h < 2f) null else if (g % 180 == 0) w / h else h / w
+    } catch (_: Exception) {
+        null
+    } finally {
+        try { r.release() } catch (_: Exception) {}
+    }
+}
+
+/** O vídeo inteiro, centralizado: a caixa dele já nasce com a proporção do vídeo, então não tem como esticar nem cortar. */
+@Composable
+private fun VideoInteiro(video: VideoSalvo, mudo: Boolean, canto: androidx.compose.ui.unit.Dp) {
+    val ctx = LocalContext.current
+    val prop = remember(video.uri) { proporcaoDe(ctx, video.uri) ?: proporcao(video.formato) }
+    Box(Modifier.aspectRatio(prop).clip(RoundedCornerShape(canto)).background(Color.Black)) { VideoNoFundo(video.uri, mudo, Modifier.fillMaxSize()) }
+}
+
+/** Um quadro do vídeo, bem borrado e escuro, só para dar cor ao fundo. */
+@Composable
+private fun FundoSuave(uri: String) {
+    val ctx = LocalContext.current
+    val b by androidx.compose.runtime.produceState<ImageBitmap?>(null, uri) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val r = android.media.MediaMetadataRetriever()
+            try {
+                r.setDataSource(ctx, Uri.parse(uri))
+                r.getFrameAtTime(1_000_000)?.let { q -> Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(q, 48, 48, true), 10, 10, true).asImageBitmap() }
+            } catch (_: Exception) {
+                null
+            } finally {
+                try { r.release() } catch (_: Exception) {}
+            }
+        }
+    }
+    b?.let {
+        Image(it, null, contentScale = androidx.compose.ui.layout.ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Color(0xC20B0A0F)))
     }
 }
 
@@ -247,7 +290,7 @@ private fun BotaoVidro(texto: String, modifier: Modifier, aoClicar: () -> Unit) 
     )
 }
 
-/** Toca o vídeo sem parar. No celular o vídeo em pé cobre a tela; quando cobrir cortaria demais (tablet, vídeo quadrado), aparece inteiro. */
+/** Toca o vídeo sem parar, ocupando toda a caixa em que está. */
 @Composable
 private fun VideoNoFundo(uri: String, mudo: Boolean, modifier: Modifier) {
     val ctx = LocalContext.current
@@ -262,34 +305,37 @@ private fun VideoNoFundo(uri: String, mudo: Boolean, modifier: Modifier) {
         onDispose { dono.lifecycle.removeObserver(obs); tocador.soltar() }
     }
     AndroidView(
-        factory = { c -> TextureView(c).also { it.surfaceTextureListener = tocador; tocador.tela = it } },
+        factory = { c -> TextureView(c).also { it.surfaceTextureListener = tocador } },
         update = { tocador.som(!mudo) },
         modifier = modifier,
     )
 }
 
 private class TocadorDeFundo(private val ctx: Context, private val uri: String) : TextureView.SurfaceTextureListener {
-    var tela: TextureView? = null
     private var player: MediaPlayer? = null
     private var pronto = false
     private var comSom = true
     private var naFrente = true
 
-    override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+    private var textura: SurfaceTexture? = null
+
+    override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) { textura = st; abrir() }
+
+    private fun abrir() {
+        val st = textura ?: return
         soltar()
         try {
             player = MediaPlayer().apply {
                 setDataSource(ctx, Uri.parse(uri))
                 setSurface(Surface(st))
                 isLooping = true
-                setOnVideoSizeChangedListener { _, _, _ -> ajustar() }
                 setOnPreparedListener {
                     pronto = true
                     som(comSom)
-                    ajustar()
                     if (naFrente) it.start()
                 }
-                setOnErrorListener { _, _, _ -> true }
+                // o leitor de vídeo caiu (tela apagada, outro aplicativo): abre de novo quando a pessoa voltar
+                setOnErrorListener { _, _, _ -> soltar(); true }
                 prepareAsync()
             }
         } catch (_: Exception) {
@@ -297,23 +343,9 @@ private class TocadorDeFundo(private val ctx: Context, private val uri: String) 
         }
     }
 
-    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) = ajustar()
+    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
     override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
-    override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean { soltar(); return true }
-
-    /** A TextureView estica o vídeo para o tamanho dela; aqui volta para a proporção certa. */
-    private fun ajustar() {
-        val t = tela ?: return
-        val pl = player ?: return
-        val vw = try { pl.videoWidth.toFloat() } catch (_: Exception) { return }
-        val vh = try { pl.videoHeight.toFloat() } catch (_: Exception) { return }
-        if (vw <= 0f || vh <= 0f || t.width == 0 || t.height == 0) return
-        val tela = t.width.toFloat() / t.height
-        val sobra = tela / (vw / vh) // menor que 1: tela mais fina que o vídeo; maior: mais larga
-        val e = if (vw < vh && sobra > 0.70f && sobra < 1.14f) maxOf(t.width / vw, t.height / vh) else minOf(t.width / vw, t.height / vh)
-        t.setTransform(Matrix().apply { setScale(vw * e / t.width, vh * e / t.height, t.width / 2f, t.height / 2f) })
-        t.invalidate()
-    }
+    override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean { soltar(); textura = null; return true }
 
     fun som(ligado: Boolean) {
         comSom = ligado
@@ -322,6 +354,6 @@ private class TocadorDeFundo(private val ctx: Context, private val uri: String) 
     }
 
     fun pausar() { naFrente = false; if (pronto) try { player?.pause() } catch (_: Exception) {} }
-    fun continuar() { naFrente = true; if (pronto) try { player?.start() } catch (_: Exception) {} }
+    fun continuar() { naFrente = true; if (player == null) abrir() else if (pronto) try { player?.start() } catch (_: Exception) {} }
     fun soltar() { pronto = false; try { player?.release() } catch (_: Exception) {}; player = null }
 }

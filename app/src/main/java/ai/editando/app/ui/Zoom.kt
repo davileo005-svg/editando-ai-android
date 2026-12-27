@@ -94,9 +94,9 @@ fun criarZoom(
     val volta = if (pr.musica && pr.bpmMusica > 40f) 240.0 / pr.bpmMusica else 5.0
     val noRitmo = volta != 5.0
 
-    fun movimento(a: AjusteZoom): (Double) -> Float {
+    fun movimento(a: AjusteZoom, estilo: String): (Double) -> Float {
         val nivel = when (a.intensidadeZoom) { "suave" -> 1.06f; "forte" -> 1.18f; "maximo" -> 1.32f; else -> 1.11f }
-        val cinema = pr.estilo == "cinematografico" && a.tipoZoom == "fala"
+        val cinema = estilo == "cinematografico" && a.tipoZoom == "fala"
 
         // "A cada corte": em que segundo começa cada pedaço (os muito curtos ficam junto com o anterior)
         val pedacos = ArrayList<Double>().apply {
@@ -165,15 +165,17 @@ fun criarZoom(
         }
         return ::zoomEm
     }
-    val movimentos = ajustes.associateWith { movimento(it) }
-    val doVideo = plano.cenas.associate { it.midia.id to pr.zoomDe(it.midia) }
+    val doVideo = plano.cenas.associate { it.midia.id to (pr.zoomDe(it.midia) to pr.estiloDe(it.midia)) }
+    val geral = ajustes[0] to pr.estilo
+    val movimentos = (doVideo.values + geral).distinct().associateWith { movimento(it.first, it.second) }
 
     return CameraVideo(aspecto) { t ->
         val cena = plano.cenaEm(t)
         val foto = cena?.midia?.foto == true
-        val ajuste = cena?.let { doVideo[it.midia.id] } ?: ajustes[0]
+        val par = cena?.let { doVideo[it.midia.id] } ?: geral
+        val ajuste = par.first
         val passeio = if (foto && cena != null) MovimentoFoto.em(MovimentoFoto.tipo(cena.midia, cena.indice, pr.versaoAutomatica), (t - cena.inicio) / (cena.fim - cena.inicio).coerceAtLeast(0.1), t - cena.inicio) else null
-        var z = passeio?.get(0) ?: movimentos[ajuste]?.invoke(t) ?: 1f
+        var z = passeio?.get(0) ?: movimentos[par]?.invoke(t) ?: 1f
         var x = 0f
         var y = 0f
         var giro = 0f

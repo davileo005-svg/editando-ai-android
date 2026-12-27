@@ -97,6 +97,7 @@ fun TelaInicio(
     aoVerHistorico: () -> Unit,
     aoAbrirKit: (Kit) -> Unit,
     aoAbrirConta: () -> Unit,
+    aoContinuar: (rascunho: String) -> Unit,
 ) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
@@ -209,6 +210,10 @@ fun TelaInicio(
                     textAlign = TextAlign.Center,
                 )
             }
+
+            // O que ficou pela metade
+            FaixaRascunhos(aoAbrir = aoContinuar)
+            Spacer(Modifier.height(18.dp))
 
             // Tutorial (até o primeiro vídeo)
             if (semVideos) {

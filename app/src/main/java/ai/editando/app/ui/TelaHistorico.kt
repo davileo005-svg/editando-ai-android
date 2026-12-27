@@ -62,7 +62,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun TelaHistorico(aoNovoVideo: () -> Unit, aoReeditar: (String) -> Unit = {}) {
+fun TelaHistorico(aoNovoVideo: () -> Unit, aoReeditar: (String) -> Unit = {}, aoContinuar: (String) -> Unit = {}) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     var lista by remember { mutableStateOf(Historico.listar(ctx)) }
@@ -70,6 +70,7 @@ fun TelaHistorico(aoNovoVideo: () -> Unit, aoReeditar: (String) -> Unit = {}) {
 
     Column(Modifier.fillMaxSize()) {
         Cabecalho(tr("Histórico"), tr("Os vídeos que você editar aparecem aqui."))
+        FaixaRascunhos(aoAbrir = aoContinuar)
 
         if (lista.isEmpty()) {
             Vazio(aoNovoVideo)

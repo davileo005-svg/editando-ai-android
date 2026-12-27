@@ -128,7 +128,9 @@ fun BotaoEditarSozinho(pr: Projeto, video: String) {
 fun FaixaCenas(pr: Projeto, aoAjustar: (Int, Ferramenta) -> Unit, aoAdicionar: () -> Unit) {
     if (pr.midias.isEmpty()) return
     val p = LocalPaleta.current
-    var cena by remember { mutableStateOf<Int?>(null) }
+    // volta aberta na cena que a pessoa estava mudando nas outras abas
+    var cena by remember { mutableStateOf(pr.videoEscolhido) }
+    fun abrir(id: Int?) { cena = id; pr.videoEscolhido = id }
     var troca by remember { mutableStateOf<Int?>(null) }
     var arrastando by remember { mutableStateOf<Int?>(null) }
     var dx by remember { mutableFloatStateOf(0f) }
@@ -143,7 +145,7 @@ fun FaixaCenas(pr: Projeto, aoAjustar: (Int, Ferramenta) -> Unit, aoAdicionar: (
                         val sel = troca == m.id
                         Box(
                             Modifier.padding(horizontal = 3.dp).size(30.dp).clip(RoundedCornerShape(9.dp)).background(if (sel) p.roxo else p.superficie2)
-                                .clickable { cena = null; troca = if (sel) null else m.id; if (!sel) pr.mostrar(m.id, 0.9) },
+                                .clickable { abrir(null); troca = if (sel) null else m.id; if (!sel) pr.mostrar(m.id, 0.9) },
                             contentAlignment = Alignment.Center,
                         ) {
                             val seco = m.transicao == "nenhuma" || (m.transicao == "auto" && pr.transicaoCenas == "nenhuma")
@@ -173,13 +175,19 @@ fun FaixaCenas(pr: Projeto, aoAjustar: (Int, Ferramenta) -> Unit, aoAdicionar: (
                                     else if (dx < -passo * 0.6f && pr.mover(m.id, -1)) dx += passo
                                 }
                             }
-                            .clickable { troca = null; cena = if (sel) null else m.id; if (!sel) pr.mostrar(m.id) },
+                            .clickable { troca = null; abrir(if (sel) null else m.id); if (!sel) pr.mostrar(m.id) },
                     ) {
                         MiniaturaDe(m)
                         Text(
                             segundos(m.usado), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.align(Alignment.BottomStart).padding(4.dp).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(5.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
                         )
+                        // o estilo só deste vídeo, ou uma bolinha quando ele tem outra coisa só dele
+                        val doVideo = m.estilo
+                        if (doVideo != null) Text(
+                            Combinacoes.nome(doVideo), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                            modifier = Modifier.align(Alignment.TopStart).padding(4.dp).background(p.roxo, RoundedCornerShape(5.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
+                        ) else if (m.temProprio) Box(Modifier.align(Alignment.TopStart).padding(5.dp).size(11.dp).background(p.roxo, CircleShape).border(1.5.dp, Color.White, CircleShape))
                         if (m.mudo) Icon(Icons.Outlined.VolumeOff, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(14.dp))
                     }
                 }
@@ -190,11 +198,11 @@ fun FaixaCenas(pr: Projeto, aoAjustar: (Int, Ferramenta) -> Unit, aoAdicionar: (
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Outlined.Add, contentDescription = tr("Adicionar vídeos e fotos"), tint = p.roxoTexto, modifier = Modifier.size(26.dp)) }
         }
-        pr.midias.firstOrNull { it.id == cena }?.let { m -> Cartao(tr("Cena {0}", pr.midias.indexOf(m) + 1), { cena = null }) { EditorCena(pr, m, aoAjustar) { cena = null } } }
+        pr.midias.firstOrNull { it.id == cena }?.let { m -> Cartao(nomeDaCena(m, pr.midias.indexOf(m)), { abrir(null) }) { EditorCena(pr, m, aoAjustar) { abrir(null) } } }
         pr.midias.firstOrNull { it.id == troca }?.let { m ->
             val i = pr.midias.indexOf(m)
             if (i > 0) Cartao(tr("Da cena {0} para a {1}", i, i + 1), { troca = null }) {
-                CartoesTransicao(pr, m, m.transicao, comAuto = true) { t -> pr.trocar(m.id) { it.copy(transicao = t) }; pr.mostrar(m.id, 0.9) }
+                CartoesTransicao(pr, m, TransicoesCena.atual(m.transicao), comAuto = true) { t -> pr.trocar(m.id) { it.copy(transicao = t) }; pr.mostrar(m.id, 0.9) }
                 if (pr.midias.size > 2) BotaoPainel(tr("Usar esta em todas")) { val t = m.transicao; pr.transicaoCenas = t; pr.midias = pr.midias.map { it.copy(transicao = "auto") } }
             }
         }
@@ -227,9 +235,72 @@ internal fun MiniaturaDe(m: Midia) {
     b?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
 }
 
+/** O que esta cena está usando agora em cada aba, em poucas palavras. */
+private fun resumoDe(pr: Projeto, m: Midia, f: Ferramenta): String = when (f) {
+    Ferramenta.Estilos -> Combinacoes.nome(m.estilo ?: pr.combinacao.ifEmpty { pr.estilo })
+    Ferramenta.Legendas -> pr.legendaDe(m).let { l -> if (!l.legendas) tr("Desligada") else if (l.visualLegenda == "padrao") Combinacoes.nome(pr.estiloDe(m)) else nomeDe(VisuaisLegenda.TODOS, l.visualLegenda) }
+    Ferramenta.Cortes -> if (pr.cortesDe(m).cortarPausas) tr("Corta pausas") else tr("Sem cortar")
+    Ferramenta.Cor -> Filtros.TODOS.firstOrNull { it.id == pr.corDe(m).filtro }?.nome ?: ""
+    Ferramenta.Zoom -> pr.zoomDe(m).let { z -> if (z.zoom) nomeDe(TiposZoom.TODOS, z.tipoZoom) else tr("Desligado") }
+    Ferramenta.Efeitos -> nomeDe(EfeitosVisuais.TODOS, pr.efeitoDe(m).efeitoVisual)
+    Ferramenta.Velocidade -> pr.velocidadeDe(m).removeSuffix(".0").replace('.', ',') + "x"
+    Ferramenta.Audio -> pr.audioDe(m).let { a -> if (m.mudo || a.volumeVoz <= 0f) tr("Sem som") else nomeDe(Vozes.TODAS, a.vozEfeito) }
+    Ferramenta.Titulos -> m.titulo.ifBlank { tr("Sem título") }
+    Ferramenta.Musica -> if (!pr.musica || pr.musicaDe(m) <= 0f) tr("Sem música") else porcento(pr.musicaDe(m))
+    else -> ""
+}
+
+/** Botões grandes: tudo o que dá para mudar só nesta cena, com o que ela usa agora escrito embaixo. */
+@Composable
+private fun SoNesteVideo(pr: Projeto, m: Midia, aoAbrir: (Ferramenta) -> Unit) {
+    val p = LocalPaleta.current
+    Text(if (m.foto) tr("Editar só esta foto") else tr("Editar só este vídeo"), color = p.texto, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+    Text(tr("Toque no que quer mudar. Os outros continuam como estão."), color = p.textoSuave, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
+    val todas = ferramentasDe(m)
+    // o estilo vem primeiro e maior: é o que muda tudo de uma vez
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.roxo).clickable { aoAbrir(todas.first()) }.padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(todas.first().icone, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(tr("Estilo"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(resumoDe(pr, m, todas.first()), color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, maxLines = 1)
+        }
+        Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+    }
+    todas.drop(1).chunked(3).forEach { linha ->
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            linha.forEach { f ->
+                val propria = m.propriaEm(f)
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (propria) p.roxoClaro else p.superficie2)
+                        .border(if (propria) 2.dp else 1.dp, if (propria) p.roxo else p.borda, RoundedCornerShape(16.dp))
+                        .clickable { aoAbrir(f) }.padding(horizontal = 6.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(f.icone, contentDescription = null, tint = if (propria) p.roxoTexto else p.texto, modifier = Modifier.size(28.dp))
+                    Text(f.rotulo, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+                    Text(resumoDe(pr, m, f), color = p.textoSuave, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
+            repeat(3 - linha.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+    if (m.temProprio) BotaoPainel(tr("Deixar tudo igual aos outros")) { pr.trocar(m.id) { it.igualAosOutros() } }
+}
+
 @Composable
 private fun EditorCena(pr: Projeto, m: Midia, aoAjustar: (Int, Ferramenta) -> Unit, aoApagar: () -> Unit) {
     val i = pr.midias.indexOfFirst { it.id == m.id }
+    if (pr.midias.size > 1) {
+        SoNesteVideo(pr, m) { f -> aoAjustar(m.id, f) }
+        if (!m.foto && pr.legendaDe(m).legendas) AvisoSemFala(pr, m)
+        Spacer(Modifier.height(10.dp))
+        Text(tr("Ordem e corte"), color = LocalPaleta.current.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Acao(Icons.Outlined.ChevronLeft, tr("Antes"), i > 0, Modifier.weight(1f)) { pr.mover(m.id, -1) }
         Acao(Icons.Outlined.ChevronRight, tr("Depois"), i < pr.midias.size - 1, Modifier.weight(1f)) { pr.mover(m.id, 1) }
@@ -252,16 +323,6 @@ private fun EditorCena(pr: Projeto, m: Midia, aoAjustar: (Int, Ferramenta) -> Un
         RotuloPainel(tr("Movimento"))
         PilulasDe(MovimentoFoto.TODOS, m.movimento) { v -> pr.trocar(m.id) { it.copy(movimento = v) }; pr.mostrar(m.id) }
     } else CorteVideo(m) { a, b -> pr.trocar(m.id) { it.copy(inicio = a, fim = b) }; pr.mostrar(m.id) }
-    if (!m.foto && pr.midias.count { !it.foto } > 1) {
-        val l = pr.legendaDe(m)
-        LinhaSwitch(tr("Legenda neste vídeo"), null, l.legendas) { v -> pr.mudarLegenda(m.id) { it.copy(legendas = v) } }
-        if (l.legendas) AvisoSemFala(pr, m)
-    }
-    if (pr.midias.size > 1) {
-        val so = if (m.foto) listOf(Ferramenta.Cor) else listOf(Ferramenta.Legendas, Ferramenta.Cor, Ferramenta.Zoom, Ferramenta.Velocidade)
-        RotuloPainel(if (m.foto) tr("Mudar só nesta foto") else tr("Mudar só neste vídeo"))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) { so.forEach { f -> BotaoPainel(f.rotulo) { aoAjustar(m.id, f) } } }
-    }
     RotuloPainel(tr("Encaixe na tela"))
     Pilulas(
         listOf("auto" to tr("Automático"), "encher" to tr("Preencher"), "inteiro" to tr("Inteiro")), m.enquadrar,
@@ -351,7 +412,7 @@ fun PainelCenas(pr: Projeto, aoAdicionar: () -> Unit) {
         return
     }
     RotuloPainel(tr("Transição entre as cenas"))
-    CartoesTransicao(pr, pr.midias[1], pr.transicaoCenas, comAuto = false) { t ->
+    CartoesTransicao(pr, pr.midias[1], TransicoesCena.atual(pr.transicaoCenas), comAuto = false) { t ->
         pr.transicaoCenas = t
         pr.midias = pr.midias.map { it.copy(transicao = "auto") }
         pr.mostrar(pr.midias[1].id, 0.9)

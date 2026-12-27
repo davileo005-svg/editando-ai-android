@@ -75,7 +75,7 @@ enum class Kit { Conversor, Separador, Gancho, Figurinhas, Radar }
 /** O que está aberto em tela cheia por cima das abas. */
 private sealed interface Aberto {
     data object Nada : Aberto
-    data class Editor(val estilo: String, val ferramenta: Ferramenta?, val projetoSalvo: String? = null, val vez: Int = 0) : Aberto
+    data class Editor(val estilo: String, val ferramenta: Ferramenta?, val projetoSalvo: String? = null, val vez: Int = 0, val rascunho: String? = null) : Aberto
     data class DoKit(val kit: Kit) : Aberto
     data class DoModelo(val modelo: Modelo) : Aberto
     data object Ajustes : Aberto
@@ -86,7 +86,13 @@ fun AppPrincipal(conta: Conta, prefs: Preferencias, aoSair: () -> Unit, aoExclui
     val p = LocalPaleta.current
     val contexto = LocalContext.current
     var aba by rememberSaveable { mutableStateOf(Aba.Inicio) }
-    var aberto by remember { mutableStateOf<Aberto>(Aberto.Nada) }
+    // o Android fechou o app por trás enquanto a pessoa editava: volta direto para a edição, de onde parou
+    var editando by rememberSaveable { mutableStateOf(false) }
+    var aberto by remember {
+        val r = prefs.texto(Rascunhos.ABERTO, "")
+        mutableStateOf<Aberto>(if (editando && Rascunhos.existe(contexto, r)) Aberto.Editor(prefs.texto("estilo_padrao", "viral"), null, rascunho = r) else Aberto.Nada)
+    }
+    androidx.compose.runtime.SideEffect { editando = aberto is Aberto.Editor }
     PedirNotificacoes(prefs)
     LaunchedEffect(Unit) {
         // Atualizações agora vêm só pela Play Store: desliga a busca antiga no GitHub.
@@ -98,6 +104,8 @@ fun AppPrincipal(conta: Conta, prefs: Preferencias, aoSair: () -> Unit, aoExclui
     val estiloPadrao = prefs.texto("estilo_padrao", "viral")
     val abrirEditor: (String, Ferramenta?) -> Unit = { estilo, f -> aberto = Aberto.Editor(estilo, f) }
     val fechar = { aberto = Aberto.Nada }
+    val continuar: (String) -> Unit = { aberto = Aberto.Editor(estiloPadrao, null, rascunho = it) }
+    if (aberto == Aberto.Nada) AvisoContinuar(prefs, continuar)
 
     // Telas cheias (editor e kit) sobem por cima das abas.
     AnimatedContent(
@@ -118,6 +126,7 @@ fun AppPrincipal(conta: Conta, prefs: Preferencias, aoSair: () -> Unit, aoExclui
                 estiloInicial = a.estilo,
                 ferramentaInicial = a.ferramenta,
                 projetoSalvo = a.projetoSalvo,
+                rascunho = a.rascunho,
                 aoOutro = { aberto = Aberto.Editor(estiloPadrao, null, vez = a.vez + 1) },   // editor novo, vazio
                 aoVoltar = fechar,
             )
@@ -152,10 +161,12 @@ fun AppPrincipal(conta: Conta, prefs: Preferencias, aoSair: () -> Unit, aoExclui
                             aoVerHistorico = { aba = Aba.Historico },
                             aoAbrirKit = { aberto = Aberto.DoKit(it) },
                             aoAbrirConta = { aba = Aba.Conta },
+                            aoContinuar = continuar,
                         )
                         Aba.Historico -> TelaHistorico(
                             aoNovoVideo = { abrirEditor(estiloPadrao, null) },
                             aoReeditar = { chave -> aberto = Aberto.Editor(estiloPadrao, null, chave) },
+                            aoContinuar = continuar,
                         )
                         Aba.Modelos -> TelaModelos(aoAbrir = { aberto = Aberto.DoModelo(it) })
                         Aba.Conta -> TelaConta(conta, aoSair, aoExcluida, aoAjustes = { aberto = Aberto.Ajustes })

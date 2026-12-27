@@ -53,9 +53,18 @@ object FalaDosVideos {
      */
     fun ouvir(
         ctx: Context, pr: Projeto, tudo: FloatArray, idioma: String, corrigir: Boolean,
-        aoBaixar: (Float) -> Unit, aoOuvir: (Int, Int) -> Unit, parar: () -> Boolean = { false },
+        aoBaixar: (Float) -> Unit, aoOuvir: (Int, Int) -> Unit, parar: () -> Boolean = { false }, video: String = "",
     ): List<Whisper.Palavra> {
-        if (pr.midias.isEmpty()) return Whisper.transcreverPalavras(ctx, tudo, idioma, true, aoBaixar, { aoOuvir(0, 1) }, corrigir)
+        if (pr.midias.isEmpty()) {
+            if (parar()) return emptyList()
+            return Whisper.abrir(ctx, aoBaixar) { aoOuvir(0, 1) }.use { ouvido ->
+                if (parar()) return emptyList()
+                val l = ouvido.ouvir(tudo, idioma, corrigir)
+                if (video.isNotEmpty() && l.isNotEmpty() && !inventada(l) && !ouvido.parado && !parar()) MemoriaFala.guardar(ctx, video, idioma, l)
+                l
+            }
+        }
+        lembrar(ctx, pr, idioma)
         val bases = pr.midias.filter { !it.foto }.distinctBy { it.offset }
         fun som(m: Midia): FloatArray {
             val a = (m.offset * TAXA).toInt().coerceIn(0, tudo.size)
@@ -75,9 +84,26 @@ object FalaDosVideos {
                 // tem som de voz e não veio nada: tenta mais uma vez, de outro jeito
                 if (l.isEmpty() && !ouvido.parado && !parar() && Sincronia.voz(a).count { it } > 80) l = ouvido.ouvir(a, idioma, !corrigir, comExemplo = false)
                 if (ouvido.parado) return@forEachIndexed
-                pr.falaDaMidia[m.uri] = if (inventada(l)) emptyList() else dentro(l, m.dur)
+                val boa = if (inventada(l)) emptyList() else dentro(l, m.dur)
+                pr.falaDaMidia[m.uri] = boa
+                pr.ouvirOutraVez -= m.uri
+                // guarda já: se o app fechar no próximo vídeo, este não precisa ser ouvido de novo
+                if (boa.isNotEmpty()) MemoriaFala.guardar(ctx, m.uri, idioma, boa)
             }
         }
+        return juntas(pr)
+    }
+
+    /** Traz a fala dos vídeos que o app já ouviu alguma vez. Diz se não falta nenhum. */
+    fun lembrar(ctx: Context, pr: Projeto, idioma: String): Boolean {
+        val videos = pr.midias.filter { !it.foto }.distinctBy { it.uri }
+        for (m in videos) if (m.uri !in pr.falaDaMidia && m.uri !in pr.ouvirOutraVez) MemoriaFala.buscar(ctx, m.uri, idioma)?.let { pr.falaDaMidia[m.uri] = dentro(it, m.dur) }
+        return videos.all { it.uri in pr.falaDaMidia }
+    }
+
+    /** As palavras de todos os vídeos, no tempo do vídeo leve. */
+    fun juntas(pr: Projeto): List<Whisper.Palavra> {
+        val bases = pr.midias.filter { !it.foto }.distinctBy { it.offset }
         return bases.flatMap { m -> (pr.falaDaMidia[m.uri] ?: emptyList()).map { it.copy(inicio = it.inicio + m.offset, fim = it.fim + m.offset) } }.sortedBy { it.inicio }
     }
 }

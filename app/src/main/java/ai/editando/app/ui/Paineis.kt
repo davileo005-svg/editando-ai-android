@@ -37,15 +37,17 @@ fun PainelFerramenta(f: Ferramenta, pr: Projeto, prefs: Preferencias, foto: Bitm
     val mini = remember(foto) {
         foto?.let { b -> try { Bitmap.createScaledBitmap(b, 200, (200f * b.height / b.width).toInt().coerceAtLeast(1), true) } catch (_: Throwable) { null } }
     }
+    // mudando um vídeo só: os exemplos aparecem em cima dele
+    val miniDe = pr.alvo(pr.midias)?.let { UltimosQuadros.MINIATURAS.get(it.id) } ?: mini
     when (f) {
         Ferramenta.Tudo, Ferramenta.Cenas, Ferramenta.Estilos -> Unit // têm painel próprio (TelaEditar)
         Ferramenta.Legendas -> PainelLegendas(pr, prefs)
         Ferramenta.Cortes -> PainelCortes(pr)
         Ferramenta.Titulos -> PainelTitulos(pr)
-        Ferramenta.Efeitos -> PainelEfeitos(pr, mini)
+        Ferramenta.Efeitos -> PainelEfeitos(pr, miniDe)
         Ferramenta.Musica -> PainelMusica(pr)
         Ferramenta.Audio -> PainelAudio(pr)
-        Ferramenta.Cor -> PainelCor(pr, mini)
+        Ferramenta.Cor -> PainelCor(pr, miniDe)
         Ferramenta.Zoom -> PainelZoom(pr)
         Ferramenta.Velocidade -> PainelVelocidade(pr)
         Ferramenta.Formato -> PainelFormato(pr)
@@ -57,15 +59,15 @@ fun PainelFerramenta(f: Ferramenta, pr: Projeto, prefs: Preferencias, foto: Bitm
 private fun PainelLegendas(pr: Projeto, prefs: Preferencias) {
     val videos = pr.midias.filter { !it.foto }
     val alvo = pr.alvo(videos)
-    EscolhaDoVideo(pr, videos, { it.legenda != null }) { it.copy(legenda = null) }
     if (alvo != null) AvisoSemFala(pr, alvo)
     val l = pr.legendaDe(alvo)
+    val estilo = pr.estiloDe(alvo)
     fun mudar(como: (AjusteLegenda) -> AjusteLegenda) = pr.mudarLegenda(alvo?.id, como)
     LinhaSwitch(tr("Legendas animadas"), null, l.legendas) { v -> mudar { it.copy(legendas = v) } }
     if (!l.legendas) return
-    CartoesDe(VisuaisLegenda.TODOS, l.visualLegenda, 122.dp, 74.dp, { id -> mudar { VisuaisLegenda.escolher(it, id, pr.estilo) } }) { o ->
-        val chave = "leg|${o.id}|${pr.estilo}|${l.corDestaque}|${l.corTextoLegenda}|${l.fonteLegenda}|${FontesLegenda.pronta(l.fonteLegenda)}|${l.caixaAlta}|${pr.fontesProntas}"
-        Amostra(chave) { Amostras.legenda(prefs, o.id, pr.estilo, l) }
+    CartoesDe(VisuaisLegenda.TODOS, l.visualLegenda, 122.dp, 74.dp, { id -> mudar { VisuaisLegenda.escolher(it, id, estilo) } }) { o ->
+        val chave = "leg|${o.id}|$estilo|${l.corDestaque}|${l.corTextoLegenda}|${l.fonteLegenda}|${FontesLegenda.pronta(l.fonteLegenda)}|${l.caixaAlta}|${pr.fontesProntas}"
+        Amostra(chave) { Amostras.legenda(prefs, o.id, estilo, l) }
     }
     val g = lembrarGavetas()
     Spacer(Modifier.height(6.dp))
@@ -134,15 +136,18 @@ private fun tempoCurto(s: Double) = "%d:%02d".format(s.toInt() / 60, s.toInt() %
 
 @Composable
 private fun PainelCortes(pr: Projeto) {
+    val alvo = pr.alvo(pr.midias.filter { !it.foto })
+    val a = pr.cortesDe(alvo)
+    fun mudar(como: (AjusteCortes) -> AjusteCortes) = pr.mudarCortes(alvo?.id, como)
     pr.resumoCortes?.let { (n, antes, depois) ->
         Explicacao(if (n == 0) tr("Nenhum corte com estas opções. O vídeo fica com {0}.", tempoCurto(depois)) else tr("{0} cortes: de {1} para {2}.", n, tempoCurto(antes), tempoCurto(depois)))
     }
-    LinhaSwitch(tr("Cortar pausas"), tr("Tira os silêncios e deixa o ritmo rápido"), pr.cortarPausas) { pr.cortarPausas = it }
-    if (pr.cortarPausas) {
+    LinhaSwitch(tr("Cortar pausas"), tr("Tira os silêncios e deixa o ritmo rápido"), a.cortarPausas) { mudar { x -> x.copy(cortarPausas = it) } }
+    if (a.cortarPausas) {
         RotuloPainel(tr("Intensidade dos cortes"))
         Pilulas(
             listOf("minimo" to tr("Mínima"), "leve" to tr("Leve"), "normal" to tr("Normal"), "forte" to tr("Forte"), "turbo" to tr("Turbo")),
-            pr.intensidadeCortes,
+            a.intensidadeCortes,
             explicacoes = mapOf(
                 "minimo" to tr("Corta só os silêncios muito longos."),
                 "leve" to tr("Corta só as pausas longas. O vídeo fica mais natural."),
@@ -150,17 +155,17 @@ private fun PainelCortes(pr: Projeto) {
                 "forte" to tr("Corta até as pausas curtas. Fica bem rápido, sem respiro."),
                 "turbo" to tr("Corta quase todo respiro. Uma fala emenda na outra."),
             ),
-        ) { pr.intensidadeCortes = it }
+        ) { mudar { x -> x.copy(intensidadeCortes = it) } }
     }
     val g = lembrarGavetas()
     Spacer(Modifier.height(6.dp))
-    if (pr.cortarPausas) Gaveta(g, tr("Respiro entre as falas"), porcento(pr.respiroCortes)) { LinhaSlider(tr("Respiro entre as falas"), pr.respiroCortes, { pr.respiroCortes = it }) }
-    Gaveta(g, tr("Limpar a fala"), tr("{0} ligados", listOf(pr.tirarMuletas, pr.tirarVicios, pr.tirarRepeticoes).count { it })) {
-    LinhaSwitch(tr("Tirar \"éé\", \"hum\" e \"tipo\""), tr("Remove as palavras de enrolação"), pr.tirarMuletas) { pr.tirarMuletas = it }
-    LinhaSwitch(tr("Tirar \"né\", \"tá\", \"aí\" e \"então\""), tr("Só quando a palavra está solta entre pausas"), pr.tirarVicios) { pr.tirarVicios = it }
-    LinhaSwitch(tr("Tirar repetições"), tr("Remove gaguejadas como \"eu eu\""), pr.tirarRepeticoes) { pr.tirarRepeticoes = it }
+    if (a.cortarPausas) Gaveta(g, tr("Respiro entre as falas"), porcento(a.respiroCortes)) { LinhaSlider(tr("Respiro entre as falas"), a.respiroCortes, { mudar { x -> x.copy(respiroCortes = it) } }) }
+    Gaveta(g, tr("Limpar a fala"), tr("{0} ligados", listOf(a.tirarMuletas, a.tirarVicios, a.tirarRepeticoes).count { it })) {
+    LinhaSwitch(tr("Tirar \"éé\", \"hum\" e \"tipo\""), tr("Remove as palavras de enrolação"), a.tirarMuletas) { mudar { x -> x.copy(tirarMuletas = it) } }
+    LinhaSwitch(tr("Tirar \"né\", \"tá\", \"aí\" e \"então\""), tr("Só quando a palavra está solta entre pausas"), a.tirarVicios) { mudar { x -> x.copy(tirarVicios = it) } }
+    LinhaSwitch(tr("Tirar repetições"), tr("Remove gaguejadas como \"eu eu\""), a.tirarRepeticoes) { mudar { x -> x.copy(tirarRepeticoes = it) } }
     }
-    Gaveta(g, tr("Transição nos cortes"), nomeDe(Transicoes.TODAS, pr.transicaoCorte)) {
+    if (alvo == null) Gaveta(g, tr("Transição nos cortes"), nomeDe(Transicoes.TODAS, pr.transicaoCorte)) {
     PilulasDe(Transicoes.TODAS, pr.transicaoCorte) { pr.transicaoCorte = it }
     if (pr.transicaoCorte != "nenhuma") LinhaSegmentos(
         tr("Quando usar"), null, listOf("algumas" to tr("De vez em quando"), "todas" to tr("Em todos os cortes")), pr.frequenciaTransicao,
@@ -169,17 +174,29 @@ private fun PainelCortes(pr: Projeto) {
     }
 }
 
+private val FRASES_TITULO = listOf(
+    tr("Ninguém te conta isso"), tr("Pare de fazer isso agora"), tr("3 erros que todo mundo comete"), tr("Eu queria saber disso antes"),
+    tr("Assista até o final"), tr("O segredo que mudou tudo"), tr("Você está fazendo errado"), tr("Isso vai te surpreender"), tr("Antes e depois"), tr("Parte 1"),
+)
+
 @Composable
 private fun PainelTitulos(pr: Projeto) {
+    val alvo = pr.alvo(pr.midias)
+    if (alvo != null) {
+        fun escrever(t: String) { pr.midias = pr.midias.map { if (it.id == alvo.id) it.copy(titulo = t) else it } }
+        RotuloPainel(tr("Título que aparece quando esta cena começa"))
+        CampoTexto(alvo.titulo, tr("Escreva o título desta cena")) { escrever(it) }
+        if (alvo.titulo.isBlank()) FrasesProntas(FRASES_TITULO) { escrever(it) }
+        else {
+            AjustesTitulo(pr.configTitulo, chamada = false) { FrasesProntas(FRASES_TITULO) { escrever(it) } }
+            Explicacao(tr("O jeito da letra vale para todos os títulos. O texto é só desta cena."))
+        }
+        return
+    }
     LinhaSwitch(tr("Título no início"), tr("Aparece nos primeiros segundos para prender a atenção"), pr.titulo) { pr.titulo = it }
     if (pr.titulo) {
         CampoTexto(pr.textoTitulo, tr("Deixe vazio para usar o começo da fala")) { pr.textoTitulo = it }
-        AjustesTitulo(pr.configTitulo, chamada = false) { FrasesProntas(
-            listOf(
-                tr("Ninguém te conta isso"), tr("Pare de fazer isso agora"), tr("3 erros que todo mundo comete"), tr("Eu queria saber disso antes"),
-                tr("Assista até o final"), tr("O segredo que mudou tudo"), tr("Você está fazendo errado"), tr("Isso vai te surpreender"), tr("Antes e depois"), tr("Parte 1"),
-            ),
-        ) { pr.textoTitulo = it } }
+        AjustesTitulo(pr.configTitulo, chamada = false) { FrasesProntas(FRASES_TITULO) { pr.textoTitulo = it } }
         Spacer(Modifier.height(14.dp))
     }
     LinhaSwitch(tr("Chamada no final"), tr("Ex.: \"Siga para mais dicas\""), pr.chamadaFinal) { pr.chamadaFinal = it }
@@ -196,10 +213,14 @@ private fun PainelTitulos(pr: Projeto) {
 
 @Composable
 private fun PainelEfeitos(pr: Projeto, foto: Bitmap?) {
-    CartoesDe(EfeitosVisuais.TODOS, pr.efeitoVisual, 84.dp, 112.dp, { pr.efeitoVisual = it }) { o ->
+    val alvo = pr.alvo(pr.midias)
+    val a = pr.efeitoDe(alvo)
+    fun mudar(como: (AjusteEfeito) -> AjusteEfeito) = pr.mudarEfeito(alvo?.id, como)
+    CartoesDe(EfeitosVisuais.TODOS, a.efeitoVisual, 84.dp, 112.dp, { v -> mudar { it.copy(efeitoVisual = v) } }) { o ->
         Amostra("ef|${o.id}|${foto?.hashCode() ?: 0}") { Amostras.efeito(o.id, foto, 80f) }
     }
-    if (pr.efeitoVisual != "nenhum") LinhaSlider(tr("Força do efeito"), pr.forcaEfeito, { pr.forcaEfeito = it })
+    if (a.efeitoVisual != "nenhum") LinhaSlider(tr("Força do efeito"), a.forcaEfeito, { v -> mudar { it.copy(forcaEfeito = v) } })
+    if (alvo != null) return
     val g = lembrarGavetas()
     Spacer(Modifier.height(6.dp))
     val barras = listOf("nenhuma" to tr("Sem barra"), "cima" to tr("Em cima"), "baixo" to tr("Embaixo"))
@@ -281,30 +302,33 @@ private fun BotaoOuvir(texto: String, chave: String, preparar: (android.content.
 
 @Composable
 private fun PainelAudio(pr: Projeto) {
-    LinhaSlider(tr("Volume da voz"), pr.volumeVoz, { pr.volumeVoz = it }, 0f..200f)
-    if (pr.volumeVoz < 1f) Explicacao(tr("Com a voz em 0%, o som gravado some do vídeo e ficam só a música e os efeitos."))
-    LinhaSwitch(tr("Melhorar voz"), tr("Voz mais clara e presente"), pr.melhorarVoz) { pr.melhorarVoz = it }
+    val alvo = pr.alvo(pr.midias.filter { !it.foto })
+    val a = pr.audioDe(alvo)
+    fun mudar(como: (AjusteAudio) -> AjusteAudio) = pr.mudarAudio(alvo?.id, como)
+    LinhaSlider(tr("Volume da voz"), a.volumeVoz, { mudar { x -> x.copy(volumeVoz = it) } }, 0f..200f)
+    if (a.volumeVoz < 1f) Explicacao(tr("Com a voz em 0%, o som gravado some do vídeo e ficam só a música e os efeitos."))
+    LinhaSwitch(tr("Melhorar voz"), tr("Voz mais clara e presente"), a.melhorarVoz) { mudar { x -> x.copy(melhorarVoz = it) } }
     val g = lembrarGavetas()
     Spacer(Modifier.height(6.dp))
-    Gaveta(g, tr("Limpar o som"), tr("{0} ligados", listOf(pr.reduzirRuido, pr.removerEco, pr.nivelarVolume).count { it })) {
-        LinhaSwitch(tr("Reduzir ruído"), tr("Tira chiado, ventilador e barulho de fundo"), pr.reduzirRuido) { pr.reduzirRuido = it }
-        if (pr.reduzirRuido) {
+    Gaveta(g, tr("Limpar o som"), tr("{0} ligados", listOf(a.reduzirRuido, a.removerEco, pr.nivelarVolume).count { it })) {
+        LinhaSwitch(tr("Reduzir ruído"), tr("Tira chiado, ventilador e barulho de fundo"), a.reduzirRuido) { mudar { x -> x.copy(reduzirRuido = it) } }
+        if (a.reduzirRuido) {
             LinhaSegmentos(
                 tr("Força da limpeza"), null,
-                listOf("leve" to tr("Leve"), "medio" to tr("Média"), "forte" to tr("Forte")), pr.forcaRuido,
+                listOf("leve" to tr("Leve"), "medio" to tr("Média"), "forte" to tr("Forte")), a.forcaRuido,
                 explicacoes = mapOf(
                     "leve" to tr("Para gravação que já está boa: tira só um chiado."),
                     "medio" to tr("Tira ventilador e barulho de rua sem mexer na voz."),
                     "forte" to tr("Para lugar muito barulhento. A voz pode mudar um pouquinho."),
                 ),
-            ) { pr.forcaRuido = it }
+            ) { mudar { x -> x.copy(forcaRuido = it) } }
         }
-        LinhaSwitch(tr("Remover eco"), tr("Para gravações em lugar vazio"), pr.removerEco) { pr.removerEco = it }
-        LinhaSwitch(tr("Nivelar volume"), tr("Volume igual ao das redes sociais"), pr.nivelarVolume) { pr.nivelarVolume = it }
+        LinhaSwitch(tr("Remover eco"), tr("Para gravações em lugar vazio"), a.removerEco) { mudar { x -> x.copy(removerEco = it) } }
+        if (alvo == null) LinhaSwitch(tr("Nivelar volume"), tr("Volume igual ao das redes sociais"), pr.nivelarVolume) { pr.nivelarVolume = it }
     }
-    Gaveta(g, tr("Mudar a voz"), nomeDe(Vozes.TODAS, pr.vozEfeito)) { PilulasDe(Vozes.TODAS, pr.vozEfeito) { pr.vozEfeito = it } }
-    if (pr.cacheAudio != null) {
-        BotaoOuvir(tr("Ouvir a minha voz assim"), "${pr.vozEfeito}|${pr.reduzirRuido}|${pr.forcaRuido}|${pr.melhorarVoz}|${pr.removerEco}") {
+    Gaveta(g, tr("Mudar a voz"), nomeDe(Vozes.TODAS, a.vozEfeito)) { PilulasDe(Vozes.TODAS, a.vozEfeito) { mudar { x -> x.copy(vozEfeito = it) } } }
+    if (alvo == null && pr.cacheAudio != null) {
+        BotaoOuvir(tr("Ouvir a minha voz assim"), "${a.vozEfeito}|${a.reduzirRuido}|${a.forcaRuido}|${a.melhorarVoz}|${a.removerEco}") {
             Vozes.amostra(pr)?.let { it to 16000 }
         }
     }
@@ -314,7 +338,6 @@ private fun PainelAudio(pr: Projeto) {
 @Composable
 private fun PainelCor(pr: Projeto, foto: Bitmap?) {
     val alvo = pr.alvo(pr.midias)
-    EscolhaDoVideo(pr, pr.midias, { it.cor != null }) { it.copy(cor = null) }
     val a = pr.corDe(alvo)
     fun mudar(como: (AjusteCor) -> AjusteCor) = pr.mudarCor(alvo?.id, como)
     CartoesDe(Filtros.TODOS.map { Escolha(it.id, it.nome, it.explicacao) }, a.filtro, 84.dp, 106.dp, { v -> mudar { it.copy(filtro = v) } }) { o ->
@@ -323,14 +346,14 @@ private fun PainelCor(pr: Projeto, foto: Bitmap?) {
     if (a.filtro != "natural") LinhaSlider(tr("Intensidade"), a.intensidadeFiltro, { v -> mudar { it.copy(intensidadeFiltro = v) } })
     LinhaSwitch(tr("Correção automática"), tr("Arruma brilho, contraste e vídeo de iPhone (HDR)"), a.corAuto) { v -> mudar { it.copy(corAuto = v) } }
     val g = lembrarGavetas()
-    val mexidos = listOf(a.brilho, a.contraste, a.saturacao, a.temperatura, a.desbotado, if (alvo == null) pr.vinheta else 0f).count { it != 0f }
+    val mexidos = listOf(a.brilho, a.contraste, a.saturacao, a.temperatura, a.desbotado, pr.efeitoDe(alvo).vinheta).count { it != 0f }
     Gaveta(g, tr("Ajustes finos"), if (mexidos == 0) "" else tr("{0} mudados", mexidos)) {
     LinhaAjuste(tr("Brilho"), a.brilho) { v -> mudar { it.copy(brilho = v) } }
     LinhaAjuste(tr("Contraste"), a.contraste) { v -> mudar { it.copy(contraste = v) } }
     LinhaAjuste(tr("Saturação"), a.saturacao) { v -> mudar { it.copy(saturacao = v) } }
     LinhaAjuste(tr("Temperatura (frio e quente)"), a.temperatura) { v -> mudar { it.copy(temperatura = v) } }
     LinhaAjuste(tr("Desbotar"), a.desbotado, 0f..100f) { v -> mudar { it.copy(desbotado = v) } }
-    if (alvo == null) LinhaAjuste(tr("Bordas escuras"), pr.vinheta, 0f..100f) { pr.vinheta = it }
+    LinhaAjuste(tr("Bordas escuras"), pr.efeitoDe(alvo).vinheta, 0f..100f) { v -> pr.mudarEfeito(alvo?.id) { it.copy(vinheta = v) } }
     }
 }
 
@@ -338,7 +361,6 @@ private fun PainelCor(pr: Projeto, foto: Bitmap?) {
 private fun PainelZoom(pr: Projeto) {
     val videos = pr.midias.filter { !it.foto }
     val alvo = pr.alvo(videos)
-    EscolhaDoVideo(pr, videos, { it.zoom != null }) { it.copy(zoom = null) }
     val a = pr.zoomDe(alvo)
     fun mudar(como: (AjusteZoom) -> AjusteZoom) = pr.mudarZoom(alvo?.id, como)
     LinhaSwitch(tr("Zoom dinâmico"), tr("Troca o enquadramento no ritmo da fala"), a.zoom) { v -> mudar { it.copy(zoom = v) } }
@@ -392,7 +414,6 @@ private fun PainelZoom(pr: Projeto) {
 private fun PainelVelocidade(pr: Projeto) {
     val videos = pr.midias.filter { !it.foto }
     val alvo = pr.alvo(videos)
-    EscolhaDoVideo(pr, videos, { it.velocidade != null }) { it.copy(velocidade = null) }
     Pilulas(
         listOf(
             "0.5" to "0,5x", "0.75" to "0,75x", "0.9" to "0,9x", "1.0" to "1x", "1.1" to "1,1x", "1.2" to "1,2x", "1.3" to "1,3x", "1.4" to "1,4x",

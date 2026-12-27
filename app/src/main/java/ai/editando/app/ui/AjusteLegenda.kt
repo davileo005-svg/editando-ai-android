@@ -16,7 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ClosedCaption
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -115,6 +115,7 @@ fun Projeto.ouvirDeNovo(m: Midia) {
     if (reconhecendo || palavras == null) return
     guardarFala()
     falaDaMidia.remove(m.uri)
+    ouvirOutraVez += m.uri
     if (midias.count { it.offset == m.offset } == 1) {
         // sem fala, o app tinha usado só um pedaço: volta o vídeo inteiro, e ele corta de novo se não achar fala mesmo
         midias = midias.map { if (it.id == m.id) it.copy(inicio = 0.0, fim = maxOf(0.2, it.dur - 0.04)) else it }
@@ -137,40 +138,91 @@ fun AvisoSemFala(pr: Projeto, m: Midia) {
 /** O vídeo escolhido entre os [entre], ou nulo quando a mudança é em todos. */
 fun Projeto.alvo(entre: List<Midia>): Midia? = if (entre.size > 1) entre.firstOrNull { it.id == videoEscolhido } else null
 
-/** Com vários vídeos: mudar todos ou um só. [propria] diz quais têm um ajuste só deles e [igualar] tira esse ajuste. */
+/** O que dá para mudar em cada cena, na ordem em que as pessoas mais usam. */
+fun ferramentasDe(m: Midia): List<Ferramenta> =
+    if (m.foto) listOf(Ferramenta.Estilos, Ferramenta.Cor, Ferramenta.Efeitos, Ferramenta.Titulos, Ferramenta.Musica)
+    else listOf(
+        Ferramenta.Estilos, Ferramenta.Legendas, Ferramenta.Cortes, Ferramenta.Cor, Ferramenta.Zoom, Ferramenta.Efeitos,
+        Ferramenta.Velocidade, Ferramenta.Audio, Ferramenta.Titulos, Ferramenta.Musica,
+    )
+
+/** Esta cena tem alguma coisa só dela nesta aba? */
+fun Midia.propriaEm(f: Ferramenta): Boolean = when (f) {
+    Ferramenta.Estilos -> estilo != null
+    Ferramenta.Legendas -> legenda != null
+    Ferramenta.Cortes -> cortes != null
+    Ferramenta.Cor -> cor != null
+    Ferramenta.Zoom -> zoom != null
+    Ferramenta.Efeitos -> efeito != null
+    Ferramenta.Velocidade -> velocidade != null
+    Ferramenta.Audio -> audio != null
+    Ferramenta.Titulos -> titulo.isNotBlank()
+    Ferramenta.Musica -> musica != null
+    else -> false
+}
+
+private fun Midia.igualarEm(f: Ferramenta): Midia = when (f) {
+    // o estilo trouxe tudo junto, então sai tudo junto
+    Ferramenta.Estilos -> copy(estilo = null, legenda = null, cor = null, zoom = null, cortes = null, efeito = null, velocidade = null)
+    Ferramenta.Legendas -> copy(legenda = null)
+    Ferramenta.Cortes -> copy(cortes = null)
+    Ferramenta.Cor -> copy(cor = null)
+    Ferramenta.Zoom -> copy(zoom = null)
+    Ferramenta.Efeitos -> copy(efeito = null)
+    Ferramenta.Velocidade -> copy(velocidade = null)
+    Ferramenta.Audio -> copy(audio = null)
+    Ferramenta.Titulos -> copy(titulo = "")
+    Ferramenta.Musica -> copy(musica = null)
+    else -> this
+}
+
+/** Em cima de cada aba: a pessoa escolhe se vai mudar todos os vídeos ou um só. */
 @Composable
-fun EscolhaDoVideo(pr: Projeto, entre: List<Midia>, propria: (Midia) -> Boolean, igualar: (Midia) -> Midia) {
-    if (entre.size < 2) return
-    val escolhido = pr.alvo(entre)
+fun EscolhaDoVideo(pr: Projeto, f: Ferramenta) {
+    if (pr.midias.size < 2 || f == Ferramenta.Tudo || f == Ferramenta.Cenas) return
     val p = LocalPaleta.current
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val entre = pr.midias.filter { f in ferramentasDe(it) }
+    if (entre.size < 2) {
+        if (pr.videoEscolhido != null) Explicacao(tr("Esta opção vale para o vídeo inteiro."))
+        return
+    }
+    val escolhido = pr.alvo(entre)
+    Text(tr("Mudar em qual?"), color = p.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         @Composable
         fun cartao(nome: String, sel: Boolean, tem: Boolean, aoTocar: () -> Unit, dentro: @Composable () -> Unit) {
-            Column(Modifier.clip(RoundedCornerShape(11.dp)).clickable { aoTocar() }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable { aoTocar() }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    Modifier.size(width = 58.dp, height = 76.dp).clip(RoundedCornerShape(11.dp)).background(p.superficie2)
-                        .border(if (sel) 2.5.dp else 1.dp, if (sel) p.roxo else p.borda, RoundedCornerShape(11.dp)),
+                    Modifier.size(width = 74.dp, height = 96.dp).clip(RoundedCornerShape(14.dp)).background(p.superficie2)
+                        .border(if (sel) 3.dp else 1.dp, if (sel) p.roxo else p.borda, RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     dentro()
                     // bolinha: este vídeo tem um ajuste só dele
-                    if (tem) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(11.dp).border(1.5.dp, Color.White, CircleShape).padding(1.dp).background(p.roxo, CircleShape))
+                    if (tem) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(14.dp).border(2.dp, Color.White, CircleShape).padding(1.dp).background(p.roxo, CircleShape))
                 }
-                Text(nome, color = if (sel) p.roxoTexto else p.textoSuave, fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))
+                Text(
+                    nome, color = if (sel) p.roxoTexto else p.texto, fontSize = 14.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, maxLines = 1,
+                    modifier = Modifier.padding(top = 5.dp, bottom = 2.dp),
+                )
             }
         }
         cartao(tr("Todos"), escolhido == null, false, { pr.videoEscolhido = null }) {
-            Icon(Icons.Outlined.ClosedCaption, contentDescription = null, tint = if (escolhido == null) p.roxoTexto else p.texto, modifier = Modifier.size(26.dp))
+            Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = if (escolhido == null) p.roxoTexto else p.texto, modifier = Modifier.size(32.dp))
         }
         pr.midias.forEachIndexed { i, m ->
             if (entre.any { it.id == m.id }) androidx.compose.runtime.key(m.id) {
-                cartao(if (m.foto) tr("Foto {0}", i + 1) else tr("Vídeo {0}", i + 1), escolhido?.id == m.id, propria(m), { pr.videoEscolhido = m.id; pr.mostrar(m.id) }) { MiniaturaDe(m) }
+                cartao(nomeDaCena(m, i), escolhido?.id == m.id, m.propriaEm(f), { pr.videoEscolhido = m.id; pr.mostrar(m.id) }) { MiniaturaDe(m) }
             }
         }
     }
-    if (escolhido == null) Explicacao(tr("O que você mudar vale para todos. Toque em um para mudar só nele."))
-    else {
-        Explicacao(tr("O que você mudar aqui vale só para este."))
-        if (propria(escolhido)) BotaoPainel(tr("Deixar igual aos outros")) { pr.midias = pr.midias.map { if (it.id == escolhido.id) igualar(it) else it } }
+    if (escolhido != null) Row(
+        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(p.roxoClaro).padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(tr("Mudando só: {0}", nomeDaCena(escolhido, pr.midias.indexOf(escolhido))), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
+        if (escolhido.propriaEm(f)) BotaoPainel(tr("Deixar igual aos outros")) { pr.midias = pr.midias.map { if (it.id == escolhido.id) it.igualarEm(f) else it } }
     }
 }
+
+fun nomeDaCena(m: Midia, i: Int) = if (m.foto) tr("Foto {0}", i + 1) else tr("Vídeo {0}", i + 1)

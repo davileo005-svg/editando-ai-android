@@ -50,7 +50,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -243,106 +242,140 @@ private fun LinhaRecente(v: VideoSalvo) {
 
 // ------------------------------------------------------------------ prévia de verdade
 
-/** Reconhece a fala uma vez para mostrar a prévia real. A exportação reaproveita o resultado. */
+/**
+ * Ouve a fala do vídeo sozinho, assim que ele chega. Fica fora das abas de propósito: trocar de aba, abrir a correção
+ * da legenda ou apagar a tela não para nem recomeça nada.
+ *
+ * Vídeo que o app já ouviu alguma vez não é ouvido de novo: a fala vem guardada (ver MemoriaFala).
+ */
 @Composable
-fun BotaoPreviaReal(projeto: Projeto, prefs: Preferencias, video: String) {
-    val p = LocalPaleta.current
+fun OuvirFala(projeto: Projeto, prefs: Preferencias, video: String?) {
     val ctx = LocalContext.current
-    val escopo = rememberCoroutineScope()
-    var estado by remember(video) { mutableStateOf("parado") }
-    var erro by remember { mutableStateOf("") }
-    if (projeto.videoTranscrito == video && projeto.palavras != null) return
+    val tela = androidx.compose.ui.platform.LocalView.current
+    val precisa = video != null && (projeto.videoTranscrito != video || projeto.palavras == null)
+    val rodando = remember { java.util.concurrent.atomic.AtomicInteger(0) }
 
-    var ouvindo by remember(video) { mutableStateOf(false) }
-    var qualVideo by remember(video) { mutableStateOf(0 to 1) }
-
-    // Começa a reconhecer a fala (sozinho, logo depois de escolher o vídeo, ou pelo botão).
-    fun comecar() {
-            estado = "rodando"
-            erro = ""
-            projeto.etapaFala = tr("Lendo o áudio do vídeo")
-            projeto.progressoFala = 0f
-            projeto.reconhecendo = true
-            escopo.launch {
-                try {
-                    val palavras = withContext(Dispatchers.IO) {
-                        // guarda o áudio no projeto: a exportação usa sem ler de novo
-                        val audio = Audio.deUri(ctx, Uri.parse(video), 16000).also { projeto.cacheAudio = video to it }
-                        FalaDosVideos.ouvir(
-                            ctx, projeto, audio, prefs.texto("idioma", ai.editando.app.Idioma.atual), prefs.ligado("leg_corrigir", true),
-                            aoBaixar = {
-                                projeto.etapaFala = tr("Baixando o reconhecimento de voz (só na primeira vez)")
-                                projeto.progressoFala = it
-                            },
-                            aoOuvir = { i, n ->
-                                projeto.etapaFala = if (n > 1) tr("Reconhecendo a fala do vídeo {0} de {1}", i + 1, n) else tr("Reconhecendo a fala")
-                                projeto.progressoFala = i / n.toFloat()
-                                qualVideo = i to n
-                                ouvindo = true
-                            },
-                            parar = { !isActive },
-                        )
-                    }
-                    if (projeto.editarSozinho) {
-                        projeto.etapaFala = tr("Escolhendo as melhores partes")
-                        projeto.progressoFala = 0f
-                        ouvindo = false
-                        try { EdicaoAutomatica.editar(ctx, projeto, video, palavras) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Throwable) {}
-                        projeto.editarSozinho = false
-                    }
-                    if (projeto.midiasNovas.isNotEmpty()) {
-                        // o que acabou de chegar já entra no melhor pedaço
-                        val ids = projeto.midiasNovas
-                        projeto.midiasNovas = emptySet()
-                        projeto.midias = withContext(Dispatchers.IO) { EdicaoAutomatica.cortarSemFala(ctx, projeto.midias, video, palavras, 2.4, ids) {} }
-                    }
-                    projeto.palavras = palavras
-                    projeto.videoTranscrito = video
-                    estado = "parado" // se a pessoa mandar ouvir de novo, começa sozinho
-                } catch (e: Throwable) {
-                    erro = tr("Não deu para gerar a prévia: ") + (e.message ?: e.javaClass.simpleName)
-                    estado = "erro"
-                } finally {
-                    projeto.reconhecendo = false
-                    ouvindo = false
-                }
-            }
+    // trabalhando: a tela não apaga sozinha
+    DisposableEffect(projeto.reconhecendo) {
+        tela.keepScreenOn = projeto.reconhecendo
+        onDispose { tela.keepScreenOn = false }
+    }
+    DisposableEffect(video, precisa, projeto.vezDeOuvir) {
+        // saiu do editor ou trocou de vídeo: solta o reconhecimento na hora, senão ele segue pesando por trás
+        onDispose { if (rodando.get() > 0) try { Whisper.parar() } catch (_: Throwable) {} }
     }
 
-    LaunchedEffect(video) {
-        if (estado == "parado") comecar()
-    }
-
-    // o aviso com o progresso fica em cima da prévia (AvisoCarregando)
-    LaunchedEffect(estado) {
-        while (estado == "rodando") {
-            if (ouvindo) {
-                try {
-                    projeto.progressoFala = (qualVideo.first + Whisper.progresso() / 100f) / qualVideo.second
-                } catch (_: Throwable) {
+    LaunchedEffect(video, precisa, projeto.vezDeOuvir) {
+        if (video == null || !precisa) return@LaunchedEffect
+        // o vídeo leve foi apagado para poupar espaço: o editor monta de novo e só depois a fala entra
+        if (video.startsWith("file:") && Uri.parse(video).path?.let { java.io.File(it).exists() } != true) return@LaunchedEffect
+        val minha = ++projeto.vezFala
+        val idioma = prefs.texto("idioma", ai.editando.app.Idioma.atual)
+        projeto.erroFala = ""
+        projeto.etapaFala = tr("Lendo o áudio do vídeo")
+        projeto.progressoFala = 0f
+        projeto.reconhecendo = true
+        rodando.incrementAndGet()
+        ai.editando.app.Trabalho.comecar(ctx)
+        var falhou: Throwable? = null
+        var ouvindo: Pair<Int, Int>? = null
+        val relogio = launch {
+            while (true) {
+                ouvindo?.let { (i, n) -> try { projeto.progressoFala = ((i + Whisper.progresso() / 100f) / n).coerceIn(0f, 1f) } catch (_: Throwable) {} }
+                delay(300)
+            }
+        }
+        try {
+            val palavras = withContext(Dispatchers.IO) {
+                val guardada = if (projeto.midias.isNotEmpty()) (if (FalaDosVideos.lembrar(ctx, projeto, idioma)) FalaDosVideos.juntas(projeto) else null)
+                else MemoriaFala.buscar(ctx, video, idioma)
+                guardada ?: run {
+                    // guarda o áudio no projeto: a exportação usa sem ler de novo
+                    val audio = projeto.cacheAudio?.takeIf { it.first == video }?.second ?: Audio.deUri(ctx, Uri.parse(video), 16000)
+                    if (!isActive) return@run emptyList()
+                    projeto.cacheAudio = video to audio
+                    FalaDosVideos.ouvir(
+                        ctx, projeto, audio, idioma, prefs.ligado("leg_corrigir", true),
+                        aoBaixar = {
+                            projeto.etapaFala = tr("Baixando o reconhecimento de voz (só na primeira vez)")
+                            projeto.progressoFala = it
+                        },
+                        aoOuvir = { i, n ->
+                            projeto.etapaFala = if (n > 1) tr("Reconhecendo a fala do vídeo {0} de {1}", i + 1, n) else tr("Reconhecendo a fala")
+                            projeto.progressoFala = i / n.toFloat()
+                            ouvindo = i to n
+                        },
+                        parar = { !isActive }, video = video,
+                    )
                 }
             }
-            delay(300)
+            ouvindo = null
+            if (projeto.editarSozinho) {
+                projeto.etapaFala = tr("Escolhendo as melhores partes")
+                projeto.progressoFala = 0f
+                try { EdicaoAutomatica.editar(ctx, projeto, video, palavras) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Throwable) {}
+                projeto.editarSozinho = false
+            }
+            if (projeto.midiasNovas.isNotEmpty()) {
+                // o que acabou de chegar já entra no melhor pedaço
+                val ids = projeto.midiasNovas
+                projeto.midias = withContext(Dispatchers.IO) { EdicaoAutomatica.cortarSemFala(ctx, projeto.midias, video, palavras, 2.4, ids) {} }
+                projeto.midiasNovas = emptySet()
+            }
+            projeto.falhasFala = 0
+            projeto.videoTranscrito = video
+            projeto.palavras = palavras
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            falhou = e
+        } finally {
+            relogio.cancel()
+            rodando.decrementAndGet()
+            ai.editando.app.Trabalho.terminar()
+            // se outro reconhecimento já começou no lugar deste, quem manda no aviso é ele
+            if (minha == projeto.vezFala) projeto.reconhecendo = false
+        }
+        falhou?.let { e ->
+            projeto.falhasFala++
+            if (projeto.falhasFala <= 2 && !ai.editando.app.AppNaTela.agora) {
+                // o celular apagou ou a pessoa saiu bem na hora: recomeça sozinho quando ela voltar
+                ai.editando.app.AppNaTela.esperar()
+                projeto.vezDeOuvir++
+            } else projeto.erroFala = tr("Não deu para gerar a prévia: ") + (e.message ?: e.javaClass.simpleName)
         }
     }
 
-    if (estado == "rodando" || estado == "parado") return
+    // a fala veio guardada: lê o som depois, com calma, para a exportação sair mais rápido
+    LaunchedEffect(video, precisa) {
+        if (video == null || precisa || projeto.cacheAudio?.first == video) return@LaunchedEffect
+        delay(2500)
+        val a = withContext(Dispatchers.IO) { try { Audio.deUri(ctx, Uri.parse(video), 16000) } catch (_: Throwable) { null } }
+        if (a != null && projeto.cacheAudio?.first != video) projeto.cacheAudio = video to a
+    }
+}
+
+/** Quando a fala não deu certo: o motivo e o botão de tentar de novo. */
+@Composable
+fun AvisoFala(projeto: Projeto) {
+    if (projeto.erroFala.isEmpty() || projeto.reconhecendo || projeto.palavras != null) return
+    val p = LocalPaleta.current
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-                if (estado == "erro") Text(erro, color = p.erroTexto, fontSize = 13.sp)
-                Button(
-                    onClick = { comecar() },
-                    colors = ButtonDefaults.buttonColors(containerColor = p.roxo, contentColor = Color.White),
-                    shape = RoundedCornerShape(50),
-                ) {
-                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(tr("Ver prévia com legendas"), fontWeight = FontWeight.SemiBold)
-                }
+        Text(projeto.erroFala, color = p.erroTexto, fontSize = 13.sp)
+        Button(
+            onClick = { projeto.falhasFala = 0; projeto.vezDeOuvir++ },
+            colors = ButtonDefaults.buttonColors(containerColor = p.roxo, contentColor = Color.White),
+            shape = RoundedCornerShape(50),
+        ) {
+            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(tr("Tentar de novo"), fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
@@ -536,12 +569,16 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
     var rostoY by remember { mutableFloatStateOf(0.45f) }
     var tocador by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
     var pronto by remember { mutableStateOf(false) }
-    DisposableEffect(video) {
-        onDispose {
-            try { tocador?.release() } catch (_: Exception) {}
-            tocador = null
-        }
+    // onde o vídeo aparece; continua valendo quando o tocador é solto e aberto de novo
+    var textura by remember(video) { mutableStateOf<android.graphics.SurfaceTexture?>(null) }
+    var vezDoTocador by remember(video) { mutableStateOf(0) }
+    fun soltarTocador() {
+        pronto = false
+        val mp = tocador
+        tocador = null
+        try { mp?.release() } catch (_: Exception) {}
     }
+    DisposableEffect(video) { onDispose { soltarTocador() } }
     val mudo = EstadoPrevia.mudo
     // Controles: tocar/pausar, som e arrastar para voltar ou avançar
     var tocar by remember(video) { mutableStateOf(true) }
@@ -573,9 +610,46 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                 tocar = false
                 try { tocador?.let { if (it.isPlaying) it.pause() } } catch (_: Exception) {}
             }
+            // tela apagada ou outro aplicativo na frente: o Android toma o leitor de vídeo e a prévia voltava congelada.
+            // Solta ao sair e abre de novo ao voltar, no mesmo ponto.
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) soltarTocador()
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_START && tocador == null) vezDoTocador++
         }
         dono.lifecycle.addObserver(ouvinte)
         onDispose { dono.lifecycle.removeObserver(ouvinte) }
+    }
+
+    var tentativas by remember(video) { mutableStateOf(0) }
+    LaunchedEffect(textura, vezDoTocador) {
+        val st = textura ?: return@LaunchedEffect
+        if (tocador != null) return@LaunchedEffect
+        try {
+            val mp = android.media.MediaPlayer()
+            tocador = mp
+            mp.setDataSource(ctx, Uri.parse(video))
+            mp.setSurface(android.view.Surface(st))
+            mp.setOnPreparedListener { x ->
+                if (tocador !== x) return@setOnPreparedListener
+                x.isLooping = true
+                val som = if (mudoAtual) 0f else 1f
+                x.setVolume(som, som)
+                x.setOnSeekCompleteListener { busca.chegou() }
+                // volta para onde estava (ou mostra o começo) antes de tocar
+                busca.ir(x, montagemAtual.plano.paraEntrada(posSaida))
+                // quem toca é o efeito aqui embaixo, respeitando o "pausado"
+                pronto = true
+                tentativas = 0
+            }
+            mp.setOnErrorListener { x, _, _ ->
+                // o leitor de vídeo caiu: abre outro no mesmo ponto, em vez de deixar a imagem parada
+                if (tocador === x) { soltarTocador(); if (tentativas++ < 4) vezDoTocador++ }
+                true
+            }
+            mp.prepareAsync()
+        } catch (_: Exception) {
+            soltarTocador()
+            if (tentativas++ < 4) { delay(500); vezDoTocador++ }
+        }
     }
 
     LaunchedEffect(tocar, arrastando, mudo, projeto.velocidadeDe(cenaAtual?.midia), pronto, cenaAtual?.midia?.mudo, cenaAtual?.midia?.foto) {
@@ -627,7 +701,8 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                     if (pos >= este.fim - 0.01 || pos < este.inicio - 0.25) {
                         // acabou este pedaço: passa para o próximo da ordem que a pessoa montou
                         val prox = (pedacoAtual + 1) % trechos.size
-                        val emendado = prox != 0 && kotlin.math.abs(trechos[prox].inicio - este.fim) < 0.02 && pos < trechos[prox].fim
+                        // vídeos que já estão um depois do outro passam direto, sem pular (pular dava um engasgo)
+                        val emendado = prox != 0 && kotlin.math.abs(trechos[prox].inicio - este.fim) < 0.09 && pos < trechos[prox].fim
                         pedacoAtual = prox
                         if (!emendado) busca.ir(mp, trechos[prox].inicio)
                     }
@@ -733,33 +808,13 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                         factory = { c ->
                             android.view.TextureView(c).apply {
                                 surfaceTextureListener = object : android.view.TextureView.SurfaceTextureListener {
-                                    override fun onSurfaceTextureAvailable(st: android.graphics.SurfaceTexture, larg: Int, alt: Int) {
-                                        try {
-                                            val mp = android.media.MediaPlayer()
-                                            mp.setDataSource(c, Uri.parse(video))
-                                            mp.setSurface(android.view.Surface(st))
-                                            mp.setOnPreparedListener { p ->
-                                                p.isLooping = true
-                                                val som = if (mudoAtual) 0f else 1f
-                                                p.setVolume(som, som)
-                                                p.setOnSeekCompleteListener { busca.chegou() }
-                                                // volta para onde estava (ou mostra o começo) antes de tocar
-                                                busca.ir(p, montagemAtual.plano.paraEntrada(posSaida))
-                                                // quem toca é o efeito lá de cima, respeitando o "pausado"
-                                                pronto = true
-                                            }
-                                            mp.prepareAsync()
-                                            tocador = mp
-                                        } catch (_: Exception) {
-                                        }
-                                    }
+                                    override fun onSurfaceTextureAvailable(st: android.graphics.SurfaceTexture, larg: Int, alt: Int) { textura = st }
 
                                     override fun onSurfaceTextureSizeChanged(st: android.graphics.SurfaceTexture, larg: Int, alt: Int) {}
 
                                     override fun onSurfaceTextureDestroyed(st: android.graphics.SurfaceTexture): Boolean {
-                                        pronto = false
-                                        try { tocador?.release() } catch (_: Exception) {}
-                                        tocador = null
+                                        soltarTocador()
+                                        textura = null
                                         return true
                                     }
 

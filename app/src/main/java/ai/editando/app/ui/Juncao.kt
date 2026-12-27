@@ -150,7 +150,9 @@ object Juncao {
             return Composition.Builder(seq).apply { if (hdr) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL) }.build()
         }
         var ultimo: Throwable? = null
-        for (tentativa in 0..2) {
+        var voltas = 0
+        var tentativa = 0
+        while (tentativa <= 2) {
             try {
                 transformar(ctx, composicao(if (tentativa < 2) LADO else 640), saida, tentativa > 0) { aoAndar(0.25f + 0.75f * it) }
                 if (Saidas.existe(saida)) { som.delete(); return Uri.fromFile(saida).toString() }
@@ -161,7 +163,10 @@ object Juncao {
                 ultimo = e
                 saida.delete()
                 kotlinx.coroutines.delay(900)
+                // a tela apagou e o Android tomou o leitor de vídeo: tenta de novo quando a pessoa voltar, sem gastar a tentativa
+                if (!ai.editando.app.AppNaTela.agora && voltas < 5) { voltas++; tentativa--; ai.editando.app.AppNaTela.esperar() }
             }
+            tentativa++
         }
         som.delete()
         throw ErroMidia((ultimo as? ExportException)?.let { motivoSimples(it) } ?: tr("algo deu errado no meio do caminho. Tente de novo."))
@@ -190,11 +195,15 @@ object Juncao {
                 .build()
             var visto = -1
             var desde = SystemClock.elapsedRealtime()
+            var olhada = desde
             val olhar = object : Runnable {
                 override fun run() {
                     val ph = ProgressHolder()
                     if (t.getProgress(ph) == Transformer.PROGRESS_STATE_AVAILABLE) aoAndar(ph.progress / 100f)
                     val agora = SystemClock.elapsedRealtime()
+                    // o app ficou congelado (tela apagada): esse tempo não conta como travamento
+                    if (agora - olhada > 3_000) desde += agora - olhada
+                    olhada = agora
                     if (ph.progress != visto) { visto = ph.progress; desde = agora }
                     if (agora - desde > 60_000) {
                         // parado há um minuto: desiste desta tentativa e tenta de outro jeito

@@ -238,7 +238,11 @@ object Amostras {
             c.save(); c.clipRect(0f, 0f, w / 2f, h.toFloat()); c.drawBitmap(a, 0f, 0f, null); c.restore()
             return s
         }
-        val e = when (id) { "flash" -> 0.45f; "escuro" -> 0.36f; "chicote" -> 0.34f; "queda" -> 0.62f; "polaroid" -> 0.5f; "tiras", "persianas", "pincel" -> 0.4f; "mosaico" -> 0.55f; else -> 0.48f }
+        // o momento que melhor mostra cada uma
+        val e = when (id) {
+            "flash" -> 0.22f; "escuro", "claro" -> 0.38f; "mergulho" -> 0.10f; "chicote", "chicote_v" -> 0.16f; "girar" -> 0.12f; "zoom_fora" -> 0.14f; "soco" -> 0.08f; "falha" -> 0.3f; "desfocar" -> 0.30f; "luz" -> 0.42f
+            else -> 0.48f
+        }
         val m = TransicoesCena.mover(id, 0, e) ?: floatArrayOf(1f, 0f, 0f, 0f)
         c.save()
         c.translate(w / 2f + m[1] * w / 2, h / 2f - m[2] * h / 2)
@@ -247,7 +251,7 @@ object Amostras {
         c.translate(-w / 2f, -h / 2f)
         c.drawBitmap(b, 0f, 0f, null)
         c.restore()
-        TransicoesCena.desenhar(c, id, a, w, h, e, 0)
+        TransicoesCena.desenhar(c, id, a, TransicoesCena.borrar(id, a), w, h, e, 0)
         return s
     }
 

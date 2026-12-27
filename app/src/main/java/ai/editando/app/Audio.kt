@@ -314,7 +314,7 @@ class Mixagem(val taxa: Int, duracaoS: Double) {
         if (som.isNotEmpty()) usado = true
     }
 
-    fun musica(m: FloatArray, vol: Float, fala: List<Pair<Double, Double>>, abaixar: Boolean) {
+    fun musica(m: FloatArray, vol: Float, fala: List<Pair<Double, Double>>, abaixar: Boolean, /** Começo, fim e quanto a música vale naquela cena (1 = igual). */ alturas: List<Triple<Double, Double, Float>> = emptyList()) {
         if (m.isEmpty()) return
         val bloco = (taxa / 100).coerceAtLeast(1)
         val falando = BooleanArray(dados.size / bloco + 1)
@@ -327,14 +327,19 @@ class Mixagem(val taxa: Int, duracaoS: Double) {
         val saida = taxa * 2.5
         var g = 1f
         val n = dados.size
+        val nivel = FloatArray(falando.size) { 1f }
+        for ((a, b, v) in alturas) for (i in (a * 100).toInt().coerceIn(0, nivel.size)..(b * 100).toInt().coerceAtMost(nivel.size - 1)) nivel[i] = v
+        var cena = nivel[0]
         for (i in 0 until n) {
+            // passa de uma altura para a outra em mais ou menos um terço de segundo
+            cena += (nivel[i / bloco] - cena) * (8f / taxa)
             val alvo = if (falando[i / bloco]) 0.3f else 1f
             g += (alvo - g) * (if (alvo < g) 0.0006f else 0.00012f)
             var f = 1f
             if (i < entrada) f = (i / entrada).toFloat()
             val resto = n - i
             if (resto < saida) f *= (resto / saida).toFloat()
-            dados[i] += m[i % m.size] * vol * g * f
+            dados[i] += m[i % m.size] * vol * g * f * cena
         }
         usado = true
     }

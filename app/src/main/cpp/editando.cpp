@@ -13,6 +13,8 @@ extern "C" {
 JNIEXPORT jlong JNICALL
 Java_ai_editando_app_Whisper_carregar(JNIEnv *env, jobject, jstring caminho) {
     const char *p = env->GetStringUTFChars(caminho, nullptr);
+    // Só aqui o pedido de parar é esquecido: se zerasse a cada vídeo, um "parar" dado na troca de um para o outro se perdia.
+    g_parar.store(false);
     whisper_context_params cp = whisper_context_default_params();
     cp.use_gpu = false;
     // Alinhamento DTW: acha o momento exato de cada palavra (a legenda acompanha a fala).
@@ -55,7 +57,6 @@ Java_ai_editando_app_Whisper_transcrever(JNIEnv *env, jobject, jlong ptr, jfloat
     jfloat *dados = env->GetFloatArrayElements(audio, nullptr);
 
     g_progresso.store(0);
-    g_parar.store(false);
 
     // "Corrigir automaticamente": busca mais cuidadosa (mais lenta, menos erros).
     whisper_full_params wp = whisper_full_default_params(caprichar ? WHISPER_SAMPLING_BEAM_SEARCH : WHISPER_SAMPLING_GREEDY);

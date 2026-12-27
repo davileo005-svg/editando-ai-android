@@ -11,11 +11,13 @@ import android.text.TextPaint
 import androidx.compose.ui.graphics.toArgb
 import androidx.media3.effect.BitmapOverlay
 
+/** Estas trocas não usam a imagem da cena que saiu. */
+private val SEM_QUADRO = setOf("escuro", "claro", "flash")
 private const val ROXO = 0xFF6F3FF5.toInt()
 private const val LIMAO_LEG = 0xFFD7FF3A.toInt()
 
 /** Os visuais "palavra" e "revista" pedem frases de outro tamanho do que o estilo. */
-fun estiloDasFrases(pr: Projeto, m: Midia? = null): String = estiloDasFrases(pr.legendaDe(m), pr.estilo)
+fun estiloDasFrases(pr: Projeto, m: Midia? = null): String = estiloDasFrases(pr.legendaDe(m), pr.estiloDe(m))
 
 private fun estiloDasFrases(l: AjusteLegenda, estilo: String): String = when (l.visualLegenda) {
     // "n:4" = até 4 palavras por frase, escolhido pela pessoa ou pelo visual
@@ -61,10 +63,12 @@ class Desenhista(
     private val saindo: ((Int) -> Bitmap?)? = null,
 ) {
     private val varias = plano != null && plano.cenas.isNotEmpty()
-    private val estilo = pr.estilo
+    /** O estilo da cena que está sendo desenhada agora. */
+    private var estilo = pr.estilo
     private val legGeral = pr.legendaGeral()
     /** A legenda de cada frase: a do vídeo em que ela é falada. */
     private val legDaFrase = frases.map { f -> if (varias) pr.legendaDe(plano?.cenaEm(f.inicio + 0.01)?.midia) else legGeral }
+    private val fimDaCena = frases.map { f -> if (varias) plano?.cenaEm(f.inicio + 0.01)?.fim ?: Double.MAX_VALUE else Double.MAX_VALUE }
     /** A legenda que está sendo desenhada agora. */
     private var leg = legGeral
     /**
@@ -72,14 +76,19 @@ class Desenhista(
      * do mesmo tamanho em relação à pessoa (não cresce só porque o vídeo é mais largo).
      */
     private val u: Float = minOf(w.toFloat(), h * 0.62f)
-    private val corEstilo = estiloPorId(estilo).cor.toArgb()
+    private val corEstilo: Int get() = estiloPorId(estilo).cor.toArgb()
     private val corDestaque: Int get() = corDe(leg)
     private fun corDe(l: AjusteLegenda): Int = VisuaisLegenda.cor(l.corDestaque).let { if (it != 0) it else when (estilo) { "viral" -> 0xFFFFD400.toInt(); "publicitario" -> 0xFFFF8A00.toInt(); else -> corEstilo } }
     private val animacao: String get() = VisuaisLegenda.entrada(leg, estilo)
     private val corTexto: Int get() = VisuaisLegenda.corTexto(leg.corTextoLegenda)
     /** Letra escura pede borda clara para dar para ler. */
     private val corContorno: Int get() = if (leg.corTextoLegenda == "preto") Color.WHITE else Color.BLACK
-    private val barra = if (estilo == "cinematografico") h * 0.08f else 0f
+    private val barra: Float get() = if (estilo == "cinematografico") h * 0.08f else 0f
+    private val geralEfeito = pr.efeitoGeral()
+    private var efeito = geralEfeito
+    /** Os títulos que são só de um vídeo: começo, fim e texto. */
+    private val titulosDosVideos = if (plano == null) emptyList() else plano.cenas.filter { it.midia.titulo.isNotBlank() }
+        .map { Triple(it.inicio + 0.15, minOf(it.fim, it.inicio + 0.15 + pr.configTitulo.duracao), it.midia.titulo) }
     private val chamada = pr.chamadaFinal && pr.textoChamada.isNotBlank() && duracaoS > 1.5
     /** Onde a imagem do vídeo aparece (com fundo desfocado ou colorido, sobram faixas em volta). */
     private val area: RectF = run {
@@ -88,12 +97,16 @@ class Desenhista(
         if (inteira) RectF(0f, 0f, w.toFloat(), h.toFloat())
         else areaDe(aOrigem, w, h)
     }
-    private val base = criarBase()
+    private var base = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    private var baseDe = ""
     private val telas = arrayOf(
         Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888),
         Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888),
     )
     private var qual = 0
+    /** O borrão da troca que está acontecendo, para não refazer a cada quadro. */
+    private var borrao: Bitmap? = null
+    private var borraoDe = -1
     private var chave = ""
     private var popPasso = 3
     private var entrada = 7
@@ -103,34 +116,45 @@ class Desenhista(
         if (leg.posicaoLegenda == "cima") h * 0.50f else h * 0.06f + barra,
     )
 
-    private fun criarBase(): Bitmap {
-        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val c = Canvas(b)
+    /** O que fica parado por cima da imagem. Só desenha de novo quando entra um vídeo com outro estilo ou outro efeito. */
+    private fun arrumarBase() {
+        val nova = "${barra}|$efeito"
+        if (nova == baseDe) return
+        baseDe = nova
+        base.eraseColor(Color.TRANSPARENT)
+        val c = Canvas(base)
         if (barra > 0) {
             val preto = Paint().apply { color = Color.BLACK }
             c.drawRect(0f, 0f, w.toFloat(), barra, preto)
             c.drawRect(0f, h - barra, w.toFloat(), h.toFloat(), preto)
         }
         if (!varias) FundosFormato.desenhar(c, pr, w, h, area)
-        EfeitosVisuais.vinheta(c, w, h, pr.vinheta)
-        if (pr.efeitoVisual != "nenhum" && !EfeitosVisuais.animado(pr.efeitoVisual)) {
-            EfeitosVisuais.desenhar(c, pr.efeitoVisual, w, h, u, barra, 0.0, pr.forcaEfeito / 100f)
+        EfeitosVisuais.vinheta(c, w, h, efeito.vinheta)
+        if (efeito.efeitoVisual != "nenhum" && !EfeitosVisuais.animado(efeito.efeitoVisual)) {
+            EfeitosVisuais.desenhar(c, efeito.efeitoVisual, w, h, u, barra, 0.0, efeito.forcaEfeito / 100f)
         }
         if (pr.marca && pr.posicaoMarca != "passeia") MarcaDagua.desenhar(c, pr, area, u, barra, 0.0)
-        return b
     }
 
     @Synchronized
     fun quadro(tempoUs: Long): Bitmap {
         val t = tempoUs / 1_000_000.0
+        // cada vídeo pode ter o seu estilo e o seu efeito
+        val cenaAgora = if (varias) plano?.cenaEm(t) else null
+        estilo = pr.estiloDe(cenaAgora?.midia)
+        efeito = cenaAgora?.midia?.efeito ?: geralEfeito
+        arrumarBase()
         // título: aparece e some no tempo que a pessoa escolheu
         val ct = pr.configTitulo
-        val tit = titulo.isNotBlank() && t >= ct.inicio && t < ct.inicio + ct.duracao
+        val doVideo = titulosDosVideos.lastOrNull { t >= it.first && t < it.second }
+        val textoTit = doVideo?.third ?: titulo
+        val desdeTit = doVideo?.first ?: ct.inicio.toDouble()
+        val tit = doVideo != null || (titulo.isNotBlank() && t >= ct.inicio && t < ct.inicio + ct.duracao)
         // chamada: aparece X segundos antes do fim e fica o tempo escolhido
         val cc = pr.configChamada
         val iniCha = (duracaoS - cc.inicio).coerceAtLeast(0.0)
         val cha = chamada && t >= iniCha && t < iniCha + cc.duracao
-        val passoTit = if (tit) passoTitulo(ct, titulo, t - ct.inicio) else 0
+        val passoTit = if (tit) passoTitulo(ct, textoTit, t - desdeTit) else 0
         val passoCha = if (cha) passoTitulo(cc, pr.textoChamada, t - iniCha) else 0
         val fi = fraseEm(t).let { if (it >= 0 && legDaFrase[it].legendas) it else -1 }
         leg = if (fi >= 0) legDaFrase[fi] else legGeral
@@ -155,15 +179,15 @@ class Desenhista(
             val pw = frases[fi].palavras[wi]
             ((t - pw.inicio) / (pw.fim - pw.inicio).coerceAtLeast(0.12) * 8).toInt().coerceIn(0, 8)
         } else 8
-        val animado = EfeitosVisuais.animado(pr.efeitoVisual)
+        val animado = EfeitosVisuais.animado(efeito.efeitoVisual)
         val qe = if (animado) (t * (if (leve) 8 else 15)).toInt() else 0
-        val troca = Transicoes.atual(trocas, t)?.takeIf { it.cena >= 0 || Transicoes.temImagem(it.tipo) }
-        val qt = if (troca != null) "${troca.t}.${((t - troca.t) * 30).toInt()}" else ""
+        val troca = Transicoes.atual(trocas, t)?.takeIf { if (it.cena >= 0) TransicoesCena.temImagem(it.tipo) else Transicoes.temImagem(it.tipo) }
+        val qt = if (troca != null) "${troca.t}.${Math.floor((t - troca.t) * 30 + 0.01).toInt()}" else ""
         val pintado = varias && FundosFormato.pintado(pr.fundoFormato)
         val cenaMidia = if (pintado) plano?.cenaEm(t) else null
         val barraCheia = if (pr.barraProgresso != "nenhuma") (t / duracaoS.coerceAtLeast(0.1) * 240).toInt() else 0
         val lugarMarca = if (pr.marca && pr.posicaoMarca == "passeia") MarcaDagua.volta(t) else 0
-        val nova = "$tit$passoTit|$cha$passoCha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso|$entrada|$fracao|$qe|$qt|$barraCheia|$lugarMarca|${cenaMidia?.indice}"
+        val nova = "$baseDe|$textoTit|$tit$passoTit|$cha$passoCha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso|$entrada|$fracao|$qe|$qt|$barraCheia|$lugarMarca|${cenaMidia?.indice}"
         if (nova == chave) return telas[qual]
         chave = nova
         qual = 1 - qual
@@ -175,9 +199,16 @@ class Desenhista(
             if (!Encaixe.encher(pr, m, m.proporcao, w.toFloat() / h)) FundosFormato.desenhar(c, pr, w, h, areaDe(m.proporcao, w, h))
         }
         // a cena que está saindo vai por cima do vídeo e por baixo da legenda
-        if (troca != null && troca.cena >= 0) saindo?.invoke(troca.cena)?.let { TransicoesCena.desenhar(c, troca.tipo, it, w, h, ((t - troca.t) / troca.dura).toFloat().coerceIn(0f, 1f), troca.k) }
+        if (troca != null && troca.cena >= 0) {
+            val sai = if (troca.tipo in SEM_QUADRO) null else saindo?.invoke(troca.cena)
+            if (borraoDe != troca.cena || (borrao == null && sai != null)) {
+                borraoDe = troca.cena
+                borrao = sai?.let { TransicoesCena.borrar(troca.tipo, it) }
+            }
+            TransicoesCena.desenhar(c, troca.tipo, sai, borrao, w, h, troca.parte(t), troca.k)
+        }
         c.drawBitmap(base, 0f, 0f, null)
-        if (animado) EfeitosVisuais.desenhar(c, pr.efeitoVisual, w, h, u, barra, t, pr.forcaEfeito / 100f)
+        if (animado) EfeitosVisuais.desenhar(c, efeito.efeitoVisual, w, h, u, barra, t, efeito.forcaEfeito / 100f)
         if (pr.marca && pr.posicaoMarca == "passeia") MarcaDagua.desenhar(c, pr, area, u, barra, t)
         if (di >= 0 && !tit && !cha && cena == null) desenharDestaque(c, destaques[di], passo)
         if (cena != null) {
@@ -187,7 +218,7 @@ class Desenhista(
             }
         }
         if (fi >= 0 && !cheia) desenharFrase(c, frases[fi], wi)
-        if (tit) desenharTitulo(c, w, h, u, barra, titulo, ct, t - ct.inicio)
+        if (tit) desenharTitulo(c, w, h, u, barra, textoTit, ct, t - desdeTit)
         if (cha) desenharTitulo(c, w, h, u, barra, pr.textoChamada, cc, t - iniCha)
         if (barraCheia > 0) EfeitosVisuais.progresso(c, w, h, u, pr.barraProgresso, corDe(legGeral).let { if (it == Color.WHITE) ROXO else it }, barraCheia / 240f)
         if (troca != null && troca.cena < 0) Transicoes.desenhar(c, troca.tipo, troca.k, w, h, t - troca.t)
@@ -198,7 +229,8 @@ class Desenhista(
         for (i in frases.indices) {
             val f = frases[i]
             val prox = if (i + 1 < frases.size) frases[i + 1].inicio else Double.MAX_VALUE
-            val fimVisivel = minOf(f.fim + 0.4, prox)
+            // a frase não passa por cima do próximo vídeo, que pode ter outra legenda
+            val fimVisivel = minOf(f.fim + 0.4, prox, fimDaCena[i])
             if (t >= f.inicio - 0.05 && t < fimVisivel) return i
         }
         return -1

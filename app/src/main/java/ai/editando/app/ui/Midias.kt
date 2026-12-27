@@ -36,6 +36,15 @@ data class Midia(
     val cor: AjusteCor? = null,
     val zoom: AjusteZoom? = null,
     val velocidade: String? = null,
+    /** O estilo só deste vídeo: um dos 5 principais ou uma edição pronta (nulo = o do projeto). */
+    val estilo: String? = null,
+    val cortes: AjusteCortes? = null,
+    val efeito: AjusteEfeito? = null,
+    val audio: AjusteAudio? = null,
+    /** Volume da música enquanto esta cena aparece (nulo = o do projeto). */
+    val musica: Float? = null,
+    /** Um título que aparece quando esta cena começa. */
+    val titulo: String = "",
 ) {
     val usado get() = (fim - inicio).coerceAtLeast(0.0)
 
@@ -47,6 +56,12 @@ data class Midia(
             cor?.let { put("cor", it.paraJson()) }
             zoom?.let { put("zoom", it.paraJson()) }
             velocidade?.let { put("velocidade", it) }
+            estilo?.let { put("estilo", it) }
+            cortes?.let { put("cortes", it.paraJson()) }
+            efeito?.let { put("efeito", it.paraJson()) }
+            audio?.let { put("audio", it.paraJson()) }
+            musica?.let { put("musica", it.toDouble()) }
+            if (titulo.isNotEmpty()) put("titulo", titulo)
         }
 
     companion object {
@@ -61,6 +76,9 @@ data class Midia(
                 AjusteLegenda.deJson(o.optJSONObject("legenda")),
                 AjusteCor.deJson(o.optJSONObject("cor")), AjusteZoom.deJson(o.optJSONObject("zoom")),
                 o.optString("velocidade", "").takeIf { it.toFloatOrNull() != null },
+                o.optString("estilo", "").ifEmpty { null },
+                AjusteCortes.deJson(o.optJSONObject("cortes")), AjusteEfeito.deJson(o.optJSONObject("efeito")), AjusteAudio.deJson(o.optJSONObject("audio")),
+                if (o.has("musica")) o.optDouble("musica").toFloat() else null, o.optString("titulo", ""),
             )
         }
     }

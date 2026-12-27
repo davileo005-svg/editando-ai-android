@@ -59,9 +59,9 @@ object FontesLegenda {
     }
 
     /** Todas as fontes que o projeto usa agora (a do estilo também conta). */
-    fun precisa(pr: Projeto): List<String> = ((listOf(pr.legendaGeral()) + pr.midias.mapNotNull { it.legenda }).map { l ->
-        if (l.fonteLegenda != "padrao") l.fonteLegenda else when (l.visualLegenda) { "quadrinhos" -> "luckiest"; "inclinada" -> "archivo"; "cinema" -> "classica"; else -> doEstilo(pr.estilo) }
-    } + if (pr.efeitoVisual == "vhs" || pr.efeitoVisual == "camera") "vt323" else "padrao").filter { it != "padrao" }.distinct()
+    fun precisa(pr: Projeto): List<String> = ((listOf(pr.legendaGeral() to pr.estilo) + pr.midias.filter { it.legenda != null || it.estilo != null }.map { pr.legendaDe(it) to pr.estiloDe(it) }).map { (l, estilo) ->
+        if (l.fonteLegenda != "padrao") l.fonteLegenda else when (l.visualLegenda) { "quadrinhos" -> "luckiest"; "inclinada" -> "archivo"; "cinema" -> "classica"; else -> doEstilo(estilo) }
+    } + if ((listOf(pr.efeitoVisual) + pr.midias.mapNotNull { it.efeito?.efeitoVisual }).any { it == "vhs" || it == "camera" }) "vt323" else "padrao").filter { it != "padrao" }.distinct()
 
     private fun opcao(id: String) = OPCOES.firstOrNull { it.id == id }
 

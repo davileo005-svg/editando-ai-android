@@ -120,7 +120,7 @@ object Analise {
     fun planejar(palavras: List<Whisper.Palavra>, duracao: Double, pr: Projeto, velocidade: Float): Pair<Plano, List<Whisper.Palavra>> {
         if (pr.midias.isNotEmpty()) return planejarVarias(palavras, pr, velocidade)
         val dur = if (duracao > 0) duracao else (palavras.lastOrNull()?.fim ?: 1.0) + 0.5
-        val (trechos, mantidas) = cortar(palavras, 0.0, dur, pr)
+        val (trechos, mantidas) = cortar(palavras, 0.0, dur, pr.cortesGerais())
         return Plano(trechos, velocidade) to mantidas
     }
 
@@ -151,7 +151,7 @@ object Analise {
             val fala = falaDe(palavras, m)
             val v = if (m.foto) 1f else m.velocidade?.toFloatOrNull() ?: velocidade
             if (fala.size >= 3) {
-                val (tr, mant) = cortar(fala, a, b, pr)
+                val (tr, mant) = cortar(fala, a, b, pr.cortesDe(m))
                 tr.forEach { trechos += it.copy(midia = k); saida += (it.fim - it.inicio) / v }
                 ficam += mant
             } else {
@@ -173,7 +173,7 @@ object Analise {
     }
 
     /** Corta pausas, "éé" e repetições entre os segundos [ini] e [dur]. */
-    private fun cortar(palavras: List<Whisper.Palavra>, ini: Double, dur: Double, pr: Projeto): Pair<List<Trecho>, List<Whisper.Palavra>> {
+    private fun cortar(palavras: List<Whisper.Palavra>, ini: Double, dur: Double, pr: AjusteCortes): Pair<List<Trecho>, List<Whisper.Palavra>> {
         if (palavras.isEmpty()) return listOf(Trecho(ini, dur)) to palavras
         val remover = BooleanArray(palavras.size)
         for (i in palavras.indices) {
@@ -246,7 +246,7 @@ object Analise {
             return max to (escolhido?.let { it * 7 + 4 } ?: when (estilo) { "viral", "publicitario" -> 18; "podcast" -> 42; else -> 30 })
         }
         val geral = limites(estilo)
-        val porVideo = plano.midias.filter { it.legenda != null }.associate { it.id to limites(doVideo(it)) }
+        val porVideo = plano.midias.filter { it.legenda != null || it.estilo != null }.associate { it.id to limites(doVideo(it)) }
         val out = mutableListOf<Frase>()
         var atual = mutableListOf<PalavraSaida>()
         var letras = 0

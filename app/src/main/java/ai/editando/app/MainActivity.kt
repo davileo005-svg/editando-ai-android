@@ -45,6 +45,16 @@ class MainActivity : ComponentActivity() {
         atualizacao.conferir()
     }
 
+    override fun onStart() {
+        super.onStart()
+        AppNaTela.visivel.value = true
+    }
+
+    override fun onStop() {
+        AppNaTela.visivel.value = false
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         Erros.instalar(applicationContext)
         enableEdgeToEdge()

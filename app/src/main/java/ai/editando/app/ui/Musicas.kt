@@ -195,6 +195,14 @@ private fun minutos(s: Double) = "%d:%02d".format((s / 60).toInt(), s.toInt() % 
 @Composable
 fun PainelMusica(pr: Projeto) {
     val p = LocalPaleta.current
+    pr.alvo(pr.midias)?.let { m ->
+        if (!pr.musica) { Explicacao(tr("O vídeo ainda está sem música. Toque em Todos e ligue a música de fundo.")); return }
+        val v = pr.musicaDe(m)
+        fun mudar(n: Float) { pr.midias = pr.midias.map { if (it.id == m.id) it.copy(musica = n.takeIf { x -> x != pr.volumeMusica }) else it } }
+        LinhaSwitch(tr("Música nesta cena"), tr("Desligue para a música parar enquanto esta cena aparece"), v > 0f) { l -> mudar(if (l) pr.volumeMusica else 0f) }
+        if (v > 0f) LinhaSlider(tr("Volume da música nesta cena"), v, { mudar(it) })
+        return
+    }
     val ctx = LocalContext.current
     LinhaSwitch(tr("Música de fundo"), tr("Gravadas por artistas de verdade e livres para postar"), pr.musica) { pr.musica = it; pr.musicaDoEstilo = false }
     val g = lembrarGavetas()

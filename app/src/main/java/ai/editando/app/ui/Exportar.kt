@@ -225,6 +225,8 @@ class Exportacao(private val ctx: Context) {
     private var degrau = 0
     private var ultimoProgresso = -1f
     private var ultimoAvanco = 0L
+    private var ultimaOlhada = 0L
+    private var voltas = 0
     private var preparoAtual: Preparo? = null
     private var projetoAtual: Projeto? = null
     private var prefsAtual: Preferencias? = null
@@ -255,7 +257,14 @@ class Exportacao(private val ctx: Context) {
         ultimoAvanco = android.os.SystemClock.elapsedRealtime()
         progresso = 0f
         etapa = tr("Tentando de outro jeito")
-        handler.postDelayed({ if (!cancelado) montar(pr, prefs, p) }, 1200)
+        val voltar = object : Runnable {
+            override fun run() {
+                if (cancelado) return
+                // fora da tela o celular não entrega o leitor de vídeo: espera a pessoa voltar
+                if (ai.editando.app.AppNaTela.agora) montar(pr, prefs, p) else handler.postDelayed(this, 700)
+            }
+        }
+        handler.postDelayed(voltar, 1200)
     }
 
     private class Preparo(
@@ -285,6 +294,9 @@ class Exportacao(private val ctx: Context) {
                     val ph = ProgressHolder()
                     if (t.getProgress(ph) == Transformer.PROGRESS_STATE_AVAILABLE) progresso = ph.progress / 100f
                     val agora = android.os.SystemClock.elapsedRealtime()
+                    // o próprio relógio ficou parado (tela apagada, app congelado): esse tempo não conta como travamento
+                    if (ultimaOlhada > 0 && agora - ultimaOlhada > 3_000) ultimoAvanco += agora - ultimaOlhada
+                    ultimaOlhada = agora
                     if (progresso > ultimoProgresso + 0.001f) {
                         ultimoProgresso = progresso
                         ultimoAvanco = agora
@@ -407,7 +419,7 @@ class Exportacao(private val ctx: Context) {
                 ctx, pr, audio, prefs.texto("idioma", ai.editando.app.Idioma.atual), prefs.ligado("leg_corrigir", true),
                 aoBaixar = { mudar(tr("Baixando o reconhecimento de voz (só na primeira vez)"), "baixando", it) },
                 aoOuvir = { i, n -> mudar(if (n > 1) tr("Reconhecendo a fala do vídeo {0} de {1}", i + 1, n) else tr("Reconhecendo a fala"), "transcrevendo") },
-                parar = { cancelado },
+                parar = { cancelado }, video = video,
             )
             // Guarda no projeto: "Arrumar a edição" e a próxima exportação usam sem reconhecer de novo.
             val reconhecidas = palavras
@@ -486,18 +498,21 @@ class Exportacao(private val ctx: Context) {
             val voz = VozDsp.juntar(
                 bruto, taxa, DoubleArray(tr.size) { tr[it].inicio }, DoubleArray(tr.size) { tr[it].fim },
             )
-            if (pr.volumeVoz <= 0f) mix.somar(FloatArray(1), 0.0, 0f) // voz em 0%: a faixa existe, calada, no lugar do som gravado
-            else if (tr.indices.all { plano.vel(it) == plano.vel(0) }) mix.somar(Vozes.tratar(pr, voz, taxa, ganho, piso, plano.vel(0)), 0.0, pr.volumeVoz / 100f)
+            // cada vídeo pode ter o seu som
+            val sonsDe = tr.map { x -> pr.audioDe(plano.midias.getOrNull(x.midia)) }
+            if (sonsDe.all { it.volumeVoz <= 0f }) mix.somar(FloatArray(1), 0.0, 0f) // voz em 0%: a faixa existe, calada, no lugar do som gravado
+            else if (plano.midias.isEmpty() || tr.indices.all { plano.vel(it) == plano.vel(0) && sonsDe[it] == pr.audioGeral() }) mix.somar(Vozes.tratar(pr, voz, taxa, ganho, piso, plano.vel(0)), 0.0, pr.volumeVoz / 100f)
             else {
                 // foto não acelera e cada vídeo pode ter a sua velocidade: trata cada pedaço separado e põe no lugar dele
                 var de = 0
                 while (de < tr.size) {
                     var ate = de
                     val foto = plano.midias[tr[de].midia].foto
-                    while (ate + 1 < tr.size && plano.midias[tr[ate + 1].midia].foto == foto && plano.vel(ate + 1) == plano.vel(de)) ate++
-                    if (!foto) {
+                    while (ate + 1 < tr.size && plano.midias[tr[ate + 1].midia].foto == foto && plano.vel(ate + 1) == plano.vel(de) && sonsDe[ate + 1] == sonsDe[de]) ate++
+                    val a = sonsDe[de]
+                    if (!foto && a.volumeVoz > 0f) {
                         val v = VozDsp.juntar(bruto, taxa, DoubleArray(ate - de + 1) { tr[de + it].inicio }, DoubleArray(ate - de + 1) { tr[de + it].fim })
-                        mix.somar(Vozes.tratar(pr, v, taxa, ganho, piso, plano.vel(de)), plano.comeco(de), pr.volumeVoz / 100f)
+                        mix.somar(Vozes.tratar(pr, v, taxa, ganho, piso, plano.vel(de), a), plano.comeco(de), a.volumeVoz / 100f)
                     }
                     de = ate + 1
                 }
@@ -526,8 +541,8 @@ class Exportacao(private val ctx: Context) {
                 // com transição nos cortes, o som toca bem em cima de cada uma
                 for (x in Transicoes.doProjeto(pr, plano)) if (x.t - ultimo >= (if (x.cena >= 0) minOf(vao * 0.6, 1.2) else vao * 0.6)) {
                     // troca macia pede silêncio: "vush" em cima de um dissolver fica estranho
-                    if (x.tipo in setOf("dissolver", "desfocar", "escuro", "queimar")) continue
-                    mix.somar(som(sons[k++ % sons.size]), maxOf(0.0, x.t - 0.08), vol * 0.55f)
+                    if (x.tipo in setOf("dissolver", "desfocar", "escuro", "claro", "revelar")) continue
+                    mix.somar(som(sons[k++ % sons.size]), maxOf(0.0, x.t - maxOf(0.08, x.antes * 0.8)), vol * 0.55f)
                     ultimo = x.t
                 }
                 // sem transição escolhida, o som vai nos cortes (e, num vídeo sem cortes, no começo de algumas frases)
@@ -582,7 +597,10 @@ class Exportacao(private val ctx: Context) {
             mudar(tr("Baixando a música"))
             // sem internet a música não vem, mas a voz e os efeitos continuam no vídeo
             val m = try { Musicas.amostras(ctx, pr, dur, taxa) { mudar(tr("Preparando a música")) } } catch (_: Exception) { FloatArray(0) }
-            if (m.isNotEmpty()) mix.musica(m, pr.volumeMusica / 100f * (if (frases.isEmpty()) 1.35f else 0.85f), frases.map { it.inicio to it.fim }, pr.abaixarMusica)
+            // cada vídeo pode ter a música mais alta, mais baixa ou desligada
+            val alturas = if (pr.midias.none { it.musica != null } || pr.volumeMusica < 1f) emptyList()
+            else plano.cenas.map { Triple(it.inicio, it.fim, pr.musicaDe(it.midia) / pr.volumeMusica) }
+            if (m.isNotEmpty()) mix.musica(m, pr.volumeMusica / 100f * (if (frases.isEmpty()) 1.35f else 0.85f), frases.map { it.inicio to it.fim }, pr.abaixarMusica, alturas)
         }
         if (!mix.usado) return null
         val f = File(Saidas.pasta(ctx), "sons.wav")
@@ -595,6 +613,7 @@ class Exportacao(private val ctx: Context) {
         projetoAtual = pr
         prefsAtual = prefs
         ultimoProgresso = -1f
+        ultimaOlhada = 0L
         ultimoAvanco = android.os.SystemClock.elapsedRealtime()
         try {
             val velocidade = pr.velocidade.toFloatOrNull() ?: 1f
@@ -754,6 +773,14 @@ class Exportacao(private val ctx: Context) {
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                         saida.delete()
                         if (cancelado) return
+                        if (!ai.editando.app.AppNaTela.agora && voltas < 5) {
+                            // não foi defeito do vídeo: o Android tomou o leitor porque a tela apagou. Recomeça igual na volta.
+                            voltas++
+                            estado = "preparando"
+                            remontar(pr, prefs, p)
+                            etapa = tr("Continua quando você voltar para o app")
+                            return
+                        }
                         tentativas += "\n" + tr("Tentativa {0}: ", degrau + 1) + (exportException.message ?: "") + " (" + exportException.errorCodeName + ")"
                         when {
                             // Não conseguiu ler o vídeo: troca o leitor e mantém todos os efeitos.
@@ -910,6 +937,8 @@ fun DialogoExportar(
     projeto: Projeto,
     video: String,
     aoArrumar: () -> Unit = {},
+    /** O vídeo acabou de ficar pronto e salvo. */
+    aoPronto: () -> Unit = {},
     aoOutro: () -> Unit,
     aoFechar: () -> Unit,
 ) {
@@ -936,6 +965,14 @@ fun DialogoExportar(
             janela?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             if (exp.trabalhando) exp.cancelar()
         }
+    }
+
+    LaunchedEffect(exp.estado) { if (exp.estado == "pronto") aoPronto() }
+    // segura o app acordado enquanto exporta, mesmo com a tela apagada ou em outro aplicativo
+    DisposableEffect(exp.trabalhando) {
+        val sim = exp.trabalhando
+        if (sim) ai.editando.app.Trabalho.comecar(ctx)
+        onDispose { if (sim) ai.editando.app.Trabalho.terminar() }
     }
 
     val falta = exp.falta

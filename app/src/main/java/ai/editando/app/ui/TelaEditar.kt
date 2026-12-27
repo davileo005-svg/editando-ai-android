@@ -162,7 +162,16 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var naBatida by mutableStateOf(true)
     /** A fala de cada mídia, para não ouvir de novo quando a pessoa acrescenta outra. */
     val falaDaMidia: MutableMap<String, List<ai.editando.app.Whisper.Palavra>> = java.util.concurrent.ConcurrentHashMap()
-    /** Nas abas Legendas, Cor, Zoom e Velocidade: qual vídeo a pessoa está mudando (nulo = todos). */
+    /** Os que a pessoa mandou ouvir de novo: nestes não vale a fala guardada. */
+    val ouvirOutraVez: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    /** O que a pessoa escolheu e ainda está sendo juntado (se o app fechar agora, dá para recomeçar daqui). */
+    var chegando: List<String> = emptyList()
+    /** Muda quando é para tentar ouvir a fala de novo, e o que deu errado da última vez. */
+    var vezDeOuvir by mutableStateOf(0)
+    var erroFala by mutableStateOf("")
+    var vezFala = 0
+    var falhasFala = 0
+    /** Nas abas do editor: qual vídeo a pessoa está mudando (nulo = todos). */
     var videoEscolhido by mutableStateOf<Int?>(null)
     /** Assim que terminar de ouvir, o app monta a edição sozinho. */
     var editarSozinho = false
@@ -313,14 +322,16 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         "kitSons" to ::kitSons, "quantidadeSfx" to ::quantidadeSfx, "efeitoVisual" to ::efeitoVisual, "barraProgresso" to ::barraProgresso,
         "forcaRuido" to ::forcaRuido, "vozEfeito" to ::vozEfeito, "tipoZoom" to ::tipoZoom, "corFundo" to ::corFundo, "visualMarca" to ::visualMarca,
         "transicaoCenas" to ::transicaoCenas, "duracaoTransicao" to ::duracaoTransicao, "faixaSorteada" to ::faixaSorteada,
-        "corMarca" to ::corMarca, "fonteMarca" to ::fonteMarca, "logoMarca" to ::logoMarca, "combinacao" to ::combinacao,
+        "resumoAutomatico" to ::resumoAutomatico, "frequenciaMotion" to ::frequenciaMotion, "fundoMotion" to ::fundoMotion,
+        "frequenciaGraficos" to ::frequenciaGraficos, "fundoGrafico" to ::fundoGrafico, "corMarca" to ::corMarca, "fonteMarca" to ::fonteMarca, "logoMarca" to ::logoMarca, "combinacao" to ::combinacao,
     )
     private val numeros = listOf(
         "alturaLegenda" to ::alturaLegenda, "respiroCortes" to ::respiroCortes, "forcaEfeito" to ::forcaEfeito, "inicioMusica" to ::inicioMusica,
         "volumeVoz" to ::volumeVoz, "brilho" to ::brilho, "contraste" to ::contraste, "saturacao" to ::saturacao, "temperatura" to ::temperatura,
-        "desbotado" to ::desbotado, "vinheta" to ::vinheta, "tamanhoMarca" to ::tamanhoMarca, "opacidadeMarca" to ::opacidadeMarca, "volumeMusica" to ::volumeMusica, "bpmMusica" to ::bpmMusica,
+        "desbotado" to ::desbotado, "vinheta" to ::vinheta, "tamanhoMarca" to ::tamanhoMarca, "opacidadeMarca" to ::opacidadeMarca, "volumeMusica" to ::volumeMusica, "bpmMusica" to ::bpmMusica, "faseMusica" to ::faseMusica,
     )
-    private val ligados = listOf("tirarVicios" to ::tirarVicios, "manterTom" to ::manterTom, "coresInteligentes" to ::coresInteligentes, "naBatida" to ::naBatida)
+    private val ligados = listOf("tirarVicios" to ::tirarVicios, "manterTom" to ::manterTom, "coresInteligentes" to ::coresInteligentes, "naBatida" to ::naBatida,
+        "musicaDoEstilo" to ::musicaDoEstilo, "motion" to ::motion, "graficos" to ::graficos, "graficoNumeros" to ::graficoNumeros, "graficoPalavra" to ::graficoPalavra, "graficoSetas" to ::graficoSetas, "graficoEmojis" to ::graficoEmojis)
 
     /** Tudo o que muda a imagem da prévia: quando este texto muda, a prévia monta de novo. */
     fun chaveVisual(): String = listOf<Any>(
@@ -331,7 +342,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         efeitoVisual, forcaEfeito, barraProgresso, vinheta,
         zoom, tipoZoom, intensidadeZoom, tremida, seguirRosto, nivelRosto, quemSeguir, rostoPronto, fundoFormato, corFundo,
         marca, textoMarca, posicaoMarca, visualMarca, corMarca, fonteMarca, tamanhoMarca, opacidadeMarca, logoMarca,
-        midias.map { it.copy(cor = null) }, transicaoCenas, duracaoTransicao, versaoAutomatica, combinacao, naBatida && musica, bpmMusica, faseMusica, luzPronta,
+        midias.map { it.copy(cor = null, audio = null, musica = null) }, transicaoCenas, duracaoTransicao, versaoAutomatica, combinacao, naBatida && musica, bpmMusica, faseMusica, luzPronta,
     ).joinToString("|")
 
     /** Opções do projeto em JSON (para reeditar pelo Histórico). */
@@ -475,19 +486,29 @@ fun TelaEditar(
     estiloInicial: String,
     ferramentaInicial: Ferramenta?,
     projetoSalvo: String? = null,
+    /** Continuar uma edição que ficou guardada nos rascunhos. */
+    rascunho: String? = null,
     aoOutro: () -> Unit,
     aoVoltar: () -> Unit,
 ) {
     val p = LocalPaleta.current
     val contexto = LocalContext.current
     // Reeditar do Histórico: volta com as opções e a fala já reconhecida (com as correções).
-    val salvo = remember { projetoSalvo?.let { ProjetosSalvos.carregar(contexto, it) } }
+    val guardado = remember { rascunho?.let { Rascunhos.abrir(contexto, it) } }
+    val salvo = remember {
+        projetoSalvo?.let { ProjetosSalvos.carregar(contexto, it) }
+            ?: guardado?.let { g -> g.video?.let { ProjetosSalvos.Salvo(it, 0L, g.palavras, g.opcoes) } }
+    }
     val projeto = remember {
         Projeto(prefs, estiloInicial).also { pr ->
             if (salvo != null) {
                 pr.deJson(salvo.opcoes)
                 pr.palavras = salvo.palavras
                 pr.videoTranscrito = salvo.video
+            } else if (guardado != null) pr.deJson(guardado.opcoes)
+            if (guardado != null) {
+                pr.editarSozinho = guardado.editarSozinho
+                pr.midiasNovas = guardado.novas
             }
         }
     }
@@ -501,7 +522,43 @@ fun TelaEditar(
     var revisar by remember { mutableStateOf(false) }
     var escolhendo by remember { mutableStateOf(false) }
 
-    BackHandler { aoVoltar() }
+    // A edição se guarda sozinha: sair sem querer, o celular desligar ou o app fechar não perde nada.
+    val idRascunho = remember { rascunho ?: Rascunhos.novoId() }
+    val gravado = remember { mutableStateOf<String?>(if (rascunho != null || projetoSalvo != null) Rascunhos.texto(projeto, salvo?.video) else null) }
+    fun guardarAgora() {
+        val t = Rascunhos.texto(projeto, video) ?: return
+        if (t == gravado.value) return
+        gravado.value = t
+        Rascunhos.gravar(contexto, idRascunho, t)
+        prefs.mudar(Rascunhos.ABERTO, idRascunho)
+    }
+    LaunchedEffect(Unit) {
+        if (rascunho != null) prefs.mudar(Rascunhos.ABERTO, rascunho)
+        while (true) {
+            kotlinx.coroutines.delay(1500)
+            val t = Rascunhos.texto(projeto, video)
+            if (t != null && t != gravado.value) {
+                gravado.value = t
+                withContext(Dispatchers.IO) { Rascunhos.gravar(contexto, idRascunho, t) }
+                prefs.mudar(Rascunhos.ABERTO, idRascunho)
+            }
+        }
+    }
+    val donoDaTela = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(donoDaTela) {
+        val ouvinte = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) guardarAgora() }
+        donoDaTela.lifecycle.addObserver(ouvinte)
+        onDispose { donoDaTela.lifecycle.removeObserver(ouvinte) }
+    }
+    fun sair(para: () -> Unit) {
+        guardarAgora()
+        prefs.mudar(Rascunhos.ABERTO, "")
+        if (Rascunhos.existe(contexto, idRascunho)) android.widget.Toast.makeText(contexto, tr("Edição guardada em Rascunhos"), android.widget.Toast.LENGTH_SHORT).show()
+        para()
+    }
+
+    BackHandler { sair(aoVoltar) }
+    OuvirFala(projeto, prefs, video)
 
     val escopo = rememberCoroutineScope()
     var acrescentar by remember { mutableStateOf(false) }
@@ -514,7 +571,9 @@ fun TelaEditar(
         projeto.etapaFala = tr("Abrindo os seus vídeos e fotos")
         projeto.progressoFala = 0f
         problema = ""
+        projeto.chegando = uris.map { it.toString() }
         escopo.launch {
+            ai.editando.app.Trabalho.comecar(contexto)
             try {
                 val primeiro = maxOf((System.currentTimeMillis() / 1000 % 1_000_000_000).toInt(), (atuais.maxOfOrNull { it.id } ?: 0) + 1)
                 val cabem = (Juncao.MAXIMO - atuais.size).coerceAtLeast(0)
@@ -529,6 +588,7 @@ fun TelaEditar(
                 projeto.midias = todas
                 projeto.midiasNovas = if (sozinho) emptySet() else novas.map { it.id }.toSet()
                 projeto.editarSozinho = sozinho
+                projeto.chegando = emptyList()
                 if (sozinho) projeto.resumoAutomatico = ""
                 ferramenta = if (sozinho) Ferramenta.Tudo else Ferramenta.Cenas
                 video = leve
@@ -539,7 +599,10 @@ fun TelaEditar(
                 throw e
             } catch (e: Throwable) {
                 projeto.reconhecendo = false
+                projeto.chegando = emptyList()
                 problema = if (e is ErroMidia) e.message ?: "" else motivoSimplesGeral(e)
+            } finally {
+                ai.editando.app.Trabalho.terminar()
             }
         }
     }
@@ -572,6 +635,14 @@ fun TelaEditar(
     val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(Juncao.MAXIMO)) { receber(it) }
     // "Arquivos do celular": só mostra o que está no aparelho (não tenta baixar da nuvem do Google Fotos).
     val escolherArquivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { receber(it) }
+    // o app fechou enquanto juntava: recomeça de onde parou
+    LaunchedEffect(Unit) {
+        val falta = guardado?.chegando ?: emptyList()
+        if (falta.isEmpty()) return@LaunchedEffect
+        if (video == null) juntar(emptyList(), falta.map { Uri.parse(it) }, true)
+        else { acrescentar = true; receber(falta.map { Uri.parse(it) }) }
+    }
+    var trocandoOriginal by remember { mutableStateOf(false) }
     fun abrirGaleria() { acrescentar = false; escolhendo = true }
     fun adicionar() { acrescentar = true; escolhendo = true }
 
@@ -586,7 +657,7 @@ fun TelaEditar(
                 duracao = "%d:%02d".format(ms / 60000, (ms / 1000) % 60)
                 semOriginal = false
                 // Escolheu de novo o mesmo vídeo de um projeto salvo: aproveita a fala já reconhecida.
-                if (projeto.midias.isEmpty() && salvo != null && salvo.palavras != null && salvo.duracaoMs > 0 && kotlin.math.abs(ms - salvo.duracaoMs) < 700) {
+                if (trocandoOriginal && projeto.midias.isEmpty() && salvo != null && salvo.palavras != null && salvo.duracaoMs > 0 && kotlin.math.abs(ms - salvo.duracaoMs) < 700) {
                     withContext(Dispatchers.Main) {
                         projeto.palavras = salvo.palavras
                         projeto.videoTranscrito = atual
@@ -598,7 +669,7 @@ fun TelaEditar(
                 if (projeto.midias.isNotEmpty()) withContext(Dispatchers.Main) {
                     // o vídeo leve foi apagado para poupar espaço: monta de novo com os originais
                     projeto.guardarFala()
-                    juntar(projeto.midias, emptyList(), false)
+                    juntar(projeto.midias, emptyList(), projeto.editarSozinho)
                 } else if (salvo != null && atual == salvo.video) semOriginal = true
             } finally {
                 r.release()
@@ -651,7 +722,15 @@ fun TelaEditar(
     // Arrumar a edição (legenda e animações): ocupa a tela toda no lugar do editor
     val videoRevisar = video
     if (revisar && videoRevisar != null) {
-        RevisarEdicao(projeto, videoRevisar) { revisar = false }
+        RevisarEdicao(projeto, videoRevisar) {
+            revisar = false
+            // as correções também ficam guardadas para a próxima vez que este vídeo for usado
+            val certas = projeto.palavras
+            projeto.guardarFala()
+            val porVideo = if (projeto.midias.isEmpty()) listOf(videoRevisar to (certas ?: emptyList())) else projeto.midias.filter { !it.foto }.distinctBy { it.uri }.map { it.uri to (projeto.falaDaMidia[it.uri] ?: emptyList()) }
+            val idioma = prefs.texto("idioma", ai.editando.app.Idioma.atual)
+            escopo.launch(Dispatchers.IO) { porVideo.forEach { (v, l) -> if (l.isNotEmpty()) MemoriaFala.guardar(contexto, v, idioma, l) } }
+        }
         return
     }
 
@@ -670,11 +749,11 @@ fun TelaEditar(
                 .padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = aoVoltar) {
+            IconButton(onClick = { sair(aoVoltar) }) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Voltar"), tint = p.texto)
             }
             Text(
-                if (salvo != null) tr("Reeditar vídeo") else tr("Novo projeto"),
+                if (guardado != null) tr("Continuar a edição") else if (salvo != null) tr("Reeditar vídeo") else tr("Novo projeto"),
                 color = p.texto,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -703,7 +782,7 @@ fun TelaEditar(
             val atualPrevia = video
             // Exportando: a prévia sai da tela e solta o leitor de vídeo do celular para a exportação usar.
             if (!exportar && !projeto.reconhecendo && atualPrevia != null && projeto.videoTranscrito == atualPrevia && projeto.palavras != null) {
-                PreviaAoVivo(projeto, atualPrevia)
+                androidx.compose.runtime.key(atualPrevia) { PreviaAoVivo(projeto, atualPrevia) }
             } else {
                 Previa(
                     projeto = projeto,
@@ -716,7 +795,7 @@ fun TelaEditar(
         }
         // Um assunto por vez: só o que é da aba escolhida.
         val painel: @Composable () -> Unit = {
-            video?.let { BotaoPreviaReal(projeto, prefs, it) }
+            AvisoFala(projeto)
             // Enquanto a fala é reconhecida as opções ficam apagadas: não daria para ver o resultado na prévia.
             Box {
                 Column(Modifier.fillMaxWidth().alpha(if (projeto.reconhecendo) 0.35f else 1f)) {
@@ -744,10 +823,12 @@ fun TelaEditar(
                             }
                         }
                         Ferramenta.Estilos -> {
+                            Column(borda) { EscolhaDoVideo(projeto, ferramenta) }
                             Text(tr("Estilos de vídeo"), color = p.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = borda.padding(top = 4.dp, bottom = 2.dp))
                             FileiraEstilos(projeto, prefs, miniatura)
                         }
                         else -> Column(borda) {
+                            EscolhaDoVideo(projeto, ferramenta)
                             if (ferramenta == Ferramenta.Legendas && projeto.palavras != null && projeto.videoTranscrito == video && video != null) {
                                 Row(
                                     Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp)).background(p.superficie2).clickable { revisar = true }.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -833,7 +914,13 @@ fun TelaEditar(
                 exportar = false
                 revisar = true
             },
-            aoOutro = aoOutro,
+            aoPronto = {
+                // o vídeo pronto já fica no Histórico, com o botão Reeditar: o rascunho dele não precisa mais existir
+                gravado.value = Rascunhos.texto(projeto, video)
+                Rascunhos.apagar(contexto, idRascunho)
+                prefs.mudar(Rascunhos.ABERTO, "")
+            },
+            aoOutro = { prefs.mudar(Rascunhos.ABERTO, ""); aoOutro() },
         ) { exportar = false }
     }
 
@@ -850,6 +937,8 @@ fun TelaEditar(
             confirmButton = {
                 TextButton(onClick = {
                     semOriginal = false
+                    trocandoOriginal = true
+                    acrescentar = false
                     escolhendo = true
                 }) { Text(tr("Escolher vídeo"), color = p.roxoTexto, fontWeight = FontWeight.Bold) }
             },

@@ -24,11 +24,11 @@ object Vozes {
     )
 
     /** Limpeza, voz escolhida e velocidade, nesta ordem. Pode mexer em [voz]. */
-    fun tratar(pr: Projeto, voz: FloatArray, taxa: Int, ganho: Float, piso: Float, velocidade: Float): FloatArray {
-        if (pr.reduzirRuido) VozEfeitos.limparRuido(voz, taxa, when (pr.forcaRuido) { "leve" -> 0.35f; "forte" -> 1f; else -> 0.65f })
-        if (pr.removerEco) VozEfeitos.tirarEco(voz, taxa)
-        VozDsp.processar(voz, taxa, ganho, piso, pr.melhorarVoz, pr.reduzirRuido, pr.removerEco)
-        val pronta = VozEfeitos.voz(voz, taxa, pr.vozEfeito)
+    fun tratar(pr: Projeto, voz: FloatArray, taxa: Int, ganho: Float, piso: Float, velocidade: Float, a: AjusteAudio = pr.audioGeral()): FloatArray {
+        if (a.reduzirRuido) VozEfeitos.limparRuido(voz, taxa, when (a.forcaRuido) { "leve" -> 0.35f; "forte" -> 1f; else -> 0.65f })
+        if (a.removerEco) VozEfeitos.tirarEco(voz, taxa)
+        VozDsp.processar(voz, taxa, ganho, piso, a.melhorarVoz, a.reduzirRuido, a.removerEco)
+        val pronta = VozEfeitos.voz(voz, taxa, a.vozEfeito)
         return if (pr.manterTom) VozDsp.esticar(pronta, taxa, velocidade) else VozEfeitos.acelerar(pronta, velocidade)
     }
 

@@ -128,16 +128,25 @@ object Whisper {
 
     /** Abre o reconhecimento uma vez só, para ouvir um ou vários vídeos em seguida. Feche no fim. */
     fun abrir(ctx: Context, aoBaixar: (Float) -> Unit, aoComecar: () -> Unit = {}): Ouvido {
-        pedidoParar = false
         val modelo = baixarModelo(ctx, true, aoBaixar)
-        aoComecar()
-        val c = carregar(modelo.absolutePath)
-        if (c == 0L) {
-            modelo.delete()
-            throw IllegalStateException(tr("o arquivo de reconhecimento de voz estava corrompido, tente de novo"))
+        // um por vez: dois reconhecimentos juntos não cabem na memória e travavam o celular
+        vez.acquireUninterruptibly()
+        try {
+            pedidoParar = false
+            aoComecar()
+            val c = carregar(modelo.absolutePath)
+            if (c == 0L) {
+                modelo.delete()
+                throw IllegalStateException(tr("o arquivo de reconhecimento de voz estava corrompido, tente de novo"))
+            }
+            return Ouvido(c)
+        } catch (e: Throwable) {
+            vez.release()
+            throw e
         }
-        return Ouvido(c)
     }
+
+    private val vez = java.util.concurrent.Semaphore(1)
 
     class Ouvido internal constructor(private val c: Long) : java.io.Closeable {
         val parado: Boolean get() = pedidoParar
@@ -166,6 +175,12 @@ object Whisper {
                 .let { lista -> try { Sincronia.ajustar(lista, audio16k) } catch (_: Throwable) { lista } }
         }
 
-        override fun close() = liberar(c)
+        private var fechado = false
+
+        override fun close() {
+            if (fechado) return
+            fechado = true
+            try { liberar(c) } finally { vez.release() }
+        }
     }
 }

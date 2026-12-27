@@ -1,0 +1,287 @@
+{
+ "1 vídeo": {
+  "en": "1 video",
+  "es": "1 video",
+  "fr": "1 vidéo"
+ },
+ "A cena nova aparece de um lado para o outro, com a borda macia.": {
+  "en": "The new scene wipes in from one side with a soft edge.",
+  "es": "La escena nueva aparece de un lado al otro, con el borde suave.",
+  "fr": "La nouvelle scène apparaît d'un côté à l'autre, avec un bord doux."
+ },
+ "A cena nova chega de perto e abre.": {
+  "en": "The new scene starts close up and opens out.",
+  "es": "La escena nueva llega de cerca y se abre.",
+  "fr": "La nouvelle scène arrive de près puis s'ouvre."
+ },
+ "A cena nova entra com um soco de zoom, bem no corte.": {
+  "en": "The new scene lands with a punch of zoom right on the cut.",
+  "es": "La escena nueva entra con un golpe de zoom, justo en el corte.",
+  "fr": "La nouvelle scène entre avec un coup de zoom, pile sur la coupe."
+ },
+ "A cena perde o foco e a outra surge nítida.": {
+  "en": "The scene loses focus and the next one appears sharp.",
+  "es": "La escena pierde el foco y la otra surge nítida.",
+  "fr": "La scène devient floue et l'autre apparaît nette."
+ },
+ "A cena sai para o lado e mostra a outra embaixo.": {
+  "en": "The scene slides aside and shows the next one underneath.",
+  "es": "La escena sale hacia un lado y muestra la otra debajo.",
+  "fr": "La scène glisse sur le côté et montre l'autre dessous."
+ },
+ "A cena sobe e mostra a outra embaixo.": {
+  "en": "The scene slides up and shows the next one underneath.",
+  "es": "La escena sube y muestra la otra debajo.",
+  "fr": "La scène monte et montre l'autre dessous."
+ },
+ "A câmera acelera para dentro da imagem e sai na outra cena.": {
+  "en": "The camera speeds into the picture and comes out in the next scene.",
+  "es": "La cámara acelera hacia dentro de la imagen y sale en la otra escena.",
+  "fr": "La caméra accélère dans l'image et ressort dans l'autre scène."
+ },
+ "A câmera gira um pouco, acelera e assenta na outra cena.": {
+  "en": "The camera spins a little, speeds up and settles in the next scene.",
+  "es": "La cámara gira un poco, acelera y se asienta en la otra escena.",
+  "fr": "La caméra tourne un peu, accélère et se pose dans l'autre scène."
+ },
+ "A câmera vira rápido para cima, com borrão de movimento.": {
+  "en": "The camera whips up with motion blur.",
+  "es": "La cámara gira rápido hacia arriba, con desenfoque de movimiento.",
+  "fr": "La caméra file vers le haut, avec un flou de mouvement."
+ },
+ "A câmera vira rápido para o lado, com borrão de movimento.": {
+  "en": "The camera whips sideways with motion blur.",
+  "es": "La cámara gira rápido hacia un lado, con desenfoque de movimiento.",
+  "fr": "La caméra file sur le côté, avec un flou de mouvement."
+ },
+ "A edição sai do app. Os seus vídeos e fotos continuam na galeria.": {
+  "en": "The edit leaves the app. Your videos and photos stay in the gallery.",
+  "es": "La edición sale de la app. Tus videos y fotos siguen en la galería.",
+  "fr": "Le montage quitte l'app. Vos vidéos et photos restent dans la galerie."
+ },
+ "A imagem fica branca e abre na outra cena.": {
+  "en": "The picture turns white and opens on the next scene.",
+  "es": "La imagen se pone blanca y abre en la otra escena.",
+  "fr": "L'image devient blanche et s'ouvre sur l'autre scène."
+ },
+ "A imagem treme e se parte em faixas por um instante.": {
+  "en": "The picture shakes and breaks into strips for a moment.",
+  "es": "La imagen tiembla y se parte en franjas por un instante.",
+  "fr": "L'image tremble et se découpe en bandes un instant."
+ },
+ "Apaga e acende na outra cena, como em filme.": {
+  "en": "Fades to black and opens on the next scene, like in films.",
+  "es": "Se apaga y se enciende en la otra escena, como en el cine.",
+  "fr": "S'éteint et se rallume sur l'autre scène, comme au cinéma."
+ },
+ "Apagar este rascunho?": {
+  "en": "Delete this draft?",
+  "es": "¿Borrar este borrador?",
+  "fr": "Supprimer ce brouillon ?"
+ },
+ "Apagar rascunho": {
+  "en": "Delete draft",
+  "es": "Borrar borrador",
+  "fr": "Supprimer le brouillon"
+ },
+ "Cada troca usa uma diferente, só entre as mais usadas.": {
+  "en": "Each change uses a different one, only from the most used.",
+  "es": "Cada cambio usa una diferente, solo entre las más usadas.",
+  "fr": "Chaque changement en utilise une différente, parmi les plus utilisées."
+ },
+ "Chicote vertical": {
+  "en": "Vertical whip",
+  "es": "Látigo vertical",
+  "fr": "Fouet vertical"
+ },
+ "Clarear": {
+  "en": "Fade to white",
+  "es": "Aclarar",
+  "fr": "Fondu au blanc"
+ },
+ "Continua quando você voltar para o app": {
+  "en": "Continues when you come back to the app",
+  "es": "Continúa cuando vuelvas a la app",
+  "fr": "Reprend quand vous revenez dans l'app"
+ },
+ "Continuar a edição": {
+  "en": "Continue editing",
+  "es": "Continuar la edición",
+  "fr": "Continuer le montage"
+ },
+ "Continuar a edição?": {
+  "en": "Continue editing?",
+  "es": "¿Continuar la edición?",
+  "fr": "Continuer le montage ?"
+ },
+ "Corta pausas": {
+  "en": "Cuts pauses",
+  "es": "Corta pausas",
+  "fr": "Coupe les pauses"
+ },
+ "Deixar tudo igual aos outros": {
+  "en": "Make everything match the others",
+  "es": "Dejar todo igual a los otros",
+  "fr": "Tout remettre comme les autres"
+ },
+ "Desligada": {
+  "en": "Off",
+  "es": "Desactivada",
+  "fr": "Désactivés"
+ },
+ "Desligue para a música parar enquanto esta cena aparece": {
+  "en": "Turn off to stop the music while this scene plays",
+  "es": "Desactívala para que la música pare mientras aparece esta escena",
+  "fr": "Désactivez pour couper la musique pendant cette scène"
+ },
+ "Deslizar para o lado": {
+  "en": "Slide sideways",
+  "es": "Deslizar hacia un lado",
+  "fr": "Glisser sur le côté"
+ },
+ "Editar só esta foto": {
+  "en": "Edit only this photo",
+  "es": "Editar solo esta foto",
+  "fr": "Modifier seulement cette photo"
+ },
+ "Editar só este vídeo": {
+  "en": "Edit only this video",
+  "es": "Editar solo este video",
+  "fr": "Modifier seulement cette vidéo"
+ },
+ "Edição guardada em Rascunhos": {
+  "en": "Edit saved in Drafts",
+  "es": "Edición guardada en Borradores",
+  "fr": "Montage enregistré dans Brouillons"
+ },
+ "Escreva o título desta cena": {
+  "en": "Write this scene's title",
+  "es": "Escribe el título de esta escena",
+  "fr": "Écrivez le titre de cette scène"
+ },
+ "Esta opção vale para o vídeo inteiro.": {
+  "en": "This option applies to the whole video.",
+  "es": "Esta opción vale para el video entero.",
+  "fr": "Cette option s'applique à toute la vidéo."
+ },
+ "Estilo": {
+  "en": "Style",
+  "es": "Estilo",
+  "fr": "Style"
+ },
+ "Giro rápido": {
+  "en": "Quick spin",
+  "es": "Giro rápido",
+  "fr": "Rotation rapide"
+ },
+ "Mudando só: {0}": {
+  "en": "Changing only: {0}",
+  "es": "Cambiando solo: {0}",
+  "fr": "Modification de : {0}"
+ },
+ "Mudar em qual?": {
+  "en": "Change which one?",
+  "es": "¿En cuál cambiar?",
+  "fr": "Modifier laquelle ?"
+ },
+ "Música nesta cena": {
+  "en": "Music in this scene",
+  "es": "Música en esta escena",
+  "fr": "Musique dans cette scène"
+ },
+ "O app guarda a sua edição sozinho. Toque para continuar.": {
+  "en": "The app saves your edit by itself. Tap to continue.",
+  "es": "La app guarda tu edición sola. Toca para continuar.",
+  "fr": "L'app enregistre votre montage toute seule. Touchez pour continuer."
+ },
+ "O jeito da letra vale para todos os títulos. O texto é só desta cena.": {
+  "en": "The lettering applies to all titles. The text is only for this scene.",
+  "es": "El estilo de la letra vale para todos los títulos. El texto es solo de esta escena.",
+  "fr": "Le style des lettres vaut pour tous les titres. Le texte est propre à cette scène."
+ },
+ "O vídeo ainda está sem música. Toque em Todos e ligue a música de fundo.": {
+  "en": "The video has no music yet. Tap All and turn on background music.",
+  "es": "El video aún no tiene música. Toca Todos y activa la música de fondo.",
+  "fr": "La vidéo n'a pas encore de musique. Touchez Tous et activez la musique de fond."
+ },
+ "Ordem e corte": {
+  "en": "Order and trim",
+  "es": "Orden y corte",
+  "fr": "Ordre et coupe"
+ },
+ "Rascunhos": {
+  "en": "Drafts",
+  "es": "Borradores",
+  "fr": "Brouillons"
+ },
+ "Revelar": {
+  "en": "Soft wipe",
+  "es": "Revelar",
+  "fr": "Révéler"
+ },
+ "Sem cortar": {
+  "en": "No cuts",
+  "es": "Sin cortar",
+  "fr": "Sans couper"
+ },
+ "Sem título": {
+  "en": "No title",
+  "es": "Sin título",
+  "fr": "Sans titre"
+ },
+ "Toque no que quer mudar. Os outros continuam como estão.": {
+  "en": "Tap what you want to change. The others stay as they are.",
+  "es": "Toca lo que quieres cambiar. Los otros siguen como están.",
+  "fr": "Touchez ce que vous voulez changer. Les autres restent tels quels."
+ },
+ "Título que aparece quando esta cena começa": {
+  "en": "Title shown when this scene starts",
+  "es": "Título que aparece cuando empieza esta escena",
+  "fr": "Titre affiché au début de cette scène"
+ },
+ "Um clarão rápido, como foto.": {
+  "en": "A quick flash, like a photo.",
+  "es": "Un destello rápido, como una foto.",
+  "fr": "Un éclair rapide, comme une photo."
+ },
+ "Uma cena cola direto na outra. É a mais usada pelos profissionais.": {
+  "en": "One scene goes straight into the next. It's the one professionals use most.",
+  "es": "Una escena va directo a la otra. Es la más usada por los profesionales.",
+  "fr": "Une scène enchaîne directement sur l'autre. C'est la plus utilisée par les pros."
+ },
+ "Variar": {
+  "en": "Mix",
+  "es": "Variar",
+  "fr": "Varier"
+ },
+ "Você estava no meio de um vídeo quando o app fechou. Está tudo guardado.": {
+  "en": "You were in the middle of a video when the app closed. Everything is saved.",
+  "es": "Estabas en medio de un video cuando la app se cerró. Está todo guardado.",
+  "fr": "Vous étiez en plein montage quand l'app s'est fermée. Tout est enregistré."
+ },
+ "Volume da música nesta cena": {
+  "en": "Music volume in this scene",
+  "es": "Volumen de la música en esta escena",
+  "fr": "Volume de la musique dans cette scène"
+ },
+ "Zoom de impacto": {
+  "en": "Punch zoom",
+  "es": "Zoom de impacto",
+  "fr": "Zoom d'impact"
+ },
+ "Zoom para dentro": {
+  "en": "Zoom in",
+  "es": "Zoom hacia dentro",
+  "fr": "Zoom avant"
+ },
+ "Zoom para fora": {
+  "en": "Zoom out",
+  "es": "Zoom hacia fuera",
+  "fr": "Zoom arrière"
+ },
+ "{0} cenas": {
+  "en": "{0} scenes",
+  "es": "{0} escenas",
+  "fr": "{0} scènes"
+ }
+}

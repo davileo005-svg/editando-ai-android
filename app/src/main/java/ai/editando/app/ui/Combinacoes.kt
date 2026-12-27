@@ -216,6 +216,37 @@ object Combinacoes {
         BASES[e.id]?.invoke(pr)
     }
 
+    /** De qual dos 5 estilos principais esta escolha parte. */
+    fun base(id: String): String = TODAS.firstOrNull { it.id == id }?.base ?: id
+
+    fun nome(id: String): String = TODAS.firstOrNull { it.id == id }?.nome ?: estiloPorId(id).nome
+
+    /** Põe um estilo inteiro num vídeo só: legenda, cor, câmera, cortes, efeito e velocidade. Os outros não mudam. */
+    fun usarNoVideo(prefs: Preferencias, pr: Projeto, id: Int, c: Combinacao) {
+        // faz a receita num projeto de rascunho e traz só o que é do vídeo
+        val r = Projeto(prefs, c.base)
+        r.deJson(pr.paraJson())
+        r.combinacao = "outra" // faz a legenda antiga sair
+        if (c.id.isEmpty()) usarEstilo(r, estiloPorId(c.base)) else usar(r, c)
+        pr.midias = pr.midias.map { m ->
+            if (m.id != id) m else m.copy(
+                estilo = c.id.ifEmpty { c.base },
+                legenda = r.legendaGeral(),
+                cor = r.corGeral(),
+                zoom = r.zoomGeral(),
+                cortes = r.cortesGerais(),
+                efeito = r.efeitoGeral(),
+                velocidade = r.velocidade,
+            )
+        }
+    }
+
+    /** O estilo vale para todos: sai o que era só de um vídeo e veio de um estilo. */
+    fun usarEmTodos(pr: Projeto, c: Combinacao) {
+        pr.midias = pr.midias.map { it.copy(estilo = null, legenda = null, cor = null, zoom = null, cortes = null, efeito = null, velocidade = null) }
+        if (c.id.isEmpty()) pr.aplicarEstilo(estiloPorId(c.base)) else usar(pr, c)
+    }
+
     fun usar(pr: Projeto, c: Combinacao) {
         usarEstilo(pr, estiloPorId(c.base))
         limparLegenda(pr)
@@ -228,8 +259,12 @@ object Combinacoes {
 
 /** Um cartão por estilo, desenhado em cima de um quadro do vídeo da pessoa: ela vê como fica antes de tocar. */
 @Composable
-fun FileiraEstilos(pr: Projeto, prefs: Preferencias, foto: Bitmap?) {
+fun FileiraEstilos(pr: Projeto, prefs: Preferencias, fotoGeral: Bitmap?) {
     val p = LocalPaleta.current
+    val alvo = pr.alvo(pr.midias)
+    val foto = alvo?.let { UltimosQuadros.MINIATURAS.get(it.id) } ?: fotoGeral
+    /** O que está escolhido: o do vídeo, se ele tem um só dele, senão o do projeto. */
+    val escolhido = alvo?.estilo ?: pr.combinacao.ifEmpty { pr.estilo }
     val mini = remember(foto) { foto?.let { b -> try { Bitmap.createScaledBitmap(b, 200, (200f * b.height / b.width).toInt().coerceAtLeast(1), true) } catch (_: Throwable) { null } } }
     val lista = remember {
         ESTILOS.map { e -> Combinacao("", e.nome, e.descricao, e.id, when (e.id) {
@@ -241,10 +276,11 @@ fun FileiraEstilos(pr: Projeto, prefs: Preferencias, foto: Bitmap?) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         for (c in lista) {
-            val sel = if (c.id.isEmpty()) pr.combinacao.isEmpty() && pr.estilo == c.base else pr.combinacao == c.id
+            val sel = escolhido == c.id.ifEmpty { c.base }
             Column(
                 Modifier.width(92.dp).clip(RoundedCornerShape(14.dp)).clickable {
-                    if (c.id.isEmpty()) pr.aplicarEstilo(estiloPorId(c.base)) else Combinacoes.usar(pr, c)
+                    if (alvo == null) Combinacoes.usarEmTodos(pr, c)
+                    else { Combinacoes.usarNoVideo(prefs, pr, alvo.id, c); pr.mostrar(alvo.id) }
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -260,6 +296,6 @@ fun FileiraEstilos(pr: Projeto, prefs: Preferencias, foto: Bitmap?) {
             }
         }
     }
-    val atual = lista.firstOrNull { if (pr.combinacao.isEmpty()) it.id.isEmpty() && it.base == pr.estilo else it.id == pr.combinacao }
+    val atual = lista.firstOrNull { it.id.ifEmpty { it.base } == escolhido }
     if (atual != null) Text(atual.explicacao, color = p.textoSuave, fontSize = 13.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 6.dp))
 }

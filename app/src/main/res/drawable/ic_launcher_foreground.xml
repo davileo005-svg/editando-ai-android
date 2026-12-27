@@ -1,8 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone pequeno das notificações: o mesmo símbolo, todo branco. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M42,36 L72,54 L42,72 Z" />
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M34,76 L74,76 L74,80 L34,80 Z" />
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group android:pivotX="512" android:pivotY="512" android:scaleX="1.6" android:scaleY="1.6">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M432,256H700A20,20 0 0 1 720,276V346A20,20 0 0 1 700,366H440A28,28 0 0 0 412,394V630A28,28 0 0 0 440,658H700A20,20 0 0 1 720,678V748A20,20 0 0 1 700,768H432A130,130 0 0 1 302,638V386A130,130 0 0 1 432,256Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M458.0,420.8A20,20 0 0 1 486.1,402.5L691.0,493.7A20,20 0 0 1 691.0,530.3L486.1,621.5A20,20 0 0 1 458.0,603.2Z" />
+    </group>
 </vector>

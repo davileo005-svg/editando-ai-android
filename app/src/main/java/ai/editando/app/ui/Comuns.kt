@@ -35,7 +35,7 @@ import ai.editando.app.R
 const val WHATSAPP_SUPORTE = "https://wa.me/5561993985303"
 const val EMAIL_SUPORTE = "mailto:editando.ai.00@gmail.com"
 
-/** A logo do app (a mesma do ícone do PC). */
+/** A logo do app (a mesma do ícone na tela do celular). */
 @Composable
 fun Logo(tamanho: Dp = 64.dp) {
     Image(

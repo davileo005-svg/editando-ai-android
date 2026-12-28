@@ -124,7 +124,7 @@ private fun PainelLegendas(pr: Projeto, prefs: Preferencias) {
         RotuloPainel(tr("Palavras por vez"))
         Pilulas(listOf("auto" to tr("Automático"), "2" to tr("Até 2"), "3" to tr("Até 3"), "4" to tr("Até 4"), "6" to tr("Até 6"), "9" to tr("Frase inteira")), l.palavrasPorVez) { v -> mudar { it.copy(palavrasPorVez = v) } }
     }
-    Gaveta(g, tr("Palavras e emojis"), tr("{0} ligados", listOf(l.caixaAlta, l.palavrasChave, l.coresInteligentes, l.emojis).count { it })) {
+    Gaveta(g, tr("Palavras e emojis"), ligados(listOf(l.caixaAlta, l.palavrasChave, l.coresInteligentes, l.emojis).count { it })) {
         LinhaSwitch(tr("Letras maiúsculas"), tr("Escreve a legenda toda em LETRAS GRANDES."), l.caixaAlta) { v -> mudar { it.copy(caixaAlta = v) } }
         LinhaSwitch(tr("Palavras-chave em destaque"), tr("Números, preços e palavras fortes ganham cor"), l.palavrasChave) { v -> mudar { it.copy(palavrasChave = v) } }
         LinhaSwitch(tr("Cores inteligentes"), tr("Verde para número e palavra boa, vermelho para o que deu errado"), l.coresInteligentes) { v -> mudar { it.copy(coresInteligentes = v) } }
@@ -132,7 +132,9 @@ private fun PainelLegendas(pr: Projeto, prefs: Preferencias) {
     }
 }
 
-private fun tempoCurto(s: Double) = "%d:%02d".format(s.toInt() / 60, s.toInt() % 60)
+private fun ligados(n: Int) = if (n == 0) tr("Nenhum ligado") else if (n == 1) tr("1 ligado") else tr("{0} ligados", n)
+
+internal fun tempoCurto(s: Double) = "%d:%02d".format(s.toInt() / 60, s.toInt() % 60)
 
 @Composable
 private fun PainelCortes(pr: Projeto) {
@@ -140,7 +142,7 @@ private fun PainelCortes(pr: Projeto) {
     val a = pr.cortesDe(alvo)
     fun mudar(como: (AjusteCortes) -> AjusteCortes) = pr.mudarCortes(alvo?.id, como)
     pr.resumoCortes?.let { (n, antes, depois) ->
-        Explicacao(if (n == 0) tr("Nenhum corte com estas opções. O vídeo fica com {0}.", tempoCurto(depois)) else tr("{0} cortes: de {1} para {2}.", n, tempoCurto(antes), tempoCurto(depois)))
+        Explicacao(if (n == 0) tr("Nenhum corte com estas opções. O vídeo fica com {0}.", tempoCurto(depois)) else if (n == 1) tr("1 corte: de {0} para {1}.", tempoCurto(antes), tempoCurto(depois)) else tr("{0} cortes: de {1} para {2}.", n, tempoCurto(antes), tempoCurto(depois)))
     }
     LinhaSwitch(tr("Cortar pausas"), tr("Tira os silêncios e deixa o ritmo rápido"), a.cortarPausas) { mudar { x -> x.copy(cortarPausas = it) } }
     if (a.cortarPausas) {
@@ -160,7 +162,7 @@ private fun PainelCortes(pr: Projeto) {
     val g = lembrarGavetas()
     Spacer(Modifier.height(6.dp))
     if (a.cortarPausas) Gaveta(g, tr("Respiro entre as falas"), porcento(a.respiroCortes)) { LinhaSlider(tr("Respiro entre as falas"), a.respiroCortes, { mudar { x -> x.copy(respiroCortes = it) } }) }
-    Gaveta(g, tr("Limpar a fala"), tr("{0} ligados", listOf(a.tirarMuletas, a.tirarVicios, a.tirarRepeticoes).count { it })) {
+    Gaveta(g, tr("Limpar a fala"), ligados(listOf(a.tirarMuletas, a.tirarVicios, a.tirarRepeticoes).count { it })) {
     LinhaSwitch(tr("Tirar \"éé\", \"hum\" e \"tipo\""), tr("Remove as palavras de enrolação"), a.tirarMuletas) { mudar { x -> x.copy(tirarMuletas = it) } }
     LinhaSwitch(tr("Tirar \"né\", \"tá\", \"aí\" e \"então\""), tr("Só quando a palavra está solta entre pausas"), a.tirarVicios) { mudar { x -> x.copy(tirarVicios = it) } }
     LinhaSwitch(tr("Tirar repetições"), tr("Remove gaguejadas como \"eu eu\""), a.tirarRepeticoes) { mudar { x -> x.copy(tirarRepeticoes = it) } }
@@ -310,7 +312,7 @@ private fun PainelAudio(pr: Projeto) {
     LinhaSwitch(tr("Melhorar voz"), tr("Voz mais clara e presente"), a.melhorarVoz) { mudar { x -> x.copy(melhorarVoz = it) } }
     val g = lembrarGavetas()
     Spacer(Modifier.height(6.dp))
-    Gaveta(g, tr("Limpar o som"), tr("{0} ligados", listOf(a.reduzirRuido, a.removerEco, pr.nivelarVolume).count { it })) {
+    Gaveta(g, tr("Limpar o som"), ligados(listOf(a.reduzirRuido, a.removerEco, pr.nivelarVolume).count { it })) {
         LinhaSwitch(tr("Reduzir ruído"), tr("Tira chiado, ventilador e barulho de fundo"), a.reduzirRuido) { mudar { x -> x.copy(reduzirRuido = it) } }
         if (a.reduzirRuido) {
             LinhaSegmentos(
@@ -347,7 +349,7 @@ private fun PainelCor(pr: Projeto, foto: Bitmap?) {
     LinhaSwitch(tr("Correção automática"), tr("Arruma brilho, contraste e vídeo de iPhone (HDR)"), a.corAuto) { v -> mudar { it.copy(corAuto = v) } }
     val g = lembrarGavetas()
     val mexidos = listOf(a.brilho, a.contraste, a.saturacao, a.temperatura, a.desbotado, pr.efeitoDe(alvo).vinheta).count { it != 0f }
-    Gaveta(g, tr("Ajustes finos"), if (mexidos == 0) "" else tr("{0} mudados", mexidos)) {
+    Gaveta(g, tr("Ajustes finos"), if (mexidos == 0) "" else if (mexidos == 1) tr("1 mudado") else tr("{0} mudados", mexidos)) {
     LinhaAjuste(tr("Brilho"), a.brilho) { v -> mudar { it.copy(brilho = v) } }
     LinhaAjuste(tr("Contraste"), a.contraste) { v -> mudar { it.copy(contraste = v) } }
     LinhaAjuste(tr("Saturação"), a.saturacao) { v -> mudar { it.copy(saturacao = v) } }

@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -49,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +82,7 @@ private const val MINIMO_S = 0.5
  * (começo e fim). Arrastando uma alça, o vídeo mostra aquele exato momento.
  * Arrastando o meio, o trecho inteiro anda sem mudar de tamanho.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EscolherTrecho(
     uri: Uri,
@@ -86,11 +91,20 @@ fun EscolherTrecho(
     fim: Double,
     maximoS: Double,
     habilitado: Boolean,
+    /** Na tela do GIF o botão fica preso embaixo: o vídeo cede mais altura. */
+    telaGif: Boolean = false,
     aoMudar: (Double, Double) -> Unit,
 ) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     val densidade = LocalDensity.current
+    // em tela baixa o vídeo encolhe, para a linha do tempo e o ajuste fino caberem acima do botão
+    val baixa = LocalConfiguration.current.screenHeightDp < 700
+    val alturaVideo = if (telaGif) {
+        // conta também o "Role para ver mais" e o que os textos crescem com a letra grande
+        val letraGrande = ((densidade.fontScale - 1f).coerceAtLeast(0f) * 200).toInt()
+        (LocalConfiguration.current.screenHeightDp - (if (baixa) 545 else 590) - letraGrande).coerceIn(96, 300).dp
+    } else (LocalConfiguration.current.screenHeightDp - if (baixa) 525 else 460).coerceIn(110, 300).dp
     var video by remember { mutableStateOf<VideoView?>(null) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var tocando by remember { mutableStateOf(true) }
@@ -168,7 +182,7 @@ fun EscolherTrecho(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(320.dp)
+                .height(alturaVideo)
                 .clip(RoundedCornerShape(14.dp))
                 .background(Color.Black),
             contentAlignment = Alignment.Center,
@@ -212,10 +226,10 @@ fun EscolherTrecho(
             )
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(if (baixa) 8.dp else 14.dp))
 
         // --- linha do tempo
-        BoxWithConstraints(Modifier.fillMaxWidth().height(64.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(if (baixa) 52.dp else 64.dp)) {
             val larguraPx = with(densidade) { maxWidth.toPx() }
             val alcaPx = with(densidade) { 16.dp.toPx() }
             val util = (larguraPx - 2 * alcaPx).coerceAtLeast(1f)
@@ -302,7 +316,7 @@ fun EscolherTrecho(
                             .background(p.roxo),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(Modifier.width(3.dp).height(22.dp).clip(RoundedCornerShape(2.dp)).background(Color.White))
+                        Box(Modifier.width(3.dp).height(22.dp).clip(RoundedCornerShape(2.dp)).background(p.sobreRoxo))
                     }
                 }
                 // onde o vídeo está
@@ -315,37 +329,43 @@ fun EscolherTrecho(
         }
 
         // --- tempos
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().padding(top = if (baixa) 4.dp else 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             ColunaTempo(tr("Começa"), tempoDecimo(inicio))
             ColunaTempo(tr("Duração"), "%.1f s".format(fim - inicio).replace('.', ','), destaque = true)
             ColunaTempo(tr("Termina"), tempoDecimo(fim))
         }
 
         // --- ajuste fino (0,1 s)
-        Text(tr("Ajuste fino"), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 14.dp))
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) {
+        Text(tr("Ajuste fino"), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = if (baixa) 6.dp else 14.dp))
+        // o que não couber na linha (letra grande, tela estreita) desce inteiro para a de baixo
+        FlowRow(
+            Modifier.fillMaxWidth().padding(top = if (baixa) 2.dp else 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            // a largura é a das duas pílulas, para nenhuma sair cortada
+            Box(Modifier.align(Alignment.CenterVertically).padding(end = 8.dp).width(IntrinsicSize.Max)) {
                 Pilulas(listOf("inicio" to tr("Começo"), "fim" to tr("Fim")), alvoFino) { alvoFino = it }
             }
-            listOf(-0.1 to "−0,1 s", 0.1 to "+0,1 s").forEach { (passo, rotulo) ->
-                Text(
-                    rotulo, color = p.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(p.fundo)
-                        .border(1.dp, p.borda, RoundedCornerShape(50))
-                        .clickable(enabled = habilitado) {
-                            if (alvoFino == "inicio") {
-                                val n = (inicio + passo).coerceIn(maxOf(0.0, fim - maximoS), fim - MINIMO_S)
-                                aoMudar(n, fim); pausar(); irPara(n)
-                            } else {
-                                val n = (fim + passo).coerceIn(inicio + MINIMO_S, minOf(duracaoS, inicio + maximoS))
-                                aoMudar(inicio, n); pausar(); irPara(n)
+            Row(Modifier.align(Alignment.CenterVertically).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(-0.1 to "−0,1 s", 0.1 to "+0,1 s").forEach { (passo, rotulo) ->
+                    Text(
+                        rotulo, color = p.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(p.fundo)
+                            .border(1.dp, p.borda, RoundedCornerShape(50))
+                            .clickable(enabled = habilitado) {
+                                if (alvoFino == "inicio") {
+                                    val n = (inicio + passo).coerceIn(maxOf(0.0, fim - maximoS), fim - MINIMO_S)
+                                    aoMudar(n, fim); pausar(); irPara(n)
+                                } else {
+                                    val n = (fim + passo).coerceIn(inicio + MINIMO_S, minOf(duracaoS, inicio + maximoS))
+                                    aoMudar(inicio, n); pausar(); irPara(n)
+                                }
                             }
-                        }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                )
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
             }
         }
         Text(

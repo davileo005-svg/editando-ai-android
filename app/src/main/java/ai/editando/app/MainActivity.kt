@@ -28,9 +28,7 @@ import ai.editando.app.ui.AvisoAtualizacao
 import ai.editando.app.ui.AvisoErroAnterior
 import ai.editando.app.ui.AppPrincipal
 import ai.editando.app.ui.LocalPaleta
-import ai.editando.app.ui.TelaIdade
-import ai.editando.app.ui.TelaLogin
-import ai.editando.app.ui.TelaBoasVindas
+import ai.editando.app.ui.entrada.EntradaApp
 import ai.editando.app.ui.PretoMarca
 import ai.editando.app.ui.Fontes
 import ai.editando.app.ui.TemaEditando
@@ -67,7 +65,6 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             TemaEditando(prefs.tema) {
-                var abertura by remember { mutableStateOf(primeiraAbertura) }
                 // Abre direto se já entrou na conta neste aparelho.
                 var logado by remember { mutableStateOf(conta.logado) }
 
@@ -78,15 +75,17 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(prefs.ligado("boas_vindas_ok", false) && (respondeu || prefs.ligado("perguntas_revistas", false)))
                 }
 
+                // A abertura curta é para quem já passou pela entrada; a primeira vez começa por ela.
+                var abertura by remember { mutableStateOf(primeiraAbertura && boasVindasOk) }
+
                 // Pergunta de idade: uma vez só, também para quem já tinha conta.
                 var idadeOk by remember { mutableStateOf(prefs.ligado("idade_ok", false)) }
 
                 // Qual tela mostrar agora
                 val tela = when {
                     abertura -> "abertura"
-                    !boasVindasOk -> "boas_vindas"
-                    !idadeOk -> "idade"
-                    !logado -> "login"
+                    // perguntas, idade e conta são uma tela só, que anda por dentro
+                    !boasVindasOk || !idadeOk || !logado -> "entrada"
                     else -> "app"
                 }
 
@@ -122,17 +121,17 @@ class MainActivity : ComponentActivity() {
                         label = "tela",
                     ) { t ->
                         when (t) {
-                            "abertura" -> Abertura(curta = prefs.ligado("abertura_vista", false)) {
+                            "abertura" -> Abertura(curta = true) {
                                 prefs.mudar("abertura_vista", true)
                                 abertura = false
                             }
-                            "idade" -> TelaIdade(conta, prefs, aoLiberar = { idadeOk = true }, aoExcluida = { logado = false })
-                            "login" -> TelaLogin(conta, prefs, aoEntrar = { logado = true })
-                            "boas_vindas" -> TelaBoasVindas(prefs, conta.email) {
-                                prefs.mudar("boas_vindas_ok", true)
-                                prefs.mudar("perguntas_revistas", true)
-                                boasVindasOk = true
-                            }
+                            "entrada" -> EntradaApp(
+                                conta, prefs, boasVindasOk,
+                                aoRespondido = { boasVindasOk = true },
+                                aoIdadeOk = { idadeOk = true },
+                                aoEntrar = { logado = true },
+                                aoExcluida = { logado = false },
+                            )
                             else -> AppPrincipal(conta, prefs, aoSair = {
                                 conta.sair()
                                 logado = false

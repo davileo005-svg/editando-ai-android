@@ -1,5 +1,6 @@
 package ai.editando.app.modelos
 
+import ai.editando.app.ui.entrada.SemanaModelos
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -367,6 +368,8 @@ class ExportadorModelo(private val ctx: Context) {
     private fun salvar(arq: File, modelo: Modelo) {
         try {
             val salvo = salvarVideoNaGaleria(ctx, arq, (modelo.duracao * 1000).toLong(), modelo.formato, "modelo")
+            // risca este modelo da "primeira semana" do Início
+            SemanaModelos.marcarFeito(ctx, modelo.id)
             handler.post { resultado = salvo; estado = "pronto"; progresso = 1f }
         } catch (e: Exception) {
             handler.post { falhar(e.message ?: "não foi possível salvar") }

@@ -31,6 +31,7 @@ data class InfoMidia(
     val largura: Int,
     val altura: Int,
     val rotacao: Int,
+    val mimeVideo: String = "",
 ) {
     val duracaoS get() = duracaoUs / 1_000_000.0
     /** Largura e altura como aparecem na tela (já girado). */
@@ -55,7 +56,7 @@ object Midia {
         val ex = MediaExtractor()
         var dur = 0L
         var temAudio = false; var mime = ""; var taxa = 0; var canais = 0; var kbps = 0
-        var temVideo = false; var w = 0; var h = 0
+        var temVideo = false; var w = 0; var h = 0; var mimeVideo = ""
         try {
             ex.setDataSource(ctx, uri, null)
             for (i in 0 until ex.trackCount) {
@@ -68,7 +69,7 @@ object Midia {
                     canais = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                     if (f.containsKey(MediaFormat.KEY_BIT_RATE)) kbps = f.getInteger(MediaFormat.KEY_BIT_RATE) / 1000
                 } else if (m.startsWith("video/") && !temVideo) {
-                    temVideo = true
+                    temVideo = true; mimeVideo = m
                     w = f.getInteger(MediaFormat.KEY_WIDTH); h = f.getInteger(MediaFormat.KEY_HEIGHT)
                 }
             }
@@ -88,7 +89,7 @@ object Midia {
             }
         }
         if (kbps == 0 && temAudio && dur > 0 && !temVideo && tamanho > 0) kbps = (tamanho * 8 / (dur / 1_000_000.0) / 1000).toInt()
-        return InfoMidia(nome, tamanho, dur, temAudio, mime, taxa, canais, kbps, temVideo, w, h, rot)
+        return InfoMidia(nome, tamanho, dur, temAudio, mime, taxa, canais, kbps, temVideo, w, h, rot, mimeVideo)
     }
 
     /**

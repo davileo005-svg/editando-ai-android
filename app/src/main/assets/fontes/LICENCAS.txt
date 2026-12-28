@@ -1,8 +1,9 @@
 Fontes usadas no visual do Editando.ai (todas sob a SIL Open Font License 1.1, uso comercial permitido):
 
+- Archivo - Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
 - Bricolage Grotesque - Copyright 2022 The Bricolage Grotesque Project Authors
 - Manrope - Copyright 2018 The Manrope Project Authors
 - Instrument Serif - Copyright 2022 The Instrument Serif Project Authors
 
 Texto da licença: https://openfontlicense.org
-O app baixa os arquivos .ttf na primeira abertura e guarda no aparelho.
+A Archivo vai dentro do app. As outras o app baixa na primeira abertura e guarda no aparelho.

@@ -91,7 +91,7 @@ fun LegendaAnimada(
     frases: List<String>,
     modifier: Modifier = Modifier,
     tamanho: TextUnit = 22.sp,
-    corDestaque: Color = LimaoMarca,
+    corDestaque: Color = LilasMarca,
     corTextoDestaque: Color = PretoMarca,
     corTexto: Color = Color.White,
     msPorPalavra: Long = 380,

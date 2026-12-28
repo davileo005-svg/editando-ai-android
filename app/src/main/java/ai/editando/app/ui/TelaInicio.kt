@@ -1,7 +1,6 @@
 package ai.editando.app.ui
 
 import ai.editando.app.tr
-
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -26,7 +25,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -41,19 +39,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.CropRotate
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Whatshot
-import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.GraphicEq
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -69,213 +61,132 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.editando.app.Preferencias
+import android.content.Context
+import android.util.Log
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import ai.editando.app.R
+import ai.editando.app.modelos.CatalogoModelos
+import ai.editando.app.modelos.Modelo
+import ai.editando.app.modelos.PreviaDoModelo
+import ai.editando.app.modelos.desenharCapa
+import ai.editando.app.ui.entrada.SemanaModelos
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
- * Tela inicial, simples de propósito:
- *  1. Um botão principal só: "Editar um vídeo".
- *  2. Até a pessoa fazer o primeiro vídeo, um cartão do tutorial de 3 passos
- *     (que também abre sozinho na primeira vez).
- *  3. Ferramentas extras numa lista limpa.
- *  4. Os vídeos recentes.
+ * Início:
+ *  1. Logo, conta e um título curto.
+ *  2. O cartão do rascunho mais recente (capa, situação e "Continuar editando") e o botão de escolher vídeos e fotos.
+ *  3. A "primeira semana" de quem acabou de entrar, as quatro ferramentas e a trend em alta.
+ *  4. Até o primeiro vídeo, a linha do tutorial de 3 passos (que também abre sozinho na primeira vez).
+ *
+ * Aqui só se lê o aparelho; o desenho está em [ConteudoInicio], que recebe tudo pronto.
  */
 @Composable
 fun TelaInicio(
     prefs: Preferencias,
     email: String,
     aoCriar: (estilo: String, ferramenta: Ferramenta?) -> Unit,
-    aoVerHistorico: () -> Unit,
+    /** O "+1 rascunho": abre Meus vídeos já na aba "Pela metade". */
+    aoVerRascunhos: () -> Unit,
     aoAbrirKit: (Kit) -> Unit,
     aoAbrirConta: () -> Unit,
     aoContinuar: (rascunho: String) -> Unit,
+    aoAbrirModelo: (Modelo) -> Unit,
 ) {
-    val p = LocalPaleta.current
-    val ctx = LocalContext.current
+    val ctx = LocalContext.current.applicationContext
     val nome = prefs.texto("perfil_nome", "")
     val estilo = prefs.texto("estilo_padrao", "viral")
     val semVideos = remember { Historico.listar(ctx).isEmpty() }
     var tutorial by rememberSaveable { mutableStateOf(semVideos && !prefs.ligado("tutorial_visto", false)) }
     val comecar = { aoCriar(estilo, null) }
 
-    Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxHeight()
-                .widthIn(max = 640.dp)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 28.dp),
-        ) {
-            // Topo: logo + avatar
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 14.dp)
-                    .entrada(0, 20f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Logo(34.dp)
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    "Editando.ai",
-                    color = p.texto,
-                    fontSize = 18.sp,
-                    fontFamily = FonteTitulo,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.3).sp,
-                    modifier = Modifier.weight(1f),
-                )
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(p.superficie2)
-                        .border(1.dp, p.borda, CircleShape)
-                        .toque { aoAbrirConta() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        (nome.ifBlank { email }).take(1).uppercase(),
-                        color = p.texto,
-                        fontFamily = FonteTitulo,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                    )
-                }
-            }
-
-            // Título
-            Text(
-                buildAnnotatedString {
-                    withStyle(SpanStyle(fontFamily = FonteSerifa, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Normal, letterSpacing = 0.sp)) {
-                        append(if (nome.isNotBlank()) tr("Bora, {0}.", nome.trim().split(" ").first()) else "Grave.")
-                    }
-                    append(tr("\nA gente "))
-                    withStyle(SpanStyle(color = p.roxoTexto)) { append("edita.") }
-                },
-                color = p.texto,
-                fontSize = 38.sp,
-                lineHeight = 42.sp,
-                fontFamily = FonteTitulo,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-1).sp,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp).entrada(60),
-            )
-
-            // Cartão principal
-            Column(
-                Modifier
-                    .padding(horizontal = 16.dp, vertical = 18.dp)
-                    .entrada(120)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(p.superficie)
-                    .border(1.dp, p.borda, RoundedCornerShape(28.dp))
-                    .padding(18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                CelularDemo(Modifier.height(250.dp))
-                Spacer(Modifier.height(18.dp))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(58.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(p.roxo)
-                        .toque { comecar() },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(tr("Editar vídeos e fotos"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    tr("Um vídeo seu falando, ou vários vídeos e fotos juntos. Legenda, cortes, transições e música saem prontos."),
-                    color = p.textoSuave,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    textAlign = TextAlign.Center,
-                )
-            }
-
-            // O que ficou pela metade
-            FaixaRascunhos(aoAbrir = aoContinuar)
-            Spacer(Modifier.height(18.dp))
-
-            // Tutorial (até o primeiro vídeo)
-            if (semVideos) {
-                Row(
-                    Modifier
-                        .padding(horizontal = 16.dp)
-                        .entrada(180)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(p.roxoClaro)
-                        .toque { tutorial = true }
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Outlined.PlayCircle, contentDescription = null, tint = p.roxoTexto, modifier = Modifier.size(30.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(tr("Seu primeiro vídeo em 3 passos"), color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text(tr("Leva menos de 1 minuto pra entender"), color = p.textoSuave, fontSize = 13.sp)
-                    }
-                    Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = p.roxoTexto)
-                }
-            }
-
-            // Para viralizar: radar de trends e dicas
-            Secao(tr("Para viralizar"))
-            Column(
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .entrada(200)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(p.superficie)
-                    .border(1.dp, p.borda, RoundedCornerShape(22.dp)),
-            ) {
-                LinhaKit(Icons.Outlined.Whatshot, tr("Radar de trends"), tr("O que está bombando no TikTok, Reels, Shorts e Kwai"), Color(0xFFFF3D6E), Color.White) { aoAbrirKit(Kit.Radar) }
-            }
-
-            // Ferramentas extras
-            Secao(tr("Ferramentas extras"))
-            Column(
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .entrada(240)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(p.superficie)
-                    .border(1.dp, p.borda, RoundedCornerShape(22.dp)),
-            ) {
-                LinhaKit(Icons.Outlined.Bolt, tr("Nota do gancho"), tr("Seus 3 primeiros segundos prendem?"), p.destaque, p.sobreDestaque) { aoAbrirKit(Kit.Gancho) }
-                LinhaFina()
-                LinhaKit(Icons.Outlined.GraphicEq, tr("Separar voz e música"), tr("Tire a música de fundo ou a voz"), Color(0xFF2DD4BF), PretoMarca) { aoAbrirKit(Kit.Separador) }
-                LinhaFina()
-                LinhaKit(Icons.Outlined.SwapHoriz, tr("Conversor"), tr("Vídeo para MP3, vídeo leve ou GIF"), Color(0xFFFF8A3D), PretoMarca) { aoAbrirKit(Kit.Conversor) }
-                LinhaFina()
-                LinhaKit(Icons.Outlined.EmojiEmotions, tr("Figurinhas"), tr("Foto ou vídeo vira figurinha do WhatsApp"), Color(0xFF25D366), PretoMarca) { aoAbrirKit(Kit.Figurinhas) }
-            }
-
-            // Recentes
-            Secao(tr("Recentes"))
-            RecentesInicio(aoVerHistorico)
+    // O rascunho mais recente e quantos outros existem. Começa pelo que foi visto da última vez, para a tela não pular.
+    var apagados by remember { mutableIntStateOf(0) }
+    var apagar by remember { mutableStateOf<String?>(null) }
+    val rascunhos by produceState(CacheInicio.rascunhos, apagados) {
+        value = withContext(Dispatchers.IO) { Rascunhos.listar(ctx) }.also { CacheInicio.rascunhos = it }
+    }
+    val ultimo = rascunhos.firstOrNull()
+    val chave = ultimo?.let { it.id + "|" + it.quando }.orEmpty()
+    val capa by produceState(if (CacheInicio.chaveCapa == chave) CacheInicio.capa else CapaDoRascunho(), chave) {
+        value = if (ultimo == null) CapaDoRascunho() else withContext(Dispatchers.IO) {
+            // 384 no lado menor: nítido nos 96 x 170 do cartão, sem guardar imagem grande
+            CapaDoRascunho(Rascunhos.capa(ctx, ultimo, 384)?.asImageBitmap(), !Rascunhos.origemExiste(ctx, ultimo))
         }
+        CacheInicio.chaveCapa = chave
+        CacheInicio.capa = value
+    }
+
+    // A primeira semana: só para quem escolheu os dias na entrada, e até fazer todos os vídeos.
+    val dias = prefs.texto("perfil_dias", "").split(",").mapNotNull { it.toIntOrNull() }.filter { it in 0..6 }.distinct().sorted()
+    val nicho = prefs.texto("perfil_nicho", "")
+    val semana by produceState(CacheInicio.semana, nicho, dias) {
+        value = withContext(Dispatchers.IO) {
+            val feitos = SemanaModelos.feitos(ctx)
+            dias.zip(SemanaModelos.modelos(ctx, nicho.ifBlank { null }, dias.size))
+                .map { (dia, m) -> DiaDaSemana(dia, m, m.id in feitos) }
+        }
+        CacheInicio.semana = value
+    }
+
+    // A trend em alta (o que já está no aparelho; o Radar é quem busca as novas) e a capa do modelo dela.
+    val ladoCapa = with(LocalDensity.current) { 56.dp.roundToPx() }
+    val trend by produceState(CacheInicio.trend, ladoCapa) {
+        value = withContext(Dispatchers.IO) { trendDoInicio(ctx, ladoCapa) }
+        CacheInicio.trend = value
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        ConteudoInicio(
+            DadosInicio(
+                inicial = (nome.ifBlank { email }).take(1).uppercase(),
+                rascunho = ultimo?.let { RascunhoNoInicio(nomeDoRascunho(it.quando), tituloDoRascunho(it), capa.imagem, capa.semOriginal) },
+                outrosRascunhos = (rascunhos.size - 1).coerceAtLeast(0),
+                semana = if (semana.any { !it.feito }) semana else emptyList(),
+                trend = trend,
+                linhaTutorial = semVideos,
+            ),
+            AcoesInicio(
+                escolher = comecar,
+                conta = aoAbrirConta,
+                continuar = { ultimo?.let { aoContinuar(it.id) } },
+                apagar = { apagar = ultimo?.id },
+                verRascunhos = aoVerRascunhos,
+                abrirModelo = aoAbrirModelo,
+                abrirKit = aoAbrirKit,
+                tutorial = { tutorial = true },
+            ),
+        )
 
         if (tutorial) {
             TutorialPrimeiroVideo(
@@ -291,60 +202,387 @@ fun TelaInicio(
             )
         }
     }
+
+    apagar?.let { id ->
+        ConfirmarApagarRascunho(
+            aoApagar = { Rascunhos.apagar(ctx, id); apagar = null; apagados++ },
+            aoCancelar = { apagar = null },
+        )
+    }
 }
 
-@Composable
-private fun LinhaFina() {
-    val p = LocalPaleta.current
-    Box(Modifier.padding(start = 70.dp).fillMaxWidth().height(1.dp).background(p.borda))
+/** O que o Início mostrou por último: volta na hora ao trocar de aba, enquanto o disco é lido de novo. */
+private object CacheInicio {
+    var rascunhos: List<Rascunhos.Resumo> = emptyList()
+    var chaveCapa = ""
+    var capa = CapaDoRascunho()
+    var semana: List<DiaDaSemana> = emptyList()
+    var trend: TrendNoInicio? = null
 }
 
+/** A capa que o Início já desenhou deste rascunho, para o editor não abrir com a caixa vazia. Nulo se não é a dele. */
+internal fun capaDoInicio(id: String): android.graphics.Bitmap? =
+    if (CacheInicio.chaveCapa.startsWith("$id|")) CacheInicio.capa.imagem?.asAndroidBitmap() else null
+
+/** A capa do rascunho do Início. [semOriginal] = o vídeo ou a foto de onde ela vem não está mais no aparelho. */
+private class CapaDoRascunho(val imagem: ImageBitmap? = null, val semOriginal: Boolean = false)
+
+/** Lê a primeira trend do aparelho e desenha a capa do modelo dela. Fora da tela principal. */
+private fun trendDoInicio(ctx: Context, ladoCapa: Int): TrendNoInicio? {
+    val t = lerTrends(DadosRemotos.local(ctx, "trends.json")).firstOrNull() ?: return null
+    val capa = try {
+        CatalogoModelos.porId(ctx, t.modelo)?.let { desenharCapa(ctx, it, ladoCapa).asImageBitmap() }
+    } catch (e: Exception) {
+        Log.w("Inicio", "não desenhei a capa da trend", e)
+        null
+    }
+    return TrendNoInicio(nomeDaPlataforma(t.plataforma), t.titulo, t.resumo, capa)
+}
+
+// ====================================================================== o desenho do Início
+
+class RascunhoNoInicio(val nome: String, val detalhe: String, val capa: ImageBitmap?, val semOriginal: Boolean = false)
+
+/** A ideia de um dia. [dia]: 0 = segunda. */
+class DiaDaSemana(val dia: Int, val modelo: Modelo, val feito: Boolean)
+
+class TrendNoInicio(val plataforma: String, val titulo: String, val resumo: String, val capa: ImageBitmap?)
+
+class DadosInicio(
+    /** A letra do botão da conta. */
+    val inicial: String,
+    val rascunho: RascunhoNoInicio?,
+    val outrosRascunhos: Int,
+    /** Vazia quando não há semana para mostrar. */
+    val semana: List<DiaDaSemana>,
+    /** Sem trend, fica só a linha "Radar de trends". */
+    val trend: TrendNoInicio?,
+    val linhaTutorial: Boolean,
+)
+
+class AcoesInicio(
+    val escolher: () -> Unit = {},
+    val conta: () -> Unit = {},
+    val continuar: () -> Unit = {},
+    val apagar: () -> Unit = {},
+    val verRascunhos: () -> Unit = {},
+    val abrirModelo: (Modelo) -> Unit = {},
+    val abrirKit: (Kit) -> Unit = {},
+    val tutorial: () -> Unit = {},
+)
+
+/** Texto do Início: letra, peso e entrelinha exatos do desenho (sem herdar o padrão do Material). */
+private fun letra(cor: Color, tamanho: Int, peso: Int, fonte: FontFamily = FonteTexto, linha: Float = tamanho * 1.09f) = TextStyle(
+    color = cor,
+    fontSize = tamanho.sp,
+    fontWeight = FontWeight(peso),
+    fontFamily = fonte,
+    lineHeight = linha.sp,
+    letterSpacing = 0.sp,
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
+
+/** O Início desenhado. Não lê nem grava nada: a tela de verdade e a Vitrine passam os dados. */
 @Composable
-private fun LinhaKit(
-    icone: ImageVector,
-    titulo: String,
-    descricao: String,
-    cor: Color,
-    corIcone: Color,
-    aoClicar: () -> Unit,
-) {
+fun ConteudoInicio(dados: DadosInicio, acoes: AcoesInicio, modifier: Modifier = Modifier) {
     val p = LocalPaleta.current
+    Box(modifier.fillMaxSize().background(p.fundo).statusBarsPadding()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.widthIn(max = 460.dp).fillMaxWidth()) {
+                Topo(dados.inicial, dados.rascunho != null, acoes)
+                val rascunho = dados.rascunho
+                if (rascunho != null) {
+                    CartaoRascunho(rascunho, acoes)
+                    if (dados.outrosRascunhos > 0) OutrosRascunhos(dados.outrosRascunhos, acoes)
+                    BotaoEscolher(principal = false, antes = if (dados.outrosRascunhos > 0) 0.dp else 12.dp, acoes.escolher)
+                } else {
+                    BotaoEscolher(principal = true, antes = 20.dp, acoes.escolher)
+                    Text(
+                        tr("O app corta as pausas e coloca a legenda."),
+                        style = letra(p.textoSuave, 14, 400, linha = 20f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 10.dp),
+                    )
+                }
+
+                if (dados.semana.isNotEmpty()) PrimeiraSemana(dados.semana, dados.rascunho == null, acoes)
+
+                Atalhos(28.dp, acoes.abrirKit)
+
+                EmAlta(dados.trend, 24.dp) { acoes.abrirKit(Kit.Radar) }
+
+                if (dados.linhaTutorial) {
+                    Row(
+                        Modifier
+                            .padding(top = 10.dp)
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toque { acoes.tutorial() }
+                            .padding(horizontal = 20.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(tr("Seu primeiro vídeo em 3 passos"), style = letra(p.textoSuave, 14, 600), modifier = Modifier.weight(1f, fill = false))
+                        Spacer(Modifier.width(6.dp))
+                        Icon(painterResource(R.drawable.ic_seta), contentDescription = null, tint = p.textoSuave, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Logo, conta e um título curto, sobre o fundo normal. */
+@Composable
+private fun Topo(inicial: String, comRascunho: Boolean, acoes: AcoesInicio) {
+    val p = LocalPaleta.current
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Logo(30.dp)
+            Spacer(Modifier.width(9.dp))
+            Text("Editando.ai", style = letra(p.texto, 17, 700), modifier = Modifier.weight(1f))
+            // o círculo tem 40; o toque, 48
+            val conta = tr("Sua conta")
+            Box(
+                Modifier.offset(x = 4.dp).size(48.dp).toque { acoes.conta() }.semantics { contentDescription = conta },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(p.superficie2), contentAlignment = Alignment.Center) {
+                    Text(inicial, style = letra(p.texto, 15, 700), modifier = Modifier.clearAndSetSemantics { })
+                }
+            }
+        }
+        Text(
+            if (comRascunho) tr("Continue de onde parou") else tr("O que vamos editar hoje?"),
+            style = letra(p.texto, 28, 800, FonteTitulo, 32f),
+            modifier = Modifier.padding(top = 18.dp).semantics { heading() },
+        )
+    }
+}
+
+/** "Escolher vídeos e fotos": roxo quando é a ação principal; só contorno quando há um rascunho na frente. */
+@Composable
+private fun BotaoEscolher(principal: Boolean, antes: Dp, aoEscolher: () -> Unit) {
+    val p = LocalPaleta.current
+    val cor = if (principal) p.sobreRoxo else p.texto
     Row(
         Modifier
+            .padding(start = 20.dp, end = 20.dp, top = antes)
             .fillMaxWidth()
-            .toque { aoClicar() }
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .heightIn(min = if (principal) 58.dp else 52.dp)
+            .toque { aoEscolher() }
+            .clip(RoundedCornerShape(14.dp))
+            .then(if (principal) Modifier.background(p.roxo) else Modifier.border(1.5.dp, p.bordaCampo, RoundedCornerShape(14.dp)))
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(painterResource(R.drawable.ic_mais), contentDescription = null, tint = cor, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(tr("Escolher vídeos e fotos"), style = letra(cor, if (principal) 17 else 16, 700), textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+    }
+}
+
+/** A edição mais recente: capa em pé, situação, nome e "Continuar editando". Apagar fica nos três pontos ou no dedo parado. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun CartaoRascunho(r: RascunhoNoInicio, acoes: AcoesInicio, escalaDaCapa: ContentScale = ContentScale.Crop) {
+    val p = LocalPaleta.current
+    val apagar = tr("Apagar rascunho")
+    var menu by remember { mutableStateOf(false) }
+    Column(
+        Modifier
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(p.superficie)
+            .border(1.dp, p.borda, RoundedCornerShape(18.dp))
+            .combinedClickable(onLongClickLabel = apagar, onLongClick = acoes.apagar, onClick = acoes.continuar)
+            .padding(14.dp),
+    ) {
+        Row(Modifier.fillMaxWidth()) {
+            Box(Modifier.size(width = 96.dp, height = 170.dp).clip(RoundedCornerShape(12.dp)).background(p.superficie2), contentAlignment = Alignment.Center) {
+                // no Início corta nas bordas para encher o lugar; nunca estica
+                if (r.capa != null) Image(r.capa, contentDescription = null, contentScale = escalaDaCapa, modifier = Modifier.fillMaxSize())
+                else Icon(Icons.Outlined.Movie, contentDescription = null, tint = p.textoSuave, modifier = Modifier.size(28.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Row(Modifier.fillMaxWidth()) {
+                    Box(Modifier.weight(1f).padding(top = 6.dp)) {
+                        Text(
+                            if (r.semOriginal) tr("Vídeo original não encontrado") else tr("Falta exportar"),
+                            style = letra(if (r.semOriginal) p.erroTexto else p.roxoTexto, 12, 700, linha = 16f),
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (r.semOriginal) p.superficie2 else p.roxoClaro).padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                    Box(Modifier.offset(x = 10.dp, y = (-8).dp)) {
+                        IconButton(onClick = { menu = true }) {
+                            Icon(Icons.Outlined.MoreVert, contentDescription = tr("Mais opções"), tint = p.textoSuave)
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = p.superficie2) {
+                            DropdownMenuItem(text = { Text(tr("Apagar"), color = p.erroTexto) }, onClick = { menu = false; acoes.apagar() })
+                        }
+                    }
+                }
+                Text(r.nome, style = letra(p.texto, 20, 750, FonteSecao, 24f), modifier = Modifier.padding(top = 2.dp))
+                Text(r.detalhe, style = letra(p.textoSuave, 14, 400), modifier = Modifier.padding(top = 6.dp))
+            }
+        }
         Box(
-            Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(cor),
+            Modifier
+                .padding(top = 14.dp)
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .toque { acoes.continuar() }
+                .clip(RoundedCornerShape(14.dp))
+                .background(p.roxo)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
-        ) {
-            Icon(icone, contentDescription = null, tint = corIcone, modifier = Modifier.size(22.dp))
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(titulo, color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text(descricao, color = p.textoSuave, fontSize = 13.sp, maxLines = 1)
-        }
-        Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = p.textoSuave)
+        ) { Text(tr("Continuar editando"), style = letra(p.sobreRoxo, 17, 700), textAlign = TextAlign.Center) }
     }
 }
 
 @Composable
-fun Secao(titulo: String, subtitulo: String? = null) {
+private fun OutrosRascunhos(outros: Int, acoes: AcoesInicio) {
     val p = LocalPaleta.current
-    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 12.dp)) {
-        Text(
-            titulo,
-            color = p.texto,
-            fontSize = 20.sp,
-            fontFamily = FonteTitulo,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.3).sp,
-        )
-        if (subtitulo != null) {
-            Text(subtitulo, color = p.textoSuave, fontSize = 13.sp)
+    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp), contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.heightIn(min = 48.dp).toque { acoes.verRascunhos() }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+            Text(
+                if (outros == 1) tr("+1 rascunho") else tr("+{0} rascunhos", outros),
+                style = letra(p.textoSuave, 14, 600),
+            )
+        }
+    }
+}
+
+/** As ideias da semana: capa do modelo, dia, título e "Usar esta ideia". A que virou vídeo fica marcada. */
+@Composable
+private fun PrimeiraSemana(semana: List<DiaDaSemana>, comFrase: Boolean, acoes: AcoesInicio) {
+    val p = LocalPaleta.current
+    val dias = listOf(tr("Segunda"), tr("Terça"), tr("Quarta"), tr("Quinta"), tr("Sexta"), tr("Sábado"), tr("Domingo"))
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column {
+            Text(tr("Ideias prontas para você gravar"), style = letra(p.texto, 18, 750, FonteSecao, 22f), modifier = Modifier.semantics { heading() })
+            Text(tr("{0} de {1} feitas", semana.count { it.feito }, semana.size), style = letra(p.textoSuave, 13, 400), modifier = Modifier.padding(top = 4.dp))
+        }
+        semana.forEach { d ->
+            val ideia = SemanaModelos.ideia(d.modelo)
+            val abrir = { acoes.abrirModelo(d.modelo) }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toque { abrir() }
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, p.borda, RoundedCornerShape(14.dp))
+                    .padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PreviaDoModelo(d.modelo, Modifier.size(width = 64.dp, height = 114.dp).clip(RoundedCornerShape(8.dp)))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(dias[d.dia], style = letra(p.roxoTexto, 12, 700))
+                    Text(ideia.titulo, style = letra(if (d.feito) p.textoSuave else p.texto, 15, 650, linha = 19f), modifier = Modifier.padding(top = 3.dp))
+                    // sem rascunho na frente sobra espaço para dizer o que gravar (só a primeira parte da frase)
+                    if (comFrase) Text(ideia.frase.substringBefore(". ").removeSuffix(".") + ".", style = letra(p.textoSuave, 13, 400, linha = 17f), modifier = Modifier.padding(top = 4.dp))
+                    if (d.feito) {
+                        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = p.roxoTexto, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(tr("Feito"), style = letra(p.roxoTexto, 13, 700))
+                        }
+                    } else {
+                        Box(
+                            Modifier
+                                .padding(top = 8.dp)
+                                .heightIn(min = 40.dp)
+                                .toque { abrir() }
+                                .clip(RoundedCornerShape(10.dp))
+                                .border(1.5.dp, p.roxoTexto, RoundedCornerShape(10.dp))
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { Text(tr("Usar esta ideia"), style = letra(p.roxoTexto, 13, 700)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmAlta(trend: TrendNoInicio?, antes: Dp, aoAbrir: () -> Unit) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier
+            .padding(start = 20.dp, end = 20.dp, top = antes)
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toque { aoAbrir() }
+            .semantics(mergeDescendants = true) { },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (trend == null) {
+            Text(tr("Radar de trends"), style = letra(p.texto, 20, 750, FonteSecao), modifier = Modifier.weight(1f))
+        } else {
+            Box(Modifier.size(width = 56.dp, height = 99.dp).clip(RoundedCornerShape(10.dp)).background(FundoExemplo)) {
+                trend.capa?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(tr("Em alta no {0}", trend.plataforma), style = letra(p.textoSuave, 14, 400))
+                Text(trend.titulo, style = letra(p.texto, 20, 750, FonteSecao, 22f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    trend.resumo,
+                    style = letra(if (p.escuro) Color(0xFFC9CDD2) else Color(0xFF3A3E43), 14, 400, linha = 19f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Icon(painterResource(R.drawable.ic_seta), contentDescription = null, tint = p.texto, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** Os quatro atalhos. Em tela estreita ou letra grande viram duas fileiras, para nenhum nome ser cortado. */
+@Composable
+private fun Atalhos(antes: Dp, aoAbrir: (Kit) -> Unit) {
+    val p = LocalPaleta.current
+    val itens = listOf(
+        Triple(Kit.Gancho, R.drawable.ic_kit_gancho, tr("Gancho")),
+        Triple(Kit.Separador, R.drawable.ic_kit_voz, tr("Voz e música")),
+        Triple(Kit.Conversor, R.drawable.ic_kit_conversor, tr("Conversor")),
+        Triple(Kit.Figurinhas, R.drawable.ic_kit_figurinhas, tr("Figurinhas")),
+    )
+    val escala = LocalDensity.current.fontScale
+    Text(
+        tr("Ferramentas"),
+        style = letra(p.texto, 18, 750, FonteSecao),
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = antes, bottom = 6.dp).semantics { heading() },
+    )
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp)) {
+        val colunas = if (maxWidth / escala < 300.dp) 2 else 4
+        Column {
+            itens.chunked(colunas).forEach { fileira ->
+                Row(Modifier.fillMaxWidth()) {
+                    fileira.forEach { (kit, icone, nome) ->
+                        Column(
+                            Modifier.weight(1f).toque { aoAbrir(kit) }.padding(vertical = 8.dp).semantics(mergeDescendants = true) { },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Icon(painterResource(icone), contentDescription = null, tint = p.texto, modifier = Modifier.size(28.dp))
+                            Spacer(Modifier.height(8.dp))
+                            Text(nome, style = letra(p.texto, 13, 500, linha = 16f), textAlign = TextAlign.Center, maxLines = 2)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -356,7 +594,7 @@ private data class Passo(val numero: String, val titulo: String, val texto: Stri
 private val PASSOS = listOf(
     Passo(
         "1", tr("Escolha o seu vídeo"),
-        tr("Grave você falando, olhando pra câmera, de até 3 minutos. Toque em \"Editar vídeos e fotos\" e escolha na galeria. Pode marcar vários de uma vez, com fotos também."),
+        tr("Grave você falando, olhando pra câmera, de até 3 minutos. Toque em \"Escolher vídeos e fotos\" e escolha na galeria. Pode marcar vários de uma vez, com fotos também."),
     ),
     Passo(
         "2", tr("O app edita sozinho"),
@@ -486,7 +724,7 @@ fun TutorialPrimeiroVideo(aoFechar: () -> Unit, aoComecar: () -> Unit) {
         ) {
             Text(
                 if (ultimo) tr("Fazer meu primeiro vídeo") else tr("Próximo"),
-                color = Color.White,
+                color = p.sobreRoxo,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.ExtraBold,
             )
@@ -546,7 +784,7 @@ private fun IlustraEscolher() {
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (escolhido) Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                            if (escolhido) Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = p.sobreRoxo, modifier = Modifier.size(18.dp))
                         }
                     }
                 }

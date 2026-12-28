@@ -10,9 +10,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.effect.Presentation
+import androidx.media3.transformer.AudioEncoderSettings
+import androidx.media3.transformer.Codec
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
@@ -72,39 +75,82 @@ object Conversor {
 
     // ------------------------------------------------------------ vídeo
 
-    data class PlanoVideo(val largura: Int, val altura: Int, val kbpsVideo: Int, val kbpsAudio: Int, val estimativaBytes: Long, val aviso: String?)
+    /**
+     * [jaELeve]: não dá para ficar bem menor que o original, então não vale diminuir.
+     * [soConverter]: já é leve, mas o formato não é o comum (H.264/AAC): dá para converter, sem prometer ficar menor.
+     * [recodificarAudio]: o som original é pesado demais para ser só copiado.
+     */
+    data class PlanoVideo(
+        val largura: Int, val altura: Int, val kbpsVideo: Int, val kbpsAudio: Int, val estimativaBytes: Long,
+        val aviso: String?, val jaELeve: Boolean, val recodificarAudio: Boolean,
+        val soConverter: Boolean = false,
+        /** Pediram um tamanho máximo que este vídeo não alcança. */
+        val naoCabe: Boolean = false,
+    )
+
+    /** Abaixo disso o codificador do celular não consegue obedecer. */
+    private const val KBPS_VIDEO_MINIMO = 250
+
+    /** Ganho menor que este (cerca de 20%) não compensa: o vídeo já é leve. */
+    private const val PARTE_QUE_COMPENSA = 0.8
 
     /** Decide resolução e qualidade. preset: whatsapp, redes, ou tamanho (alvoMb). */
     fun planejar(info: InfoMidia, preset: String, alvoMb: Int): PlanoVideo {
-        val dur = info.duracaoS.coerceAtLeast(1.0)
-        val audio = 128
+        val dur = info.duracaoS.coerceAtLeast(0.1)
+        // O Media3 copia o som em AAC sem recodificar: a conta usa a taxa original dele.
+        val copiaAudio = info.mimeAudio == "audio/mp4a-latm" && info.kbpsAudio in 1..160
+        val audio = when {
+            !info.temAudio -> 0
+            copiaAudio -> info.kbpsAudio
+            else -> 128
+        }
         var aviso: String? = null
-        val (curtoAlvo, kbps) = when (preset) {
+        val (curtoAlvo, pedido) = when (preset) {
             "whatsapp" -> 720 to 2200
             "redes" -> 1080 to 8000
             else -> {
                 val total = alvoMb * 8.0 * 1024 * 1024 * 0.95 / dur / 1000 // kbps
                 val v = (total - audio).roundToInt()
-                if (v < 250) aviso = tr("O vídeo é longo para caber em {0} MB: a imagem vai ficar com qualidade baixa.", alvoMb)
-                val vv = v.coerceAtLeast(250)
+                if (v < KBPS_VIDEO_MINIMO) aviso = tr("O vídeo é longo para caber em {0} MB: a imagem vai ficar com qualidade baixa.", alvoMb)
+                val vv = v.coerceAtLeast(KBPS_VIDEO_MINIMO)
                 (when { vv >= 3500 -> 1080; vv >= 1200 -> 720; else -> 480 }) to vv
             }
         }
+        // Fica abaixo da taxa do original, com folga para o codificador passar um pouco do pedido.
+        val original = if (info.tamanhoBytes > 0 && info.duracaoS > 0) info.tamanhoBytes * 8 / dur / 1000 else 0.0
+        val teto = if (original > 0) (original * 0.9 - audio).toInt() else Int.MAX_VALUE
+        val kbpsFinal = minOf(pedido, teto).coerceAtLeast(KBPS_VIDEO_MINIMO)
+        // Com pouca taxa, imagem grande faz o codificador estourar o pedido: diminui a resolução junto.
+        val curtoPelaTaxa = when { kbpsFinal < 500 -> 360; kbpsFinal < 1200 -> 480; kbpsFinal < 2000 -> 720; else -> 1080 }
         val w0 = info.larguraTela.coerceAtLeast(2)
         val h0 = info.alturaTela.coerceAtLeast(2)
         val curto = minOf(w0, h0)
-        val alvo = minOf(curtoAlvo, curto) // nunca aumenta
+        val alvo = minOf(curtoAlvo, curtoPelaTaxa, curto) // nunca aumenta
         val escala = alvo.toDouble() / curto
         var w = (w0 * escala).roundToInt(); var h = (h0 * escala).roundToInt()
         w -= w % 2; h -= h % 2
-        // Não passa da qualidade original
-        val kbpsFinal = minOf(kbps, estimarKbpsOriginal(info).takeIf { it > 0 } ?: kbps)
-        val est = ((kbpsFinal + audio) * 1000.0 / 8 * dur).toLong()
-        return PlanoVideo(w, h, kbpsFinal, audio, est, aviso)
+        val est = ((kbpsFinal + audio) * 1000.0 / 8 * dur * 1.02).toLong() // 2% do próprio MP4
+        // Quem pediu para caber num tamanho que o original estoura precisa converter, mesmo ganhando pouco.
+        val precisaCaber = preset == "tamanho" && info.tamanhoBytes > alvoMb * 1024L * 1024
+        val jaELeve = original > 0 && (teto < KBPS_VIDEO_MINIMO || est >= info.tamanhoBytes ||
+            (!precisaCaber && est > info.tamanhoBytes * PARTE_QUE_COMPENSA))
+        // nunca promete caber no que não cabe: se a conta passa do pedido, diz o menor que dá
+        val naoCabe = precisaCaber && (jaELeve || est > alvoMb * 1024L * 1024)
+        if (naoCabe && !jaELeve) aviso = tr("O vídeo é longo para caber em {0} MB: o menor que dá é cerca de {1}.", alvoMb, tamanhoTexto(est))
+        val plano = PlanoVideo(w, h, kbpsFinal, audio, est, aviso, jaELeve, info.temAudio && !copiaAudio, naoCabe = naoCabe)
+        if (!jaELeve || formatoComum(info)) return plano
+        // Só mudar de formato: sem espremer a taxa nem a imagem, para não perder qualidade.
+        val escalaCheia = minOf(curtoAlvo, curto).toDouble() / curto
+        var wc = (w0 * escalaCheia).roundToInt(); var hc = (h0 * escalaCheia).roundToInt()
+        wc -= wc % 2; hc -= hc % 2
+        val piso = if (minOf(wc, hc) >= 1080) 4000 else 2000
+        val kbpsComum = maxOf(((original - audio) * 1.4).toInt(), piso).coerceAtMost(maxOf(pedido, piso))
+        return plano.copy(largura = wc, altura = hc, kbpsVideo = kbpsComum, soConverter = true)
     }
 
-    private fun estimarKbpsOriginal(info: InfoMidia): Int =
-        if (info.tamanhoBytes > 0 && info.duracaoS > 0) (info.tamanhoBytes * 8 / info.duracaoS / 1000 * 0.95).toInt() else 0
+    /** H.264 com som AAC (ou sem som): o formato que abre em qualquer aparelho. */
+    fun formatoComum(info: InfoMidia): Boolean =
+        info.mimeVideo == "video/avc" && (!info.temAudio || info.mimeAudio == "audio/mp4a-latm")
 
     /** Compressão de vídeo com o Media3 (precisa ser chamada na thread principal). */
     class Compressao(private val ctx: Context) {
@@ -130,14 +176,14 @@ object Conversor {
             val comp = Composition.Builder(EditedMediaItemSequence(item)).apply {
                 if (Build.VERSION.SDK_INT >= 29 && ehHdr(ctx, uri)) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
             }.build()
+            val codificadores = DefaultEncoderFactory.Builder(ctx)
+                .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(plano.kbpsVideo * 1000).build())
+                .setRequestedAudioEncoderSettings(AudioEncoderSettings.Builder().setBitrate(128_000).build())
+                .build()
             val t = Transformer.Builder(ctx)
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
-                .setEncoderFactory(
-                    DefaultEncoderFactory.Builder(ctx)
-                        .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(plano.kbpsVideo * 1000).build())
-                        .build(),
-                )
+                .setEncoderFactory(if (plano.recodificarAudio) SomRecodificado(codificadores) else codificadores)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         ativo = false
@@ -161,6 +207,14 @@ object Conversor {
             ativo = false
             try { transformer?.cancel() } catch (_: Exception) {}
         }
+    }
+
+    /** O mesmo codificador, mas sem deixar o Media3 copiar o som original. */
+    private class SomRecodificado(private val base: Codec.EncoderFactory) : Codec.EncoderFactory {
+        override fun createForAudioEncoding(format: Format) = base.createForAudioEncoding(format)
+        override fun createForVideoEncoding(format: Format) = base.createForVideoEncoding(format)
+        override fun audioNeedsEncoding() = true
+        override fun videoNeedsEncoding() = base.videoNeedsEncoding()
     }
 
     private fun ehHdr(ctx: Context, uri: Uri): Boolean = try {

@@ -20,7 +20,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -31,10 +36,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,7 +67,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -159,87 +168,6 @@ fun PedirNotificacoes(prefs: Preferencias) {
     }
 }
 
-// ------------------------------------------------------------------ recentes
-
-@Composable
-fun RecentesInicio(aoVerHistorico: () -> Unit) {
-    val p = LocalPaleta.current
-    val ctx = LocalContext.current
-    val lista = remember { Historico.listar(ctx).take(3) }
-    if (lista.isEmpty()) {
-        Cartao(Modifier.padding(horizontal = 16.dp), aoClicar = aoVerHistorico) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = p.roxoTexto)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(tr("Nenhum vídeo ainda"), color = p.texto, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Text(tr("Seus vídeos editados ficam aqui."), color = p.textoSuave, fontSize = 13.sp)
-                }
-            }
-        }
-        return
-    }
-    Cartao(Modifier.padding(horizontal = 16.dp)) {
-        lista.forEachIndexed { i, v ->
-            if (i > 0) Divisor()
-            LinhaRecente(v)
-        }
-        TextButton(onClick = aoVerHistorico, modifier = Modifier.align(Alignment.End)) {
-            Text(tr("Ver todos"), color = p.roxoTexto, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
-@Composable
-private fun LinhaRecente(v: VideoSalvo) {
-    val p = LocalPaleta.current
-    val ctx = LocalContext.current
-    val miniatura by produceState<Bitmap?>(null, v.uri) {
-        value = withContext(Dispatchers.IO) {
-            val r = MediaMetadataRetriever()
-            try {
-                r.setDataSource(ctx, Uri.parse(v.uri))
-                r.getFrameAtTime(1_000_000)?.let { b ->
-                    Bitmap.createScaledBitmap(b, 140, (140f * b.height / b.width).toInt().coerceAtLeast(1), true)
-                }
-            } catch (_: Exception) {
-                null
-            } finally {
-                r.release()
-            }
-        }
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .clickable { assistirVideo(ctx, v.uri) }
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(width = 44.dp, height = 58.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(FundoExemplo),
-            contentAlignment = Alignment.Center,
-        ) {
-            miniatura?.let { Image(it.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-            Icon(Icons.Outlined.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(tr("Vídeo ") + estiloPorId(v.estilo).nome, color = p.texto, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-            Text(
-                SimpleDateFormat(tr("dd/MM 'às' HH:mm"), Locale("pt", "BR")).format(Date(v.data)) + "  •  " +
-                    "%d:%02d".format(v.duracaoMs / 60000, (v.duracaoMs / 1000) % 60),
-                color = p.textoSuave,
-                fontSize = 13.sp,
-            )
-        }
-    }
-}
-
 // ------------------------------------------------------------------ prévia de verdade
 
 /**
@@ -274,6 +202,7 @@ fun OuvirFala(projeto: Projeto, prefs: Preferencias, video: String?) {
         projeto.erroFala = ""
         projeto.etapaFala = tr("Lendo o áudio do vídeo")
         projeto.progressoFala = 0f
+        projeto.faseFala = 1
         projeto.reconhecendo = true
         rodando.incrementAndGet()
         ai.editando.app.Trabalho.comecar(ctx)
@@ -311,10 +240,12 @@ fun OuvirFala(projeto: Projeto, prefs: Preferencias, video: String?) {
             }
             ouvindo = null
             if (projeto.editarSozinho) {
+                projeto.faseFala = 2
                 projeto.etapaFala = tr("Escolhendo as melhores partes")
                 projeto.progressoFala = 0f
                 try { EdicaoAutomatica.editar(ctx, projeto, video, palavras) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Throwable) {}
                 projeto.editarSozinho = false
+                projeto.vaiEditar = false
             }
             if (projeto.midiasNovas.isNotEmpty()) {
                 // o que acabou de chegar já entra no melhor pedaço
@@ -369,7 +300,7 @@ fun AvisoFala(projeto: Projeto) {
         Text(projeto.erroFala, color = p.erroTexto, fontSize = 13.sp)
         Button(
             onClick = { projeto.falhasFala = 0; projeto.vezDeOuvir++ },
-            colors = ButtonDefaults.buttonColors(containerColor = p.roxo, contentColor = Color.White),
+            colors = ButtonDefaults.buttonColors(containerColor = p.roxo, contentColor = p.sobreRoxo),
             shape = RoundedCornerShape(50),
         ) {
             Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -379,36 +310,29 @@ fun AvisoFala(projeto: Projeto) {
     }
 }
 
+/** Quanto esperar antes de abrir o tocador de novo (e, pela quantidade, quantas vezes tentar). */
+private val ESPERAS_PREVIA = longArrayOf(400, 800, 1500, 3000)
+
 /**
- * Enquanto o app reconhece a fala não dá para ver a edição ao vivo: este aviso cobre a prévia,
- * diz para esperar e mostra quanto falta.
+ * Em cima da capa, quando o tocador não mostrou imagem em nenhuma das tentativas. A frase fica embaixo da prévia;
+ * aqui só o botão, que em caixa estreita vira um ícone de repetir (palavra nunca quebra no meio).
  */
 @Composable
-fun AvisoCarregando(projeto: Projeto, modifier: Modifier = Modifier) {
-    val pc = (projeto.progressoFala * 100).toInt().coerceIn(0, 100)
-    val anda by androidx.compose.animation.core.animateFloatAsState(projeto.progressoFala.coerceIn(0f, 1f), label = "fala")
-    Box(modifier.background(Color.Black.copy(alpha = 0.72f)), contentAlignment = Alignment.Center) {
-        Column(Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(contentAlignment = Alignment.Center) {
-                if (pc > 0) androidx.compose.material3.CircularProgressIndicator(
-                    progress = { anda }, color = Color.White, trackColor = Color.White.copy(alpha = 0.22f),
-                    strokeWidth = 5.dp, modifier = Modifier.size(68.dp),
-                ) else androidx.compose.material3.CircularProgressIndicator(
-                    color = Color.White, trackColor = Color.White.copy(alpha = 0.22f), strokeWidth = 5.dp, modifier = Modifier.size(68.dp),
-                )
-                if (pc > 0) Text("$pc%", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                tr("Espere carregar para começar a editar"), color = Color.White, fontSize = 17.sp, lineHeight = 21.sp,
-                fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                projeto.etapaFala, color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp, lineHeight = 17.sp,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-        }
+private fun SemPrevia(aoTentar: () -> Unit) {
+    val p = LocalPaleta.current
+    val letra = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+        if (maxWidth >= 170.dp * letra) Button(
+            onClick = aoTentar,
+            colors = ButtonDefaults.buttonColors(containerColor = p.roxo, contentColor = p.sobreRoxo),
+            shape = RoundedCornerShape(50),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) { Text(tr("Tentar de novo"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false) }
+        else Box(
+            Modifier.size(48.dp).clip(CircleShape).background(p.roxo).clickable(role = Role.Button, onClick = aoTentar),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Outlined.Refresh, contentDescription = tr("Tentar de novo"), tint = p.sobreRoxo, modifier = Modifier.size(28.dp)) }
     }
 }
 
@@ -448,9 +372,10 @@ private class MontagemPrevia(
  * Prévia ao vivo: o vídeo roda com TUDO o que a exportação vai fazer — cortes, velocidade,
  * cor e filtro, zoom, câmera seguindo o rosto, formato, legenda, título e marca.
  * Muda uma opção e a prévia já mostra (só o som dos efeitos e a música ficam para o vídeo final).
+ * Enquanto o primeiro quadro não aparece, mostra a [miniatura] (a capa do vídeo) no lugar, nunca preto.
  */
 @Composable
-fun PreviaAoVivo(projeto: Projeto, video: String) {
+fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
     val ctx = LocalContext.current
     val palavras = projeto.palavras ?: return
     val prop = proporcao(projeto.formato)
@@ -476,9 +401,19 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
     val duracao = info.first
     val aspectoVideo = info.second
 
+    // A imagem ao vivo já apareceu? (volta a falso toda vez que um tocador novo é aberto)
+    var temQuadro by remember(video) { mutableStateOf(false) }
+    // O que pesa e também abre o vídeo (luz, rosto, transições) espera o primeiro quadro, ou 5 s.
+    var podePesado by remember(video) { mutableStateOf(false) }
+    LaunchedEffect(video, temQuadro) {
+        if (!temQuadro) delay(5000)
+        podePesado = true
+    }
+
     // Câmera seguindo o rosto também na prévia: procura o rosto uma vez (fica guardado no projeto).
     var procurandoRosto by remember { mutableStateOf(false) }
-    LaunchedEffect(projeto.seguirRosto, projeto.fundoFormato, video) {
+    LaunchedEffect(projeto.seguirRosto, projeto.fundoFormato, video, podePesado) {
+        if (!podePesado) return@LaunchedEffect
         val precisa = projeto.seguirRosto || projeto.fundoFormato == "rosto"
         val guardado = projeto.cacheRosto
         if (precisa && (guardado == null || guardado.first != video) && info.third > 0) {
@@ -526,7 +461,8 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         )
     }
     // os quadros que saem nas transições são tirados por trás, sem travar a tela
-    LaunchedEffect(montagem) {
+    LaunchedEffect(montagem, podePesado) {
+        if (!podePesado) return@LaunchedEffect
         montagem.quadros?.let { q -> delay(150); withContext(Dispatchers.IO) { q.preparar() } }
     }
     val varias = montagem.plano.cenas.isNotEmpty()
@@ -536,7 +472,8 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         if (duracao > 0) projeto.resumoCortes = Triple((montagem.plano.trechos.size - 1 - (montagem.plano.cenas.size - 1).coerceAtLeast(0)).coerceAtLeast(0), usado, montagem.plano.duracaoSaida)
     }
     // mede a luz por trás; quando termina, a prévia já aparece corrigida
-    LaunchedEffect(video, projeto.midias.size, projeto.corAuto || projeto.midias.any { it.cor?.corAuto == true }) {
+    LaunchedEffect(video, projeto.midias.size, projeto.corAuto || projeto.midias.any { it.cor?.corAuto == true }, podePesado) {
+        if (!podePesado) return@LaunchedEffect
         if (!projeto.corAuto && projeto.midias.none { it.cor?.corAuto == true }) return@LaunchedEffect
         delay(400)
         withContext(Dispatchers.IO) {
@@ -545,13 +482,16 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         }
         projeto.luzPronta++
     }
-    // um quadro bem pequeno, esticado, faz as vezes do fundo borrado
-    val borrao by produceState<Bitmap?>(null, video) {
+    // um quadro bem pequeno, esticado, faz as vezes do fundo borrado. Sai da capa; sem capa, só abre o vídeo depois da prévia.
+    val borrao by produceState<Bitmap?>(null, video, miniatura, podePesado) {
+        fun borrar(b: Bitmap) = Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(b, 60, 60, true), 14, 14, true)
         value = withContext(Dispatchers.IO) {
+            if (miniatura != null) return@withContext borrar(miniatura)
+            if (!podePesado) return@withContext null
             val r = MediaMetadataRetriever()
             try {
                 r.setDataSource(ctx, Uri.parse(video))
-                r.getFrameAtTime(1_000_000)?.let { b -> Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(b, 60, 60, true), 14, 14, true) }
+                r.getFrameAtTime(1_000_000)?.let { borrar(it) }
             } catch (_: Exception) {
                 null
             } finally {
@@ -572,8 +512,11 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
     // onde o vídeo aparece; continua valendo quando o tocador é solto e aberto de novo
     var textura by remember(video) { mutableStateOf<android.graphics.SurfaceTexture?>(null) }
     var vezDoTocador by remember(video) { mutableStateOf(0) }
+    // hora do último quadro que já estava na tela quando este tocador foi aberto (não vale como imagem dele)
+    var marcaAoAbrir by remember(video) { mutableStateOf(0L) }
     fun soltarTocador() {
         pronto = false
+        temQuadro = false
         val mp = tocador
         tocador = null
         try { mp?.release() } catch (_: Exception) {}
@@ -604,28 +547,60 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
         EstadoPrevia.irPara?.let { pedido = it.coerceIn(0.0, (montagemAtual.plano.duracaoSaida - 0.05).coerceAtLeast(0.0)); tocar = true; EstadoPrevia.irPara = null }
     }
     val dono = androidx.compose.ui.platform.LocalLifecycleOwner.current
-    DisposableEffect(dono) {
+    var naFrente by remember { mutableStateOf(false) }
+    // tentativas seguidas sem imagem: zeram quando um quadro aparece ou quando a pessoa volta ao aplicativo
+    var tentativas by remember(video) { mutableStateOf(0) }
+    var desistiu by remember(video) { mutableStateOf(false) }
+    DisposableEffect(dono, video) {
         val ouvinte = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) naFrente = true
             if (e == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
+                naFrente = false
                 tocar = false
                 try { tocador?.let { if (it.isPlaying) it.pause() } } catch (_: Exception) {}
             }
             // tela apagada ou outro aplicativo na frente: o Android toma o leitor de vídeo e a prévia voltava congelada.
             // Solta ao sair e abre de novo ao voltar, no mesmo ponto.
-            if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) soltarTocador()
-            if (e == androidx.lifecycle.Lifecycle.Event.ON_START && tocador == null) vezDoTocador++
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                soltarTocador()
+                // entrega a mudança já, antes de sair: é o que faz a capa voltar sem esperar a tela recompor
+                androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+            }
+            // voltou ao aplicativo: esquece as falhas de antes e tenta de novo sozinho
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_START) {
+                tentativas = 0
+                desistiu = false
+                if (tocador == null) vezDoTocador++
+            }
         }
         dono.lifecycle.addObserver(ouvinte)
         onDispose { dono.lifecycle.removeObserver(ouvinte) }
     }
 
-    var tentativas by remember(video) { mutableStateOf(0) }
+    var motivoFalha by remember(video) { mutableStateOf("") }
+    // chegou um quadro de verdade do tocador de agora: só aqui a capa sai e a contagem de falhas zera
+    fun quadroChegou() {
+        temQuadro = true
+        tentativas = 0
+    }
+    fun falhar(motivo: String) {
+        soltarTocador()
+        motivoFalha = motivo
+        if (tentativas < ESPERAS_PREVIA.size) {
+            tentativas++
+            vezDoTocador++
+        } else desistiu = true
+    }
     LaunchedEffect(textura, vezDoTocador) {
         val st = textura ?: return@LaunchedEffect
-        if (tocador != null) return@LaunchedEffect
+        if (tocador != null || desistiu) return@LaunchedEffect
+        // depois de uma falha, dá um tempo para o leitor de vídeo do celular ficar livre
+        if (tentativas > 0) delay(ESPERAS_PREVIA[tentativas - 1])
         try {
+            temQuadro = false
             val mp = android.media.MediaPlayer()
             tocador = mp
+            marcaAoAbrir = st.timestamp
             mp.setDataSource(ctx, Uri.parse(video))
             mp.setSurface(android.view.Surface(st))
             mp.setOnPreparedListener { x ->
@@ -638,18 +613,32 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                 busca.ir(x, montagemAtual.plano.paraEntrada(posSaida))
                 // quem toca é o efeito aqui embaixo, respeitando o "pausado"
                 pronto = true
-                tentativas = 0
             }
-            mp.setOnErrorListener { x, _, _ ->
+            // o próprio tocador avisa quando o primeiro quadro dele vai para a tela
+            mp.setOnInfoListener { x, que, _ ->
+                if (tocador === x && que == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) quadroChegou()
+                false
+            }
+            mp.setOnErrorListener { x, que, extra ->
                 // o leitor de vídeo caiu: abre outro no mesmo ponto, em vez de deixar a imagem parada
-                if (tocador === x) { soltarTocador(); if (tentativas++ < 4) vezDoTocador++ }
+                if (tocador === x) falhar("o leitor de vídeo deu erro ($que, $extra)")
                 true
             }
             mp.prepareAsync()
-        } catch (_: Exception) {
-            soltarTocador()
-            if (tentativas++ < 4) { delay(500); vezDoTocador++ }
+        } catch (e: Exception) {
+            falhar("não abriu (${e.javaClass.simpleName})")
         }
+    }
+
+    // Vigia: o som pode abrir e a imagem não. Tocando, com a tela na frente e 8 s sem quadro, abre o tocador de novo.
+    // Pausado não conta: há aparelho que não avisa o quadro com o vídeo parado, e a capa já está na tela.
+    LaunchedEffect(tocador, temQuadro, naFrente, comFoco, tocar) {
+        if (tocador == null || temQuadro || !tocar || !naFrente || !comFoco) return@LaunchedEffect
+        delay(8000)
+        falhar("sem imagem em 8 segundos")
+    }
+    LaunchedEffect(desistiu) {
+        if (desistiu) withContext(Dispatchers.IO) { ai.editando.app.Erros.anotar(ctx, "A prévia não apareceu: $motivoFalha") }
     }
 
     LaunchedEffect(tocar, arrastando, mudo, projeto.velocidadeDe(cenaAtual?.midia), pronto, cenaAtual?.midia?.mudo, cenaAtual?.midia?.foto) {
@@ -736,6 +725,9 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
     }
 
     val largura = if (prop < 1f) Modifier else Modifier.fillMaxWidth()
+    // a mídia que está na tela e se ela preenche o quadro (o vídeo ao vivo e a capa usam a mesma conta)
+    val midia = cenaAtual?.midia ?: if (varias) montagem.plano.cenas.first().midia else null
+    val cortar = Encaixe.encher(projeto, midia, midia?.proporcao ?: aspectoVideo, prop)
     val duracaoFinal = montagem.plano.duracaoSaida
     val irPara: (Double) -> Unit = { s ->
         val alvo = s.coerceIn(0.0, (duracaoFinal - 0.05).coerceAtLeast(0.0))
@@ -755,7 +747,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
             Modifier
                 .then(largura)
                 .aspectRatio(prop)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(6.dp))
                 .background(Color.Black),
         ) {
             // Imagem (com zoom e rosto) — o que a exportação faz depois do formato
@@ -771,9 +763,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                val midia = cenaAtual?.midia ?: if (varias) montagem.plano.cenas.first().midia else null
                 val aspectoVideo = midia?.proporcao ?: aspectoVideo
-                val cortar = Encaixe.encher(projeto, midia, aspectoVideo, prop)
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                     val cw = maxWidth
                     val ch = maxHeight
@@ -818,7 +808,12 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                                         return true
                                     }
 
-                                    override fun onSurfaceTextureUpdated(st: android.graphics.SurfaceTexture) {}
+                                    override fun onSurfaceTextureUpdated(st: android.graphics.SurfaceTexture) {
+                                        // reserva do aviso do tocador. Este chamado também acontece quando a tela só
+                                        // volta a aparecer, sem quadro novo: aí a hora do quadro continua a mesma
+                                        if (tocador == null || temQuadro || st.timestamp == marcaAoAbrir) return
+                                        quadroChegou()
+                                    }
                                 }
                             }
                         },
@@ -827,6 +822,19 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                     )
                     }
                 }
+            }
+            // até a imagem ao vivo chegar, a capa do vídeo fica no lugar dela. Fica sempre montada e só some na hora do
+            // desenho: com o app fora da tela nada é recomposto, e mesmo assim ela já precisa estar lá na volta.
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (temQuadro) 0f else 1f }) {
+                val capa = midia?.let { UltimosQuadros.MINIATURAS.get(it.id) } ?: miniatura ?: borrao
+                val imagem = remember(capa) { capa?.asImageBitmap() }
+                val cor = remember(projeto.corDe(midia), projeto.luzPronta, midia?.uri) {
+                    androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(Filtros.conta(projeto, LuzAuto.de(projeto, midia?.uri ?: video), midia).android()))
+                }
+                if (imagem != null) Image(
+                    imagem, contentDescription = null, contentScale = if (cortar) ContentScale.Crop else ContentScale.Fit,
+                    colorFilter = cor, modifier = Modifier.fillMaxSize(),
+                ) else Box(Modifier.fillMaxSize().background(FundoExemplo))
             }
             camada?.let {
                 Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
@@ -844,7 +852,8 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
-            ToquePrevia(
+            if (desistiu) SemPrevia { tentativas = 0; desistiu = false; vezDoTocador++ }
+            else ToquePrevia(
                 tocando = tocar,
                 arrastando = arrastando,
                 posicao = posSaida,
@@ -855,7 +864,10 @@ fun PreviaAoVivo(projeto: Projeto, video: String) {
             )
         }
     }
-    BarraPrevia(
+    // sem prévia não há o que tocar: no lugar da barra vai a frase, numa largura em que ela cabe inteira
+    if (desistiu) Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+        Text(tr("Não consegui mostrar a prévia"), color = LocalPaleta.current.texto, fontSize = 14.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
+    } else BarraPrevia(
         tocando = tocar,
         mudo = mudo,
         posicao = posSaida,

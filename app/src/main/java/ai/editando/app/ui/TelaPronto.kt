@@ -5,53 +5,46 @@ import ai.editando.app.tr
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.SurfaceTexture
 import android.media.MediaPlayer
 import android.net.Uri
 import android.view.Surface
 import android.view.TextureView
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,25 +52,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.text.style.TextAlign
+
+private val TINTA = Color(0xFF1F2123)
 
 /** Redes para postar direto. O TikTok tem dois nomes de pacote, conforme a região. */
 private enum class Rede(val nome: String, val pacotes: List<String>) {
@@ -107,18 +98,9 @@ private fun postar(ctx: Context, rede: Rede, uri: String) {
     }
 }
 
-/** O ícone do próprio aplicativo instalado no celular da pessoa. */
-private fun iconeInstalado(ctx: Context, pacote: String): ImageBitmap? = try {
-    val d = ctx.packageManager.getApplicationIcon(pacote)
-    val b = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
-    d.setBounds(0, 0, 144, 144)
-    d.draw(Canvas(b))
-    b.asImageBitmap()
-} catch (_: Exception) { null }
-
 /**
- * Tela de vídeo pronto: o vídeo toca inteiro, no meio, e embaixo ficam os botões para postar (com a tela deitada, ao lado).
- * Tocar no vídeo esconde os botões, para assistir sem nada na frente.
+ * Tela de vídeo pronto: o vídeo toca inteiro em cima e embaixo, no painel lilás, ficam os botões para postar (com a tela
+ * deitada, ao lado). Tocar no vídeo esconde os botões, para assistir sem nada na frente.
  */
 @Composable
 fun TelaPronto(
@@ -128,45 +110,41 @@ fun TelaPronto(
     aoOutro: () -> Unit,
     aoFechar: () -> Unit,
 ) {
-    // Em alguns celulares e tablets a janela do aviso não sabe onde ficam os botões do Android e o último botão
-    // ficava cortado: mede aqui fora também e usa a maior medida.
-    val dens = LocalDensity.current
-    val embaixoFora = WindowInsets.navigationBars.getBottom(dens)
-    val emCimaFora = WindowInsets.statusBars.getTop(dens)
-    Dialog(onDismissRequest = aoFechar, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false)) {
-        val janela = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { janela?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
-        val embaixo = with(dens) { maxOf(embaixoFora, WindowInsets.navigationBars.getBottom(dens)).toDp() }
-        val emCima = with(dens) { maxOf(emCimaFora, WindowInsets.statusBars.getTop(dens)).toDp() }
-        var limpo by remember { mutableStateOf(false) }
-        var mudo by remember { mutableStateOf(false) }
-        BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF0B0A0F))) {
-            FundoSuave(video.uri)
-            val alto = maxHeight
-            if (maxWidth > maxHeight && maxWidth >= 560.dp) {
-                // deitado: o vídeo inteiro de um lado e os botões do outro, sem um tampar o outro
-                Row(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(1f).fillMaxHeight().padding(top = emCima + 24.dp, bottom = embaixo + 24.dp, start = 24.dp, end = 12.dp), contentAlignment = Alignment.Center) {
-                        VideoInteiro(video, mudo, 20.dp)
+    TelaPorCima {
+        ComPaleta(PaletaEdicao) {
+            BarrasClaras()
+            BackHandler(onBack = aoFechar)
+            var limpo by remember { mutableStateOf(false) }
+            var mudo by remember { mutableStateOf(false) }
+            BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF17181A))) {
+                FundoSuave(video.uri)
+                val alto = maxHeight
+                if (maxWidth > maxHeight && maxWidth >= 560.dp) {
+                    // deitado: o vídeo inteiro de um lado e os botões do outro, sem um tampar o outro
+                    Row(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                            Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp), contentAlignment = Alignment.Center) {
+                                VideoInteiro(video, mudo, 16.dp)
+                            }
+                            BotoesDeCima(mudo, aoFechar) { mudo = !mudo }
+                        }
+                        Painel(video, naGaleria, aoArrumarLegenda, aoOutro, Modifier.width(360.dp).fillMaxHeight())
                     }
-                    Box(Modifier.width(380.dp).fillMaxHeight().padding(top = emCima + 48.dp), contentAlignment = Alignment.Center) {
-                        Botoes(video, naGaleria, aoArrumarLegenda, aoOutro, apertado = alto < 480.dp, Modifier.padding(start = 12.dp, end = 24.dp, bottom = embaixo + 16.dp))
-                    }
+                } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // fechar e som têm a própria linha: não tampam o vídeo
+                    if (!limpo) BotoesDeCima(mudo, aoFechar) { mudo = !mudo }
+                    Box(
+                        Modifier.weight(1f).fillMaxWidth()
+                            .then(if (limpo) Modifier else Modifier.padding(start = 28.dp, end = 28.dp, bottom = 8.dp))
+                            .pointerInput(Unit) { detectTapGestures { limpo = !limpo } },
+                        contentAlignment = Alignment.Center,
+                    ) { VideoInteiro(video, mudo, if (limpo) 0.dp else 12.dp) }
+                    if (!limpo) Painel(
+                        video, naGaleria, aoArrumarLegenda, aoOutro,
+                        // em tela baixa o painel rola, para o vídeo não sumir
+                        Modifier.fillMaxWidth().heightIn(max = alto * 0.62f).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
+                    )
                 }
-                BarraDeCima(mudo, emCima, aoFechar) { mudo = !mudo }
-            } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                // em pé: em cima o vídeo inteiro, no meio, no tamanho certo; embaixo os botões, sem tampar o vídeo
-                if (!limpo) BarraDeCima(mudo, emCima, aoFechar) { mudo = !mudo }
-                Box(
-                    Modifier.weight(1f).fillMaxWidth()
-                        .padding(horizontal = if (limpo) 0.dp else 28.dp, vertical = if (limpo) 0.dp else 6.dp)
-                        .pointerInput(Unit) { detectTapGestures { limpo = !limpo } },
-                    contentAlignment = Alignment.Center,
-                ) { VideoInteiro(video, mudo, if (limpo) 0.dp else 20.dp) }
-                if (!limpo) Botoes(
-                    video, naGaleria, aoArrumarLegenda, aoOutro, apertado = alto < 720.dp,
-                    Modifier.padding(start = 20.dp, end = 20.dp, top = if (alto < 720.dp) 8.dp else 16.dp, bottom = embaixo + 16.dp),
-                )
             }
         }
     }
@@ -219,75 +197,56 @@ private fun FundoSuave(uri: String) {
     }
 }
 
+/** Fechar e som. */
 @Composable
-private fun BarraDeCima(mudo: Boolean, emCima: androidx.compose.ui.unit.Dp, aoFechar: () -> Unit, aoMudo: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0x99000000), Color.Transparent)))
-            .padding(start = 8.dp, end = 8.dp, top = emCima + 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = aoFechar) { Icon(Icons.Outlined.Close, tr("Fechar"), tint = Color.White) }
+private fun BotoesDeCima(mudo: Boolean, aoFechar: () -> Unit, aoMudo: () -> Unit) {
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        val bola = Modifier.size(48.dp).clip(CircleShape).background(Color(0xCC1F2123))
+        IconButton(onClick = aoFechar, modifier = bola) { Icon(Icons.Outlined.Close, tr("Fechar"), tint = Color.White) }
         Spacer(Modifier.weight(1f))
-        IconButton(onClick = aoMudo) {
+        IconButton(onClick = aoMudo, modifier = bola) {
             Icon(if (mudo) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp, if (mudo) tr("Ligar o som") else tr("Tirar o som"), tint = Color.White)
         }
     }
 }
 
-/** O aviso de pronto e os botões. No tablet não passa da largura de um celular; em tela baixa, rola em vez de cortar. */
+/** O aviso de pronto e os botões. Rola quando não cabe (letra grande, tela baixa). */
 @Composable
-private fun Botoes(video: VideoSalvo, naGaleria: Boolean, aoArrumarLegenda: (() -> Unit)?, aoOutro: () -> Unit, apertado: Boolean, modifier: Modifier) {
-    val p = LocalPaleta.current
+private fun Painel(video: VideoSalvo, naGaleria: Boolean, aoArrumarLegenda: (() -> Unit)?, aoOutro: () -> Unit, modifier: Modifier) {
     val ctx = LocalContext.current
-    Column(Modifier.verticalScroll(rememberScrollState()).then(modifier).widthIn(max = 440.dp).fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.CheckCircle, null, tint = p.destaque, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(10.dp))
-            Text(tr("Vídeo pronto"), color = Color.White, fontSize = if (apertado) 21.sp else 24.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.ExtraBold)
-        }
-        Text(
-            if (naGaleria) tr("Já está salvo na sua galeria.") else tr("Já está salvo no Histórico do app."),
-            color = Color(0xCCFFFFFF), fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp),
-        )
-        Row(Modifier.fillMaxWidth().padding(top = if (apertado) 12.dp else 18.dp)) {
-            Rede.entries.forEach { r ->
-                val icone = remember(r) { r.instalado(ctx)?.let { iconeInstalado(ctx, it) } }
-                BotaoRede(r.nome, icone, Modifier.weight(1f)) { postar(ctx, r, video.uri) }
+    Box(modifier.background(LilasMarca), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp).widthIn(max = 440.dp).fillMaxWidth(),
+        ) {
+            Text(tr("Tá pronto."), color = TINTA, fontSize = 34.sp, lineHeight = 36.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.ExtraBold)
+            Text(
+                if (naGaleria) tr("Já está salvo na sua galeria.") else tr("Já está salvo em Meus vídeos, no app."),
+                color = TINTA, fontSize = 15.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 2.dp, bottom = 14.dp),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BotaoEdicao(tr("Postar no TikTok"), TINTA, Color.White, null, Modifier.weight(1f).heightIn(min = 56.dp)) { postar(ctx, Rede.TikTok, video.uri) }
+                BotaoEdicao(tr("No Instagram"), TINTA, Color.White, null, Modifier.weight(1f).heightIn(min = 56.dp)) { postar(ctx, Rede.Instagram, video.uri) }
             }
-            BotaoRede(tr("Mais"), null, Modifier.weight(1f)) { compartilharVideo(ctx, video.uri) }
-        }
-        Spacer(Modifier.height(if (apertado) 12.dp else 18.dp))
-        Button(
-            onClick = aoOutro,
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = p.destaque, contentColor = p.sobreDestaque),
-            modifier = Modifier.fillMaxWidth().height(if (apertado) 46.dp else 50.dp),
-        ) { Text(tr("Fazer outro vídeo"), fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BotaoVidro(tr("Abrir na galeria"), Modifier.weight(1f)) { assistirVideo(ctx, video.uri) }
-            if (aoArrumarLegenda != null) BotaoVidro(tr("Arrumar a legenda"), Modifier.weight(1f), aoArrumarLegenda)
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BotaoEdicao(tr("No WhatsApp"), Color.Transparent, TINTA, TINTA, Modifier.weight(1f).heightIn(min = 48.dp)) { postar(ctx, Rede.WhatsApp, video.uri) }
+                BotaoEdicao(tr("Outros apps"), Color.Transparent, TINTA, TINTA, Modifier.weight(1f).heightIn(min = 48.dp)) { compartilharVideo(ctx, video.uri) }
+            }
+            // dois por linha e o terceiro embaixo: com três colunas os nomes quebravam
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Atalho(tr("Fazer outro vídeo"), Modifier.weight(1f), aoOutro)
+                Atalho(tr("Abrir na galeria"), Modifier.weight(1f)) { assistirVideo(ctx, video.uri) }
+            }
+            if (aoArrumarLegenda != null) Atalho(tr("Arrumar a legenda"), Modifier.fillMaxWidth(), aoArrumarLegenda)
         }
     }
 }
 
 @Composable
-private fun BotaoRede(nome: String, icone: ImageBitmap?, modifier: Modifier, aoClicar: () -> Unit) {
-    Column(modifier.toque { aoClicar() }, horizontalAlignment = Alignment.CenterHorizontally) {
-        if (icone != null) Image(icone, null, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)))
-        else Box(Modifier.size(52.dp).clip(CircleShape).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
-            Icon(if (nome == tr("Mais")) Icons.Outlined.Share else Icons.Outlined.Movie, null, tint = Color.White, modifier = Modifier.size(24.dp))
-        }
-        Text(nome, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(top = 7.dp))
+private fun Atalho(texto: String, modifier: Modifier, aoClicar: () -> Unit) {
+    Box(modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = aoClicar), contentAlignment = Alignment.Center) {
+        Text(texto, color = TINTA, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, textDecoration = TextDecoration.Underline)
     }
-}
-
-@Composable
-private fun BotaoVidro(texto: String, modifier: Modifier, aoClicar: () -> Unit) {
-    Text(
-        texto, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
-        modifier = modifier.clip(RoundedCornerShape(14.dp)).background(Color(0x26FFFFFF)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(14.dp))
-            .toque { aoClicar() }.padding(vertical = 13.dp, horizontal = 6.dp),
-    )
 }
 
 /** Toca o vídeo sem parar, ocupando toda a caixa em que está. */

@@ -24,8 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -334,7 +332,7 @@ fun GradeLugares(lugares: List<Pair<String, String>>, selecionado: String, propo
                             .clip(RoundedCornerShape(6.dp))
                             .background(if (sel) p.roxo else Color.White.copy(alpha = 0.28f)),
                         contentAlignment = Alignment.Center,
-                    ) { if (sel) Text("@", color = Color.White, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold) }
+                    ) { if (sel) Text("@", color = p.sobreRoxo, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold) }
                 }
             }
         }
@@ -390,13 +388,8 @@ fun LinhaAjuste(titulo: String, valor: Float, faixa: ClosedFloatingPointRange<Fl
             }
             Text((if (valor.roundToInt() > 0 && faixa.start < 0) "+" else "") + valor.roundToInt(), color = p.textoSuave, fontSize = 14.sp)
         }
-        Slider(
-            value = valor,
-            // perto do zero gruda no zero
-            onValueChange = { aoMudar(if (faixa.start < 0 && it > -4f && it < 4f) 0f else it) },
-            valueRange = faixa,
-            colors = SliderDefaults.colors(thumbColor = p.roxo, activeTrackColor = p.roxo, inactiveTrackColor = p.borda),
-        )
+        // perto do zero gruda no zero
+        BarraAjuste(valor, { aoMudar(if (faixa.start < 0 && it > -4f && it < 4f) 0f else it) }, faixa)
     }
 }
 
@@ -409,12 +402,7 @@ fun LinhaTempo(titulo: String, valor: Float, faixa: ClosedFloatingPointRange<Flo
             Text(titulo, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             Text("%d:%02d".format(valor.toInt() / 60, valor.toInt() % 60), color = p.textoSuave, fontSize = 14.sp)
         }
-        Slider(
-            value = valor.coerceIn(faixa.start, faixa.endInclusive),
-            onValueChange = { aoMudar(it.roundToInt().toFloat().coerceIn(faixa.start, faixa.endInclusive)) },
-            valueRange = faixa,
-            colors = SliderDefaults.colors(thumbColor = p.roxo, activeTrackColor = p.roxo, inactiveTrackColor = p.borda),
-        )
+        BarraAjuste(valor.coerceIn(faixa.start, faixa.endInclusive), { aoMudar(it.roundToInt().toFloat().coerceIn(faixa.start, faixa.endInclusive)) }, faixa)
     }
 }
 

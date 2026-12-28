@@ -19,7 +19,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +43,10 @@ import ai.editando.app.R
 
 const val WHATSAPP_SUPORTE = "https://wa.me/5561993985303"
 const val EMAIL_SUPORTE = "mailto:editando.ai.00@gmail.com"
+const val LINK_PRIVACIDADE = "https://davileo005-svg.github.io/editando-ai/privacidade.html"
+const val LINK_TERMOS = "https://davileo005-svg.github.io/editando-ai/termos.html"
+/** Idade mínima para usar o app (a mesma da política de privacidade). */
+const val IDADE_MINIMA = 13
 
 /** A logo do app (a mesma do ícone na tela do celular). */
 @Composable
@@ -58,23 +71,10 @@ fun Cartao(
         .fillMaxWidth()
         .clip(RoundedCornerShape(20.dp))
         .background(p.superficie)
-    // no claro uma borda fina separa o cartão do fundo; no escuro a cor já separa
-    if (!p.escuro) m = m.border(1.dp, p.borda, RoundedCornerShape(20.dp))
+    // no escuro uma borda fina separa o cartão do fundo; no claro a cor já separa
+    if (p.escuro) m = m.border(1.dp, p.borda, RoundedCornerShape(20.dp))
     if (aoClicar != null) m = m.clickable { aoClicar() }
     Column(m.padding(16.dp), content = conteudo)
-}
-
-@Composable
-fun TituloSecao(texto: String) {
-    val p = LocalPaleta.current
-    Text(
-        texto.uppercase(),
-        color = p.textoSuave,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.8.sp,
-        modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 8.dp),
-    )
 }
 
 /** Escolha entre poucas opções (ex.: Automático / Claro / Escuro). */
@@ -153,7 +153,7 @@ fun LinhaSwitch(
             onCheckedChange = aoMudar,
             colors = androidx.compose.material3.SwitchDefaults.colors(
                 checkedTrackColor = p.roxo,
-                checkedThumbColor = Color.White,
+                checkedThumbColor = p.sobreRoxo,
                 uncheckedTrackColor = p.borda,
                 uncheckedThumbColor = p.bordaCampo,
                 uncheckedBorderColor = p.bordaCampo,
@@ -186,7 +186,7 @@ fun LinhaSegmentos(
             corFundo = p.fundo,
             corSelecionada = p.roxo,
             corTexto = p.textoSuave,
-            corTextoSelecionado = Color.White,
+            corTextoSelecionado = p.sobreRoxo,
             modifier = Modifier.fillMaxWidth(),
         )
         Explicacao(explicacoes[selecionada])
@@ -219,16 +219,62 @@ fun LinhaSlider(
             Text(titulo, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             Text("${valor.toInt()}$sufixo", color = p.textoSuave, fontSize = 14.sp)
         }
-        androidx.compose.material3.Slider(
-            value = valor,
-            onValueChange = aoMudar,
-            valueRange = faixa,
-            colors = androidx.compose.material3.SliderDefaults.colors(
-                thumbColor = p.roxo,
-                activeTrackColor = p.roxo,
-                inactiveTrackColor = p.borda,
-            ),
-        )
+        BarraAjuste(valor, aoMudar, faixa)
+    }
+}
+
+/** O controle de arrastar do app: linha fina e bolinha, igual à linha do tempo da prévia. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BarraAjuste(
+    valor: Float,
+    aoMudar: (Float) -> Unit,
+    faixa: ClosedFloatingPointRange<Float>,
+    modifier: Modifier = Modifier,
+    passos: Int = 0,
+    aoSoltar: (() -> Unit)? = null,
+) {
+    Slider(
+        value = valor, onValueChange = aoMudar, modifier = modifier, valueRange = faixa, steps = passos, onValueChangeFinished = aoSoltar,
+        thumb = { Bolinha() },
+        track = { Trilho(0f, parte(it.value, it.valueRange)) },
+    )
+}
+
+/** O mesmo controle com duas bolinhas, para escolher um pedaço. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BarraFaixa(
+    valor: ClosedFloatingPointRange<Float>,
+    aoMudar: (ClosedFloatingPointRange<Float>) -> Unit,
+    faixa: ClosedFloatingPointRange<Float>,
+    aoSoltar: () -> Unit,
+) {
+    RangeSlider(
+        value = valor, onValueChange = aoMudar, valueRange = faixa, onValueChangeFinished = aoSoltar,
+        startThumb = { Bolinha() },
+        endThumb = { Bolinha() },
+        track = { Trilho(parte(it.activeRangeStart, it.valueRange), parte(it.activeRangeEnd, it.valueRange)) },
+    )
+}
+
+private fun parte(v: Float, faixa: ClosedFloatingPointRange<Float>): Float =
+    ((v - faixa.start) / (faixa.endInclusive - faixa.start).coerceAtLeast(0.0001f)).coerceIn(0f, 1f)
+
+@Composable
+private fun Bolinha() {
+    val p = LocalPaleta.current
+    Box(Modifier.size(16.dp).clip(CircleShape).background(if (p.escuro) Color.White else p.roxo))
+}
+
+/** A linha: apagada inteira, lilás entre [de] e [ate] (de 0 a 1). */
+@Composable
+private fun Trilho(de: Float, ate: Float) {
+    val p = LocalPaleta.current
+    Canvas(Modifier.fillMaxWidth().height(4.dp)) {
+        val canto = CornerRadius(size.height)
+        drawRoundRect(p.borda, cornerRadius = canto)
+        drawRoundRect(p.roxo, Offset(size.width * de, 0f), Size(size.width * (ate - de), size.height), canto)
     }
 }
 
@@ -262,7 +308,7 @@ private fun PilulasSo(
             val ativo = valor == selecionada
             Text(
                 rotulo,
-                color = if (ativo) Color.White else p.texto,
+                color = if (ativo) p.sobreRoxo else p.texto,
                 fontSize = 14.sp,
                 fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Medium,
                 modifier = Modifier

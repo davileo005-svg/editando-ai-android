@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -90,12 +88,6 @@ internal fun LinhaSegundos(titulo: String, valor: Float, faixa: ClosedFloatingPo
             Text(titulo, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             Text(seg(valor), color = p.textoSuave, fontSize = 14.sp)
         }
-        Slider(
-            value = valor.coerceIn(faixa.start, faixa.endInclusive),
-            onValueChange = { aoMudar((it * 2).roundToInt() / 2f) },
-            valueRange = faixa,
-            steps = passos.coerceAtLeast(0),
-            colors = SliderDefaults.colors(thumbColor = p.roxo, activeTrackColor = p.roxo, inactiveTrackColor = p.borda),
-        )
+        BarraAjuste(valor.coerceIn(faixa.start, faixa.endInclusive), { aoMudar((it * 2).roundToInt() / 2f) }, faixa, passos = passos.coerceAtLeast(0))
     }
 }

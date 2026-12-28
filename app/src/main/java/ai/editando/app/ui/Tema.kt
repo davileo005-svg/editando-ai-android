@@ -1,5 +1,7 @@
 package ai.editando.app.ui
 
+import androidx.compose.ui.text.font.DeviceFontFamilyName
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -13,12 +15,10 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.font.FontStyle
 import android.content.Context
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import ai.editando.app.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
@@ -26,8 +26,8 @@ import java.net.URL
 import java.io.File
 
 /**
- * Visual 2.0 do Editando.ai: fundo quase preto, roxo da logo como cor principal
- * e um verde-limão só para destaques (palavra ativa da legenda, metas, selos).
+ * Visual novo do Editando.ai: branco ou cinza-escuro, com o lilás como destaque.
+ * O verde-limão fica só dentro do logo.
  * Os nomes dos campos continuam os mesmos para todas as telas antigas herdarem o visual novo.
  */
 data class Paleta(
@@ -39,6 +39,8 @@ data class Paleta(
     val texto: Color,
     val textoSuave: Color,
     val roxo: Color,
+    /** Texto e ícones que vão em cima do lilás (branco não dá para ler). */
+    val sobreRoxo: Color,
     val roxoTexto: Color,
     val roxoClaro: Color,
     val verde: Color,
@@ -47,56 +49,65 @@ data class Paleta(
     val erroTexto: Color,
     /** Superfície um pouco mais alta (cartões dentro de cartões, campos). */
     val superficie2: Color,
-    /** Verde-limão de destaque e o texto que vai em cima dele. */
+    /** Cor de destaque e o texto que vai em cima dela. */
     val destaque: Color,
     val sobreDestaque: Color,
 )
 
+/** O lilás da marca e o texto escuro que vai em cima dele (iguais no claro e no escuro). */
+val LilasMarca = Color(0xFFAD92FF)
+private val TintaMarca = Color(0xFF1F2123)
+
 val PaletaClara = Paleta(
     escuro = false,
-    fundo = Color(0xFFF6F5F2),
-    superficie = Color(0xFFFFFFFF),
-    borda = Color(0xFFE8E6EC),
-    bordaCampo = Color(0xFF9B97A8),
-    texto = Color(0xFF121117),
-    textoSuave = Color(0xFF66636F),
-    roxo = Color(0xFF6D4AFF),
-    roxoTexto = Color(0xFF5232E6),
-    roxoClaro = Color(0xFFEFEBFF),
+    fundo = Color(0xFFFFFFFF),
+    superficie = Color(0xFFE6E8EB),
+    borda = Color(0xFFDADDE1),
+    bordaCampo = Color(0xFF8D939B),
+    texto = Color(0xFF1F2123),
+    textoSuave = Color(0xFF5B6067),
+    roxo = LilasMarca,
+    sobreRoxo = TintaMarca,
+    roxoTexto = Color(0xFF1F2123),
+    roxoClaro = Color(0xFFEFEAFF),
     verde = Color(0xFF0E6B33),
     verdeFundo = Color(0xFFE4F6EA),
     erroFundo = Color(0xFFFDECEC),
     erroTexto = Color(0xFFB3262B),
-    superficie2 = Color(0xFFF1F0EC),
-    destaque = Color(0xFFC6F135),
-    sobreDestaque = Color(0xFF121117),
+    superficie2 = Color(0xFFDADDE1),
+    destaque = LilasMarca,
+    sobreDestaque = TintaMarca,
 )
 
 val PaletaEscura = Paleta(
     escuro = true,
-    fundo = Color(0xFF0B0A0F),
-    superficie = Color(0xFF15141B),
-    borda = Color(0xFF25232E),
-    bordaCampo = Color(0xFF4B4858),
-    texto = Color(0xFFF4F2F8),
-    textoSuave = Color(0xFF9A96A8),
-    roxo = Color(0xFF7B5CFF),
-    roxoTexto = Color(0xFFB8A6FF),
-    roxoClaro = Color(0xFF1E1933),
+    fundo = Color(0xFF17181A),
+    superficie = Color(0xFF1F2123),
+    borda = Color(0xFF2B2E32),
+    bordaCampo = Color(0xFF45494F),
+    texto = Color(0xFFF2F3F5),
+    textoSuave = Color(0xFF9AA0A8),
+    roxo = LilasMarca,
+    sobreRoxo = TintaMarca,
+    roxoTexto = LilasMarca,
+    roxoClaro = Color(0xFF2A2638),
     verde = Color(0xFF86EFAC),
     verdeFundo = Color(0xFF16301F),
     erroFundo = Color(0xFF34191E),
-    erroTexto = Color(0xFFFCA5A5),
-    superficie2 = Color(0xFF1D1C25),
-    destaque = Color(0xFFD4FF3A),
-    sobreDestaque = Color(0xFF0B0A0F),
+    erroTexto = Color(0xFFFF8A84),
+    superficie2 = Color(0xFF2B2E32),
+    destaque = LilasMarca,
+    sobreDestaque = TintaMarca,
+)
+
+/** Telas de edição e de exportação: sempre no cinza #2B2D30, para o vídeo aparecer. */
+val PaletaEdicao = PaletaEscura.copy(
+    fundo = Color(0xFF2B2D30), superficie = Color(0xFF383B40), superficie2 = Color(0xFF45494F),
+    borda = Color(0xFF54585E), bordaCampo = Color(0xFF8D939B), textoSuave = Color(0xFFC9CDD2),
 )
 
 /** Cores fixas da marca (abertura, login e boas-vindas são sempre escuros). */
-val PretoMarca = Color(0xFF0B0A0F)
-val RoxoMarca1 = Color(0xFF7B5CFF)
-val RoxoMarca2 = Color(0xFF4B2FD6)
-val LimaoMarca = Color(0xFFD4FF3A)
+val PretoMarca = Color(0xFF17181A)
 
 /** Cor de cada estilo (igual ao app de PC). */
 object CorEstilo {
@@ -108,69 +119,63 @@ object CorEstilo {
 }
 
 /**
- * Fontes do visual novo (todas com licença OFL, gratuitas para uso comercial):
- * Bricolage Grotesque (títulos), Manrope (resto) e Instrument Serif itálico
- * (o "toque de revista" das frases, igual às legendas que estão em alta).
- *
- * Na primeira abertura o app baixa os .ttf (uns 700 KB, uma vez só) e guarda no aparelho.
- * Enquanto não baixou, usa a fonte padrão do Android; quando termina, as telas trocam sozinhas.
+ * A letra do app é a Archivo (licença OFL, gratuita para uso comercial), num arquivo variável
+ * que vai dentro do app: muda o peso e a largura sem precisar de vários arquivos.
+ * No Android 7 (API 24 e 25) a variação é ignorada (tudo sairia no mesmo peso e sem condensar):
+ * lá vale a letra do aparelho, que tem pesos de verdade, e a condensada dele nos títulos.
  */
-var FonteTitulo: FontFamily by mutableStateOf(FontFamily.Default)
-    private set
-var FonteTexto: FontFamily by mutableStateOf(FontFamily.Default)
-    private set
-var FonteSerifa: FontFamily by mutableStateOf(FontFamily.Serif)
-    private set
+@OptIn(ExperimentalTextApi::class)
+private fun archivo(largura: Float) = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) doAparelho(largura) else FontFamily(
+    listOf(400, 500, 550, 600, 650, 700, 750, 800, 900).map { peso ->
+        Font(
+            R.font.archivo,
+            weight = FontWeight(peso),
+            variationSettings = FontVariation.Settings(FontVariation.weight(peso), FontVariation.width(largura)),
+        )
+    },
+)
 
+private fun doAparelho(largura: Float): FontFamily = if (largura >= 90f) FontFamily.SansSerif else FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Bold).map { Font(DeviceFontFamilyName("sans-serif-condensed"), weight = it) },
+)
+
+/** Título grande (condensada). */
+val FonteTitulo: FontFamily = archivo(72f)
+/** Título de seção. */
+val FonteSecao: FontFamily = archivo(85f)
+/** Título das telas de entrada. */
+val FonteEntrada: FontFamily = archivo(94f)
+/** Números grandes da entrada (relógio e idade). */
+val FonteNumero: FontFamily = archivo(90f)
+/** Todo o resto. */
+val FonteTexto: FontFamily = archivo(100f)
+
+/**
+ * Fontes das legendas do vídeo: são desenhadas por cima do vídeo (prévia e exportação),
+ * não são usadas nas telas. Na primeira abertura o app baixa os .ttf (uma vez só) e guarda no aparelho.
+ */
 object Fontes {
     private const val CDN = "https://cdn.jsdelivr.net/npm/@expo-google-fonts"
 
     /** nome no aparelho -> caminho no pacote (versões fixas, nunca mudam). */
     private val ARQUIVOS = mapOf(
-        "bricolage_700" to "bricolage-grotesque@0.4.2/700Bold/BricolageGrotesque_700Bold.ttf",
         "bricolage_800" to "bricolage-grotesque@0.4.2/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf",
-        "manrope_400" to "manrope@0.4.3/400Regular/Manrope_400Regular.ttf",
-        "manrope_500" to "manrope@0.4.3/500Medium/Manrope_500Medium.ttf",
-        "manrope_600" to "manrope@0.4.3/600SemiBold/Manrope_600SemiBold.ttf",
-        "manrope_700" to "manrope@0.4.3/700Bold/Manrope_700Bold.ttf",
-        "manrope_800" to "manrope@0.4.3/800ExtraBold/Manrope_800ExtraBold.ttf",
         "instrument_italic" to "instrument-serif@0.4.1/400Regular_Italic/InstrumentSerif_400Regular_Italic.ttf",
     )
 
     private fun pasta(ctx: Context) = File(ctx.filesDir, "fontes_v2").apply { mkdirs() }
 
-    /** Usa as fontes que já estão no aparelho (rápido, chamado ao abrir o app). */
-    @OptIn(ExperimentalTextApi::class)
+    /** Diz aos desenhos do vídeo onde as fontes ficam guardadas (chamado ao abrir o app). */
     fun carregar(ctx: Context) {
         val dir = pasta(ctx)
         TiposMotion.pasta = dir
         FontesLegenda.pasta = dir
-        fun fonte(nome: String, peso: FontWeight, estilo: FontStyle = FontStyle.Normal): Font? {
-            val f = File(dir, "$nome.ttf")
-            if (!f.exists() || f.length() < 1000L) return null
-            return try { Font(f, weight = peso, style = estilo) } catch (_: Exception) { null }
-        }
-        val titulo = listOfNotNull(
-            fonte("bricolage_700", FontWeight.Bold),
-            fonte("bricolage_800", FontWeight.ExtraBold),
-        )
-        if (titulo.isNotEmpty()) FonteTitulo = FontFamily(titulo)
-        val texto = listOfNotNull(
-            fonte("manrope_400", FontWeight.Normal),
-            fonte("manrope_500", FontWeight.Medium),
-            fonte("manrope_600", FontWeight.SemiBold),
-            fonte("manrope_700", FontWeight.Bold),
-            fonte("manrope_800", FontWeight.ExtraBold),
-        )
-        if (texto.isNotEmpty()) FonteTexto = FontFamily(texto)
-        fonte("instrument_italic", FontWeight.Normal, FontStyle.Italic)?.let { FonteSerifa = FontFamily(it) }
     }
 
-    /** Baixa as fontes que faltam (em segundo plano) e já aplica. Sem internet, tenta na próxima vez. */
+    /** Baixa as fontes que faltam (em segundo plano). Sem internet, tenta na próxima vez. */
     suspend fun baixar(ctx: Context) {
-        val baixou = withContext(Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             val dir = pasta(ctx)
-            var algum = false
             for ((nome, caminho) in ARQUIVOS) {
                 val f = File(dir, "$nome.ttf")
                 if (f.exists() && f.length() >= 1000L) continue
@@ -181,15 +186,13 @@ object Fontes {
                     if (con.responseCode == 200) {
                         val tmp = File(dir, "$nome.tmp")
                         con.inputStream.use { entrada -> tmp.outputStream().use { entrada.copyTo(it) } }
-                        if (tmp.length() >= 1000L && tmp.renameTo(f)) algum = true else tmp.delete()
+                        if (tmp.length() < 1000L || !tmp.renameTo(f)) tmp.delete()
                     }
                     con.disconnect()
                 } catch (_: Exception) {
                 }
             }
-            algum
         }
-        if (baixou) carregar(ctx)
     }
 }
 
@@ -203,7 +206,7 @@ private fun tipografia(): Typography {
         displaySmall = base.displaySmall.d(),
         headlineLarge = base.headlineLarge.d(),
         headlineMedium = base.headlineMedium.d(),
-        headlineSmall = base.headlineSmall.d(),
+        headlineSmall = base.headlineSmall.copy(fontFamily = FonteSecao),
         titleLarge = base.titleLarge.t(),
         titleMedium = base.titleMedium.t(),
         titleSmall = base.titleSmall.t(),
@@ -225,32 +228,30 @@ fun usarEscuro(modo: String): Boolean = when (modo) {
     else -> isSystemInDarkTheme()
 }
 
+/** Cores do Material 3 a partir da paleta: nada fica com o roxo ou o cinza padrão do Android. */
+private fun esquemaDe(p: Paleta) = (if (p.escuro) darkColorScheme() else lightColorScheme()).copy(
+    primary = p.roxo, onPrimary = p.sobreRoxo, primaryContainer = p.roxoClaro, onPrimaryContainer = p.texto,
+    secondary = p.roxo, onSecondary = p.sobreRoxo, secondaryContainer = p.roxoClaro, onSecondaryContainer = p.texto,
+    tertiary = p.roxo, onTertiary = p.sobreRoxo, tertiaryContainer = p.roxoClaro, onTertiaryContainer = p.texto,
+    background = p.fundo, onBackground = p.texto, surface = p.superficie, onSurface = p.texto,
+    surfaceVariant = p.roxoClaro, onSurfaceVariant = p.textoSuave, surfaceTint = p.superficie,
+    surfaceBright = p.superficie, surfaceDim = p.fundo,
+    surfaceContainerLowest = p.fundo, surfaceContainerLow = p.superficie, surfaceContainer = p.superficie,
+    surfaceContainerHigh = p.superficie2, surfaceContainerHighest = p.superficie2,
+    inverseSurface = p.texto, inverseOnSurface = p.fundo, inversePrimary = p.roxo,
+    error = p.erroTexto, onError = p.fundo, errorContainer = p.erroFundo, onErrorContainer = p.erroTexto,
+    outline = p.bordaCampo, outlineVariant = p.borda,
+)
+
 /** Aplica uma paleta (usado também para forçar o escuro no login e nas boas-vindas). */
 @Composable
 fun ComPaleta(p: Paleta, conteudo: @Composable () -> Unit) {
-    val esquema = if (p.escuro) {
-        darkColorScheme(
-            primary = p.roxo, onPrimary = Color.White, background = p.fundo,
-            surface = p.superficie, onBackground = p.texto, onSurface = p.texto,
-            surfaceVariant = p.roxoClaro, onSurfaceVariant = p.textoSuave, error = p.erroTexto,
-            surfaceContainer = p.superficie, surfaceContainerHigh = p.superficie2,
-            outline = p.bordaCampo, outlineVariant = p.borda,
-        )
-    } else {
-        lightColorScheme(
-            primary = p.roxo, onPrimary = Color.White, background = p.fundo,
-            surface = p.superficie, onBackground = p.texto, onSurface = p.texto,
-            surfaceVariant = p.roxoClaro, onSurfaceVariant = p.textoSuave, error = p.erroTexto,
-            surfaceContainer = p.superficie, surfaceContainerHigh = p.superficie2,
-            outline = p.bordaCampo, outlineVariant = p.borda,
-        )
-    }
     CompositionLocalProvider(LocalPaleta provides p) {
-        MaterialTheme(colorScheme = esquema, typography = tipografia(), content = conteudo)
+        MaterialTheme(colorScheme = esquemaDe(p), typography = tipografia(), content = conteudo)
     }
 }
 
 @Composable
 fun TemaEditando(modo: String, conteudo: @Composable () -> Unit) {
-    ComPaleta(if (usarEscuro(modo)) PaletaEscura else PaletaClara, conteudo)
+    ComPaleta(if (usarEscuro(modo)) PaletaEscura else PaletaClara) { RaizComCamadas(conteudo) }
 }

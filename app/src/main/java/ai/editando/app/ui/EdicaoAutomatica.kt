@@ -98,6 +98,8 @@ object EdicaoAutomatica {
             faixa != null -> tr("Estilo {0} e a música {1}", nome, faixa)
             else -> tr("Estilo {0}", nome)
         }
+        pr.edicoesProntas++
+        pr.mostrarResumo = true
     }
 
     /** Escolhe o tempo de cada foto e o melhor pedaço dos vídeos sem fala. [so] limita às mídias recém-chegadas. */

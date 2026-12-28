@@ -61,21 +61,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import ai.editando.app.ui.BarraAjuste
+import ai.editando.app.ui.LinhaDoTempo
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -106,6 +101,17 @@ import ai.editando.app.Preferencias
 import ai.editando.app.Saidas
 import ai.editando.app.tr
 import ai.editando.app.ui.AvisoEspaco
+import ai.editando.app.ui.BarraDeNomes
+import ai.editando.app.ui.BarrasClaras
+import ai.editando.app.ui.BotaoExportar
+import ai.editando.app.ui.BotaoLilas
+import ai.editando.app.ui.ComPaleta
+import ai.editando.app.ui.MoldeEdicao
+import ai.editando.app.ui.PaletaEdicao
+import ai.editando.app.ui.PaletaEscura
+import ai.editando.app.ui.TelaExportando
+import ai.editando.app.ui.TelaNaoExportou
+import ai.editando.app.ui.TelaPorCima
 import ai.editando.app.ui.FonteTitulo
 import ai.editando.app.ui.LocalPaleta
 import ai.editando.app.ui.TelaPronto
@@ -240,12 +246,16 @@ private data class Lugar(val grupo: Int, val cenas: List<Int>, val dur: Double, 
 private val CORES_TEXTO = listOf(0xFFFFFFFF, 0xFF111111, 0xFFFFE14D, 0xFFFF4D4D, 0xFFFF7AB6, 0xFF4DD07A, 0xFF4DB8FF, 0xFFB48CFF, 0xFFFF9A3C).map { it.toInt() }
 
 @Composable
-fun TelaUsarModelo(modelo: Modelo, prefs: Preferencias, aoOutro: () -> Unit, aoVoltar: () -> Unit) {
+fun TelaUsarModelo(
+    modelo: Modelo, prefs: Preferencias, aoOutro: () -> Unit, aoVoltar: () -> Unit,
+    /** Só a Vitrine usa: abre direto na montagem, com as fotos de exemplo no lugar das escolhidas. */
+    montando: Boolean = false,
+) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     val idioma = Idioma.atual
     val escopo = rememberCoroutineScope()
-    var etapa by remember { mutableStateOf("ver") }
+    var etapa by remember { mutableStateOf(if (montando) "montar" else "ver") }
     val lugares = remember(modelo) {
         modelo.grupos.map { g ->
             val cs = modelo.cenas.filter { g in it.grupos }
@@ -392,36 +402,23 @@ fun TelaUsarModelo(modelo: Modelo, prefs: Preferencias, aoOutro: () -> Unit, aoV
     val motorVer = remember(modelo, fontesProntas, idioma) { Motor(modelo, emptyMap(), idioma, 540, alturaMotor, CatalogoModelos::fonte) }
 
     if (etapa == "ver") {
-        Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding()) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                PreviaModelo(motorVer, relogio, tocando, arquivoSom, Modifier.clip(RoundedCornerShape(14.dp)).toque { tocando = !tocando }) { g, _, _ -> demo[g] }
+        MoldeEdicao(
+            "", aoVoltar,
+            rodape = {
+                val claro = Color(0xFFC9CDD2)
+                Text(modelo.nome.em(idioma), color = Color.White, fontSize = 28.sp, lineHeight = 31.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+                Text(tr("Você escolhe {0} e o app monta o vídeo.", quantasMidias(modelo)), color = Color.White, fontSize = 16.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 6.dp))
+                modelo.dica?.let { Text(it.em(idioma), color = claro, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 6.dp)) }
+                Text(
+                    tempoDoModelo(modelo) + ((som as? SomModelo.DoApp)?.let { " · ${it.faixa.nome} · ${it.faixa.artista}" } ?: ""),
+                    color = claro, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
+                )
+                BotaoLilas(tr("Usar modelo")) { if (escolhidas.size == lugares.size) { etapa = "montar" } else pedirMidias() }
+            },
+        ) {
+            Box(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+                PreviaModelo(motorVer, relogio, tocando, arquivoSom, Modifier.clip(RoundedCornerShape(6.dp)).toque { tocando = !tocando }) { g, _, _ -> demo[g] }
                 if (!tocando) Icon(Icons.Outlined.PlayArrow, tr("Tocar"), tint = Color.White, modifier = Modifier.size(56.dp).clip(CircleShape).background(Color(0x66000000)).padding(8.dp))
-                IconButton(onClick = aoVoltar, modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(CircleShape).background(Color(0x55000000))) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("Voltar"), tint = Color.White)
-                }
-            }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
-                Text(modelo.nome.em(idioma), color = Color.White, fontSize = 19.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Schedule, null, tint = Color(0xCCFFFFFF), modifier = Modifier.size(15.dp))
-                    Text(" " + segundosTexto(modelo.duracao), color = Color(0xCCFFFFFF), fontSize = 13.sp)
-                    Spacer(Modifier.width(14.dp))
-                    Icon(Icons.Outlined.Movie, null, tint = Color(0xCCFFFFFF), modifier = Modifier.size(15.dp))
-                    Text(" ${lugares.size}", color = Color(0xCCFFFFFF), fontSize = 13.sp)
-                    (som as? SomModelo.DoApp)?.let { s ->
-                        Spacer(Modifier.width(14.dp))
-                        Icon(Icons.Outlined.MusicNote, null, tint = Color(0xCCFFFFFF), modifier = Modifier.size(15.dp))
-                        Text(" ${s.faixa.nome} · ${s.faixa.artista}", color = Color(0xCCFFFFFF), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                modelo.dica?.let { Text(it.em(idioma), color = Color(0xB3FFFFFF), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = { if (escolhidas.size == lugares.size) { etapa = "montar" } else pedirMidias() },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = p.destaque, contentColor = p.sobreDestaque),
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) { Text(tr("Usar modelo"), fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             }
         }
         return
@@ -451,178 +448,176 @@ fun TelaUsarModelo(modelo: Modelo, prefs: Preferencias, aoOutro: () -> Unit, aoV
     }
     semEspaco?.let { f -> AvisoEspaco(f, aoContinuar = { semEspaco = null; exportar() }, aoFechar = { semEspaco = null }) }
 
-    // vídeo pronto: tela cheia, com o vídeo tocando e os botões para postar
-    val feito = exportador.resultado
-    if (exportador.estado == "pronto" && feito != null) {
-        TelaPronto(feito, aoOutro = aoOutro, aoFechar = { exportador.estado = "parado" })
-    }
+    // a montagem é sempre escura, para o vídeo aparecer
+    ComPaleta(PaletaEdicao) {
+        val p = LocalPaleta.current
+        BarrasClaras()
+        // vídeo pronto: tela cheia, com o vídeo tocando e os botões para postar
+        val feito = exportador.resultado
+        if (exportador.estado == "pronto" && feito != null) {
+            TelaPronto(feito, aoOutro = aoOutro, aoFechar = { exportador.estado = "parado" })
+        }
 
-    // imePadding: o teclado empurra a tela para cima e nunca cobre o campo do texto
-    Column(Modifier.fillMaxSize().background(p.fundo).statusBarsPadding().navigationBarsPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { texto = null; midiaSel = null; recortando = false; etapa = "ver"; tocando = true }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("Voltar"), tint = p.texto) }
-            Text(modelo.nome.em(idioma), color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Button(
-                onClick = {
+        // exportando ou deu erro: as mesmas telas cheias da exportação do editor
+        if (ocupado) TelaPorCima {
+            TelaExportando(
+                previas[lugares.first().grupo]?.quadros?.firstOrNull(),
+                when (exportador.estado) { "preparando" -> tr("Preparando suas mídias..."); "salvando" -> tr("Salvando na galeria..."); else -> tr("Exportando o vídeo") },
+                exportador.progresso, "", aoCancelar = { exportador.cancelar() }, aviso = tr("Deixe o app aberto até terminar."),
+            )
+        }
+        if (exportador.estado == "erro") TelaPorCima {
+            TelaNaoExportou(exportador.erro ?: "", aoTentar = { exportar() }, aoWhatsApp = null, aoEmail = null, aoFechar = { exportador.estado = "parado" })
+        }
+
+        // imePadding: o teclado empurra a tela para cima e nunca cobre o campo do texto
+        Column(Modifier.fillMaxSize().background(p.fundo).statusBarsPadding().navigationBarsPadding().imePadding()) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { texto = null; midiaSel = null; recortando = false; etapa = "ver"; tocando = true }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("Voltar"), tint = p.texto) }
+                Text(modelo.nome.em(idioma), color = p.texto, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 4.dp))
+                BotaoExportar(tr("Exportar"), escolhidas.size == lugares.size && !ocupado && !baixandoSom) {
                     // confere o espaço do celular antes de começar
                     val f = Saidas.faltaEspaco(ctx, modelo.duracao, if (baseSaida >= 1080) 12 else 7)
                     if (f != null) semEspaco = f else exportar()
-                },
-                enabled = escolhidas.size == lugares.size && !ocupado && !baixandoSom,
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = p.roxo, contentColor = Color.White),
-                modifier = Modifier.padding(end = 8.dp),
-            ) { Text(tr("Exportar"), fontWeight = FontWeight.SemiBold) }
-        }
-        // prévia: toque num texto para editar, arraste para mudar de lugar, dois dedos para o tamanho
-        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-            PreviaModelo(
-                motor, relogio, tocando && !ocupado, arquivoSom,
-                Modifier.clip(RoundedCornerShape(10.dp))
-                    .pointerInput(modelo.id) {
-                        detectTapGestures { o ->
-                            val m = motorAtual
-                            val x = o.x * m.w / size.width; val y = o.y * m.h / size.height
-                            val tx = m.textoEm(x, y)
-                            val ft = m.fotoEm(x, y)
-                            when {
-                                recortando -> {}
-                                tx != null -> escolherTexto(tx)
-                                texto != null || midiaSel != null -> { texto = null; midiaSel = null }
-                                ft != null && lugares.size > 1 && !tocando -> escolherMidia(ft, false)
-                                else -> tocando = !tocando
+                }
+            }
+            // prévia: toque num texto para editar, arraste para mudar de lugar, dois dedos para o tamanho
+            Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                PreviaModelo(
+                    motor, relogio, tocando && !ocupado, arquivoSom,
+                    Modifier.clip(RoundedCornerShape(6.dp))
+                        .pointerInput(modelo.id) {
+                            detectTapGestures { o ->
+                                val m = motorAtual
+                                val x = o.x * m.w / size.width; val y = o.y * m.h / size.height
+                                val tx = m.textoEm(x, y)
+                                val ft = m.fotoEm(x, y)
+                                when {
+                                    recortando -> {}
+                                    tx != null -> escolherTexto(tx)
+                                    texto != null || midiaSel != null -> { texto = null; midiaSel = null }
+                                    ft != null && lugares.size > 1 && !tocando -> escolherMidia(ft, false)
+                                    else -> tocando = !tocando
+                                }
                             }
                         }
-                    }
-                    .pointerInput(modelo.id + "mover") {
-                        detectTransformGestures { _, arrasto, zoom, _ ->
-                            val m = motorAtual
-                            val ch = texto; val g = midiaSel
-                            if (ch != null) {
-                                val it0 = m.itensDeTexto().firstOrNull { it.chave == ch } ?: return@detectTransformGestures
-                                val (bx, by) = m.posicao(it0.tx.pos)
-                                editar(ch) { e ->
-                                    e.copy(
-                                        x = ((e.x ?: bx) + arrasto.x / size.width).coerceIn(0.02f, 0.98f),
-                                        y = ((e.y ?: by) + arrasto.y / size.height).coerceIn(0.02f, 0.98f),
-                                        escala = (e.escala * zoom).coerceIn(0.4f, 3f),
+                        .pointerInput(modelo.id + "mover") {
+                            detectTransformGestures { _, arrasto, zoom, _ ->
+                                val m = motorAtual
+                                val ch = texto; val g = midiaSel
+                                if (ch != null) {
+                                    val it0 = m.itensDeTexto().firstOrNull { it.chave == ch } ?: return@detectTransformGestures
+                                    val (bx, by) = m.posicao(it0.tx.pos)
+                                    editar(ch) { e ->
+                                        e.copy(
+                                            x = ((e.x ?: bx) + arrasto.x / size.width).coerceIn(0.02f, 0.98f),
+                                            y = ((e.y ?: by) + arrasto.y / size.height).coerceIn(0.02f, 0.98f),
+                                            escala = (e.escala * zoom).coerceIn(0.4f, 3f),
+                                        )
+                                    }
+                                } else if (g != null && recortando) {
+                                    val cx = m.caixasFoto[g] ?: return@detectTransformGestures
+                                    val b = previas[g]?.quadros?.firstOrNull() ?: return@detectTransformGestures
+                                    val r = recortes[g] ?: Recorte()
+                                    val z = (r.zoom * zoom).coerceIn(1f, 5f)
+                                    val j = r.copy(zoom = z).janela(b.width.toFloat() / b.height, cx.width() / cx.height())
+                                    val lw = cx.width() * size.width / m.w; val lh = cx.height() * size.height / m.h
+                                    recortes[g] = Recorte(
+                                        z,
+                                        (j.centerX() - arrasto.x / lw * j.width()).coerceIn(j.width() / 2, 1 - j.width() / 2),
+                                        (j.centerY() - arrasto.y / lh * j.height()).coerceIn(j.height() / 2, 1 - j.height() / 2),
                                     )
                                 }
-                            } else if (g != null && recortando) {
-                                val cx = m.caixasFoto[g] ?: return@detectTransformGestures
-                                val b = previas[g]?.quadros?.firstOrNull() ?: return@detectTransformGestures
-                                val r = recortes[g] ?: Recorte()
-                                val z = (r.zoom * zoom).coerceIn(1f, 5f)
-                                val j = r.copy(zoom = z).janela(b.width.toFloat() / b.height, cx.width() / cx.height())
-                                val lw = cx.width() * size.width / m.w; val lh = cx.height() * size.height / m.h
-                                recortes[g] = Recorte(
-                                    z,
-                                    (j.centerX() - arrasto.x / lw * j.width()).coerceIn(j.width() / 2, 1 - j.width() / 2),
-                                    (j.centerY() - arrasto.y / lh * j.height()).coerceIn(j.height() / 2, 1 - j.height() / 2),
+                            }
+                        },
+                    selecionado = texto,
+                ) { g, i, tl -> previas[g]?.em(if (modelo.cenas[i].colagem) 0.0 else tl, modelo.cenas[i].vel) ?: if (montando) demo[g] else null }
+            }
+            // tempo
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { texto = null; recortando = false; tocando = !tocando }) {
+                    Icon(if (tocando) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, if (tocando) tr("Pausar") else tr("Tocar"), tint = p.texto)
+                }
+                val fimDoTempo = (modelo.duracao - 0.02).coerceAtLeast(0.01)
+                LinhaDoTempo(relogio.t, fimDoTempo, { tocando = false; relogio.t = it }, {}, Modifier.weight(1f))
+                Text(segundosTexto(modelo.duracao), color = p.textoSuave, fontSize = 12.sp)
+            }
+
+            // painel de baixo
+            Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 10.dp)) {
+                val ch = texto
+                val sel = midiaSel
+                when {
+                    aba == "texto" && ch != null -> PainelTexto(motor, ch, edicoes[ch], aoMudar = { f -> editar(ch, f) },
+                        aoApagar = { editar(ch) { it.copy(apagado = true) }; texto = null },
+                        aoRestaurar = { edicoes.remove(ch) }, aoFechar = { texto = null })
+                    aba == "midia" -> {
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            lugares.forEachIndexed { n, l ->
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(62.dp)) {
+                                    Box(Modifier.size(62.dp, 80.dp).clip(RoundedCornerShape(6.dp)).background(p.superficie2).border(if (sel == l.grupo) 2.5.dp else 0.dp, if (sel == l.grupo) Color.White else Color.Transparent, RoundedCornerShape(6.dp)).toque { escolherMidia(l.grupo, true) }) {
+                                        (previas[l.grupo]?.quadros?.firstOrNull() ?: if (montando) demo[l.grupo] else null)?.let { Image(it.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                                        Text("${n + 1}", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(4.dp).clip(CircleShape).background(Color(0x88000000)).padding(horizontal = 6.dp, vertical = 1.dp))
+                                    }
+                                    Text(String.format(Idioma.locale(), "%.1fs", l.dur), color = p.textoSuave, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+                                }
+                            }
+                    }
+                        if (sel == null) Text(tr("Toque numa foto para trocar ou recortar."), color = p.textoSuave, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
+                        else {
+                            val l = lugares.first { it.grupo == sel }
+                            val m = escolhidas[sel]
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(tr("Mídia {0}", lugares.indexOf(l) + 1), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                IconButton(onClick = { midiaSel = null; recortando = false }) { Icon(Icons.Outlined.Check, tr("Pronto"), tint = p.texto) }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                BotaoIcone(Icons.Outlined.SwapHoriz, tr("Trocar"), false) {
+                                    trocando = sel
+                                    uma.launch(PickVisualMediaRequest(if (l.tipo == "foto") ActivityResultContracts.PickVisualMedia.ImageOnly else ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                                }
+                                BotaoIcone(Icons.Outlined.Crop, tr("Recortar"), recortando) { recortando = !recortando; tocando = false; relogio.t = l.instante }
+                            }
+                            if (recortando) {
+                                Text(tr("Arraste a foto na prévia para escolher a parte que aparece."), color = p.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+                                BarraAjuste(recortes[sel]?.zoom ?: 1f, { recortes[sel] = (recortes[sel] ?: Recorte()).copy(zoom = it) }, 1f..4f)
+                            }
+                            if (m != null && m.video && l.tipo != "foto" && m.duracaoS > l.dur + 1.0) {
+                                val maximo = (m.duracaoS - l.dur).coerceAtLeast(0.1)
+                                var v by remember(l.grupo, m.uri) { mutableStateOf(m.inicioS.toFloat()) }
+                                Text(tr("Começa em {0}s", String.format(Idioma.locale(), "%.1f", v)), color = p.texto, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+                                BarraAjuste(
+                                    v, { v = it }, 0f..maximo.toFloat(),
+                                    aoSoltar = { val nm = m.copy(inicioS = v.toDouble()); escolhidas[l.grupo] = nm; carregarPrevia(l.grupo, nm) },
                                 )
                             }
                         }
-                    },
-                selecionado = texto,
-            ) { g, i, tl -> previas[g]?.em(if (modelo.cenas[i].colagem) 0.0 else tl, modelo.cenas[i].vel) }
-        }
-        // tempo
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { texto = null; recortando = false; tocando = !tocando }, modifier = Modifier.size(36.dp)) {
-                Icon(if (tocando) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, if (tocando) tr("Pausar") else tr("Tocar"), tint = p.texto)
-            }
-            Slider(
-                value = relogio.t.toFloat(), onValueChange = { tocando = false; relogio.t = it.toDouble() },
-                valueRange = 0f..(modelo.duracao - 0.02).toFloat(),
-                colors = SliderDefaults.colors(thumbColor = p.texto, activeTrackColor = p.texto, inactiveTrackColor = p.borda),
-                modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(28.dp),
-            )
-            Text(segundosTexto(modelo.duracao), color = p.textoSuave, fontSize = 12.sp)
-        }
-
-        // painel de baixo
-        Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).background(p.superficie).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp)) {
-            when (exportador.estado) {
-                "preparando", "exportando", "salvando" -> { CartaoExportando(exportador); return@Column }
-                "erro" -> Text(tr("Não deu para exportar: {0}", exportador.erro ?: ""), color = p.erroTexto, modifier = Modifier.padding(bottom = 8.dp))
-            }
-            val ch = texto
-            val sel = midiaSel
-            when {
-                aba == "texto" && ch != null -> PainelTexto(motor, ch, edicoes[ch], aoMudar = { f -> editar(ch, f) },
-                    aoApagar = { editar(ch) { it.copy(apagado = true) }; texto = null },
-                    aoRestaurar = { edicoes.remove(ch) }, aoFechar = { texto = null })
-                aba == "midia" && sel != null -> {
-                    val l = lugares.first { it.grupo == sel }
-                    val m = escolhidas[sel]
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(tr("Mídia {0}", lugares.indexOf(l) + 1), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { midiaSel = null; recortando = false }) { Icon(Icons.Outlined.Check, tr("Pronto"), tint = p.texto) }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BotaoIcone(Icons.Outlined.SwapHoriz, tr("Trocar"), false) {
-                            trocando = sel
-                            uma.launch(PickVisualMediaRequest(if (l.tipo == "foto") ActivityResultContracts.PickVisualMedia.ImageOnly else ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-                        }
-                        BotaoIcone(Icons.Outlined.Crop, tr("Recortar"), recortando) { recortando = !recortando; tocando = false; relogio.t = l.instante }
-                    }
-                    if (recortando) {
-                        Text(tr("Arraste a foto na prévia para escolher a parte que aparece."), color = p.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
-                        Slider(
-                            value = recortes[sel]?.zoom ?: 1f, valueRange = 1f..4f,
-                            onValueChange = { recortes[sel] = (recortes[sel] ?: Recorte()).copy(zoom = it) },
-                            colors = SliderDefaults.colors(thumbColor = p.roxo, activeTrackColor = p.roxo),
-                        )
-                    }
-                    if (m != null && m.video && l.tipo != "foto" && m.duracaoS > l.dur + 1.0) {
-                        val maximo = (m.duracaoS - l.dur).coerceAtLeast(0.1)
-                        var v by remember(l.grupo, m.uri) { mutableStateOf(m.inicioS.toFloat()) }
-                        Text(tr("Começa em {0}s", String.format(Idioma.locale(), "%.1f", v)), color = p.texto, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
-                        Slider(
-                            value = v, onValueChange = { v = it }, valueRange = 0f..maximo.toFloat(),
-                            onValueChangeFinished = { val nm = m.copy(inicioS = v.toDouble()); escolhidas[l.grupo] = nm; carregarPrevia(l.grupo, nm) },
-                            colors = SliderDefaults.colors(thumbColor = p.roxo, activeTrackColor = p.roxo),
-                        )
-                    }
-                }
-                aba == "midia" -> Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    lugares.forEachIndexed { n, l ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(62.dp)) {
-                            Box(Modifier.size(62.dp, 80.dp).clip(RoundedCornerShape(8.dp)).background(p.superficie2).toque { escolherMidia(l.grupo, true) }) {
-                                previas[l.grupo]?.quadros?.firstOrNull()?.let { Image(it.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-                                Text("${n + 1}", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(4.dp).clip(CircleShape).background(Color(0x88000000)).padding(horizontal = 6.dp, vertical = 1.dp))
+                    aba == "texto" -> {
+                        motor.itensDeTexto().forEach { item ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(10.dp)).background(p.superficie2)
+                                    .toque { relogio.t = item.instante; escolherTexto(item.chave) }.padding(horizontal = 12.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(motor.textoAtual(item.chave, item.tx).replace("|", " · ").replace("\n", " "), color = p.texto, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                Icon(Icons.Outlined.Edit, tr("Editar"), tint = p.textoSuave, modifier = Modifier.size(18.dp))
                             }
-                            Text(String.format(Idioma.locale(), "%.1fs", l.dur), color = p.textoSuave, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+                        }
+                        BotaoIcone(Icons.Outlined.Add, tr("Adicionar texto"), false) {
+                            extras += TextoModelo(Txt(tr("Seu texto")), 0.0, -1.0, "frase", "centro", "nenhuma", null, null, 1f, null)
+                            texto = "n${extras.size - 1}"; tocando = false
                         }
                     }
+                    else -> PainelSom(modelo, som, faixas, baixandoSom, erroSom, aoEscolher = { som = it; tentativaSom++; relogio.t = 0.0; tocando = true }, aoAbrirCelular = { audio.launch("audio/*") })
                 }
-                aba == "texto" -> {
-                    motor.itensDeTexto().forEach { item ->
-                        Row(
-                            Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(10.dp)).background(p.superficie2)
-                                .toque { relogio.t = item.instante; escolherTexto(item.chave) }.padding(horizontal = 12.dp, vertical = 11.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(motor.textoAtual(item.chave, item.tx).replace("|", " · ").replace("\n", " "), color = p.texto, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Icon(Icons.Outlined.Edit, tr("Editar"), tint = p.textoSuave, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                    BotaoIcone(Icons.Outlined.Add, tr("Adicionar texto"), false) {
-                        extras += TextoModelo(Txt(tr("Seu texto")), 0.0, -1.0, "frase", "centro", "nenhuma", null, null, 1f, null)
-                        texto = "n${extras.size - 1}"; tocando = false
-                    }
-                }
-                else -> PainelSom(modelo, som, faixas, baixandoSom, erroSom, aoEscolher = { som = it; tentativaSom++; relogio.t = 0.0; tocando = true }, aoAbrirCelular = { audio.launch("audio/*") })
             }
-        }
-        // abas
-        if (texto == null) Row(Modifier.fillMaxWidth().background(p.superficie).padding(bottom = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            for ((id, ic, nome) in listOf(Triple("midia", Icons.Outlined.PhotoLibrary, tr("Mídia")), Triple("texto", Icons.Outlined.TextFields, tr("Texto")), Triple("som", Icons.Outlined.MusicNote, tr("Música")))) {
-                val ativo = aba == id
-                Column(Modifier.toque { aba = id; midiaSel = null; recortando = false }.padding(horizontal = 22.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(ic, null, tint = if (ativo) p.texto else p.textoSuave, modifier = Modifier.size(22.dp))
-                    Text(nome, color = if (ativo) p.texto else p.textoSuave, fontSize = 12.sp, fontWeight = if (ativo) FontWeight.Bold else FontWeight.Normal)
+            // abas
+            if (texto == null) {
+                val abas = listOf("midia", "texto", "som")
+                BarraDeNomes(listOf(tr("Fotos e vídeos"), tr("Texto"), tr("Música")), abas.indexOf(aba), fundo = PaletaEscura.superficie, linhas = 2) { i ->
+                    aba = abas[i]; midiaSel = null; recortando = false
                 }
             }
         }
@@ -674,10 +669,7 @@ private fun PainelTexto(
     }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(tr("Tamanho"), color = p.textoSuave, fontSize = 13.sp)
-        Slider(
-            value = ed?.escala ?: 1f, valueRange = 0.4f..3f, onValueChange = { v -> aoMudar { it.copy(escala = v) } },
-            colors = SliderDefaults.colors(thumbColor = p.roxo, activeTrackColor = p.roxo), modifier = Modifier.weight(1f).padding(start = 10.dp),
-        )
+        BarraAjuste(ed?.escala ?: 1f, { v -> aoMudar { it.copy(escala = v) } }, 0.4f..3f, Modifier.weight(1f).padding(start = 10.dp))
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         BotaoIcone(Icons.Outlined.Delete, tr("Apagar"), false, aoApagar)
@@ -738,8 +730,8 @@ private fun BotaoIcone(ic: ImageVector, nome: String, ativo: Boolean, aoClicar: 
         Modifier.clip(RoundedCornerShape(10.dp)).background(if (ativo) p.roxo else p.superficie2).toque { aoClicar() }.padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(ic, null, tint = if (ativo) Color.White else p.texto, modifier = Modifier.size(18.dp))
-        Text(nome, color = if (ativo) Color.White else p.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 7.dp))
+        Icon(ic, null, tint = if (ativo) p.sobreRoxo else p.texto, modifier = Modifier.size(18.dp))
+        Text(nome, color = if (ativo) p.sobreRoxo else p.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 7.dp))
     }
 }
 
@@ -747,25 +739,9 @@ private fun BotaoIcone(ic: ImageVector, nome: String, ativo: Boolean, aoClicar: 
 private fun ChipSom(texto: String, ativo: Boolean, aoClicar: () -> Unit) {
     val p = LocalPaleta.current
     Text(
-        texto, color = if (ativo) Color.White else p.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        texto, color = if (ativo) p.sobreRoxo else p.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.clip(RoundedCornerShape(50)).background(if (ativo) p.roxo else p.superficie)
             .border(1.dp, if (ativo) p.roxo else p.borda, RoundedCornerShape(50)).toque { aoClicar() }
             .padding(horizontal = 14.dp, vertical = 9.dp),
     )
-}
-
-@Composable
-private fun CartaoExportando(e: ExportadorModelo) {
-    val p = LocalPaleta.current
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(p.superficie).border(1.dp, p.borda, RoundedCornerShape(16.dp)).padding(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                when (e.estado) { "preparando" -> tr("Preparando suas mídias..."); "salvando" -> tr("Salvando na galeria..."); else -> tr("Montando o vídeo...") },
-                color = p.texto, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
-            )
-            Text("${(e.progresso * 100).toInt()}%", color = p.textoSuave)
-        }
-        LinearProgressIndicator(progress = { e.progresso }, color = p.roxo, trackColor = p.borda, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-        TextButton(onClick = { e.cancelar() }) { Text(tr("Cancelar"), color = p.textoSuave) }
-    }
 }

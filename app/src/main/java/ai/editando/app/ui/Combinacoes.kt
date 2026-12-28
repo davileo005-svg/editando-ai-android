@@ -278,14 +278,15 @@ fun FileiraEstilos(pr: Projeto, prefs: Preferencias, fotoGeral: Bitmap?) {
         for (c in lista) {
             val sel = escolhido == c.id.ifEmpty { c.base }
             Column(
-                Modifier.width(92.dp).clip(RoundedCornerShape(14.dp)).clickable {
+                // sem largura fixa: um nome comprido ("Cinematográfico") alarga a coluna em vez de ser cortado
+                Modifier.clip(RoundedCornerShape(14.dp)).clickable {
                     if (alvo == null) Combinacoes.usarEmTodos(pr, c)
                     else { Combinacoes.usarNoVideo(prefs, pr, alvo.id, c); pr.mostrar(alvo.id) }
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
-                    Modifier.fillMaxWidth().height(148.dp).clip(RoundedCornerShape(14.dp)).background(FundoExemplo)
+                    Modifier.width(92.dp).height(148.dp).clip(RoundedCornerShape(14.dp)).background(FundoExemplo)
                         .border(if (sel) 3.dp else 1.dp, if (sel) p.roxo else p.borda, RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center,
                 ) { Amostra("est|${c.base}|${c.id}|${mini?.hashCode() ?: 0}|${pr.fontesProntas}") { Amostras.estilo(prefs, c, mini) } }

@@ -8,49 +8,29 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.WindowManager
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.AudioFile
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,18 +46,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.editando.app.kit.ArquivoSalvo
 import ai.editando.app.kit.CanceladoException
 import ai.editando.app.kit.Galeria
-import ai.editando.app.kit.InfoMidia
 import ai.editando.app.kit.tamanhoTexto
 import ai.editando.app.kit.tempoTexto
 import kotlinx.coroutines.delay
@@ -130,124 +106,6 @@ class Tarefa {
     fun resetar() { cancelado = true; estado = "ocioso" }
 }
 
-/** Esqueleto das telas do Kit: barra com voltar + conteúdo rolável. */
-@Composable
-fun TelaFerramenta(
-    titulo: String,
-    subtitulo: String,
-    aoVoltar: () -> Unit,
-    conteudo: @Composable ColumnScope.() -> Unit,
-) {
-    val p = LocalPaleta.current
-    BackHandler { aoVoltar() }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(p.fundo)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = aoVoltar) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Voltar"), tint = p.texto)
-            }
-            Text(titulo, color = p.texto, fontSize = 22.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp)
-        }
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 32.dp),
-        ) {
-            Text(subtitulo, color = p.textoSuave, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp))
-            conteudo()
-        }
-    }
-}
-
-/** Botões para escolher o arquivo (vídeo da galeria e/ou arquivo de áudio). */
-@Composable
-fun EscolherArquivo(aceitaAudio: Boolean, aceitaVideo: Boolean = true, aoEscolher: (Uri) -> Unit) {
-    val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> u?.let(aoEscolher) }
-    val arquivos = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> u?.let(aoEscolher) }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
-        if (aceitaVideo) {
-            BotaoEscolha(Icons.Outlined.VideoLibrary, tr("Escolher vídeo da galeria"), tr("Vídeos do celular")) {
-                galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
-            }
-        }
-        if (aceitaAudio) {
-            BotaoEscolha(
-                if (aceitaVideo) Icons.Outlined.FolderOpen else Icons.Outlined.AudioFile,
-                if (aceitaVideo) tr("Escolher arquivo de áudio ou vídeo") else tr("Escolher arquivo de áudio"),
-                tr("MP3, M4A, WAV, OGG, MP4, MOV…"),
-            ) {
-                arquivos.launch(if (aceitaVideo) arrayOf("audio/*", "video/*") else arrayOf("audio/*"))
-            }
-        }
-    }
-}
-
-@Composable
-private fun BotaoEscolha(icone: ImageVector, titulo: String, detalhe: String, aoClicar: () -> Unit) {
-    val p = LocalPaleta.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(p.superficie)
-            .border(1.5.dp, p.roxo.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
-            .clickable { aoClicar() }
-            .padding(horizontal = 16.dp, vertical = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(p.roxoClaro), contentAlignment = Alignment.Center) {
-            Icon(icone, contentDescription = null, tint = p.roxoTexto)
-        }
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text(titulo, color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(detalhe, color = p.textoSuave, fontSize = 13.sp)
-        }
-    }
-}
-
-/** Mostra o arquivo escolhido. */
-@Composable
-fun CartaoArquivo(info: InfoMidia, miniatura: android.graphics.Bitmap?, aoTrocar: (() -> Unit)?) {
-    val p = LocalPaleta.current
-    Cartao {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(p.roxoClaro),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (miniatura != null) {
-                    Image(miniatura.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                } else {
-                    Icon(if (info.temVideo) Icons.Outlined.VideoLibrary else Icons.Outlined.AudioFile, contentDescription = null, tint = p.roxoTexto)
-                }
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(info.nome, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val partes = buildList {
-                    add(tempoTexto(info.duracaoS))
-                    if (info.tamanhoBytes > 0) add(tamanhoTexto(info.tamanhoBytes))
-                    if (info.temVideo) add("${info.larguraTela}×${info.alturaTela}")
-                    else if (info.temAudio && info.kbpsAudio > 0) add(tr("{0} kbps", info.kbpsAudio))
-                }
-                Text(partes.joinToString(" · "), color = p.textoSuave, fontSize = 13.sp)
-            }
-            if (aoTrocar != null) TextButton(onClick = aoTrocar) { Text(tr("Trocar"), color = p.roxoTexto) }
-        }
-    }
-}
-
 /** Uma opção grande, com título e explicação (tipo "rádio"). */
 @Composable
 fun OpcaoGrande(titulo: String, descricao: String, selecionada: Boolean, icone: ImageVector? = null, habilitada: Boolean = true, aoClicar: () -> Unit) {
@@ -292,7 +150,7 @@ fun BotaoPrincipal(texto: String, habilitado: Boolean = true, aoClicar: () -> Un
         enabled = habilitado,
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = p.roxo, contentColor = Color.White,
+            containerColor = p.roxo, contentColor = p.sobreRoxo,
             disabledContainerColor = p.superficie2, disabledContentColor = p.textoSuave,
         ),
         modifier = Modifier.fillMaxWidth().padding(top = 18.dp).height(56.dp),
@@ -323,8 +181,8 @@ fun Aviso(texto: String) {
 fun CartaoProgresso(t: Tarefa) {
     val p = LocalPaleta.current
     ManterTelaLigada()
-    Cartao(Modifier.padding(top = 12.dp)) {
-        Text(t.etapa, color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Text(t.etapa, color = p.texto, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
         // Relógio: atualiza a cada segundo, para a pessoa ver que o app está trabalhando.
         var agora by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -334,36 +192,28 @@ fun CartaoProgresso(t: Tarefa) {
         val segundos = ((agora - t.inicio) / 1000).coerceAtLeast(0)
         val tempo = "%d:%02d".format(segundos / 60, segundos % 60)
         val porcento = (t.progresso * 100).toInt()
+        val barra = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50))
         if (porcento < 1) {
             // Ainda sem porcentagem: barra animada (não fica parada em 0%).
-            LinearProgressIndicator(
-                color = p.roxo,
-                trackColor = p.borda,
-                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
-            )
+            LinearProgressIndicator(color = p.roxo, trackColor = p.superficie, modifier = barra)
         } else {
-            LinearProgressIndicator(
-                progress = { t.progresso },
-                color = p.roxo,
-                trackColor = p.borda,
-                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
-            )
+            LinearProgressIndicator(progress = { t.progresso }, color = p.roxo, trackColor = p.superficie, modifier = barra)
         }
-        Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 (if (porcento < 1) tr("Trabalhando…") else "$porcento%") + " · " + tempo +
                     if (t.detalhe.isNotEmpty()) " · " + t.detalhe else "",
-                color = p.textoSuave, fontSize = 13.sp, modifier = Modifier.weight(1f),
+                color = p.textoSuave, fontSize = 14.sp, modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { t.cancelar() }) { Text(tr("Cancelar"), color = p.erroTexto) }
+            LinkSublinhado(tr("Cancelar"), aoClicar = { t.cancelar() })
         }
-        Text(tr("Deixe o app aberto até terminar."), color = p.textoSuave, fontSize = 12.sp)
+        Text(tr("Deixe o app aberto até terminar."), color = p.textoSuave, fontSize = 13.sp)
     }
 }
 
+/** [aoTentar] nulo = a tela já tem o seu próprio botão de tentar de novo. */
 @Composable
-fun CartaoErro(texto: String, aoTentar: () -> Unit) {
+fun CartaoErro(texto: String, aoTentar: (() -> Unit)?) {
     val p = LocalPaleta.current
     Column(
         Modifier
@@ -380,45 +230,33 @@ fun CartaoErro(texto: String, aoTentar: () -> Unit) {
         }
         Spacer(Modifier.height(6.dp))
         Text(texto, color = p.texto, fontSize = 14.sp, lineHeight = 19.sp)
-        TextButton(onClick = aoTentar) { Text(tr("Tentar de novo"), color = p.roxoTexto) }
+        if (aoTentar != null) TextButton(onClick = aoTentar) { Text(tr("Tentar de novo"), color = p.roxoTexto) }
     }
 }
 
-/** Arquivo pronto: tocar (se for áudio), abrir e enviar. */
+/** Arquivo pronto: tocar (se for áudio), abrir e enviar. [principal] = "Enviar" é a ação principal da tela. */
 @Composable
-fun CartaoPronto(titulo: String, a: ArquivoSalvo) {
+fun CartaoPronto(titulo: String, a: ArquivoSalvo, principal: Boolean = true) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
-    Cartao(Modifier.padding(top = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = p.verde)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(titulo, color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text(tamanhoTexto(a.tamanho) + tr(" · salvo em ") + a.ondeFica, color = p.textoSuave, fontSize = 13.sp)
-            }
-        }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+        Text(titulo, color = p.texto, fontSize = 22.sp, lineHeight = 26.sp, fontFamily = FonteSecao, fontWeight = FontWeight(750), modifier = Modifier.padding(top = 18.dp))
+        Text(tamanhoTexto(a.tamanho) + tr(" · salvo em ") + a.ondeFica, color = p.textoSuave, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
         if (a.mime.startsWith("audio/")) {
-            Spacer(Modifier.height(10.dp))
             TocadorAudio(a.uri)
+            Spacer(Modifier.height(10.dp))
         }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = { Galeria.abrir(ctx, a) }, modifier = Modifier.weight(1f)) {
-                Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = p.roxoTexto, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(tr("Abrir"), color = p.roxoTexto)
-            }
-            Button(
-                onClick = { Galeria.compartilhar(ctx, a) },
-                colors = ButtonDefaults.buttonColors(containerColor = p.roxo, contentColor = Color.White),
-                modifier = Modifier.weight(1f),
-            ) {
-                Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(tr("Enviar"))
+        if (principal) {
+            BotaoAcao(tr("Enviar")) { Galeria.compartilhar(ctx, a) }
+            Spacer(Modifier.height(10.dp))
+            BotaoSegundo(tr("Abrir")) { Galeria.abrir(ctx, a) }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BotaoSegundo(tr("Abrir"), Modifier.weight(1f)) { Galeria.abrir(ctx, a) }
+                BotaoSegundo(tr("Enviar"), Modifier.weight(1f)) { Galeria.compartilhar(ctx, a) }
             }
         }
+        Linha(Modifier.padding(top = 18.dp))
     }
 }
 
@@ -454,7 +292,7 @@ fun TocadorAudio(uri: Uri) {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (tocando) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, contentDescription = if (tocando) tr("Pausar") else tr("Ouvir"), tint = Color.White)
+            Icon(if (tocando) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, contentDescription = if (tocando) tr("Pausar") else tr("Ouvir"), tint = p.sobreRoxo)
         }
         Spacer(Modifier.width(12.dp))
         LinearProgressIndicator(
@@ -477,11 +315,4 @@ fun ManterTelaLigada() {
         janela?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { janela?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
-}
-
-/** Título de seção dentro das telas do Kit. */
-@Composable
-fun TituloKit(texto: String) {
-    val p = LocalPaleta.current
-    Text(texto, color = p.texto, fontSize = 17.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 10.dp))
 }

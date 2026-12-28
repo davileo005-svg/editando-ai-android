@@ -39,6 +39,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -131,11 +135,8 @@ fun BarraPrevia(
     aoSoltar: () -> Unit,
 ) {
     val p = LocalPaleta.current
-    val dur by rememberUpdatedState(duracao)
-    val arrastar by rememberUpdatedState(aoArrastar)
-    val soltar by rememberUpdatedState(aoSoltar)
     Row(
-        Modifier.fillMaxWidth().height(44.dp),
+        Modifier.fillMaxWidth().height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(44.dp).clip(CircleShape).clickable { aoTocar() }, contentAlignment = Alignment.Center) {
@@ -146,32 +147,7 @@ fun BarraPrevia(
                 modifier = Modifier.size(26.dp),
             )
         }
-        val fracao = if (duracao > 0) (posicao / duracao).toFloat().coerceIn(0f, 1f) else 0f
-        Canvas(
-            Modifier
-                .weight(1f)
-                .height(44.dp)
-                .padding(horizontal = 8.dp)
-                .pointerInput(Unit) {
-                    fun tempo(x: Float) = (x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f) * dur
-                    awaitEachGesture {
-                        val dedo = awaitFirstDown()
-                        arrastar(tempo(dedo.position.x))
-                        horizontalDrag(dedo.id) {
-                            arrastar(tempo(it.position.x))
-                            it.consume()
-                        }
-                        soltar()
-                    }
-                },
-        ) {
-            val esp = 4.dp.toPx()
-            val y = size.height / 2f
-            val x = size.width * fracao
-            drawRoundRect(p.borda, Offset(0f, y - esp / 2), Size(size.width, esp), CornerRadius(esp))
-            drawRoundRect(p.roxo, Offset(0f, y - esp / 2), Size(x, esp), CornerRadius(esp))
-            drawCircle(Color.White, 7.dp.toPx(), Offset(x, y))
-        }
+        LinhaDoTempo(posicao, duracao, aoArrastar, aoSoltar, Modifier.weight(1f))
         Text(relogio(posicao) + " / " + relogio(duracao), color = p.textoSuave, fontSize = 12.sp, maxLines = 1)
         Box(Modifier.size(44.dp).clip(CircleShape).clickable { aoMudo() }, contentAlignment = Alignment.Center) {
             Icon(
@@ -181,5 +157,44 @@ fun BarraPrevia(
                 modifier = Modifier.size(22.dp),
             )
         }
+    }
+}
+
+/** A linha do tempo fina das prévias (a do editor e a da montagem de modelo): toque ou arraste. */
+@Composable
+fun LinhaDoTempo(posicao: Double, duracao: Double, aoArrastar: (Double) -> Unit, aoSoltar: () -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalPaleta.current
+    val dur by rememberUpdatedState(duracao)
+    val arrastar by rememberUpdatedState(aoArrastar)
+    val soltar by rememberUpdatedState(aoSoltar)
+    val fracao = if (duracao > 0) (posicao / duracao).toFloat().coerceIn(0f, 1f) else 0f
+    Canvas(
+        modifier
+            .height(48.dp)
+            .padding(horizontal = 8.dp)
+            // o leitor de tela também consegue dizer o ponto e mudar
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(fracao, 0f..1f)
+                setProgress { v -> arrastar(v.coerceIn(0f, 1f) * dur); soltar(); true }
+            }
+            .pointerInput(Unit) {
+                fun tempo(x: Float) = (x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f) * dur
+                awaitEachGesture {
+                    val dedo = awaitFirstDown()
+                    arrastar(tempo(dedo.position.x))
+                    horizontalDrag(dedo.id) {
+                        arrastar(tempo(it.position.x))
+                        it.consume()
+                    }
+                    soltar()
+                }
+            },
+    ) {
+        val esp = 4.dp.toPx()
+        val y = size.height / 2f
+        val x = size.width * fracao
+        drawRoundRect(p.borda, Offset(0f, y - esp / 2), Size(size.width, esp), CornerRadius(esp))
+        drawRoundRect(p.roxo, Offset(0f, y - esp / 2), Size(x, esp), CornerRadius(esp))
+        drawCircle(if (p.escuro) Color.White else p.roxo, 7.dp.toPx(), Offset(x, y))
     }
 }

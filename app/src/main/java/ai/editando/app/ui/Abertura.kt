@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,7 +46,7 @@ private val Expo = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
  * 1. Um ponto branco aparece no centro (o "cursor" das edições de motion).
  * 2. O ponto estoura em três faixas gigantes com a palavra EDITANDO
  *    (cheia, contorno, cheia), correndo em sentidos opostos.
- * 3. Por cima entra a frase: "seu vídeo," em itálico fino + "editado." enorme em verde-limão.
+ * 3. Por cima entra a frase: "seu vídeo," fino + "editado." enorme em lilás.
  * 4. Tudo some e fica a logo com o nome.
  *
  * [curta] = true nas próximas vezes que o app abre: só a logo, rápido (cerca de 1 s).
@@ -131,7 +130,7 @@ fun Abertura(curta: Boolean = false, aoTerminar: () -> Unit) {
             )
         }
 
-        // Frase: itálico fino + palavra enorme
+        // Frase: letra fina + palavra enorme
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.graphicsLayer { alpha = cena.value },
@@ -140,8 +139,7 @@ fun Abertura(curta: Boolean = false, aoTerminar: () -> Unit) {
                 tr("seu vídeo,"),
                 color = Color.White,
                 fontSize = 34.sp,
-                fontFamily = FonteSerifa,
-                fontStyle = FontStyle.Italic,
+                fontFamily = FonteTexto,
                 fontWeight = FontWeight.Normal,
                 modifier = Modifier.graphicsLayer {
                     alpha = frase1.value
@@ -150,7 +148,7 @@ fun Abertura(curta: Boolean = false, aoTerminar: () -> Unit) {
             )
             Text(
                 "editado.",
-                color = LimaoMarca,
+                color = LilasMarca,
                 fontSize = 72.sp,
                 lineHeight = 72.sp,
                 fontFamily = FonteTitulo,

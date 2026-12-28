@@ -21,19 +21,6 @@ import android.provider.MediaStore
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -42,13 +29,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import androidx.media3.common.Effect
@@ -724,7 +705,9 @@ class Exportacao(private val ctx: Context) {
                 EditedMediaItem.Builder(b.build()).setRemoveAudio(true).setEffects(Effects(ImmutableList.of(), videoDe(p.plano.comeco(i), m)))
                     .apply { if (m.foto) setFrameRate(30) }.build()
             } else trechos.map { tr ->
-                val mi = if (trechos.size == 1 && tr.inicio < 0.05) {
+                // o arquivo inteiro só quando o trecho vai do começo ao fim do original: silêncio aparado no fim também é corte
+                val ateOFim = duracaoOriginalMs <= 0 || tr.fim * 1000 >= duracaoOriginalMs - 50
+                val mi = if (trechos.size == 1 && tr.inicio < 0.05 && ateOFim) {
                     MediaItem.fromUri(p.uri)
                 } else {
                     MediaItem.Builder()
@@ -905,7 +888,7 @@ class Exportacao(private val ctx: Context) {
             val n = NotificationCompat.Builder(ctx, "pronto")
                 .setSmallIcon(R.drawable.ic_launcher_foreground)
                 .setContentTitle(tr("Seu vídeo está pronto"))
-                .setContentText(tr("Ele está na galeria e no Histórico do Editando.ai."))
+                .setContentText(tr("Ele está na galeria e em Meus vídeos do Editando.ai."))
                 .setContentIntent(abrir)
                 .setAutoCancel(true)
                 .build()
@@ -936,20 +919,26 @@ fun DialogoExportar(
     prefs: Preferencias,
     projeto: Projeto,
     video: String,
+    /** A capa do vídeo, para as telas de exportar (pode não ter). */
+    capa: android.graphics.Bitmap? = null,
     aoArrumar: () -> Unit = {},
     /** O vídeo acabou de ficar pronto e salvo. */
     aoPronto: () -> Unit = {},
     aoOutro: () -> Unit,
     aoFechar: () -> Unit,
 ) {
-    val p = LocalPaleta.current
     val ctx = LocalContext.current
-    val exp = remember { Exportacao(ctx.applicationContext) }
+    // cada "Tentar de novo" é uma exportação nova
+    var vez by remember { mutableStateOf(0) }
+    val exp = remember(vez) { Exportacao(ctx.applicationContext) }
+    // primeiro a pessoa confere tamanho e qualidade; só depois começa
+    var comecou by remember { mutableStateOf(false) }
     val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         exp.iniciar(projeto, video, prefs)
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(comecou, vez) {
+        if (!comecou) return@LaunchedEffect
         if (Build.VERSION.SDK_INT >= 33 && prefs.ligado("notif_pronto", true) &&
             ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -961,16 +950,16 @@ fun DialogoExportar(
     DisposableEffect(Unit) {
         val janela = (ctx as? Activity)?.window
         janela?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        onDispose {
-            janela?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            if (exp.trabalhando) exp.cancelar()
-        }
+        onDispose { janela?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+    DisposableEffect(exp) {
+        onDispose { if (comecou && exp.trabalhando) exp.cancelar() }
     }
 
     LaunchedEffect(exp.estado) { if (exp.estado == "pronto") aoPronto() }
     // segura o app acordado enquanto exporta, mesmo com a tela apagada ou em outro aplicativo
-    DisposableEffect(exp.trabalhando) {
-        val sim = exp.trabalhando
+    DisposableEffect(comecou && exp.trabalhando) {
+        val sim = comecou && exp.trabalhando
         if (sim) ai.editando.app.Trabalho.comecar(ctx)
         onDispose { if (sim) ai.editando.app.Trabalho.terminar() }
     }
@@ -987,58 +976,32 @@ fun DialogoExportar(
         return
     }
 
-    AlertDialog(
-        onDismissRequest = { if (!exp.trabalhando) aoFechar() },
-        title = {
-            Text(
-                when (exp.estado) {
-                    "erro" -> tr("Não deu para exportar")
-                    else -> tr("Editando seu vídeo")
-                },
+    TelaPorCima {
+        // os mesmos ajustes (e valores antigos) da tela de Ajustes
+        val resolucao = prefs.texto("resolucao", "1080")
+        val fps = prefs.texto("fps", "30")
+        val qualidade = when (prefs.texto("qualidade_video", "normal")) { "alta", "maxima" -> "alta"; "leve", "baixa" -> "leve"; else -> "normal" }
+        when {
+            !comecou -> TelaExportar(
+                capa, resolucao, fps, qualidade, prefs.ligado("salvar_galeria", true),
+                aoResolucao = { prefs.mudar("resolucao", it) }, aoFps = { prefs.mudar("fps", it) }, aoQualidade = { prefs.mudar("qualidade_video", it) },
+                aoExportar = { comecou = true }, aoVoltar = aoFechar,
             )
-        },
-        text = {
-            Column(Modifier.fillMaxWidth()) {
-                when (exp.estado) {
-                    "erro" -> Text(tr("Motivo: ") + exp.erro + tr("\n\nTente de novo. Se continuar, mande o relatório para o suporte: ele mostra o que aconteceu, sem o seu vídeo."))
-                    else -> {
-                        Text(exp.etapa)
-                        Spacer(Modifier.height(12.dp))
-                        if (exp.estado == "baixando" || exp.estado == "transcrevendo" || exp.estado == "exportando") {
-                            LinearProgressIndicator(
-                                progress = { exp.progresso },
-                                color = p.roxo,
-                                trackColor = p.borda,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text((exp.progresso * 100).toInt().toString() + "%")
-                        } else {
-                            LinearProgressIndicator(color = p.roxo, trackColor = p.borda, modifier = Modifier.fillMaxWidth())
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Text(tr("Deixe o app aberto até terminar."))
-                    }
-                }
+            exp.estado == "erro" -> {
+                val temRelatorio = exp.relatorio.isNotBlank()
+                TelaNaoExportou(
+                    exp.erro, aoTentar = { vez++ },
+                    aoWhatsApp = if (temRelatorio) ({ ai.editando.app.Erros.enviarWhatsApp(ctx, exp.relatorio) }) else null,
+                    aoEmail = if (temRelatorio) ({ ai.editando.app.Erros.enviarEmail(ctx, exp.relatorio) }) else null,
+                    aoFechar = aoFechar,
+                )
             }
-        },
-        confirmButton = {
-            if (exp.estado == "erro" && exp.relatorio.isNotBlank()) {
-                Row {
-                    TextButton(onClick = { ai.editando.app.Erros.enviarWhatsApp(ctx, exp.relatorio) }) { Text("WhatsApp", color = p.roxoTexto) }
-                    TextButton(onClick = { ai.editando.app.Erros.enviarEmail(ctx, exp.relatorio) }) { Text(tr("E-mail"), color = p.roxoTexto) }
-                }
-            }
-        },
-        dismissButton = {
-            if (exp.trabalhando) {
-                TextButton(onClick = { exp.cancelar(); aoFechar() }) { Text(tr("Cancelar"), color = p.textoSuave) }
-            } else {
-                TextButton(onClick = aoFechar) { Text(tr("Fechar"), color = p.textoSuave) }
-            }
-        },
-        containerColor = p.superficie,
-        titleContentColor = p.texto,
-        textContentColor = p.textoSuave,
-    )
+            else -> TelaExportando(
+                capa, exp.etapa,
+                progresso = if (exp.estado in setOf("baixando", "transcrevendo", "exportando")) exp.progresso else null,
+                detalhe = tr("{0}, até {1} quadros por segundo.", if (resolucao == "1440") "2K" else resolucao + "p", fps),
+                aoCancelar = { exp.cancelar(); aoFechar() },
+            )
+        }
+    }
 }

@@ -383,7 +383,7 @@ private fun LinhaFaixa(nome: String, detalhe: String, escolhida: Boolean, som: S
         ) {
             when (som) {
                 "carregando" -> CircularProgressIndicator(color = p.roxoTexto, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                "tocando" -> Icon(Icons.Outlined.Pause, contentDescription = tr("Parar"), tint = Color.White, modifier = Modifier.size(20.dp))
+                "tocando" -> Icon(Icons.Outlined.Pause, contentDescription = tr("Parar"), tint = p.sobreRoxo, modifier = Modifier.size(20.dp))
                 "parada" -> Icon(Icons.Outlined.PlayArrow, contentDescription = tr("Ouvir"), tint = p.texto, modifier = Modifier.size(20.dp))
                 else -> Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = p.texto, modifier = Modifier.size(20.dp))
             }

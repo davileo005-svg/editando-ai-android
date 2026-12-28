@@ -2,6 +2,7 @@ package ai.editando.app.modelos
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.util.Log
 import android.util.LruCache
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
@@ -18,9 +19,17 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
@@ -29,9 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -98,7 +105,7 @@ fun formatarUsos(n: Int): String = when {
 fun segundosTexto(s: Double): String { val t = s.toInt().coerceAtLeast(1); return "%02d:%02d".format(t / 60, t % 60) }
 
 @Composable
-fun TelaModelos(aoAbrir: (Modelo) -> Unit) {
+fun TelaModelos(aoAbrir: (Modelo) -> Unit, aoCriar: (() -> Unit)? = null) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     var catalogo by remember { mutableStateOf(CatalogoModelos.local(ctx)) }
@@ -112,6 +119,8 @@ fun TelaModelos(aoAbrir: (Modelo) -> Unit) {
     }
     var categoria by rememberSaveable { mutableStateOf("para-voce") }
     var busca by rememberSaveable { mutableStateOf("") }
+    var buscando by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = buscando) { buscando = false; busca = "" }
     val idioma = Idioma.atual
 
     val lista = remember(catalogo, categoria, busca) {
@@ -130,48 +139,50 @@ fun TelaModelos(aoAbrir: (Modelo) -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(p.fundo)) {
-        // título + busca
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(tr("Modelos"), color = p.texto, fontSize = 28.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-            if (catalogo.modelos.isNotEmpty()) {
-                Text(tr("{0} modelos", catalogo.modelos.size), color = p.textoSuave, fontSize = 13.sp)
+        // título (ou a busca aberta) e os botões: nada flutua por cima das capas
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 20.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (buscando) {
+                val foco = remember { FocusRequester() }
+                LaunchedEffect(Unit) { foco.requestFocus() }
+                Row(
+                    Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(p.superficie).padding(start = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        if (busca.isEmpty()) Text(tr("Buscar modelos"), color = p.textoSuave, fontSize = 16.sp, maxLines = 1)
+                        BasicTextField(
+                            value = busca, onValueChange = { busca = it }, singleLine = true,
+                            textStyle = TextStyle(color = p.texto, fontSize = 16.sp), cursorBrush = SolidColor(p.roxo),
+                            modifier = Modifier.fillMaxWidth().focusRequester(foco),
+                        )
+                    }
+                    IconButton(onClick = { busca = ""; buscando = false }) { Icon(Icons.Outlined.Close, tr("Fechar"), tint = p.textoSuave) }
+                }
+            } else {
+                Text(tr("Modelos"), color = p.texto, fontSize = 34.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.weight(1f))
+                IconButton(onClick = { buscando = true }) { Icon(Icons.Outlined.Search, tr("Buscar modelos"), tint = p.texto) }
             }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-                .clip(RoundedCornerShape(50)).background(p.superficie).border(1.dp, p.borda, RoundedCornerShape(50))
-                .padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Outlined.Search, null, tint = p.textoSuave, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
-            Box(Modifier.weight(1f)) {
-                if (busca.isEmpty()) Text(tr("Buscar modelos (ex.: aniversário, namoro)"), color = p.textoSuave, fontSize = 15.sp, maxLines = 1)
-                BasicTextField(
-                    value = busca, onValueChange = { busca = it }, singleLine = true,
-                    textStyle = TextStyle(color = p.texto, fontSize = 15.sp), cursorBrush = SolidColor(p.roxo),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            if (aoCriar != null) Row(
+                Modifier.padding(start = 6.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, p.bordaCampo, RoundedCornerShape(12.dp))
+                    .toque { aoCriar() }.padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.Add, null, tint = p.texto, modifier = Modifier.size(20.dp))
+                Text(tr("Criar"), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
             }
-            if (busca.isNotEmpty()) Icon(Icons.Outlined.Close, tr("Limpar"), tint = p.textoSuave, modifier = Modifier.size(20.dp).toque { busca = "" })
         }
         // categorias
         val cats = listOf("para-voce" to Txt("Para você", "For you", "Para ti", "Pour toi"), "em-alta" to Txt("Em alta", "Trending", "Tendencia", "Tendances"), "novos" to Txt("Novos", "New", "Nuevos", "Nouveaux")) +
             catalogo.categorias.filter { it.first !in setOf("para-voce", "em-alta", "novos") }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp).selectableGroup()) {
             cats.forEach { (id, nome) ->
                 val ativo = id == categoria && busca.isEmpty()
-                Text(
-                    nome.em(idioma),
-                    color = if (ativo) p.fundo else p.texto,
-                    fontSize = 14.sp,
-                    fontWeight = if (ativo) FontWeight.Bold else FontWeight.Medium,
-                    modifier = Modifier.clip(RoundedCornerShape(50))
-                        .background(if (ativo) p.texto else p.superficie)
-                        .border(1.dp, if (ativo) p.texto else p.borda, RoundedCornerShape(50))
-                        .toque { categoria = id; busca = "" }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                )
+                Box(
+                    Modifier.heightIn(min = 48.dp).selectable(selected = ativo, role = Role.Tab) { categoria = id; busca = ""; buscando = false }.padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(nome.em(idioma), color = if (ativo) p.texto else p.textoSuave, fontSize = 16.sp, fontWeight = if (ativo) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1)
+                }
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -182,9 +193,9 @@ fun TelaModelos(aoAbrir: (Modelo) -> Unit) {
         } else {
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Fixed(2),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalItemSpacing = 14.dp,
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalItemSpacing = 16.dp,
                 modifier = Modifier.fillMaxSize(),
             ) {
                 items(lista, key = { it.id }) { m -> CartaoModelo(m, idioma, fontes) { aoAbrir(m) } }
@@ -193,54 +204,67 @@ fun TelaModelos(aoAbrir: (Modelo) -> Unit) {
     }
 }
 
+/** A capa do modelo, desenhada fora da tela principal e guardada na memória. Nula enquanto não fica pronta. */
 @Composable
-private fun CartaoModelo(m: Modelo, idioma: String, fontes: Int, aoClicar: () -> Unit) {
-    val p = LocalPaleta.current
+private fun capaDoModelo(m: Modelo, idioma: String, fontes: Int): Bitmap? {
     val ctx = LocalContext.current
     val capa by produceState<Bitmap?>(capas.get(m.id + idioma), m.id, idioma, fontes) {
         if (value == null || capas.get(m.id + idioma) == null) value = withContext(Dispatchers.IO) {
-            try { desenharCapa(ctx, m, 400).also { if (FotosDemo.doModelo(ctx, m).size == m.midias) capas.put(m.id + idioma, it) } } catch (_: Exception) { null }
+            try {
+                desenharCapa(ctx, m, 400).also { if (FotosDemo.doModelo(ctx, m).size == m.midias) capas.put(m.id + idioma, it) }
+            } catch (e: Exception) {
+                Log.w("Modelos", "não desenhei a capa de ${m.id}", e)
+                null
+            }
         }
     }
-    val (w0, h0) = tamanhoModelo(m.formato, 1080)
-    val alfa by animateFloatAsState(if (capa != null) 1f else 0f, label = "capa")
-    Column(Modifier.fillMaxWidth().toque { aoClicar() }) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(w0.toFloat() / h0).clip(RoundedCornerShape(14.dp))
-                .background(Brush.linearGradient(m.cores.take(2).map { Color(it) }.let { if (it.size < 2) it + it else it })),
-        ) {
-            capa?.let { Image(it.asImageBitmap(), m.nome.em(idioma), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(), alpha = alfa) }
-            // selos
-            Row(Modifier.align(Alignment.TopStart).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (m.emAlta) Selo(tr("Em alta"), Color(0xFFFF3D6E), Icons.Outlined.Whatshot)
-                else if (m.novo) Selo(tr("Novo"), Color(0xFF00C2FF), null)
-            }
-            Row(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000))))
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // sem número de "usos" inventado: só o que é verdade (duração e quantas mídias)
-                Icon(Icons.Outlined.ContentCut, null, tint = Color.White, modifier = Modifier.size(12.dp))
-                Spacer(Modifier.width(3.dp))
-                Text(tr("{0} mídias", m.midias), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.weight(1f))
-                Text(segundosTexto(m.duracao), color = Color.White, fontSize = 11.sp)
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(m.nome.em(idioma), color = p.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    return capa
+}
+
+/** As cores do modelo, atrás da capa. */
+private fun fundoDaCapa(m: Modelo) = Brush.linearGradient(m.cores.take(2).map { Color(it) }.let { if (it.size < 2) it + it else it })
+
+/** A mesma capa da tela Modelos, para mostrar em outros lugares. O tamanho (em pé) vem de fora; corta sem esticar. */
+@Composable
+fun PreviaDoModelo(m: Modelo, modifier: Modifier = Modifier) {
+    val capa = capaDoModelo(m, Idioma.atual, 0)
+    Box(modifier.background(fundoDaCapa(m))) {
+        capa?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
     }
 }
 
 @Composable
-private fun Selo(texto: String, cor: Color, icone: androidx.compose.ui.graphics.vector.ImageVector?) {
-    Row(
-        Modifier.clip(RoundedCornerShape(6.dp)).background(cor).padding(horizontal = 6.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icone != null) { Icon(icone, null, tint = Color.White, modifier = Modifier.size(11.dp)); Spacer(Modifier.width(2.dp)) }
-        Text(texto, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+private fun CartaoModelo(m: Modelo, idioma: String, fontes: Int, aoClicar: () -> Unit) {
+    val p = LocalPaleta.current
+    val capa = capaDoModelo(m, idioma, fontes)
+    val (w0, h0) = tamanhoModelo(m.formato, 1080)
+    val alfa by animateFloatAsState(if (capa != null) 1f else 0f, label = "capa")
+    Column(Modifier.fillMaxWidth().toque { aoClicar() }) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(w0.toFloat() / h0).clip(RoundedCornerShape(6.dp))
+                .background(fundoDaCapa(m)),
+        ) {
+            capa?.let { Image(it.asImageBitmap(), m.nome.em(idioma), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(), alpha = alfa) }
+        }
+        Text(m.nome.em(idioma), color = p.texto, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+        // sem número de "usos" inventado: só o que é verdade (o que escolher e quanto dura)
+        val detalhe = listOfNotNull(
+            if (m.emAlta) tr("Em alta") else if (m.novo) tr("Novo") else null,
+            quantasMidias(m), tempoDoModelo(m),
+        ).joinToString(" · ")
+        Text(detalhe, color = p.textoSuave, fontSize = 13.sp, lineHeight = 17.sp)
+    }
+}
+
+internal fun tempoDoModelo(m: Modelo): String = m.duracao.toInt().coerceAtLeast(1).let { "%d:%02d".format(it / 60, it % 60) }
+
+/** O que a pessoa precisa escolher para usar o modelo, em palavras: "1 foto", "7 fotos ou vídeos". */
+internal fun quantasMidias(m: Modelo): String {
+    val tipos = m.grupos.map { g -> m.cenas.filter { g in it.grupos }.let { cs -> if (cs.any { it.colagem }) "foto" else cs.first().tipo } }
+    val n = tipos.size
+    return when {
+        tipos.all { it == "foto" } -> if (n == 1) tr("1 foto") else tr("{0} fotos", n)
+        tipos.all { it == "video" } -> if (n == 1) tr("1 vídeo") else tr("{0} vídeos", n)
+        else -> if (n == 1) tr("1 foto ou vídeo") else tr("{0} fotos ou vídeos", n)
     }
 }

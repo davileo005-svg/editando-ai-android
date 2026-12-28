@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,9 +36,6 @@ import androidx.compose.material.icons.outlined.VolumeOff
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -94,11 +92,16 @@ fun BotaoEditarSozinho(pr: Projeto, video: String) {
     val palavras = pr.palavras ?: return
     if (pr.videoTranscrito != video) return
     Column(Modifier.fillMaxWidth()) {
+        // a primeira edição é a ação principal; "outra versão" vira botão de contorno, para não disputar com Exportar
+        val primeira = pr.resumoAutomatico.isEmpty()
+        val cor = if (primeira) p.sobreRoxo else p.texto
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(p.roxo)
+                .heightIn(min = 56.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(if (primeira) p.roxo else Color.Transparent)
+                .border(if (primeira) 0.dp else 2.dp, if (primeira) Color.Transparent else p.bordaCampo, RoundedCornerShape(14.dp))
                 .clickable(enabled = !fazendo) {
                     fazendo = true
                     escopo.launch {
@@ -111,12 +114,12 @@ fun BotaoEditarSozinho(pr: Projeto, video: String) {
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (fazendo) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-            else Icon(if (pr.resumoAutomatico.isEmpty()) Icons.Outlined.AutoAwesome else Icons.Outlined.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+            if (fazendo) CircularProgressIndicator(color = cor, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+            else Icon(if (primeira) Icons.Outlined.AutoAwesome else Icons.Outlined.Refresh, contentDescription = null, tint = cor, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(9.dp))
             Text(
                 if (fazendo) tr("Editando…") else if (pr.resumoAutomatico.isEmpty()) tr("Editar tudo pra mim") else tr("Fazer outra versão"),
-                color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                color = cor, fontSize = 16.sp, fontWeight = FontWeight.Bold,
             )
         }
         if (pr.resumoAutomatico.isNotEmpty()) Text(pr.resumoAutomatico, color = p.textoSuave, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp))
@@ -149,8 +152,8 @@ fun FaixaCenas(pr: Projeto, aoAjustar: (Int, Ferramenta) -> Unit, aoAdicionar: (
                             contentAlignment = Alignment.Center,
                         ) {
                             val seco = m.transicao == "nenhuma" || (m.transicao == "auto" && pr.transicaoCenas == "nenhuma")
-                            if (seco) Box(Modifier.width(2.dp).height(14.dp).background(if (sel) Color.White else p.textoSuave))
-                            else Icon(Icons.Outlined.SwapHoriz, contentDescription = tr("Transição"), tint = if (sel) Color.White else p.texto, modifier = Modifier.size(18.dp))
+                            if (seco) Box(Modifier.width(2.dp).height(14.dp).background(if (sel) p.sobreRoxo else p.textoSuave))
+                            else Icon(Icons.Outlined.SwapHoriz, contentDescription = tr("Transição"), tint = if (sel) p.sobreRoxo else p.texto, modifier = Modifier.size(18.dp))
                         }
                     }
                     val sel = cena == m.id
@@ -185,7 +188,7 @@ fun FaixaCenas(pr: Projeto, aoAjustar: (Int, Ferramenta) -> Unit, aoAdicionar: (
                         // o estilo só deste vídeo, ou uma bolinha quando ele tem outra coisa só dele
                         val doVideo = m.estilo
                         if (doVideo != null) Text(
-                            Combinacoes.nome(doVideo), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                            Combinacoes.nome(doVideo), color = p.sobreRoxo, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                             modifier = Modifier.align(Alignment.TopStart).padding(4.dp).background(p.roxo, RoundedCornerShape(5.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
                         ) else if (m.temProprio) Box(Modifier.align(Alignment.TopStart).padding(5.dp).size(11.dp).background(p.roxo, CircleShape).border(1.5.dp, Color.White, CircleShape))
                         if (m.mudo) Icon(Icons.Outlined.VolumeOff, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(14.dp))
@@ -262,13 +265,13 @@ private fun SoNesteVideo(pr: Projeto, m: Midia, aoAbrir: (Ferramenta) -> Unit) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.roxo).clickable { aoAbrir(todas.first()) }.padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(todas.first().icone, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+        Icon(todas.first().icone, contentDescription = null, tint = p.sobreRoxo, modifier = Modifier.size(28.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(tr("Estilo"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Text(resumoDe(pr, m, todas.first()), color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, maxLines = 1)
+            Text(tr("Estilo"), color = p.sobreRoxo, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(resumoDe(pr, m, todas.first()), color = p.sobreRoxo.copy(alpha = 0.85f), fontSize = 14.sp, maxLines = 1)
         }
-        Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+        Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = p.sobreRoxo, modifier = Modifier.size(24.dp))
     }
     todas.drop(1).chunked(3).forEach { linha ->
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -356,13 +359,9 @@ private fun CorteVideo(m: Midia, aoSoltar: (Double, Double) -> Unit) {
         Text(tr("Pedaço usado"), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
         Text(tr("{0} a {1}", segundos(faixa.start.toDouble()), segundos(faixa.endInclusive.toDouble())), color = p.textoSuave, fontSize = 14.sp)
     }
-    RangeSlider(
-        value = faixa,
-        onValueChange = { if (it.endInclusive - it.start >= 0.4f) faixa = it },
-        onValueChangeFinished = { aoSoltar(faixa.start.toDouble(), faixa.endInclusive.toDouble()) },
-        valueRange = 0f..(m.dur - 0.04).toFloat().coerceAtLeast(0.5f),
-        colors = SliderDefaults.colors(thumbColor = p.roxo, activeTrackColor = p.roxo, inactiveTrackColor = p.borda),
-    )
+    BarraFaixa(
+        faixa, { if (it.endInclusive - it.start >= 0.4f) faixa = it }, 0f..(m.dur - 0.04).toFloat().coerceAtLeast(0.5f),
+    ) { aoSoltar(faixa.start.toDouble(), faixa.endInclusive.toDouble()) }
 }
 
 @Composable
@@ -373,10 +372,7 @@ private fun DuracaoFoto(titulo: String, valor: Double, aoSoltar: (Double) -> Uni
         Text(titulo, color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
         Text(segundos(v.toDouble()), color = p.textoSuave, fontSize = 14.sp)
     }
-    Slider(
-        value = v, onValueChange = { v = it }, onValueChangeFinished = { aoSoltar(Math.round(v * 10) / 10.0) }, valueRange = 0.6f..Midia.FOTO_MAX.toFloat(),
-        colors = SliderDefaults.colors(thumbColor = p.roxo, activeTrackColor = p.roxo, inactiveTrackColor = p.borda),
-    )
+    BarraAjuste(v, { v = it }, 0.6f..Midia.FOTO_MAX.toFloat(), aoSoltar = { aoSoltar(Math.round(v * 10) / 10.0) })
 }
 
 /** Cada transição desenhada no meio do caminho, com as cenas da própria pessoa. */

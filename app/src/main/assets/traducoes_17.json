@@ -1,0 +1,1486 @@
+{
+ "Não consegui mostrar a prévia": {
+  "en": "I couldn't show the preview",
+  "es": "No pude mostrar la vista previa",
+  "fr": "Impossible d'afficher l'aperçu"
+ },
+ "Role para ver mais": {
+  "en": "Scroll for more",
+  "es": "Desliza para ver más",
+  "fr": "Faites défiler pour voir plus"
+ },
+ "O vídeo é longo para caber em {0} MB: o menor que dá é cerca de {1}.": {
+  "en": "The video is too long to fit in {0} MB: the smallest possible is about {1}.",
+  "es": "El video es largo para caber en {0} MB: lo más pequeño posible es cerca de {1}.",
+  "fr": "La vidéo est trop longue pour tenir dans {0} Mo : le plus petit possible est d'environ {1}."
+ },
+ "O vídeo é longo demais para caber em {0} MB.": {
+  "en": "The video is too long to fit in {0} MB.",
+  "es": "El video es demasiado largo para caber en {0} MB.",
+  "fr": "La vidéo est trop longue pour tenir dans {0} Mo."
+ },
+ "Não dá para caber em {0} MB: dá só para converter, sem ficar menor.": {
+  "en": "It can't fit in {0} MB: it can only be converted, not made smaller.",
+  "es": "No cabe en {0} MB: solo se puede convertir, sin reducirlo.",
+  "fr": "Impossible de tenir dans {0} Mo : on peut seulement convertir, sans réduire."
+ },
+ "Vídeo pronto, mas passou de {0} MB": {
+  "en": "Video ready, but it went over {0} MB",
+  "es": "Video listo, pero pasó de {0} MB",
+  "fr": "Vidéo prête, mais elle dépasse {0} Mo"
+ },
+ "Até {0} quadros por segundo": {
+  "en": "Up to {0} frames per second",
+  "es": "Hasta {0} cuadros por segundo",
+  "fr": "Jusqu'à {0} images par seconde"
+ },
+ "Comparar o vídeo cru com o editado": {
+  "en": "Compare the raw video with the edited one",
+  "es": "Comparar el video sin editar con el editado",
+  "fr": "Comparer la vidéo brute avec la vidéo montée"
+ },
+ "Cru": {
+  "en": "Raw",
+  "es": "Sin editar",
+  "fr": "Brute"
+ },
+ "Editado": {
+  "en": "Edited",
+  "es": "Editado",
+  "fr": "Montée"
+ },
+ "Humor": {
+  "en": "Comedy",
+  "es": "Humor",
+  "fr": "Humour"
+ },
+ "Dicas e aulas": {
+  "en": "Tips and lessons",
+  "es": "Consejos y clases",
+  "fr": "Astuces et cours"
+ },
+ "Vender produto": {
+  "en": "Selling a product",
+  "es": "Vender producto",
+  "fr": "Vendre un produit"
+ },
+ "Podcast": {
+  "en": "Podcast",
+  "es": "Pódcast",
+  "fr": "Podcast"
+ },
+ "Games": {
+  "en": "Games",
+  "es": "Videojuegos",
+  "fr": "Jeux vidéo"
+ },
+ "Corte seco e legenda que pula.": {
+  "en": "Hard cuts and bouncing captions.",
+  "es": "Cortes secos y subtítulos que saltan.",
+  "fr": "Coupes franches et sous-titres qui rebondissent."
+ },
+ "Legenda limpa, fácil de ler.": {
+  "en": "Clean captions, easy to read.",
+  "es": "Subtítulos limpios, fáciles de leer.",
+  "fr": "Sous-titres clairs, faciles à lire."
+ },
+ "Título no começo, chamada no fim.": {
+  "en": "Title at the start, call to action at the end.",
+  "es": "Título al principio, llamada al final.",
+  "fr": "Titre au début, appel à l'action à la fin."
+ },
+ "Ritmo calmo e cor de filme.": {
+  "en": "Calm pace and film colors.",
+  "es": "Ritmo tranquilo y color de cine.",
+  "fr": "Rythme calme et couleurs de cinéma."
+ },
+ "Frase inteira, sem cobrir quem fala.": {
+  "en": "Whole sentences, without covering the speaker.",
+  "es": "Frases enteras, sin tapar a quien habla.",
+  "fr": "Phrases entières, sans cacher la personne qui parle."
+ },
+ "Legenda forte e efeitos.": {
+  "en": "Bold captions and effects.",
+  "es": "Subtítulos fuertes y efectos.",
+  "fr": "Sous-titres percutants et effets."
+ },
+ "Editar demora muito": {
+  "en": "Editing takes too long",
+  "es": "Editar tarda mucho",
+  "fr": "Le montage prend trop de temps"
+ },
+ "Legenda dá trabalho": {
+  "en": "Captions are a chore",
+  "es": "Los subtítulos dan trabajo",
+  "fr": "Les sous-titres, c'est du travail"
+ },
+ "Ninguém vê até o final": {
+  "en": "Nobody watches to the end",
+  "es": "Nadie lo ve hasta el final",
+  "fr": "Personne ne regarde jusqu'à la fin"
+ },
+ "Não sei deixar bonito": {
+  "en": "I can't make it look good",
+  "es": "No sé dejarlo bonito",
+  "fr": "Je ne sais pas le rendre beau"
+ },
+ "Você escolhe o vídeo e ele já sai cortado, com legenda e música.": {
+  "en": "You pick the video and it comes out cut, with captions and music.",
+  "es": "Eliges el video y ya sale cortado, con subtítulos y música.",
+  "fr": "Vous choisissez la vidéo et elle sort montée, avec sous-titres et musique."
+ },
+ "Ela sai sozinha, palavra por palavra, junto com a sua voz.": {
+  "en": "They appear on their own, word by word, in step with your voice.",
+  "es": "Salen solos, palabra por palabra, al ritmo de tu voz.",
+  "fr": "Ils apparaissent tout seuls, mot à mot, au rythme de votre voix."
+ },
+ "A Nota do Gancho mostra se os 3 primeiros segundos prendem.": {
+  "en": "The Hook Score shows whether the first 3 seconds grab attention.",
+  "es": "La Nota del Gancho muestra si los 3 primeros segundos atrapan.",
+  "fr": "La Note d'accroche montre si les 3 premières secondes captivent."
+ },
+ "Cor, zoom e efeito já vêm no ponto em cada estilo.": {
+  "en": "Color, zoom and effects come ready in each style.",
+  "es": "El color, el zoom y los efectos ya vienen a punto en cada estilo.",
+  "fr": "Couleur, zoom et effets sont déjà réglés dans chaque style."
+ },
+ "O radar traz trends novas, com o modelo pronto.": {
+  "en": "The radar brings new trends, with the template ready.",
+  "es": "El radar trae tendencias nuevas, con la plantilla lista.",
+  "fr": "Le radar apporte de nouvelles tendances, avec le modèle prêt."
+ },
+ "Seg": {
+  "en": "Mon",
+  "es": "Lun",
+  "fr": "Lun"
+ },
+ "Ter": {
+  "en": "Tue",
+  "es": "Mar",
+  "fr": "Mar"
+ },
+ "Qua": {
+  "en": "Wed",
+  "es": "Mié",
+  "fr": "Mer"
+ },
+ "Qui": {
+  "en": "Thu",
+  "es": "Jue",
+  "fr": "Jeu"
+ },
+ "Sex": {
+  "en": "Fri",
+  "es": "Vie",
+  "fr": "Ven"
+ },
+ "Sáb": {
+  "en": "Sat",
+  "es": "Sáb",
+  "fr": "Sam"
+ },
+ "Dom": {
+  "en": "Sun",
+  "es": "Dom",
+  "fr": "Dim"
+ },
+ "Segunda": {
+  "en": "Monday",
+  "es": "Lunes",
+  "fr": "Lundi"
+ },
+ "Terça": {
+  "en": "Tuesday",
+  "es": "Martes",
+  "fr": "Mardi"
+ },
+ "Quarta": {
+  "en": "Wednesday",
+  "es": "Miércoles",
+  "fr": "Mercredi"
+ },
+ "Quinta": {
+  "en": "Thursday",
+  "es": "Jueves",
+  "fr": "Jeudi"
+ },
+ "Sexta": {
+  "en": "Friday",
+  "es": "Viernes",
+  "fr": "Vendredi"
+ },
+ "Sábado": {
+  "en": "Saturday",
+  "es": "Sábado",
+  "fr": "Samedi"
+ },
+ "Domingo": {
+  "en": "Sunday",
+  "es": "Domingo",
+  "fr": "Dimanche"
+ },
+ "Legenda no estilo {0}": {
+  "en": "Captions in the {0} style",
+  "es": "Subtítulos al estilo {0}",
+  "fr": "Sous-titres au style {0}"
+ },
+ "Separando a sua legenda": {
+  "en": "Getting your captions ready",
+  "es": "Preparando tus subtítulos",
+  "fr": "Préparation de vos sous-titres"
+ },
+ "Marcando {0}": {
+  "en": "Marking {0}",
+  "es": "Marcando {0}",
+  "fr": "Ajout de {0}"
+ },
+ "Tudo pronto": {
+  "en": "All set",
+  "es": "Todo listo",
+  "fr": "Tout est prêt"
+ },
+ "Começar": {
+  "en": "Get started",
+  "es": "Empezar",
+  "fr": "Commencer"
+ },
+ "Sou eu": {
+  "en": "That's me",
+  "es": "Soy yo",
+  "fr": "C'est moi"
+ },
+ "É esse": {
+  "en": "That's the one",
+  "es": "Es este",
+  "fr": "C'est ça"
+ },
+ "Vou começar agora": {
+  "en": "I'm starting now",
+  "es": "Voy a empezar ahora",
+  "fr": "Je commence maintenant"
+ },
+ "Posto aí": {
+  "en": "That's where I post",
+  "es": "Publico ahí",
+  "fr": "Je publie là"
+ },
+ "Quero resolver isso": {
+  "en": "I want to fix this",
+  "es": "Quiero resolver esto",
+  "fr": "Je veux régler ça"
+ },
+ "Uns {0} minutos": {
+  "en": "About {0} minutes",
+  "es": "Unos {0} minutos",
+  "fr": "Environ {0} minutes"
+ },
+ "Esses dias": {
+  "en": "These days",
+  "es": "Esos días",
+  "fr": "Ces jours-là"
+ },
+ "Quero esse tempo de volta": {
+  "en": "I want that time back",
+  "es": "Quiero recuperar ese tiempo",
+  "fr": "Je veux récupérer ce temps"
+ },
+ "E com o Editando.ai?": {
+  "en": "And with Editando.ai?",
+  "es": "¿Y con Editando.ai?",
+  "fr": "Et avec Editando.ai ?"
+ },
+ "Gostei": {
+  "en": "I like it",
+  "es": "Me gusta",
+  "fr": "Ça me plaît"
+ },
+ "Tenho {0} anos": {
+  "en": "I'm {0} years old",
+  "es": "Tengo {0} años",
+  "fr": "J'ai {0} ans"
+ },
+ "Já tenho conta": {
+  "en": "I already have an account",
+  "es": "Ya tengo cuenta",
+  "fr": "J'ai déjà un compte"
+ },
+ "Pra começar": {
+  "en": "To start",
+  "es": "Para empezar",
+  "fr": "Pour commencer"
+ },
+ "Como a gente te chama?": {
+  "en": "What should we call you?",
+  "es": "¿Cómo te llamamos?",
+  "fr": "Comment vous appeler ?"
+ },
+ "Prazer, {0}": {
+  "en": "Nice to meet you, {0}",
+  "es": "Encantados, {0}",
+  "fr": "Enchanté, {0}"
+ },
+ "Prazer": {
+  "en": "Nice to meet you",
+  "es": "Encantados",
+  "fr": "Enchanté"
+ },
+ "Que tipo de vídeo você faz?": {
+  "en": "What kind of videos do you make?",
+  "es": "¿Qué tipo de video haces?",
+  "fr": "Quel genre de vidéo faites-vous ?"
+ },
+ "Pode marcar mais de um": {
+  "en": "You can pick more than one",
+  "es": "Puedes marcar más de uno",
+  "fr": "Plusieurs choix possibles"
+ },
+ "Onde você posta?": {
+  "en": "Where do you post?",
+  "es": "¿Dónde publicas?",
+  "fr": "Où publiez-vous ?"
+ },
+ "Escolha o que mais pesa": {
+  "en": "Pick the biggest one",
+  "es": "Elige lo que más pesa",
+  "fr": "Choisissez ce qui pèse le plus"
+ },
+ "O que te trava hoje?": {
+  "en": "What's holding you back?",
+  "es": "¿Qué te frena hoy?",
+  "fr": "Qu'est-ce qui vous bloque ?"
+ },
+ "Pode ser no olho": {
+  "en": "A rough guess is fine",
+  "es": "A ojo está bien",
+  "fr": "Une estimation suffit"
+ },
+ "Quanto tempo você leva editando um vídeo?": {
+  "en": "How long does it take you to edit a video?",
+  "es": "¿Cuánto tardas en editar un video?",
+  "fr": "Combien de temps vous faut-il pour monter une vidéo ?"
+ },
+ "Toque nos dias": {
+  "en": "Tap the days",
+  "es": "Toca los días",
+  "fr": "Touchez les jours"
+ },
+ "Quando você quer postar?": {
+  "en": "When do you want to post?",
+  "es": "¿Cuándo quieres publicar?",
+  "fr": "Quand voulez-vous publier ?"
+ },
+ "Com o Editando.ai": {
+  "en": "With Editando.ai",
+  "es": "Con Editando.ai",
+  "fr": "Avec Editando.ai"
+ },
+ "Voltam {0} pra você": {
+  "en": "You get {0} back",
+  "es": "Recuperas {0}",
+  "fr": "Vous récupérez {0}"
+ },
+ "{0} vídeos em 4 semanas": {
+  "en": "{0} videos in 4 weeks",
+  "es": "{0} videos en 4 semanas",
+  "fr": "{0} vidéos en 4 semaines"
+ },
+ "São {0} só editando": {
+  "en": "That's {0} just editing",
+  "es": "Son {0} solo editando",
+  "fr": "Soit {0} de montage"
+ },
+ "Só um instante, {0}": {
+  "en": "Just a moment, {0}",
+  "es": "Un momento, {0}",
+  "fr": "Un instant, {0}"
+ },
+ "Só um instante": {
+  "en": "Just a moment",
+  "es": "Un momento",
+  "fr": "Un instant"
+ },
+ "Montando do seu jeito": {
+  "en": "Setting it up your way",
+  "es": "Armándolo a tu manera",
+  "fr": "On prépare à votre façon"
+ },
+ "Feito com as suas respostas": {
+  "en": "Made from your answers",
+  "es": "Hecho con tus respuestas",
+  "fr": "Créée avec vos réponses"
+ },
+ "Uma ideia para cada dia": {
+  "en": "One idea for each day",
+  "es": "Una idea para cada día",
+  "fr": "Une idée pour chaque jour"
+ },
+ "{0}, sua primeira semana": {
+  "en": "{0}, your first week",
+  "es": "{0}, tu primera semana",
+  "fr": "{0}, votre première semaine"
+ },
+ "Sua primeira semana": {
+  "en": "Your first week",
+  "es": "Tu primera semana",
+  "fr": "Votre première semaine"
+ },
+ "Última pergunta": {
+  "en": "Last question",
+  "es": "Última pregunta",
+  "fr": "Dernière question"
+ },
+ "Tudo pronto, {0}": {
+  "en": "All set, {0}",
+  "es": "Todo listo, {0}",
+  "fr": "Tout est prêt, {0}"
+ },
+ "Falta só a sua conta": {
+  "en": "Just your account left",
+  "es": "Solo falta tu cuenta",
+  "fr": "Il ne manque que votre compte"
+ },
+ "{0} dias na semana": {
+  "en": "{0} days a week",
+  "es": "{0} días a la semana",
+  "fr": "{0} jours par semaine"
+ },
+ "{0} e {1}": {
+  "en": "{0} and {1}",
+  "es": "{0} y {1}",
+  "fr": "{0} et {1}"
+ },
+ "a sua semana": {
+  "en": "your week",
+  "es": "tu semana",
+  "fr": "votre semaine"
+ },
+ "Desligar o som": {
+  "en": "Turn sound off",
+  "es": "Desactivar el sonido",
+  "fr": "Couper le son"
+ },
+ "Você grava.": {
+  "en": "You record.",
+  "es": "Tú grabas.",
+  "fr": "Vous filmez."
+ },
+ "O app edita.": {
+  "en": "The app edits.",
+  "es": "La app edita.",
+  "fr": "L'appli monte."
+ },
+ "Corta as pausas, legenda e ajusta a cor.": {
+  "en": "Cuts the pauses, adds captions and fixes color.",
+  "es": "Corta las pausas, subtitula y ajusta el color.",
+  "fr": "Coupe les pauses, sous-titre et ajuste la couleur."
+ },
+ "O primeiro sai daqui.": {
+  "en": "Your first one starts here.",
+  "es": "El primero sale de aquí.",
+  "fr": "La première part d'ici."
+ },
+ "Já sai no tamanho certo.": {
+  "en": "It comes out in the right size.",
+  "es": "Ya sale en el tamaño correcto.",
+  "fr": "Elle sort déjà au bon format."
+ },
+ "Um vídeo serve para os {0}.": {
+  "en": "One video works for all {0}.",
+  "es": "Un video sirve para los {0}.",
+  "fr": "Une seule vidéo pour les {0}."
+ },
+ "Minutos para editar um vídeo": {
+  "en": "Minutes to edit a video",
+  "es": "Minutos para editar un video",
+  "fr": "Minutes pour monter une vidéo"
+ },
+ "{0} minutos": {
+  "en": "{0} minutes",
+  "es": "{0} minutos",
+  "fr": "{0} minutes"
+ },
+ "minutos": {
+  "en": "minutes",
+  "es": "minutos",
+  "fr": "minutes"
+ },
+ "Gire para ajustar": {
+  "en": "Turn to adjust",
+  "es": "Gira para ajustar",
+  "fr": "Tournez pour ajuster"
+ },
+ "Quatro semanas pela frente": {
+  "en": "Four weeks ahead",
+  "es": "Cuatro semanas por delante",
+  "fr": "Quatre semaines devant vous"
+ },
+ "Sem. {0}": {
+  "en": "Wk {0}",
+  "es": "Sem. {0}",
+  "fr": "Sem. {0}"
+ },
+ "Tempo somado em 4 semanas: hoje {0}, com o app {1}": {
+  "en": "Total time over 4 weeks: today {0}, with the app {1}",
+  "es": "Tiempo total en 4 semanas: hoy {0}, con la app {1}",
+  "fr": "Temps total sur 4 semaines : aujourd'hui {0}, avec l'appli {1}"
+ },
+ "Hoje, {0}": {
+  "en": "Today, {0}",
+  "es": "Hoy, {0}",
+  "fr": "Aujourd'hui, {0}"
+ },
+ "Com o app, {0}": {
+  "en": "With the app, {0}",
+  "es": "Con la app, {0}",
+  "fr": "Avec l'appli, {0}"
+ },
+ "Estimativa com as suas respostas e {0} minutos por vídeo no app.": {
+  "en": "Estimate based on your answers and {0} minutes per video in the app.",
+  "es": "Estimación con tus respuestas y {0} minutos por video en la app.",
+  "fr": "Estimation d'après vos réponses et {0} minutes par vidéo dans l'appli."
+ },
+ "{0} minutos em cada um, somados dia a dia.": {
+  "en": "{0} minutes each, added up day by day.",
+  "es": "{0} minutos en cada uno, sumados día a día.",
+  "fr": "{0} minutes chacune, additionnées jour après jour."
+ },
+ "Sua idade em anos": {
+  "en": "Your age in years",
+  "es": "Tu edad en años",
+  "fr": "Votre âge en années"
+ },
+ "Sem resposta": {
+  "en": "No answer",
+  "es": "Sin respuesta",
+  "fr": "Sans réponse"
+ },
+ "anos": {
+  "en": "years old",
+  "es": "años",
+  "fr": "ans"
+ },
+ "Arraste a régua ou digite. A sua idade não fica guardada.": {
+  "en": "Drag the ruler or type. Your age is not stored.",
+  "es": "Arrastra la regla o escribe. Tu edad no se guarda.",
+  "fr": "Faites glisser la règle ou tapez. Votre âge n'est pas enregistré."
+ },
+ "Chame sua mãe, seu pai ou outro responsável para ler com você.": {
+  "en": "Ask your mother, father or another guardian to read this with you.",
+  "es": "Pide a tu madre, padre u otro responsable que lo lea contigo.",
+  "fr": "Demandez à votre mère, votre père ou un autre responsable de lire avec vous."
+ },
+ "Ainda não dá para usar o Editando.ai. Ele é para quem tem {0} anos ou mais. Se você errou a idade, fale com o suporte.": {
+  "en": "You can't use Editando.ai yet. It's for people aged {0} or older. If you entered the wrong age, contact support.",
+  "es": "Todavía no puedes usar Editando.ai. Es para personas de {0} años o más. Si te equivocaste de edad, habla con soporte.",
+  "fr": "Vous ne pouvez pas encore utiliser Editando.ai. L'appli est réservée aux {0} ans et plus. Si vous vous êtes trompé d'âge, contactez l'assistance."
+ },
+ "Usar meu e-mail": {
+  "en": "Use my email",
+  "es": "Usar mi correo",
+  "fr": "Utiliser mon e-mail"
+ },
+ "Falta pouco": {
+  "en": "Almost there",
+  "es": "Falta poco",
+  "fr": "Presque fini"
+ },
+ "Que bom te ver": {
+  "en": "Good to see you",
+  "es": "Qué bueno verte",
+  "fr": "Ravi de vous revoir"
+ },
+ "Entrar na sua conta": {
+  "en": "Sign in to your account",
+  "es": "Entrar en tu cuenta",
+  "fr": "Se connecter à votre compte"
+ },
+ "nome@exemplo.com": {
+  "en": "name@example.com",
+  "es": "nombre@ejemplo.com",
+  "fr": "nom@exemple.com"
+ },
+ "Já tem conta? Entrar": {
+  "en": "Already have an account? Sign in",
+  "es": "¿Ya tienes cuenta? Entrar",
+  "fr": "Déjà un compte ? Se connecter"
+ },
+ "Ainda não tem conta? Criar conta": {
+  "en": "No account yet? Create one",
+  "es": "¿Aún no tienes cuenta? Crear cuenta",
+  "fr": "Pas encore de compte ? Créer un compte"
+ },
+ "Ao continuar, você aceita os ": {
+  "en": "By continuing, you accept the ",
+  "es": "Al continuar, aceptas los ",
+  "fr": "En continuant, vous acceptez les "
+ },
+ "Continuar com o Google": {
+  "en": "Continue with Google",
+  "es": "Continuar con Google",
+  "fr": "Continuer avec Google"
+ },
+ "Sons do app": {
+  "en": "App sounds",
+  "es": "Sonidos de la app",
+  "fr": "Sons de l'appli"
+ },
+ "Os toques das telas de começo": {
+  "en": "The sounds on the welcome screens",
+  "es": "Los sonidos de las pantallas de inicio",
+  "fr": "Les sons des écrans de démarrage"
+ },
+ "Qual vídeo vamos editar hoje?": {
+  "en": "Which video are we editing today?",
+  "es": "¿Qué video vamos a editar hoy?",
+  "fr": "Quelle vidéo monte-t-on aujourd’hui ?"
+ },
+ "Sua conta": {
+  "en": "Your account",
+  "es": "Tu cuenta",
+  "fr": "Ton compte"
+ },
+ "Falta exportar": {
+  "en": "Not exported yet",
+  "es": "Falta exportar",
+  "fr": "Pas encore exportée"
+ },
+ "Em alta no {0}": {
+  "en": "Trending on {0}",
+  "es": "Tendencia en {0}",
+  "fr": "Tendance sur {0}"
+ },
+ "Voz e música": {
+  "en": "Voice and music",
+  "es": "Voz y música",
+  "fr": "Voix et musique"
+ },
+ "Meus vídeos": {
+  "en": "My videos",
+  "es": "Mis videos",
+  "fr": "Mes vidéos"
+ },
+ "Continuar editando {0}": {
+  "en": "Keep editing {0}",
+  "es": "Seguir editando {0}",
+  "fr": "Continuer le montage : {0}"
+ },
+ "+1 rascunho": {
+  "en": "+1 draft",
+  "es": "+1 borrador",
+  "fr": "+1 brouillon"
+ },
+ "+{0} rascunhos": {
+  "en": "+{0} drafts",
+  "es": "+{0} borradores",
+  "fr": "+{0} brouillons"
+ },
+ "{0} de {1}": {
+  "en": "{0} of {1}",
+  "es": "{0} de {1}",
+  "fr": "{0} sur {1}"
+ },
+ "Feito": {
+  "en": "Done",
+  "es": "Hecho",
+  "fr": "Fait"
+ },
+ "1 corte: de {0} para {1}.": {
+  "en": "1 cut: from {0} to {1}.",
+  "es": "1 corte: de {0} a {1}.",
+  "fr": "1 coupe : de {0} à {1}."
+ },
+ "1 mídia": {
+  "en": "1 clip or photo",
+  "es": "1 archivo",
+  "fr": "1 média"
+ },
+ "Ele está na galeria e em Meus vídeos do Editando.ai.": {
+  "en": "It’s in your gallery and in My videos on Editando.ai.",
+  "es": "Está en tu galería y en Mis videos de Editando.ai.",
+  "fr": "Elle est dans ta galerie et dans Mes vidéos d’Editando.ai."
+ },
+ "Já está salvo em Meus vídeos, no app.": {
+  "en": "It’s already saved in My videos, in the app.",
+  "es": "Ya está guardado en Mis videos, en la app.",
+  "fr": "C’est déjà enregistré dans Mes vidéos, dans l’appli."
+ },
+"Buscar modelos": {
+"en": "Search templates",
+"es": "Buscar plantillas",
+"fr": "Rechercher des modèles"
+},
+"Continue de onde parou": {"en": "Pick up where you left off", "es": "Continúa donde lo dejaste", "fr": "Reprenez où vous en étiez"},
+"O que vamos editar hoje?": {"en": "What are we editing today?", "es": "¿Qué vamos a editar hoy?", "fr": "Qu’est-ce qu’on monte aujourd’hui ?"},
+"Vídeo original não encontrado": {"en": "Original video not found", "es": "No se encontró el video original", "fr": "Vidéo d’origine introuvable"},
+"Mais opções": {"en": "More options", "es": "Más opciones", "fr": "Plus d’options"},
+"Continuar editando": {"en": "Keep editing", "es": "Seguir editando", "fr": "Continuer le montage"},
+"Ferramentas": {"en": "Tools", "es": "Herramientas", "fr": "Outils"},
+"Vídeo de hoje, {0}": {"en": "Today’s video, {0}", "es": "Video de hoy, {0}", "fr": "Vidéo d’aujourd’hui, {0}"},
+"Vídeo de {0}": {"en": "Video from {0}", "es": "Video del {0}", "fr": "Vidéo du {0}"},
+"dd/MM": {"en": "MM/dd", "es": "dd/MM", "fr": "dd/MM"},
+"Como você achou que ia ser e como foi": {"en": "How you thought it would go vs. how it went", "es": "Cómo pensabas que sería y cómo fue", "fr": "Ce que vous imaginiez et ce qui s’est passé"},
+"Grave a expectativa e a realidade. O app mostra as duas juntas na tela.": {"en": "Record the expectation and the reality. The app shows both on screen together.", "es": "Graba la expectativa y la realidad. La app muestra las dos juntas en pantalla.", "fr": "Filmez l’attente et la réalité. L’appli affiche les deux ensemble à l’écran."},
+"Quando a sua cama chama de volta": {"en": "When your bed calls you back", "es": "Cuando tu cama te llama de vuelta", "fr": "Quand votre lit vous rappelle"},
+"Grave 1 momento seu tentando fazer algo. O app põe a mensagem da cama na tela.": {"en": "Record 1 moment of you trying to do something. The app puts the message from your bed on screen.", "es": "Graba 1 momento tuyo intentando hacer algo. La app pone el mensaje de la cama en pantalla.", "fr": "Filmez 1 moment où vous essayez de faire quelque chose. L’appli affiche le message du lit à l’écran."},
+"Quando a mãe não para de mandar mensagem": {"en": "When mom won’t stop texting", "es": "Cuando mamá no para de escribir", "fr": "Quand maman n’arrête pas d’écrire"},
+"Grave 1 cena sua. O app faz as mensagens da mãe chegarem uma atrás da outra.": {"en": "Record 1 scene of yourself. The app makes mom’s messages pop in one after another.", "es": "Graba 1 escena tuya. La app hace llegar los mensajes de mamá uno tras otro.", "fr": "Filmez 1 scène de vous. L’appli fait arriver les messages de maman les uns après les autres."},
+"O que você pesquisou e o que fez depois": {"en": "What you searched and what you did next", "es": "Lo que buscaste y lo que hiciste después", "fr": "Ce que vous avez cherché et ce que vous avez fait ensuite"},
+"Grave 7 cenas curtas. O app mostra a pesquisa e corta as cenas na música.": {"en": "Record 7 short scenes. The app shows the search and cuts the scenes to the music.", "es": "Graba 7 escenas cortas. La app muestra la búsqueda y corta las escenas con la música.", "fr": "Filmez 7 scènes courtes. L’appli montre la recherche et coupe les scènes sur la musique."},
+"3 coisas que você queria ganhar": {"en": "3 things you wish you’d get", "es": "3 cosas que quisieras recibir", "fr": "3 choses que vous aimeriez recevoir"},
+"Junte 3 coisas que você quer e 1 foto sua. O app monta o pedido na música.": {"en": "Gather 3 things you want and 1 photo of you. The app builds the wish list to the music.", "es": "Reúne 3 cosas que quieres y 1 foto tuya. La app arma el pedido con la música.", "fr": "Réunissez 3 choses que vous voulez et 1 photo de vous. L’appli monte la liste sur la musique."},
+"Os tipos de pessoa que todo grupo tem": {"en": "The kinds of people every group has", "es": "Los tipos de persona que hay en todo grupo", "fr": "Les profils qu’on trouve dans chaque groupe"},
+"Grave 5 cenas, uma para cada pessoa. O app escreve quem é cada uma.": {"en": "Record 5 scenes, one per person. The app writes who each one is.", "es": "Graba 5 escenas, una por persona. La app escribe quién es cada una.", "fr": "Filmez 5 scènes, une par personne. L’appli écrit qui est qui."},
+"A situação que todo mundo já viveu": {"en": "A situation everyone has lived through", "es": "La situación que todos hemos vivido", "fr": "La situation que tout le monde a vécue"},
+"Grave 1 reação engraçada. O app escreve a situação por cima; você troca a frase.": {"en": "Record 1 funny reaction. The app writes the situation on top; you change the line.", "es": "Graba 1 reacción graciosa. La app escribe la situación encima; tú cambias la frase.", "fr": "Filmez 1 réaction drôle. L’appli écrit la situation par-dessus ; vous changez la phrase."},
+"Responda um comentário em vídeo": {"en": "Reply to a comment on video", "es": "Responde un comentario en video", "fr": "Répondez à un commentaire en vidéo"},
+"Grave 1 vídeo respondendo. O app põe o comentário na tela e a música.": {"en": "Record 1 video answering. The app puts the comment on screen and adds music.", "es": "Graba 1 video respondiendo. La app pone el comentario en pantalla y la música.", "fr": "Filmez 1 vidéo de réponse. L’appli affiche le commentaire et ajoute la musique."},
+"Mostre como é feito, em 3 passos": {"en": "Show how it’s made, in 3 steps", "es": "Muestra cómo se hace, en 3 pasos", "fr": "Montrez comment c’est fait, en 3 étapes"},
+"Grave o começo, 3 passos e o resultado. O app numera os passos.": {"en": "Record the start, 3 steps and the result. The app numbers the steps.", "es": "Graba el inicio, 3 pasos y el resultado. La app numera los pasos.", "fr": "Filmez le début, 3 étapes et le résultat. L’appli numérote les étapes."},
+"As coisas pequenas que te fizeram bem": {"en": "The little things that did you good", "es": "Las cosas pequeñas que te hicieron bien", "fr": "Les petites choses qui vous ont fait du bien"},
+"Escolha 3 fotos ou vídeos. O app monta uma página de caderno com eles.": {"en": "Pick 3 photos or videos. The app makes a notebook page with them.", "es": "Elige 3 fotos o videos. La app arma una página de cuaderno con ellos.", "fr": "Choisissez 3 photos ou vidéos. L’appli en fait une page de carnet."},
+"Escolha 3 fotos em pé. O app numera cada uma e pergunta a quem assiste.": {"en": "Pick 3 vertical photos. The app numbers each and asks your viewers.", "es": "Elige 3 fotos verticales. La app numera cada una y pregunta a quien mira.", "fr": "Choisissez 3 photos verticales. L’appli les numérote et pose la question au public."},
+"Um dia comum de cada mês do ano": {"en": "An ordinary day from each month of the year", "es": "Un día común de cada mes del año", "fr": "Une journée ordinaire de chaque mois de l’année"},
+"Junte a abertura e 12 cenas, uma por mês. O app escreve o mês em cada uma.": {"en": "Gather an opening and 12 scenes, one per month. The app writes the month on each.", "es": "Reúne la apertura y 12 escenas, una por mes. La app escribe el mes en cada una.", "fr": "Réunissez l’ouverture et 12 scènes, une par mois. L’appli écrit le mois sur chacune."},
+"O que fica na cabeça de madrugada": {"en": "What stays on your mind late at night", "es": "Lo que se queda en la cabeza de madrugada", "fr": "Ce qui reste en tête au milieu de la nuit"},
+"Grave 1 cena calma. O app escreve o desabafo na tela; você troca o texto.": {"en": "Record 1 calm scene. The app writes the confession on screen; you change the text.", "es": "Graba 1 escena tranquila. La app escribe el desahogo en pantalla; tú cambias el texto.", "fr": "Filmez 1 scène calme. L’appli écrit la confidence à l’écran ; vous changez le texte."},
+"Avise que hoje está aberto": {"en": "Let people know you’re open today", "es": "Avisa que hoy está abierto", "fr": "Annoncez que c’est ouvert aujourd’hui"},
+"Grave 3 cenas do seu negócio. O app põe nome, horário e WhatsApp; você troca pelos seus.": {"en": "Record 3 scenes of your business. The app adds name, hours and WhatsApp; you swap in yours.", "es": "Graba 3 escenas de tu negocio. La app pone nombre, horario y WhatsApp; tú los cambias por los tuyos.", "fr": "Filmez 3 scènes de votre commerce. L’appli ajoute nom, horaires et WhatsApp ; vous mettez les vôtres."},
+"A promoção de hoje, com os preços": {"en": "Today’s deal, with prices", "es": "La promoción de hoy, con los precios", "fr": "La promo du jour, avec les prix"},
+"Grave 3 cenas do produto. O app monta a lista de preços; você troca pelos seus.": {"en": "Record 3 scenes of the product. The app builds the price list; you swap in yours.", "es": "Graba 3 escenas del producto. La app arma la lista de precios; tú pones los tuyos.", "fr": "Filmez 3 scènes du produit. L’appli monte la liste de prix ; vous mettez les vôtres."},
+"O que um cliente falou de você": {"en": "What a customer said about you", "es": "Lo que un cliente dijo de ti", "fr": "Ce qu’un client a dit de vous"},
+"Grave 2 cenas do seu trabalho. O app destaca o depoimento; use só um verdadeiro.": {"en": "Record 2 scenes of your work. The app highlights the testimonial; only use a real one.", "es": "Graba 2 escenas de tu trabajo. La app destaca el testimonio; usa solo uno real.", "fr": "Filmez 2 scènes de votre travail. L’appli met le témoignage en avant ; n’en utilisez qu’un vrai."},
+"Antes e depois, com suspense": {"en": "Before and after, with suspense", "es": "Antes y después, con suspenso", "fr": "Avant et après, avec suspense"},
+"Grave o antes e 5 ângulos do resultado. O app segura o suspense e corta rápido.": {"en": "Record the before and 5 angles of the result. The app holds the suspense, then cuts fast.", "es": "Graba el antes y 5 ángulos del resultado. La app mantiene el suspenso y corta rápido.", "fr": "Filmez l’avant et 5 angles du résultat. L’appli garde le suspense puis coupe vite."},
+"3 dias de viagem em poucos segundos": {"en": "3 days of travel in a few seconds", "es": "3 días de viaje en pocos segundos", "fr": "3 jours de voyage en quelques secondes"},
+"Grave 5 cenas do passeio. O app escreve o que rolou em cada dia.": {"en": "Record 5 scenes of the trip. The app writes what happened each day.", "es": "Graba 5 escenas del paseo. La app escribe lo que pasó cada día.", "fr": "Filmez 5 scènes de la balade. L’appli écrit ce qui s’est passé chaque jour."},
+"6 momentos, três de cada vez na tela": {"en": "6 moments, three at a time on screen", "es": "6 momentos, tres a la vez en pantalla", "fr": "6 moments, trois à la fois à l’écran"},
+"Escolha 6 fotos ou vídeos. O app divide a tela em três faixas e troca na música.": {"en": "Pick 6 photos or videos. The app splits the screen into three strips and switches to the music.", "es": "Elige 6 fotos o videos. La app divide la pantalla en tres franjas y cambia con la música.", "fr": "Choisissez 6 photos ou vidéos. L’appli divise l’écran en trois bandes et change sur la musique."},
+"Suas fotos espalhadas em cima da mesa": {"en": "Your photos spread out on a table", "es": "Tus fotos esparcidas sobre la mesa", "fr": "Vos photos étalées sur la table"},
+"Escolha 5 fotos ou vídeos. O app solta um por um sobre a mesa, com música.": {"en": "Pick 5 photos or videos. The app drops them on the table one by one, with music.", "es": "Elige 5 fotos o videos. La app las suelta una por una sobre la mesa, con música.", "fr": "Choisissez 5 photos ou vidéos. L’appli les pose une par une sur la table, en musique."},
+"O que ninguém vê por trás da risada": {"en": "What nobody sees behind the laugh", "es": "Lo que nadie ve detrás de la risa", "fr": "Ce que personne ne voit derrière le rire"},
+"Grave 1 cena sua rindo. O app escreve a frase na tela, com música.": {"en": "Record 1 scene of you laughing. The app writes the line on screen, with music.", "es": "Graba 1 escena tuya riendo. La app escribe la frase en pantalla, con música.", "fr": "Filmez 1 scène où vous riez. L’appli écrit la phrase à l’écran, en musique."},
+"O seu ano em 6 fotos": {"en": "Your year in 6 photos", "es": "Tu año en 6 fotos", "fr": "Votre année en 6 photos"},
+"Escolha 6 fotos. O app monta um mural com o ano no título.": {"en": "Pick 6 photos. The app builds a collage with the year in the title.", "es": "Elige 6 fotos. La app arma un mural con el año en el título.", "fr": "Choisissez 6 photos. L’appli crée un mur avec l’année en titre."},
+"Uma pergunta e a resposta sincera": {"en": "A question and an honest answer", "es": "Una pregunta y la respuesta sincera", "fr": "Une question et la réponse sincère"},
+"Grave 1 cena. O app mostra as duas mensagens na tela; você troca o que dizem.": {"en": "Record 1 scene. The app shows both messages on screen; you change what they say.", "es": "Graba 1 escena. La app muestra los dos mensajes en pantalla; tú cambias lo que dicen.", "fr": "Filmez 1 scène. L’appli affiche les deux messages ; vous changez leur texte."},
+"Um conselho de mãe que ficou": {"en": "A piece of mom’s advice that stuck", "es": "Un consejo de mamá que se quedó", "fr": "Un conseil de maman qui est resté"},
+"Grave 1 cena tranquila. O app escreve o conselho; você troca pelo da sua.": {"en": "Record 1 quiet scene. The app writes the advice; you swap in your mom’s.", "es": "Graba 1 escena tranquila. La app escribe el consejo; tú pones el de la tuya.", "fr": "Filmez 1 scène paisible. L’appli écrit le conseil ; vous mettez celui de la vôtre."},
+"Sobre escolher a própria paz": {"en": "About choosing your own peace", "es": "Sobre elegir tu propia paz", "fr": "Choisir sa propre paix"},
+"Grave 1 cena sua. O app escreve a frase na tela e põe a música.": {"en": "Record 1 scene of yourself. The app writes the line on screen and adds music.", "es": "Graba 1 escena tuya. La app escribe la frase en pantalla y pone la música.", "fr": "Filmez 1 scène de vous. L’appli écrit la phrase à l’écran et ajoute la musique."},
+"Grave a abertura, 3 cenas e o final. O app numera e corta na música.": {"en": "Record the opening, 3 scenes and the ending. The app numbers them and cuts to the music.", "es": "Graba la apertura, 3 escenas y el final. La app numera y corta con la música.", "fr": "Filmez l’ouverture, 3 scènes et la fin. L’appli numérote et coupe sur la musique."},
+"Vídeo no modelo “{0}”": {"en": "Video with the “{0}” template", "es": "Video con la plantilla “{0}”", "fr": "Vidéo avec le modèle « {0} »"},
+"Grave 1 cena. O app monta o vídeo com texto e música.": {"en": "Record 1 scene. The app builds the video with text and music.", "es": "Graba 1 escena. La app arma el video con texto y música.", "fr": "Filmez 1 scène. L’appli monte la vidéo avec texte et musique."},
+"Grave {0} cenas. O app monta o vídeo com cortes e música.": {"en": "Record {0} scenes. The app builds the video with cuts and music.", "es": "Graba {0} escenas. La app arma el video con cortes y música.", "fr": "Filmez {0} scènes. L’appli monte la vidéo avec coupes et musique."},
+"Ideias prontas para você gravar": {"en": "Ready-made ideas for you to record", "es": "Ideas listas para que grabes", "fr": "Des idées prêtes à filmer"},
+"Usar esta ideia": {"en": "Use this idea", "es": "Usar esta idea", "fr": "Utiliser cette idée"},
+"{0} de {1} feitas": {"en": "{0} of {1} done", "es": "{0} de {1} hechas", "fr": "{0} sur {1} faites"},
+"Em quais dias você quer gravar?": {"en": "Which days do you want to record?", "es": "¿Qué días quieres grabar?", "fr": "Quels jours voulez-vous filmer ?"},
+"Para cada dia marcado, separamos uma ideia de vídeo pronta.": {"en": "For each day you pick, we set aside a ready-made video idea.", "es": "Para cada día marcado, separamos una idea de video lista.", "fr": "Pour chaque jour choisi, nous préparons une idée de vidéo."},
+"Marque pelo menos um dia": {"en": "Pick at least one day", "es": "Marca al menos un día", "fr": "Choisissez au moins un jour"},
+"1 vídeo por semana": {"en": "1 video a week", "es": "1 video por semana", "fr": "1 vidéo par semaine"},
+"{0} vídeos por semana": {"en": "{0} videos a week", "es": "{0} videos por semana", "fr": "{0} vidéos par semaine"},
+"de humor": {"en": "comedy", "es": "de humor", "fr": "d’humour"},
+"para vender": {"en": "sales", "es": "para vender", "fr": "pour vendre"},
+"de vlog": {"en": "vlog", "es": "de vlog", "fr": "de vlog"},
+"Sugerimos {0}. Separamos uma ideia para cada dia.": {"en": "We suggest {0}. We set aside one idea for each day.", "es": "Sugerimos {0}. Separamos una idea para cada día.", "fr": "Nous proposons {0}. Nous avons préparé une idée pour chaque jour."},
+"Você marcou {0}. Separamos uma ideia para cada dia.": {"en": "You picked {0}. We set aside one idea for each day.", "es": "Marcaste {0}. Separamos una idea para cada día.", "fr": "Vous avez choisi {0}. Nous avons préparé une idée pour chaque jour."},
+"Sugerimos {0}. Separamos uma ideia {1} para cada dia.": {"en": "We suggest {0}. We set aside one {1} idea for each day.", "es": "Sugerimos {0}. Separamos una idea {1} para cada día.", "fr": "Nous proposons {0}. Nous avons préparé une idée {1} pour chaque jour."},
+"Você marcou {0}. Separamos uma ideia {1} para cada dia.": {"en": "You picked {0}. We set aside one {1} idea for each day.", "es": "Marcaste {0}. Separamos una idea {1} para cada día.", "fr": "Vous avez choisi {0}. Nous avons préparé une idée {1} pour chaque jour."},
+"A coisa que só o seu grupo leva a sério": {"en": "The thing only your group takes seriously", "es": "Lo que solo tu grupo se toma en serio", "fr": "La chose que seul votre groupe prend au sérieux"},
+"1, 2 ou 3: qual você usaria?": {"en": "1, 2 or 3: which would you wear?", "es": "1, 2 o 3: ¿cuál usarías?", "fr": "1, 2 ou 3 : lequel porteriez-vous ?"},
+"Sua ideia está guardada. Ela abre quando você entrar.": {"en": "Your idea is saved. It opens when you sign in.", "es": "Tu idea está guardada. Se abre cuando entres.", "fr": "Votre idée est gardée. Elle s’ouvre dès que vous entrez."},
+"próximas 4 semanas": {"en": "next 4 weeks", "es": "próximas 4 semanas", "fr": "4 prochaines semaines"},
+"O app corta as pausas e coloca a legenda.": {"en": "The app cuts pauses and adds captions.", "es": "La app corta las pausas y pone subtítulos.", "fr": "L’appli coupe les pauses et sous-titre."},
+ "Exportar vídeo": {
+   "en": "Export video",
+   "es": "Exportar video",
+   "fr": "Exporter la vidéo"
+ },
+ "Tamanho da imagem": {
+   "en": "Image size",
+   "es": "Tamaño de la imagen",
+   "fr": "Taille de l'image"
+ },
+ "Quando terminar, ele fica salvo na sua galeria.": {
+   "en": "When it finishes, it is saved to your gallery.",
+   "es": "Cuando termine, se guarda en tu galería.",
+   "fr": "À la fin, elle est enregistrée dans ta galerie."
+ },
+ "Quando terminar, ele fica salvo em Meus vídeos, no app.": {
+   "en": "When it finishes, it is saved in My videos, in the app.",
+   "es": "Cuando termine, se guarda en Mis videos, en la app.",
+   "fr": "À la fin, elle est enregistrée dans Mes vidéos, dans l'appli."
+ },
+ "Seu vídeo": {
+   "en": "Your video",
+   "es": "Tu video",
+   "fr": "Ta vidéo"
+ },
+ "Deixe o app aberto até terminar. Se a tela apagar ou você sair, a exportação pode recomeçar.": {
+   "en": "Keep the app open until it finishes. If the screen turns off or you leave, the export may start over.",
+   "es": "Deja la app abierta hasta que termine. Si la pantalla se apaga o sales, la exportación puede empezar de nuevo.",
+   "fr": "Garde l'appli ouverte jusqu'à la fin. Si l'écran s'éteint ou si tu pars, l'exportation peut recommencer."
+ },
+ "Exportando o seu vídeo": {
+   "en": "Exporting your video",
+   "es": "Exportando tu video",
+   "fr": "Exportation de ta vidéo"
+ },
+ "{0}, até {1} quadros por segundo.": {
+   "en": "{0}, up to {1} frames per second.",
+   "es": "{0}, hasta {1} cuadros por segundo.",
+   "fr": "{0}, jusqu'à {1} images par seconde."
+ },
+ "Mandar relatório": {
+   "en": "Send report",
+   "es": "Enviar informe",
+   "fr": "Envoyer le rapport"
+ },
+ "Tente de novo. Sua edição continua guardada.": {
+   "en": "Try again. Your edit is still saved.",
+   "es": "Inténtalo de nuevo. Tu edición sigue guardada.",
+   "fr": "Réessaie. Ton montage est toujours enregistré."
+ },
+ "Se continuar, mande o relatório para o suporte: ele mostra o que aconteceu, sem o seu vídeo.": {
+   "en": "If it keeps happening, send the report to support: it shows what happened, without your video.",
+   "es": "Si sigue pasando, envía el informe al soporte: muestra lo que ocurrió, sin tu video.",
+   "fr": "Si cela continue, envoie le rapport à l'assistance : il montre ce qui s'est passé, sans ta vidéo."
+ },
+ "Tá pronto.": {
+   "en": "It's ready.",
+   "es": "Listo.",
+   "fr": "C'est prêt."
+ },
+ "Postar no TikTok": {
+   "en": "Post on TikTok",
+   "es": "Publicar en TikTok",
+   "fr": "Publier sur TikTok"
+ },
+ "No Instagram": {
+   "en": "On Instagram",
+   "es": "En Instagram",
+   "fr": "Sur Instagram"
+ },
+ "No WhatsApp": {
+   "en": "On WhatsApp",
+   "es": "En WhatsApp",
+   "fr": "Sur WhatsApp"
+ },
+ "Outros apps": {
+   "en": "Other apps",
+   "es": "Otras apps",
+   "fr": "Autres applis"
+ },
+ "Juntar os vídeos e fotos": {
+   "en": "Join the videos and photos",
+   "es": "Unir los videos y fotos",
+   "fr": "Assembler les vidéos et photos"
+ },
+ "Juntando os vídeos e fotos": {
+   "en": "Joining the videos and photos",
+   "es": "Uniendo los videos y fotos",
+   "fr": "Assemblage des vidéos et photos"
+ },
+ "Vídeos e fotos juntos": {
+   "en": "Videos and photos joined",
+   "es": "Videos y fotos unidos",
+   "fr": "Vidéos et photos assemblées"
+ },
+ "Ouvir a fala": {
+   "en": "Listen to the speech",
+   "es": "Escuchar lo que dices",
+   "fr": "Écouter la voix"
+ },
+ "Ouvindo a fala": {
+   "en": "Listening to the speech",
+   "es": "Escuchando lo que dices",
+   "fr": "Écoute de la voix"
+ },
+ "Fala ouvida": {
+   "en": "Speech heard",
+   "es": "Voz escuchada",
+   "fr": "Voix écoutée"
+ },
+ "Montar a edição": {
+   "en": "Build the edit",
+   "es": "Armar la edición",
+   "fr": "Créer le montage"
+ },
+ "Montando a edição": {
+   "en": "Building the edit",
+   "es": "Armando la edición",
+   "fr": "Création du montage"
+ },
+ "Edição montada": {
+   "en": "Edit built",
+   "es": "Edición armada",
+   "fr": "Montage créé"
+ },
+ "Deixe o app aberto até terminar. Se você sair, ele continua quando voltar.": {
+   "en": "Keep the app open until it finishes. If you leave, it continues when you come back.",
+   "es": "Deja la app abierta hasta que termine. Si sales, continúa cuando vuelvas.",
+   "fr": "Garde l'appli ouverte jusqu'à la fin. Si tu pars, ça continue à ton retour."
+ },
+ "Editando o seu vídeo": {
+   "en": "Editing your video",
+   "es": "Editando tu video",
+   "fr": "Montage de ta vidéo"
+ },
+ "Preparando o seu vídeo": {
+   "en": "Preparing your video",
+   "es": "Preparando tu video",
+   "fr": "Préparation de ta vidéo"
+ },
+ "Outra versão": {
+   "en": "Another version",
+   "es": "Otra versión",
+   "fr": "Autre version"
+ },
+ "Mudar na mão": {
+   "en": "Change by hand",
+   "es": "Cambiar a mano",
+   "fr": "Modifier à la main"
+ },
+ "Pronto. Foi isso que eu mudei": {
+   "en": "Done. Here is what I changed",
+   "es": "Listo. Esto es lo que cambié",
+   "fr": "C'est fait. Voici ce que j'ai changé"
+ },
+ "Sem cortes na fala": {
+   "en": "No speech cuts",
+   "es": "Sin cortes en la voz",
+   "fr": "Aucune coupe dans la voix"
+ },
+ "Tirando as pausas da fala": {
+   "en": "Removing pauses in your speech",
+   "es": "Quitando las pausas al hablar",
+   "fr": "Suppression des pauses"
+ },
+ "Não achei pausas para tirar": {
+   "en": "I found no pauses to remove",
+   "es": "No encontré pausas para quitar",
+   "fr": "Aucune pause à supprimer"
+ },
+ "Legenda": {
+   "en": "Captions",
+   "es": "Subtítulos",
+   "fr": "Sous-titres"
+ },
+ "Sem legenda": {
+   "en": "No captions",
+   "es": "Sin subtítulos",
+   "fr": "Sans sous-titres"
+ },
+ "Escrita do que você fala": {
+   "en": "Written from what you say",
+   "es": "Escritos a partir de lo que dices",
+   "fr": "Écrits à partir de ce que tu dis"
+ },
+ "Não achei fala neste vídeo": {
+   "en": "I found no speech in this video",
+   "es": "No encontré voz en este video",
+   "fr": "Aucune voix dans cette vidéo"
+ },
+ "Zoom": {
+   "en": "Zoom",
+   "es": "Zoom",
+   "fr": "Zoom"
+ },
+ "Aproxima a imagem em alguns momentos": {
+   "en": "Zooms in at a few moments",
+   "es": "Acerca la imagen en algunos momentos",
+   "fr": "Rapproche l'image à certains moments"
+ },
+ "Sem zoom": {
+   "en": "No zoom",
+   "es": "Sin zoom",
+   "fr": "Sans zoom"
+ },
+ "Luz e cor ajustadas": {
+   "en": "Light and color adjusted",
+   "es": "Luz y color ajustados",
+   "fr": "Lumière et couleur ajustées"
+ },
+ "Do jeito que você gravou": {
+   "en": "The way you recorded it",
+   "es": "Como lo grabaste",
+   "fr": "Comme tu l'as filmée"
+ },
+ "Música escolhida pelo app": {
+   "en": "Music picked by the app",
+   "es": "Música elegida por la app",
+   "fr": "Musique choisie par l'appli"
+ },
+ "A música e os efeitos sonoros entram no vídeo exportado.": {
+   "en": "Music and sound effects are added to the exported video.",
+   "es": "La música y los efectos de sonido entran en el video exportado.",
+   "fr": "La musique et les effets sonores sont ajoutés à la vidéo exportée."
+ },
+  "Os efeitos sonoros entram no vídeo exportado.": {"en": "Sound effects are added to the exported video.", "es": "Los efectos de sonido entran en el video exportado.", "fr": "Les effets sonores sont ajoutés à la vidéo exportée."},
+  "Abrir o vídeo": {"en": "Open the video", "es": "Abrir el video", "fr": "Ouvrir la vidéo"},
+  "Abrindo o vídeo": {"en": "Opening the video", "es": "Abriendo el video", "fr": "Ouverture de la vidéo"},
+  "Vídeo aberto": {"en": "Video opened", "es": "Video abierto", "fr": "Vidéo ouverte"},
+  "Abrir o editor": {"en": "Open the editor", "es": "Abrir el editor", "fr": "Ouvrir l'éditeur"},
+  "Abrindo o editor": {"en": "Opening the editor", "es": "Abriendo el editor", "fr": "Ouverture de l'éditeur"},
+  "Editor aberto": {"en": "Editor opened", "es": "Editor abierto", "fr": "Éditeur ouvert"},
+  "Tirei o silêncio das pontas: de {0} para {1}.": {"en": "I trimmed the silence at the ends: from {0} to {1}.", "es": "Quité el silencio de los extremos: de {0} a {1}.", "fr": "J'ai retiré le silence aux extrémités : de {0} à {1}."},
+  "Som": {"en": "Sound", "es": "Sonido", "fr": "Son"},
+  "Corrigir a legenda": {"en": "Fix the captions", "es": "Corregir los subtítulos", "fr": "Corriger les sous-titres"},
+  "Toque na palavra que saiu errada": {"en": "Tap the word that came out wrong", "es": "Toca la palabra que salió mal", "fr": "Touchez le mot mal écrit"},
+  "Como se escreve?": {"en": "How is it spelled?", "es": "¿Cómo se escribe?", "fr": "Comment ça s'écrit ?"},
+  "Só esta": {"en": "Only this one", "es": "Solo esta", "fr": "Seulement celui-ci"},
+  "As {0} vezes": {"en": "All {0} times", "es": "Las {0} veces", "fr": "Les {0} fois"},
+  "Nenhum ligado": {"en": "None on", "es": "Ninguno activado", "fr": "Aucun activé"},
+  "1 ligado": {"en": "1 on", "es": "1 activado", "fr": "1 activé"},
+  "1 mudado": {"en": "1 changed", "es": "1 cambiado", "fr": "1 modifié"},
+  "1 foto": {"en": "1 photo", "es": "1 foto", "fr": "1 photo"},
+  "{0} fotos": {"en": "{0} photos", "es": "{0} fotos", "fr": "{0} photos"},
+  "1 foto ou vídeo": {"en": "1 photo or video", "es": "1 foto o video", "fr": "1 photo ou vidéo"},
+  "{0} fotos ou vídeos": {"en": "{0} photos or videos", "es": "{0} fotos o videos", "fr": "{0} photos ou vidéos"},
+  "Fotos e vídeos": {"en": "Photos and videos", "es": "Fotos y videos", "fr": "Photos et vidéos"},
+  "Você escolhe {0} e o app monta o vídeo.": {"en": "You choose {0} and the app builds the video.", "es": "Tú eliges {0} y la app monta el video.", "fr": "Vous choisissez {0} et l'appli monte la vidéo."},
+  "Toque numa foto para trocar ou recortar.": {"en": "Tap a picture to replace or crop it.", "es": "Toca una foto para cambiarla o recortarla.", "fr": "Touchez une photo pour la remplacer ou la recadrer."},
+  "Criar": {"en": "Create", "es": "Crear", "fr": "Créer"},
+  "Comece pelo seu vídeo": {"en": "Start with your video", "es": "Empieza por tu video", "fr": "Commencez par votre vidéo"},
+  "Escolha um ou vários de uma vez. Pode misturar vídeos e fotos.": {"en": "Choose one or several at once. You can mix videos and photos.", "es": "Elige uno o varios a la vez. Puedes mezclar videos y fotos.", "fr": "Choisissez-en un ou plusieurs à la fois. Vous pouvez mélanger vidéos et photos."},
+ "O que tá bombando": {
+  "en": "What's trending",
+  "es": "Lo que está en tendencia",
+  "fr": "Ce qui cartonne"
+ },
+ "No pico": {
+  "en": "At its peak",
+  "es": "En su punto máximo",
+  "fr": "Au sommet"
+ },
+ "Estável": {
+  "en": "Steady",
+  "es": "Estable",
+  "fr": "Stable"
+ },
+ "Fazer o meu": {
+  "en": "Make mine",
+  "es": "Hacer el mío",
+  "fr": "Faire le mien"
+ },
+ "Esconder": {
+  "en": "Hide",
+  "es": "Ocultar",
+  "fr": "Masquer"
+ },
+ "Ver detalhes": {
+  "en": "See details",
+  "es": "Ver detalles",
+  "fr": "Voir les détails"
+ },
+ "Testar outro vídeo": {
+  "en": "Test another video",
+  "es": "Probar otro video",
+  "fr": "Tester une autre vidéo"
+ },
+ "Seu começo segura?": {
+  "en": "Does your opening hook?",
+  "es": "¿Tu inicio atrapa?",
+  "fr": "Votre début accroche ?"
+ },
+ "Escolha um vídeo e veja a nota dos 3 primeiros segundos, com ganchos para regravar.": {
+  "en": "Pick a video and see the score for the first 3 seconds, with hooks to re-record.",
+  "es": "Elige un video y mira la nota de los primeros 3 segundos, con ganchos para volver a grabar.",
+  "fr": "Choisissez une vidéo et voyez la note des 3 premières secondes, avec des accroches à réenregistrer."
+ },
+ "Tudo no seu celular. Na primeira vez, o app pode baixar o reconhecimento de voz.": {
+  "en": "All on your phone. The first time, the app may download speech recognition.",
+  "es": "Todo en tu celular. La primera vez, la app puede descargar el reconocimiento de voz.",
+  "fr": "Tout sur votre téléphone. La première fois, l'appli peut télécharger la reconnaissance vocale."
+ },
+ "de 10.": {
+  "en": "out of 10.",
+  "es": "de 10.",
+  "fr": "sur 10."
+ },
+ "Os 3 primeiros segundos do vídeo": {
+  "en": "The first 3 seconds of the video",
+  "es": "Los primeros 3 segundos del video",
+  "fr": "Les 3 premières secondes de la vidéo"
+ },
+ "Troque por uma destas": {
+  "en": "Swap it for one of these",
+  "es": "Cámbiala por una de estas",
+  "fr": "Remplacez-la par une de celles-ci"
+ },
+ "Copiado": {
+  "en": "Copied",
+  "es": "Copiado",
+  "fr": "Copié"
+ },
+ "Bom": {
+  "en": "Good",
+  "es": "Bien",
+  "fr": "Bien"
+ },
+ "Dá para melhorar": {
+  "en": "Could be better",
+  "es": "Se puede mejorar",
+  "fr": "Peut mieux faire"
+ },
+ "Ruim": {
+  "en": "Poor",
+  "es": "Mal",
+  "fr": "Faible"
+ },
+ "Sem dado": {
+  "en": "No data",
+  "es": "Sin datos",
+  "fr": "Aucune donnée"
+ },
+ "de": {
+  "en": "of",
+  "es": "de",
+  "fr": "sur"
+ },
+ "Deixe só a voz, ou tire a voz de uma música. A inteligência artificial roda no seu celular.": {
+  "en": "Keep only the voice, or remove the voice from a song. The AI runs on your phone.",
+  "es": "Deja solo la voz, o quita la voz de una canción. La inteligencia artificial funciona en tu celular.",
+  "fr": "Gardez seulement la voix, ou retirez la voix d'une chanson. L'IA fonctionne sur votre téléphone."
+ },
+ "O vídeo continua igual, só com a sua voz.": {
+  "en": "The video stays the same, with only your voice.",
+  "es": "El video queda igual, solo con tu voz.",
+  "fr": "La vidéo reste la même, avec seulement votre voix."
+ },
+ "Só a música, para karaokê ou fundo.": {
+  "en": "Just the music, for karaoke or background.",
+  "es": "Solo la música, para karaoke o fondo.",
+  "fr": "La musique seule, pour le karaoké ou le fond."
+ },
+ "A voz sozinha, sem a música.": {
+  "en": "The voice alone, without the music.",
+  "es": "La voz sola, sin la música.",
+  "fr": "La voix seule, sans la musique."
+ },
+ "Um arquivo de cada.": {
+  "en": "One file for each.",
+  "es": "Un archivo de cada uno.",
+  "fr": "Un fichier pour chacun."
+ },
+ "fica": {
+  "en": "stays",
+  "es": "se queda",
+  "fr": "reste"
+ },
+ "sai": {
+  "en": "goes",
+  "es": "sale",
+  "fr": "part"
+ },
+ "Virar o quê?": {
+  "en": "Turn it into what?",
+  "es": "¿Convertir en qué?",
+  "fr": "Transformer en quoi ?"
+ },
+ "Só o som": {
+  "en": "Just the sound",
+  "es": "Solo el sonido",
+  "fr": "Le son seul"
+ },
+ "Toca em qualquer lugar": {
+  "en": "Plays anywhere",
+  "es": "Suena en cualquier lugar",
+  "fr": "Se lit partout"
+ },
+ "LEVE": {
+  "en": "LITE",
+  "es": "LIGERO",
+  "fr": "LÉGER"
+ },
+ "Vídeo menor": {
+  "en": "Smaller video",
+  "es": "Video más liviano",
+  "fr": "Vidéo plus légère"
+ },
+ "Para mandar no WhatsApp": {
+  "en": "To send on WhatsApp",
+  "es": "Para enviar por WhatsApp",
+  "fr": "Pour envoyer sur WhatsApp"
+ },
+ "Repete sozinho": {
+  "en": "Loops by itself",
+  "es": "Se repite solo",
+  "fr": "Tourne en boucle"
+ },
+ "Um trecho curto do vídeo": {
+  "en": "A short part of the video",
+  "es": "Un tramo corto del video",
+  "fr": "Un court extrait de la vidéo"
+ },
+ "O arquivo não sai do seu celular.": {
+  "en": "The file never leaves your phone.",
+  "es": "El archivo no sale de tu celular.",
+  "fr": "Le fichier ne quitte pas votre téléphone."
+ },
+ "O vídeo escolhido": {
+  "en": "The chosen video",
+  "es": "El video elegido",
+  "fr": "La vidéo choisie"
+ },
+ "Separando a voz": {
+  "en": "Separating the voice",
+  "es": "Separando la voz",
+  "fr": "Séparation de la voix"
+ },
+ "Escolher foto": {
+  "en": "Choose photo",
+  "es": "Elegir foto",
+  "fr": "Choisir une photo"
+ },
+ "Guardada no seu pacote, logo abaixo.": {
+  "en": "Saved in your pack, right below.",
+  "es": "Guardada en tu paquete, justo abajo.",
+  "fr": "Ajouté à votre pack, juste en dessous."
+ },
+ "Sua foto ou vídeo vira figurinha do WhatsApp. Vídeo vira figurinha animada.": {
+  "en": "Your photo or video becomes a WhatsApp sticker. Videos become animated stickers.",
+  "es": "Tu foto o video se convierte en sticker de WhatsApp. Los videos se vuelven stickers animados.",
+  "fr": "Votre photo ou vidéo devient un sticker WhatsApp. Les vidéos deviennent des stickers animés."
+ },
+ "Trecho do vídeo (até {0} s)": {
+  "en": "Video segment (up to {0} s)",
+  "es": "Tramo del video (hasta {0} s)",
+  "fr": "Extrait de la vidéo (jusqu'à {0} s)"
+ },
+ "Falta 1 figurinha para colocar no WhatsApp (ele só aceita pacotes com pelo menos 3).": {
+  "en": "1 more sticker is needed to add it to WhatsApp (it only accepts packs with at least 3).",
+  "es": "Falta 1 sticker para agregarlo a WhatsApp (solo acepta paquetes con al menos 3).",
+  "fr": "Il manque 1 sticker pour l'ajouter à WhatsApp (il n'accepte que les packs d'au moins 3)."
+ },
+ "Faltam {0} figurinhas para colocar no WhatsApp (ele só aceita pacotes com pelo menos 3).": {
+  "en": "{0} more stickers are needed to add it to WhatsApp (it only accepts packs with at least 3).",
+  "es": "Faltan {0} stickers para agregarlo a WhatsApp (solo acepta paquetes con al menos 3).",
+  "fr": "Il manque {0} stickers pour l'ajouter à WhatsApp (il n'accepte que les packs d'au moins 3)."
+ },
+ "Hoje": {
+  "en": "Today",
+  "es": "Hoy",
+  "fr": "Aujourd’hui"
+ },
+ "Ontem": {
+  "en": "Yesterday",
+  "es": "Ayer",
+  "fr": "Hier"
+ },
+ "1 segundo": {
+  "en": "1 second",
+  "es": "1 segundo",
+  "fr": "1 seconde"
+ },
+ "{0} segundos": {
+  "en": "{0} seconds",
+  "es": "{0} segundos",
+  "fr": "{0} secondes"
+ },
+ "Quando você exportar um vídeo, ele fica guardado aqui.": {
+  "en": "When you export a video, it stays here.",
+  "es": "Cuando exportes un video, se queda guardado aquí.",
+  "fr": "Quand vous exportez une vidéo, elle reste ici."
+ },
+ "O que você começa fica guardado aqui até exportar.": {
+  "en": "What you start stays here until you export it.",
+  "es": "Lo que empiezas se queda aquí hasta que lo exportes.",
+  "fr": "Ce que vous commencez reste ici jusqu’à l’export."
+ },
+ "Postar": {
+  "en": "Post",
+  "es": "Publicar",
+  "fr": "Publier"
+ },
+ "Mudar alguma coisa": {
+  "en": "Change something",
+  "es": "Cambiar algo",
+  "fr": "Modifier quelque chose"
+ },
+ "{0} de 1 vídeo nesta semana": {
+  "en": "{0} of 1 video this week",
+  "es": "{0} de 1 video esta semana",
+  "fr": "{0} sur 1 vidéo cette semaine"
+ },
+ "{0} de {1} vídeos nesta semana": {
+  "en": "{0} of {1} videos this week",
+  "es": "{0} de {1} videos esta semana",
+  "fr": "{0} sur {1} vidéos cette semaine"
+ },
+ "Meta feita": {
+  "en": "Goal reached",
+  "es": "Meta cumplida",
+  "fr": "Objectif atteint"
+ },
+ "Falta 1": {
+  "en": "1 to go",
+  "es": "Falta 1",
+  "fr": "Encore 1"
+ },
+ "Faltam {0}": {
+  "en": "{0} to go",
+  "es": "Faltan {0}",
+  "fr": "Encore {0}"
+ },
+ "Prontos": {
+  "en": "Finished",
+  "es": "Listos",
+  "fr": "Terminées"
+ },
+ "Pela metade": {
+  "en": "In progress",
+  "es": "A medias",
+  "fr": "En cours"
+ },
+ "Aplicativo": {
+  "en": "App",
+  "es": "Aplicación",
+  "fr": "Application"
+ },
+ "Arquivos temporários": {
+  "en": "Temporary files",
+  "es": "Archivos temporales",
+  "fr": "Fichiers temporaires"
+ },
+ "Cor e marca": {
+  "en": "Color and watermark",
+  "es": "Color y marca",
+  "fr": "Couleur et marque"
+ },
+ "Correção de cor": {
+  "en": "Color correction",
+  "es": "Corrección de color",
+  "fr": "Correction des couleurs"
+ },
+ "Corrigir palavras": {
+  "en": "Fix words",
+  "es": "Corregir palabras",
+  "fr": "Corriger les mots"
+ },
+ "Deitado": {
+  "en": "Landscape",
+  "es": "Horizontal",
+  "fr": "Paysage"
+ },
+ "Deitado (16:9)": {
+  "en": "Landscape (16:9)",
+  "es": "Horizontal (16:9)",
+  "fr": "Paysage (16:9)"
+ },
+ "Em pé": {
+  "en": "Portrait",
+  "es": "Vertical",
+  "fr": "Vertical"
+ },
+ "Em pé (9:16)": {
+  "en": "Portrait (9:16)",
+  "es": "Vertical (9:16)",
+  "fr": "Vertical (9:16)"
+ },
+ "Escrever": {
+  "en": "Write",
+  "es": "Escribir",
+  "fr": "Écrire"
+ },
+ "O app fecha e abre de novo para trocar o idioma.": {
+  "en": "The app closes and reopens to change the language.",
+  "es": "La app se cierra y vuelve a abrirse para cambiar el idioma.",
+  "fr": "L’application se ferme et se rouvre pour changer de langue."
+ },
+ "Quadrado (1:1)": {
+  "en": "Square (1:1)",
+  "es": "Cuadrado (1:1)",
+  "fr": "Carré (1:1)"
+ },
+ "Retrato": {
+  "en": "Vertical 4:5",
+  "es": "Retrato",
+  "fr": "Portrait"
+ },
+ "Retrato (4:5)": {
+  "en": "Portrait (4:5)",
+  "es": "Retrato (4:5)",
+  "fr": "Portrait (4:5)"
+ },
+ "Seu @": {
+  "en": "Your @",
+  "es": "Tu @",
+  "fr": "Votre @"
+ },
+ "Vale para todo vídeo novo. Em cada um dá para mudar.": {
+  "en": "Applies to every new video. You can change it in each one.",
+  "es": "Vale para cada video nuevo. En cada uno puedes cambiarlo.",
+  "fr": "S’applique à chaque nouvelle vidéo. Vous pouvez le modifier dans chacune."
+ },
+ "Falar com a gente": {
+  "en": "Talk to us",
+  "es": "Habla con nosotros",
+  "fr": "Nous contacter"
+ },
+ "Os seus vídeos ficam só no seu celular.": {
+  "en": "Your videos stay only on your phone.",
+  "es": "Tus videos se quedan solo en tu celular.",
+  "fr": "Vos vidéos restent uniquement sur votre téléphone."
+ },
+ "Esse vídeo já é leve, pode mandar assim": {
+  "en": "This video is already small, you can send it as it is",
+  "es": "Este video ya es liviano, puedes enviarlo así",
+  "fr": "Cette vidéo est déjà légère, vous pouvez l’envoyer telle quelle"
+ },
+ "O arquivo convertido ficaria maior que o original, então não foi salvo. Esse vídeo já é leve, pode mandar assim": {
+  "en": "The converted file would be bigger than the original, so it was not saved. This video is already small, you can send it as it is",
+  "es": "El archivo convertido quedaría más grande que el original, por eso no se guardó. Este video ya es liviano, puedes enviarlo así",
+  "fr": "Le fichier converti serait plus lourd que l’original, il n’a donc pas été enregistré. Cette vidéo est déjà légère, vous pouvez l’envoyer telle quelle"
+ },
+ "Guardada. Falta 1 figurinha para colocar no WhatsApp.": {
+  "en": "Saved. 1 more sticker needed to add it to WhatsApp.",
+  "es": "Guardada. Falta 1 sticker para ponerlo en WhatsApp.",
+  "fr": "Enregistré. Il manque 1 autocollant pour l’ajouter à WhatsApp."
+ },
+ "Guardada. Faltam {0} figurinhas para colocar no WhatsApp.": {
+  "en": "Saved. {0} more stickers needed to add it to WhatsApp.",
+  "es": "Guardada. Faltan {0} stickers para ponerlo en WhatsApp.",
+  "fr": "Enregistré. Il manque {0} autocollants pour l’ajouter à WhatsApp."
+ },
+ "Criar outra": {
+  "en": "Make another",
+  "es": "Crear otro",
+  "fr": "En créer un autre"
+ },
+ "Exemplo de figurinha": {
+  "en": "Sticker example",
+  "es": "Ejemplo de sticker",
+  "fr": "Exemple d’autocollant"
+ },
+ "Sai como vídeo, salvo na galeria.": {
+  "en": "It comes out as a video, saved to your gallery.",
+  "es": "Sale como video, guardado en la galería.",
+  "fr": "Elle sort en vidéo, enregistrée dans la galerie."
+ },
+ "Por quê?": {
+  "en": "Why?",
+  "es": "¿Por qué?",
+  "fr": "Pourquoi ?"
+ },
+ "Ver os ganchos sugeridos": {
+  "en": "See suggested hooks",
+  "es": "Ver los ganchos sugeridos",
+  "fr": "Voir les accroches suggérées"
+ },
+ "Convertendo o vídeo": {
+  "en": "Converting the video",
+  "es": "Convirtiendo el video",
+  "fr": "Conversion de la vidéo"
+ },
+ "Converter para MP4": {
+  "en": "Convert to MP4",
+  "es": "Convertir a MP4",
+  "fr": "Convertir en MP4"
+ },
+ "Na primeira vez, baixa 67 MB. Use o Wi‑Fi.": {
+  "en": "First time, it downloads 67 MB. Use Wi‑Fi.",
+  "es": "La primera vez, descarga 67 MB. Usa Wi‑Fi.",
+  "fr": "La première fois, 67 Mo sont téléchargés. Utilisez le Wi‑Fi."
+ }
+}

@@ -7,6 +7,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.text.format.DateUtils
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,6 +49,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -138,12 +141,12 @@ object Rascunhos {
     }
 
     /** A primeira cena, para a pessoa reconhecer a edição. */
-    fun capa(ctx: Context, r: Resumo): Bitmap? = try {
-        if (r.capaFoto) Juncao.foto(r.capa, 260) else {
+    fun capa(ctx: Context, r: Resumo, lado: Int = 260): Bitmap? = try {
+        if (r.capaFoto) Juncao.foto(r.capa, lado) else {
             val m = MediaMetadataRetriever()
             try {
                 m.setDataSource(ctx, Uri.parse(r.capa))
-                m.getFrameAtTime(700_000)?.let { Juncao.reduzir(it, 260) }
+                m.getFrameAtTime(700_000)?.let { Juncao.reduzir(it, lado) }
             } finally {
                 m.release()
             }
@@ -151,64 +154,45 @@ object Rascunhos {
     } catch (_: Exception) {
         null
     }
+
+    /** O vídeo ou a foto da capa ainda está no aparelho? Só abre e fecha o arquivo. Chamar fora da tela principal. */
+    fun origemExiste(ctx: Context, r: Resumo): Boolean = try {
+        val u = Uri.parse(r.capa)
+        when (u.scheme) {
+            null -> File(r.capa).exists()
+            "file" -> File(u.path.orEmpty()).exists()
+            else -> ctx.contentResolver.openAssetFileDescriptor(u, "r")?.use { true } ?: false
+        }
+    } catch (e: Exception) {
+        Log.w("Rascunhos", "o original do rascunho não abriu", e)
+        false
+    }
 }
 
-/** Os rascunhos em fila. Some quando não tem nenhum. */
+/** O nome que o rascunho mostra (ele não tem título próprio). */
+fun tituloDoRascunho(r: Rascunhos.Resumo): String {
+    val n = r.videos + r.fotos
+    return if (n == 1) tr("1 vídeo") else if (r.fotos == 0) tr("{0} vídeos", n) else tr("{0} cenas", n)
+}
+
+/** O nome no cartão do Início: "Vídeo de hoje, 18:18" ou "Vídeo de 27/12". */
+fun nomeDoRascunho(quando: Long): String {
+    fun escrito(formato: String) = SimpleDateFormat(formato, ai.editando.app.Idioma.locale()).format(Date(quando))
+    return if (DateUtils.isToday(quando)) tr("Vídeo de hoje, {0}", escrito("HH:mm")) else tr("Vídeo de {0}", escrito(tr("dd/MM")))
+}
+
+/** Confirma antes de apagar um rascunho. */
 @Composable
-fun FaixaRascunhos(titulo: Boolean = true, aoAbrir: (String) -> Unit) {
+fun ConfirmarApagarRascunho(aoApagar: () -> Unit, aoCancelar: () -> Unit) {
     val p = LocalPaleta.current
-    val ctx = LocalContext.current
-    var mudou by remember { mutableStateOf(0) }
-    val lista by produceState<List<Rascunhos.Resumo>>(emptyList(), mudou) { value = withContext(Dispatchers.IO) { Rascunhos.listar(ctx) } }
-    var apagar by remember { mutableStateOf<String?>(null) }
-    if (lista.isEmpty()) return
-    if (titulo) Secao(tr("Rascunhos"), tr("O app guarda a sua edição sozinho. Toque para continuar."))
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = if (titulo) 0.dp else 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        for (r in lista) {
-            val capa by produceState<Bitmap?>(null, r.id, r.capa) { value = withContext(Dispatchers.IO) { Rascunhos.capa(ctx, r) } }
-            Column(Modifier.width(124.dp).clip(RoundedCornerShape(16.dp)).clickable { aoAbrir(r.id) }) {
-                Box(
-                    Modifier.fillMaxWidth().height(164.dp).clip(RoundedCornerShape(16.dp)).background(FundoExemplo).border(1.dp, p.borda, RoundedCornerShape(16.dp)),
-                ) {
-                    capa?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-                    Box(
-                        Modifier.align(Alignment.TopEnd).padding(6.dp).size(34.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).clickable { apagar = r.id },
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Outlined.DeleteOutline, contentDescription = tr("Apagar rascunho"), tint = Color.White, modifier = Modifier.size(18.dp)) }
-                    Row(
-                        Modifier.align(Alignment.BottomStart).padding(7.dp).clip(RoundedCornerShape(50)).background(p.roxo).padding(horizontal = 9.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Outlined.Edit, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(tr("Continuar"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-                val n = r.videos + r.fotos
-                Text(
-                    if (n == 1) tr("1 vídeo") else if (r.fotos == 0) tr("{0} vídeos", n) else tr("{0} cenas", n),
-                    color = p.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 7.dp, start = 3.dp),
-                )
-                Text(
-                    SimpleDateFormat(tr("dd/MM 'às' HH:mm"), ai.editando.app.Idioma.locale()).format(Date(r.quando)),
-                    color = p.textoSuave, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 3.dp, bottom = 4.dp),
-                )
-            }
-        }
-    }
-    apagar?.let { id ->
-        AlertDialog(
-            onDismissRequest = { apagar = null },
-            title = { Text(tr("Apagar este rascunho?")) },
-            text = { Text(tr("A edição sai do app. Os seus vídeos e fotos continuam na galeria.")) },
-            confirmButton = { TextButton(onClick = { Rascunhos.apagar(ctx, id); apagar = null; mudou++ }) { Text(tr("Apagar"), color = p.erroTexto) } },
-            dismissButton = { TextButton(onClick = { apagar = null }) { Text(tr("Cancelar"), color = p.roxoTexto) } },
-            containerColor = p.superficie, titleContentColor = p.texto, textContentColor = p.textoSuave,
-        )
-    }
+    AlertDialog(
+        onDismissRequest = aoCancelar,
+        title = { Text(tr("Apagar este rascunho?")) },
+        text = { Text(tr("A edição sai do app. Os seus vídeos e fotos continuam na galeria.")) },
+        confirmButton = { TextButton(onClick = aoApagar) { Text(tr("Apagar"), color = p.erroTexto) } },
+        dismissButton = { TextButton(onClick = aoCancelar) { Text(tr("Cancelar"), color = p.roxoTexto) } },
+        containerColor = p.superficie, titleContentColor = p.texto, textContentColor = p.textoSuave,
+    )
 }
 
 /** O app fechou no meio de uma edição: pergunta se a pessoa quer continuar de onde parou. */

@@ -41,6 +41,8 @@ object Gancho {
         val bonsFrase: List<String>,
         val ruinsFrase: List<String>,
         val miniatura: Bitmap?,
+        /** Quadros dos 3 primeiros segundos, um a cada meio segundo, para mostrar na tela. */
+        val quadros: List<Bitmap> = emptyList(),
     ) {
         val veredito get() = when {
             nota >= 8.0 -> tr("Gancho forte")
@@ -137,6 +139,7 @@ object Gancho {
         val pequenos = ArrayList<IntArray>()
         val grandes = ArrayList<Bitmap>()
         var miniatura: Bitmap? = null
+        val tira = ArrayList<Bitmap>()
         try {
             r.setDataSource(ctx, uri)
             val limite = minOf(3_000_000L, info.duracaoUs)
@@ -145,7 +148,10 @@ object Gancho {
             while (t <= limite) {
                 if (cancelado()) throw CanceladoException()
                 val b = quadroEm(r, t, 160)
-                if (b != null) pequenos += cinza(b)
+                if (b != null) {
+                    pequenos += cinza(b)
+                    if (t % 500_000L == 0L && tira.size < 6) tira += b
+                }
                 if (t == 300_000L || t == 1_000_000L || t == 2_000_000L) quadroEm(r, t, 720)?.let { grandes += it }
                 t += 250_000L
                 k++
@@ -292,6 +298,7 @@ object Gancho {
             bonsFrase = if (temFala) av.bons else emptyList(),
             ruinsFrase = if (temFala) av.ruins else emptyList(),
             miniatura = miniatura,
+            quadros = tira,
         )
     }
 

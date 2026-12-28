@@ -1,8 +1,9 @@
 package ai.editando.app.ui
 
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,28 +11,17 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,28 +34,40 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.editando.app.Conta
 import ai.editando.app.tr
+import ai.editando.app.modelos.CatalogoModelos
 import ai.editando.app.modelos.Modelo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import ai.editando.app.modelos.TelaModelos
 import ai.editando.app.modelos.TelaUsarModelo
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.IconButton
 import ai.editando.app.Preferencias
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
 
-private enum class Aba(val rotuloPt: String, val icone: ImageVector) {
-    Inicio(tr("Início"), Icons.Outlined.Home),
-    Modelos(tr("Modelos"), Icons.Outlined.AutoAwesome),
-    Historico(tr("Histórico"), Icons.Outlined.History),
-    Conta(tr("Conta"), Icons.Outlined.Person);
+/** As abas do menu de baixo. Os nomes internos ficam (a aba aberta é guardada por eles). */
+internal enum class Aba(val rotuloPt: String) {
+    Inicio(tr("Início")),
+    Modelos(tr("Modelos")),
+    Historico(tr("Meus vídeos")),
+    Conta(tr("Conta"));
     val rotulo: String get() = tr(rotuloPt)
 }
 
@@ -86,6 +88,8 @@ fun AppPrincipal(conta: Conta, prefs: Preferencias, aoSair: () -> Unit, aoExclui
     val p = LocalPaleta.current
     val contexto = LocalContext.current
     var aba by rememberSaveable { mutableStateOf(Aba.Inicio) }
+    // Meus vídeos aberto pelo "+1 rascunho" do Início: começa em "Pela metade"
+    var naMetade by rememberSaveable { mutableStateOf(false) }
     // o Android fechou o app por trás enquanto a pessoa editava: volta direto para a edição, de onde parou
     var editando by rememberSaveable { mutableStateOf(false) }
     var aberto by remember {
@@ -97,6 +101,14 @@ fun AppPrincipal(conta: Conta, prefs: Preferencias, aoSair: () -> Unit, aoExclui
     LaunchedEffect(Unit) {
         // Atualizações agora vêm só pela Play Store: desliga a busca antiga no GitHub.
         agendarNovidades(contexto.applicationContext, false)
+    }
+    // "Usar esta ideia" na entrada: abre o modelo escolhido, uma vez só
+    LaunchedEffect(Unit) {
+        val id = prefs.texto("ideia_primeira", "")
+        if (id.isEmpty()) return@LaunchedEffect
+        val modelo = withContext(Dispatchers.IO) { CatalogoModelos.porId(contexto.applicationContext, id) }
+        prefs.mudar("ideia_primeira", "")
+        if (modelo != null && aberto == Aberto.Nada) aberto = Aberto.DoModelo(modelo)
     }
     // Legenda precisa para todo mundo: baixa o reconhecimento de voz sozinho, uma vez.
     val preparo = rememberPreparoLegenda()
@@ -138,158 +150,112 @@ fun AppPrincipal(conta: Conta, prefs: Preferencias, aoSair: () -> Unit, aoExclui
                 Kit.Radar -> TelaRadar(aoVoltar = fechar, aoAbrirModelo = { aberto = Aberto.DoModelo(it) })
             }
             is Aberto.DoModelo -> TelaUsarModelo(a.modelo, prefs, aoOutro = { aba = Aba.Modelos; aberto = Aberto.Nada }, aoVoltar = fechar)
-            Aberto.Ajustes -> TelaCheia(tr("Ajustes"), aoVoltar = fechar) { TelaAjustes(prefs) }
+            Aberto.Ajustes -> TelaAjustes(prefs, aoVoltar = fechar)
             Aberto.Nada -> Column(
                 Modifier
                     .fillMaxSize()
                     .background(p.fundo),
             ) {
-                Box(Modifier.statusBarsPadding())
-                preparo.Faixa()
-
-                AnimatedContent(
-                    targetState = aba,
-                    transitionSpec = { fadeIn(tween(220)).togetherWith(fadeOut(tween(160))) },
-                    modifier = Modifier.weight(1f),
-                    label = "aba",
-                ) { atual ->
-                    when (atual) {
-                        Aba.Inicio -> TelaInicio(
-                            prefs = prefs,
-                            email = conta.email,
-                            aoCriar = abrirEditor,
-                            aoVerHistorico = { aba = Aba.Historico },
-                            aoAbrirKit = { aberto = Aberto.DoKit(it) },
-                            aoAbrirConta = { aba = Aba.Conta },
-                            aoContinuar = continuar,
-                        )
-                        Aba.Historico -> TelaHistorico(
-                            aoNovoVideo = { abrirEditor(estiloPadrao, null) },
-                            aoReeditar = { chave -> aberto = Aberto.Editor(estiloPadrao, null, chave) },
-                            aoContinuar = continuar,
-                        )
-                        Aba.Modelos -> TelaModelos(aoAbrir = { aberto = Aberto.DoModelo(it) })
-                        Aba.Conta -> TelaConta(conta, aoSair, aoExcluida, aoAjustes = { aberto = Aberto.Ajustes })
+                // o Voltar do celular nas outras abas leva ao Início, sem fechar o app
+                androidx.activity.compose.BackHandler(enabled = aba != Aba.Inicio) { aba = Aba.Inicio }
+                Box(Modifier.weight(1f)) {
+                    AnimatedContent(
+                        targetState = aba,
+                        transitionSpec = { fadeIn(tween(220)).togetherWith(fadeOut(tween(160))) },
+                        modifier = Modifier.fillMaxSize(),
+                        label = "aba",
+                    ) { atual ->
+                        // o Início e a Conta cuidam sozinhos do espaço do relógio; as outras abas começam abaixo dele
+                        Box(Modifier.fillMaxSize().then(if (atual == Aba.Inicio || atual == Aba.Conta) Modifier else Modifier.statusBarsPadding())) {
+                            when (atual) {
+                                Aba.Inicio -> TelaInicio(
+                                    prefs = prefs,
+                                    email = conta.email,
+                                    aoCriar = abrirEditor,
+                                    aoVerRascunhos = { naMetade = true; aba = Aba.Historico },
+                                    aoAbrirKit = { aberto = Aberto.DoKit(it) },
+                                    aoAbrirConta = { aba = Aba.Conta },
+                                    aoContinuar = continuar,
+                                    aoAbrirModelo = { aberto = Aberto.DoModelo(it) },
+                                )
+                                Aba.Historico -> TelaHistorico(
+                                    prefs = prefs,
+                                    aoNovoVideo = { abrirEditor(estiloPadrao, null) },
+                                    aoReeditar = { chave -> aberto = Aberto.Editor(estiloPadrao, null, chave) },
+                                    aoContinuar = continuar,
+                                    abaInicial = if (naMetade) 1 else -1,
+                                )
+                                Aba.Modelos -> TelaModelos(aoAbrir = { aberto = Aberto.DoModelo(it) }, aoCriar = { abrirEditor(estiloPadrao, null) })
+                                Aba.Conta -> TelaConta(conta, prefs.texto("perfil_nome", ""), aoSair, aoExcluida, aoAjustes = { aberto = Aberto.Ajustes })
+                            }
+                        }
                     }
                 }
-
-                BarraInferior(
-                    aba = aba,
-                    aoEscolher = { aba = it },
-                    aoCriar = { abrirEditor(estiloPadrao, null) },
-                )
+                preparo.Faixa()
+                BarraInferior(aba = aba, aoEscolher = { naMetade = false; aba = it })
             }
         }
     }
 }
 
-/** Barra de baixo: 4 abas e o botão de criar no meio, maior. */
+/** Menu de baixo: quatro nomes e, logo acima do nome da aba aberta, um traço roxo curto. */
 @Composable
-private fun BarraInferior(aba: Aba, aoEscolher: (Aba) -> Unit, aoCriar: () -> Unit) {
+internal fun BarraInferior(aba: Aba, aoEscolher: (Aba) -> Unit) =
+    BarraDeNomes(Aba.entries.map { it.rotulo }, aba.ordinal) { aoEscolher(Aba.entries[it]) }
+
+/** A barra de nomes das abas (a do app e a do editor). Com [linhas] = 2, nome de duas palavras pode quebrar. */
+@Composable
+internal fun BarraDeNomes(nomes: List<String>, atual: Int, fundo: Color = LocalPaleta.current.fundo, linhas: Int = 1, aoEscolher: (Int) -> Unit) {
     val p = LocalPaleta.current
-    Column(Modifier.background(p.fundo)) {
+    val doSistema = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    // no menu a letra cresce até 130%, e menos se o nome mais comprido não couber numa linha
+    val densidade = LocalDensity.current
+    val escala = densidade.fontScale
+    val desejado = 15f * minOf(escala, 1.3f) / escala
+    val medidor = rememberTextMeasurer()
+    val coluna = (minOf(LocalConfiguration.current.screenWidthDp, 460) - 16) / nomes.size - 2
+    val maiorNome = (if (linhas > 1) nomes.flatMap { it.split(" ") } else nomes).maxOf {
+        medidor.measure(it, TextStyle(fontSize = desejado.sp, fontFamily = FonteTexto, fontWeight = FontWeight(750), letterSpacing = 0.sp)).size.width
+    }
+    val tamanho = desejado * minOf(1f, with(densidade) { coluna.dp.toPx() } / maiorNome)
+    Box(Modifier.fillMaxWidth().background(fundo), contentAlignment = Alignment.TopCenter) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.borda))
         Row(
             Modifier
+                .widthIn(max = 460.dp)
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceAround,
+                // o desenho reserva 18 embaixo; a barra do sistema pode entrar 6 na área de toque, abaixo do nome
+                .padding(start = 8.dp, end = 8.dp, bottom = maxOf(18.dp, doSistema - 6.dp))
+                .height(IntrinsicSize.Min)
+                .selectableGroup(),
         ) {
-            ItemBarra(Aba.Inicio, aba == Aba.Inicio) { aoEscolher(Aba.Inicio) }
-            ItemBarra(Aba.Modelos, aba == Aba.Modelos) { aoEscolher(Aba.Modelos) }
-            // Criar
-            Box(
-                Modifier
-                    .size(54.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(p.roxo)
-                    .toque { aoCriar() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Outlined.Add, contentDescription = tr("Criar vídeo"), tint = Color.White, modifier = Modifier.size(28.dp))
+            nomes.forEachIndexed { i, nome ->
+                val ativo = i == atual
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .heightIn(min = 64.dp)
+                        .selectable(selected = ativo, role = Role.Tab) { aoEscolher(i) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 8.dp)) {
+                    // as abas apagadas guardam o mesmo lugar, para os nomes ficarem alinhados
+                    Box(Modifier.padding(bottom = 6.dp).size(width = 24.dp, height = 3.dp).clip(RoundedCornerShape(3.dp)).background(if (ativo) p.roxo else Color.Transparent))
+                    Text(
+                        nome,
+                        color = if (ativo) p.texto else p.textoSuave,
+                        fontSize = tamanho.sp,
+                        lineHeight = (tamanho * 1.2f).sp,
+                        letterSpacing = 0.sp,
+                        fontWeight = FontWeight(if (ativo) 750 else 500),
+                        textAlign = TextAlign.Center,
+                        maxLines = linhas,
+                        softWrap = linhas > 1,
+                    )
+                    }
+                }
             }
-            ItemBarra(Aba.Historico, aba == Aba.Historico) { aoEscolher(Aba.Historico) }
-            ItemBarra(Aba.Conta, aba == Aba.Conta) { aoEscolher(Aba.Conta) }
         }
-    }
-}
-
-@Composable
-private fun ItemBarra(item: Aba, ativo: Boolean, aoClicar: () -> Unit) {
-    val p = LocalPaleta.current
-    val v by animateFloatAsState(if (ativo) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 400f), label = "aba")
-    Column(
-        Modifier
-            .width(64.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .toque { aoClicar() }
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            item.icone,
-            contentDescription = item.rotulo,
-            tint = if (ativo) p.texto else p.textoSuave,
-            modifier = Modifier
-                .size(24.dp)
-                .graphicsLayer { val s = 1f + 0.08f * v; scaleX = s; scaleY = s },
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            item.rotulo,
-            fontSize = 11.sp,
-            color = if (ativo) p.texto else p.textoSuave,
-            fontWeight = if (ativo) FontWeight.Bold else FontWeight.Medium,
-        )
-        Spacer(Modifier.height(4.dp))
-        // pontinho limão embaixo da aba ativa
-        Box(
-            Modifier
-                .size(width = (16f * v).dp, height = 3.dp)
-                .clip(CircleShape)
-                .background(p.destaque),
-        )
-    }
-}
-
-/** Cabeçalho padrão das abas. */
-@Composable
-fun Cabecalho(titulo: String, subtitulo: String? = null) {
-    val p = LocalPaleta.current
-    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp)) {
-        Text(
-            titulo,
-            color = p.texto,
-            fontSize = 30.sp,
-            fontFamily = FonteTitulo,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-0.6).sp,
-            modifier = Modifier.entrada(0, 20f),
-        )
-        if (subtitulo != null) {
-            Text(
-                subtitulo,
-                color = p.textoSuave,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                modifier = Modifier.padding(top = 4.dp).entrada(60, 20f),
-            )
-        }
-    }
-}
-
-/** Tela cheia com barra de voltar (para abrir uma aba como tela, ex.: Ajustes a partir da Conta). */
-@Composable
-fun TelaCheia(titulo: String, aoVoltar: () -> Unit, conteudo: @Composable () -> Unit) {
-    val p = LocalPaleta.current
-    androidx.activity.compose.BackHandler { aoVoltar() }
-    Column(Modifier.fillMaxSize().background(p.fundo).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = aoVoltar) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("Voltar"), tint = p.texto) }
-            Text(titulo, color = p.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        }
-        Box(Modifier.weight(1f)) { conteudo() }
     }
 }

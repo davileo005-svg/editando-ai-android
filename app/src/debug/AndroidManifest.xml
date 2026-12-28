@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Só existe na versão de depuração: a Vitrine mostra as telas com dados de exemplo, sem login.
+     Nada daqui vai para a versão final do app. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- exported para abrir pelo computador: adb shell am start -n ai.editando.app/.VitrineActivity -->
+        <activity
+            android:name=".VitrineActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

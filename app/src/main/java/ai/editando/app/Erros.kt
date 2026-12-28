@@ -21,6 +21,7 @@ import kotlin.system.exitProcess
  */
 object Erros {
     private const val ARQUIVO = "ultimo_erro.txt"
+    private const val ANOTACAO = "ultimo_problema.txt"
     private const val PREFS = "erros"
     private const val K_VISTO = "saidas_vistas_ate"
     const val WHATSAPP = "5561993985303"
@@ -46,6 +47,24 @@ object Erros {
     fun registrar(ctx: Context, titulo: String, detalhe: String, e: Throwable? = null): String {
         val texto = montar(ctx, titulo, detalhe + (e?.let { "\n\n" + pilha(it) } ?: ""))
         return texto
+    }
+
+    /**
+     * Problema que o app mostrou na tela sem fechar (ex.: a prévia não apareceu). Fica guardado no aparelho, sem o aviso
+     * de "o app fechou", e vai junto quando a pessoa toca em relatar um problema. O motivo não leva dado pessoal.
+     */
+    fun anotar(ctx: Context, motivo: String) {
+        try {
+            File(ctx.filesDir, ANOTACAO).writeText(montar(ctx, "Problema na tela", motivo))
+        } catch (e: java.io.IOException) {
+            android.util.Log.w("Erros", "não deu para anotar: $motivo", e)
+        }
+    }
+
+    /** O último problema anotado (vazio se não houve). */
+    fun anotado(ctx: Context): String {
+        val f = File(ctx.filesDir, ANOTACAO)
+        return try { if (f.exists()) f.readText() else "" } catch (e: java.io.IOException) { "" }
     }
 
     /** Relatório esperando para ser enviado, se houver. */

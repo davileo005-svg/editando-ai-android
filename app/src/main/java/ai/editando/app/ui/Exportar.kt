@@ -505,7 +505,7 @@ class Exportacao(private val ctx: Context) {
             val cache = HashMap<String, FloatArray>()
             // a mesma lista que a pessoa ouviu na prévia
             for (x in AgendaSons.montar(pr, plano, frases, destaques, cenas, titulo)) if (!x.calado) {
-                mix.somar(cache.getOrPut(x.som) { SonsEfeito.carregar(ctx, pr.kitSons, x.som, taxa) }, x.t, vol * x.vol)
+                mix.somar(cache.getOrPut(x.som) { SonsEfeito.carregar(ctx, x.som, taxa) }, x.t, vol * x.vol)
             }
         }
         if (pr.musica) {

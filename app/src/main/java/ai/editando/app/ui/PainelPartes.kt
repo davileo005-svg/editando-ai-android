@@ -76,7 +76,7 @@ internal fun itensEm(pr: Projeto, t: Double): List<ItemDaTela> {
     if (efeito != "nenhum") l += ItemDaTela("efeito", tr("Efeito"), nomeDe(EfeitosVisuais.TODOS, efeito), Icons.Outlined.AutoAwesome)
     val z = pr.zoomDe(cena)
     if (z.zoom && cena?.foto != true && !Partes.dentro(Partes.naSaida(plano, pr.partes, Parte.SEM_ZOOM), t)) l += ItemDaTela("zoom", tr("Zoom"), nomeDe(TiposZoom.TODOS, z.tipoZoom), Icons.Outlined.ZoomIn)
-    for (s in pr.sonsAtuais) if (s.t > t - 0.7 && s.t < t + 1.0) l += ItemDaTela("som", tr("Efeito sonoro"), if (s.calado) tr("{0} (sem som)", AgendaSons.nome(s.momento)) else AgendaSons.nome(s.som), Icons.AutoMirrored.Outlined.VolumeUp, som = s)
+    for (s in pr.sonsAtuais) if (s.hora > t - 0.7 && s.hora < t + 1.0) l += ItemDaTela("som", tr("Efeito sonoro"), if (s.calado) tr("{0} (sem som)", SonsEfeito.nome(s.som)) else SonsEfeito.nome(s.som), Icons.AutoMirrored.Outlined.VolumeUp, som = s)
     if (pr.musica && !Partes.dentro(Partes.naSaida(plano, pr.partes, Parte.SEM_MUSICA), t)) l += ItemDaTela("musica", tr("Música"), porcento(pr.musicaDe(cena)), Icons.Outlined.MusicNote)
     return l
 }
@@ -156,7 +156,7 @@ private fun MudancaFeita(pr: Projeto, plano: Plano, x: Parte) {
         Parte.EFEITO -> tr("Efeito {0}", nomeDe(EfeitosVisuais.TODOS, x.valor))
         Parte.SEM_SONS -> tr("Sem efeitos sonoros")
         Parte.SEM_MUSICA -> tr("Sem música")
-        else -> if (x.valor.endsWith(">fora")) tr("Som tirado: {0}", AgendaSons.nome(x.valor.substringBefore('>'))) else tr("Som mudado: {0}", AgendaSons.nome(x.valor.substringAfter('>')))
+        else -> if (x.valor.endsWith(">fora")) tr("Som tirado") else tr("Som mudado: {0}", SonsEfeito.nome(x.valor.substringAfter('>')))
     }
     // o que foi tirado não aparece mais no vídeo: mostra quanto tempo saiu
     val onde = if (x.tipo == Parte.TIRAR) tr("{0} segundos", "%.1f".format(x.ate - x.de)) else relogioCurto(plano.paraSaida(x.de)) + if (x.tipo == Parte.SOM) "" else " a " + relogioCurto(plano.paraSaida(x.ate))
@@ -187,7 +187,7 @@ private fun MudarItem(pr: Projeto, item: ItemDaTela, t: Double, foto: Bitmap?, a
             BotaoEdicao(if (calado) tr("Trazer de volta") else tr("Tirar"), p.roxo, p.sobreRoxo, null, Modifier.heightIn(min = 56.dp)) {
                 when {
                     som != null -> {
-                        val o = plano.paraEntrada(som.t)
+                        val o = plano.paraEntrada(som.hora)
                         if (calado) pr.partes = pr.partes.filterNot { it.tipo == Parte.SOM && it.valor.substringBefore('>') == som.momento && abs(it.de - o) < 0.3 }
                         else pr.mudarParte(Parte.SOM, listOf(o to o), som.momento + ">fora", 100f)
                         aoFechar()
@@ -234,18 +234,18 @@ private fun MudarItem(pr: Projeto, item: ItemDaTela, t: Double, foto: Bitmap?, a
         )
         "trocarSom" -> if (som != null) {
             Text(tr("Toque para ouvir. O escolhido já fica no vídeo."), color = p.textoSuave, fontSize = 15.sp, lineHeight = 20.sp)
-            val o = plano.paraEntrada(som.t)
-            for (s in AgendaSons.PARA_TROCAR) LinhaSom(pr, s, s == som.som) { pr.mudarParte(Parte.SOM, listOf(o to o), som.momento + ">" + s, 100f) }
+            val o = plano.paraEntrada(som.hora)
+            for (s in SonsEfeito.PARA_TROCAR) LinhaSom(pr, s, s == som.som) { pr.mudarParte(Parte.SOM, listOf(o to o), som.momento + ">" + s, 100f) }
             BotaoEdicao(tr("Pronto"), p.roxo, p.sobreRoxo, null, Modifier.padding(top = 10.dp).heightIn(min = 56.dp), aoClicar = aoFechar)
         }
         "volume" -> if (som != null) {
-            val jaTem = pr.partes.firstOrNull { it.tipo == Parte.SOM && it.valor.substringBefore('>') == som.momento && abs(it.de - plano.paraEntrada(som.t)) < 0.3 }
+            val jaTem = pr.partes.firstOrNull { it.tipo == Parte.SOM && it.valor.substringBefore('>') == som.momento && abs(it.de - plano.paraEntrada(som.hora)) < 0.3 }
             var v by remember { mutableFloatStateOf(jaTem?.forca ?: 100f) }
             LinhaSlider(tr("Volume deste som"), v, { v = it }, 0f..200f)
             BotaoEdicao(tr("Pronto"), p.roxo, p.sobreRoxo, null, Modifier.padding(top = 10.dp).heightIn(min = 56.dp)) {
-                val o = plano.paraEntrada(som.t)
+                val o = plano.paraEntrada(som.hora)
                 pr.mudarParte(Parte.SOM, listOf(o to o), som.momento + ">" + (if (v < 1f) "fora" else som.som), v)
-                EstadoPrevia.irPara = (som.t - 1.0).coerceAtLeast(0.0)
+                EstadoPrevia.irPara = (som.hora - 1.0).coerceAtLeast(0.0)
                 aoFechar()
             }
         }
@@ -270,13 +270,13 @@ private fun LinhaSom(pr: Projeto, som: String, escolhido: Boolean, aoEscolher: (
     val escopo = androidx.compose.runtime.rememberCoroutineScope()
     Row(
         Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(if (escolhido) p.roxo else p.superficie)
-            .clickable(role = Role.RadioButton) { aoEscolher(); OuvirSom.tocar(ctx, escopo, pr.kitSons, som) }.heightIn(min = 52.dp).padding(horizontal = 14.dp),
+            .clickable(role = Role.RadioButton) { aoEscolher(); OuvirSom.tocar(ctx, escopo, som) }.heightIn(min = 52.dp).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val cor = if (escolhido) p.sobreRoxo else p.texto
         Icon(Icons.Outlined.PlayArrow, contentDescription = null, tint = cor, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(12.dp))
-        Text(AgendaSons.nome(som), color = cor, fontSize = 16.sp, fontWeight = if (escolhido) FontWeight.Bold else FontWeight.Medium)
+        Text(SonsEfeito.nome(som), color = cor, fontSize = 16.sp, fontWeight = if (escolhido) FontWeight.Bold else FontWeight.Medium)
     }
 }
 

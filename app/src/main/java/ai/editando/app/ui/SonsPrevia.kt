@@ -24,24 +24,23 @@ import kotlinx.coroutines.withContext
 @Composable
 fun SonsPrevia(pr: Projeto, sons: List<SomMarcado>, tocando: Boolean, mudo: Boolean, posicao: () -> Double) {
     val ctx = LocalContext.current
-    val kit = pr.kitSons
     val tocador = remember {
         SoundPool.Builder().setMaxStreams(6)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             .build()
     }
     DisposableEffect(tocador) { onDispose { try { tocador.release() } catch (_: Exception) {} } }
-    val prontos = remember(kit) { mutableStateMapOf<String, Int>() }
+    val prontos = remember { mutableStateMapOf<String, Int>() }
     val precisa = sons.map { it.som }.distinct().sorted()
-    LaunchedEffect(kit, precisa) {
+    LaunchedEffect(precisa) {
         for (s in precisa) if (s !in prontos) {
-            val f = withContext(Dispatchers.IO) { arquivo(ctx, kit, s) } ?: continue
+            val f = withContext(Dispatchers.IO) { arquivo(ctx, s) } ?: continue
             prontos[s] = try { tocador.load(f.path, 1) } catch (_: Exception) { 0 }
         }
     }
     val pos by rememberUpdatedState(posicao)
     val volume by rememberUpdatedState(pr.volumeSfx / 100f * 0.9f)
-    LaunchedEffect(tocando, mudo, sons, kit) {
+    LaunchedEffect(tocando, mudo, sons) {
         if (!tocando || mudo || sons.isEmpty()) return@LaunchedEffect
         var antes = pos()
         while (true) {
@@ -58,11 +57,11 @@ fun SonsPrevia(pr: Projeto, sons: List<SomMarcado>, tocando: Boolean, mudo: Bool
 }
 
 /** O som em arquivo, do jeito que o vídeo final usa. */
-private fun arquivo(ctx: android.content.Context, kit: String, som: String): File? = try {
-    val f = File(ctx.cacheDir, "som2_${kit}_$som.wav")
+private fun arquivo(ctx: android.content.Context, som: String): File? = try {
+    val f = File(ctx.cacheDir, "som_$som.wav")
     if (!f.exists() || f.length() < 100) {
         val taxa = 44100
-        val d = SonsEfeito.carregar(ctx, kit, som, taxa)
+        val d = SonsEfeito.carregar(ctx, som, taxa)
         if (d.isEmpty()) return null
         Mixagem(taxa, d.size.toDouble() / taxa).apply { somar(d, 0.0, 1f); salvarWav(f) }
     }
@@ -75,11 +74,11 @@ private fun arquivo(ctx: android.content.Context, kit: String, som: String): Fil
 object OuvirSom {
     private var atual: android.media.MediaPlayer? = null
 
-    fun tocar(ctx: android.content.Context, escopo: kotlinx.coroutines.CoroutineScope, kit: String, som: String) {
+    fun tocar(ctx: android.content.Context, escopo: kotlinx.coroutines.CoroutineScope, som: String) {
         val app = ctx.applicationContext
         EstadoPrevia.parar = true
         escopo.launch {
-            val f = withContext(Dispatchers.IO) { arquivo(app, kit, som) } ?: return@launch
+            val f = withContext(Dispatchers.IO) { arquivo(app, som) } ?: return@launch
             try {
                 atual?.release()
                 atual = android.media.MediaPlayer().apply {

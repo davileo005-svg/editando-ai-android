@@ -239,17 +239,16 @@ private fun PainelEfeitos(pr: Projeto, foto: Bitmap?) {
         RotuloPainel(tr("Pacote de sons"))
         PilulasDe(SonsEfeito.KITS, pr.kitSons) { pr.kitSons = it }
         BotaoOuvir(tr("Ouvir este pacote"), pr.kitSons) { ctx ->
-            // uma amostra na ordem em que aparecem num vídeo
             val taxa = 44100
-            val mix = Mixagem(taxa, 3.4)
-            listOf("whoosh1" to 0.0, "impacto" to 0.55, "clique" to 1.15, "swoosh2" to 1.6, "ding1" to 2.3).forEach { (n, t) -> mix.somar(SonsEfeito.carregar(ctx, pr.kitSons, n, taxa), t, 0.8f) }
+            val mix = Mixagem(taxa, 5.4)
+            SonsEfeito.amostra(pr.kitSons).forEach { (n, t) -> mix.somar(SonsEfeito.carregar(ctx, n, taxa), t, 0.8f) }
             mix.dados to taxa
         }
         RotuloPainel(tr("Quantidade"))
         Pilulas(listOf("pouco" to tr("Poucos"), "normal" to tr("Normal"), "muito" to tr("Muitos")), pr.quantidadeSfx) { pr.quantidadeSfx = it }
         LinhaSlider(tr("Volume dos efeitos"), pr.volumeSfx, { pr.volumeSfx = it })
-        LinhaSwitch(tr("Transições (whoosh)"), tr("Um \"vush\" nos cortes e nas trocas de cena."), pr.sfxTransicoes) { pr.sfxTransicoes = it }
-        LinhaSwitch(tr("Impacto nos destaques"), tr("Uma batida nos momentos fortes da fala."), pr.sfxImpacto) { pr.sfxImpacto = it }
+        LinhaSwitch(tr("Som nos cortes"), tr("Um som de vento nos cortes e nas trocas de cena."), pr.sfxTransicoes) { pr.sfxTransicoes = it }
+        LinhaSwitch(tr("Som nas palavras"), tr("Batida nas palavras fortes, moeda em \"dinheiro\", câmera em \"foto\"…"), pr.sfxImpacto) { pr.sfxImpacto = it }
         LinhaSwitch(tr("Clique nas palavras"), tr("Um clique baixinho quando aparece uma palavra-chave."), pr.sfxCliques) { pr.sfxCliques = it }
     }
     }

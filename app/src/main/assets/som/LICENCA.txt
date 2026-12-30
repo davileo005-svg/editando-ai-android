@@ -1,0 +1,8 @@
+Efeitos sonoros do Editando.ai
+
+SFX Kit 1.0.0, da Wyzowl
+https://github.com/wyzowl/sfx-kit
+Licenca: CC0 1.0 Universal (dominio publico): uso livre, inclusive comercial, sem precisar de credito.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Convertidos para Ogg Vorbis, em mono, para caber no aplicativo.

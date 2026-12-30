@@ -54,6 +54,8 @@ import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Palette
@@ -121,6 +123,8 @@ enum class Ferramenta(val rotulo: String, val icone: ImageVector) {
     Velocidade(tr("Velocidade"), Icons.Outlined.Speed),
     Formato(tr("Formato"), Icons.Outlined.AspectRatio),
     Marca(tr("Marca"), Icons.Outlined.Badge),
+    Imagem(tr("Imagem"), Icons.Outlined.Image),
+    Partes(tr("Mudar uma parte"), Icons.Outlined.TouchApp),
 }
 
 /** Tudo o que o usuário escolhe para o vídeo. */
@@ -184,6 +188,9 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     /** Como a prévia está montada agora, em que ponto ela está e que cena aparece. */
     var planoAtual by mutableStateOf<Plano?>(null)
     var posicaoPrevia = 0.0
+    /** As frases e os efeitos sonoros do vídeo como está agora (a prévia preenche). */
+    var frasesAtuais by mutableStateOf<List<Frase>>(emptyList())
+    var sonsAtuais by mutableStateOf<List<SomMarcado>>(emptyList())
     var cenaTocando by mutableStateOf(-1)
     /** O que a edição automática fez, para mostrar à pessoa. */
     var resumoAutomatico by mutableStateOf("")
@@ -325,6 +332,11 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     /** Arquivo da logo guardado no app (vazio = só o texto). */
     var logoMarca by mutableStateOf(prefs.texto("marca_logo", ""))
 
+    /** O que vale só num pedaço do vídeo (ver Partes.kt). */
+    var partes by mutableStateOf<List<Parte>>(emptyList())
+    /** Imagens em cima do vídeo, enquanto a pessoa continua aparecendo. */
+    var imagens by mutableStateOf<List<ImagemPorCima>>(emptyList())
+
     /** Combinação pronta escolhida (vazio = só o estilo). */
     var combinacao by mutableStateOf("")
 
@@ -355,7 +367,11 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         zoom, tipoZoom, intensidadeZoom, tremida, seguirRosto, nivelRosto, quemSeguir, rostoPronto, fundoFormato, corFundo,
         marca, textoMarca, posicaoMarca, visualMarca, corMarca, fonteMarca, tamanhoMarca, opacidadeMarca, logoMarca,
         midias.map { it.copy(cor = null, audio = null, musica = null) }, transicaoCenas, duracaoTransicao, versaoAutomatica, combinacao, naBatida && musica, bpmMusica, faseMusica, luzPronta,
+        partes, imagens,
     ).joinToString("|")
+
+    /** O que muda só os efeitos sonoros. */
+    fun chaveSons(): String = listOf<Any>(sfx, sfxTransicoes, sfxCliques, sfxImpacto, quantidadeSfx).joinToString("|")
 
     /** Opções do projeto em JSON (para reeditar pelo Histórico). */
     fun paraJson(): JSONObject {
@@ -414,6 +430,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         ligados.forEach { (k, v) -> o.put(k, v.get()) }
         o.put("versaoAutomatica", versaoAutomatica)
         o.put("cenasRemovidas", org.json.JSONArray(cenasRemovidas.sorted()))
+        if (partes.isNotEmpty()) o.put("partes", org.json.JSONArray().apply { partes.forEach { put(it.paraJson()) } })
+        if (imagens.isNotEmpty()) o.put("imagens", org.json.JSONArray().apply { imagens.forEach { put(it.paraJson()) } })
         if (midias.isNotEmpty()) o.put("midias", org.json.JSONArray().apply { midias.forEach { put(it.paraJson()) } })
         return o
     }
@@ -479,6 +497,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         if (combinacao == "noite") combinacao = ""
         if (efeitoVisual == "balada") efeitoVisual = "nenhum"
         midias = try { Midia.lista(o.optJSONArray("midias")) } catch (_: Exception) { emptyList() }
+        partes = try { Parte.lista(o.optJSONArray("partes")) } catch (_: Exception) { emptyList() }
+        imagens = try { ImagemPorCima.lista(o.optJSONArray("imagens")) } catch (_: Exception) { emptyList() }
     }
 
     /** Separa a fala por mídia (com as correções da pessoa) antes de refazer o vídeo leve. */
@@ -584,6 +604,9 @@ fun TelaEditar(
         else sair(aoVoltar)
     }
     BackHandler { voltarUmPasso() }
+    // a prévia sabe em que aba a pessoa está, e o botão "Mudar esta parte" dela abre a aba certa
+    LaunchedEffect(ferramenta) { EstadoPrevia.aba = ferramenta }
+    LaunchedEffect(EstadoPrevia.mudarParte) { if (EstadoPrevia.mudarParte) { EstadoPrevia.mudarParte = false; ferramenta = Ferramenta.Partes } }
     OuvirFala(projeto, prefs, video)
     val historico = remember { Historico(projeto) }
     AcompanharHistorico(historico, projeto, video)
@@ -657,6 +680,8 @@ fun TelaEditar(
             }
         } else if (uris.size == 1 && !Juncao.ehFoto(contexto, uris[0])) {
             projeto.midias = emptyList()
+            projeto.partes = emptyList()
+            projeto.imagens = emptyList()
             projeto.resumoAutomatico = ""
             video = uris[0].toString()
         } else juntar(emptyList(), uris, true)
@@ -839,6 +864,8 @@ fun TelaEditar(
                                 PainelCenas(projeto) { if (video == null) abrirGaleria() else adicionar() }
                             }
                         }
+                        Ferramenta.Partes -> Column(borda) { PainelPartes(projeto, miniatura, aoAbrir = { ferramenta = it }) { revisar = true } }
+                        Ferramenta.Imagem -> Column(borda) { PainelImagem(projeto, video) }
                         Ferramenta.Estilos -> {
                             Column(borda) { EscolhaDoVideo(projeto, ferramenta) }
                             FileiraEstilos(projeto, prefs, miniatura)
@@ -975,8 +1002,8 @@ fun TelaEditar(
 
 /** As abas de baixo: cada uma junta as ferramentas de um assunto. */
 private enum class GrupoEditor(val rotulo: String, val ferramentas: List<Ferramenta>) {
-    Tudo(tr("Editar tudo"), listOf(Ferramenta.Tudo)),
-    Video(tr("Vídeo"), listOf(Ferramenta.Cenas, Ferramenta.Cortes, Ferramenta.Velocidade, Ferramenta.Formato)),
+    Tudo(tr("Editar tudo"), listOf(Ferramenta.Tudo, Ferramenta.Partes)),
+    Video(tr("Vídeo"), listOf(Ferramenta.Cenas, Ferramenta.Imagem, Ferramenta.Cortes, Ferramenta.Velocidade, Ferramenta.Formato)),
     Legenda(tr("Legenda"), listOf(Ferramenta.Legendas)),
     Som(tr("Som"), listOf(Ferramenta.Musica, Ferramenta.Audio)),
     Visual(tr("Visual"), listOf(Ferramenta.Estilos, Ferramenta.Cor, Ferramenta.Zoom, Ferramenta.Efeitos)),

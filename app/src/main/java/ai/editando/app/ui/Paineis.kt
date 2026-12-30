@@ -40,7 +40,7 @@ fun PainelFerramenta(f: Ferramenta, pr: Projeto, prefs: Preferencias, foto: Bitm
     // mudando um vídeo só: os exemplos aparecem em cima dele
     val miniDe = pr.alvo(pr.midias)?.let { UltimosQuadros.MINIATURAS.get(it.id) } ?: mini
     when (f) {
-        Ferramenta.Tudo, Ferramenta.Cenas, Ferramenta.Estilos -> Unit // têm painel próprio (TelaEditar)
+        Ferramenta.Tudo, Ferramenta.Cenas, Ferramenta.Estilos, Ferramenta.Imagem, Ferramenta.Partes -> Unit // têm painel próprio (TelaEditar)
         Ferramenta.Legendas -> PainelLegendas(pr, prefs)
         Ferramenta.Cortes -> PainelCortes(pr)
         Ferramenta.Titulos -> PainelTitulos(pr)

@@ -503,75 +503,9 @@ class Exportacao(private val ctx: Context) {
         if (pr.sfx) {
             val vol = pr.volumeSfx / 100f * 0.9f
             val cache = HashMap<String, FloatArray>()
-            fun som(n: String) = cache.getOrPut(n) { SonsEfeito.carregar(ctx, pr.kitSons, n, taxa) }
-            // de quantos em quantos segundos, no mínimo, um som pode tocar
-            val vao = when (pr.quantidadeSfx) { "pouco" -> 5.0; "muito" -> 1.3; else -> 2.5 }
-            if (titulo.isNotBlank()) {
-                mix.somar(som("swoosh1"), pr.configTitulo.inicio.toDouble(), vol)
-                mix.somar(som("digitar"), pr.configTitulo.inicio + 0.15, vol * 0.7f)
-            }
-            if (pr.chamadaFinal && pr.textoChamada.isNotBlank() && dur > 4) {
-                val t = (dur - pr.configChamada.inicio).coerceAtLeast(0.0)
-                if (t > 0.8) mix.somar(som("riser"), t - 0.8, vol * 0.6f)
-                mix.somar(som("ding1"), t, vol)
-            }
-            if (pr.sfxTransicoes) {
-                val sons = listOf("whoosh1", "swoosh2", "whoosh2", "swoosh1")
-                var ultimo = -10.0
-                var k = 0
-                // com transição nos cortes, o som toca bem em cima de cada uma
-                for (x in Transicoes.doProjeto(pr, plano)) if (x.t - ultimo >= (if (x.cena >= 0) minOf(vao * 0.6, 1.2) else vao * 0.6)) {
-                    // troca macia pede silêncio: "vush" em cima de um dissolver fica estranho
-                    if (x.tipo in setOf("dissolver", "desfocar", "escuro", "claro", "revelar")) continue
-                    mix.somar(som(sons[k++ % sons.size]), maxOf(0.0, x.t - maxOf(0.08, x.antes * 0.8)), vol * 0.55f)
-                    ultimo = x.t
-                }
-                // sem transição escolhida, o som vai nos cortes (e, num vídeo sem cortes, no começo de algumas frases)
-                val cortes = Transicoes.emendas(plano, 0.5).filter { t -> plano.cenas.none { kotlin.math.abs(it.inicio - t) < 0.5 } }
-                val lugares = if (cortes.isNotEmpty()) cortes else frases.map { it.inicio }.filterIndexed { i, _ -> i > 0 && (i % 2 == 0 || vao < 2) }
-                if (k == 0 && Transicoes.doProjeto(pr, plano).isEmpty()) for (t in lugares) {
-                    if (t - ultimo >= vao && t > 2.0) {
-                        mix.somar(som(sons[k % sons.size]), maxOf(0.0, t - 0.12), vol * 0.55f)
-                        ultimo = t
-                        k++
-                    }
-                }
-            }
-            if (pr.sfxImpacto) {
-                // sem os gráficos na tela, a batida cai nas palavras fortes da fala
-                val horas = destaques.map { it.inicio }.ifEmpty { frases.flatMap { f -> f.palavras.filter { it.forte }.map { it.inicio } } }
-                var ultimo = -10.0
-                for (t in horas) if (t - ultimo >= vao) { mix.somar(som("impacto"), t, vol * 0.6f); ultimo = t }
-            }
-            // Sons das animações da fala
-            for (m in cenas) {
-                val t0 = maxOf(0.0, m.inicio - 0.06)
-                when (m.tipo) {
-                    "numero" -> {
-                        mix.somar(som("digitar"), t0, vol * 0.5f)
-                        mix.somar(som("ding1"), m.inicio + 0.8, vol * 0.6f)
-                    }
-                    "comparacao" -> {
-                        mix.somar(som("impacto"), t0, vol * 0.5f)
-                        mix.somar(som("impacto"), m.inicio + 0.45, vol * 0.5f)
-                    }
-                    "dinheiro" -> {
-                        mix.somar(som("swoosh1"), t0, vol * 0.55f)
-                        mix.somar(som("ding1"), m.inicio + 0.3, vol * 0.5f)
-                    }
-                    "impacto" -> mix.somar(som("impacto"), t0, vol * 0.7f)
-                    "cartao" -> mix.somar(som("swoosh2"), t0, vol * 0.55f)
-                    else -> mix.somar(som("whoosh1"), t0, vol * 0.5f)
-                }
-            }
-            if (pr.sfxCliques) {
-                var ultimo = -10.0
-                for (f in frases) for (p in f.palavras) {
-                    if (p.forte && p.inicio - ultimo > 1.5) {
-                        mix.somar(som("clique"), p.inicio, vol * 0.6f)
-                        ultimo = p.inicio
-                    }
-                }
+            // a mesma lista que a pessoa ouviu na prévia
+            for (x in AgendaSons.montar(pr, plano, frases, destaques, cenas, titulo)) if (!x.calado) {
+                mix.somar(cache.getOrPut(x.som) { SonsEfeito.carregar(ctx, pr.kitSons, x.som, taxa) }, x.t, vol * x.vol)
             }
         }
         if (pr.musica) {
@@ -581,7 +515,9 @@ class Exportacao(private val ctx: Context) {
             // cada vídeo pode ter a música mais alta, mais baixa ou desligada
             val alturas = if (pr.midias.none { it.musica != null } || pr.volumeMusica < 1f) emptyList()
             else plano.cenas.map { Triple(it.inicio, it.fim, pr.musicaDe(it.midia) / pr.volumeMusica) }
-            if (m.isNotEmpty()) mix.musica(m, pr.volumeMusica / 100f * (if (frases.isEmpty()) 1.35f else 0.85f), frases.map { it.inicio to it.fim }, pr.abaixarMusica, alturas)
+            // onde a pessoa pediu sem música, ela some e volta macia
+            val semMusica = Partes.naSaida(plano, pr.partes, Parte.SEM_MUSICA).map { Triple(it.first, it.second, 0f) }
+            if (m.isNotEmpty()) mix.musica(m, pr.volumeMusica / 100f * (if (frases.isEmpty()) 1.35f else 0.85f), frases.map { it.inicio to it.fim }, pr.abaixarMusica, alturas + semMusica)
         }
         if (!mix.usado) return null
         val f = File(Saidas.pasta(ctx), "sons.wav")

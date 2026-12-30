@@ -86,6 +86,12 @@ class Desenhista(
     private val barra: Float get() = if (estilo == "cinematografico") h * 0.08f else 0f
     private val geralEfeito = pr.efeitoGeral()
     private var efeito = geralEfeito
+    /** O efeito que vale só num pedaço, quando tem. */
+    private val efeitoDaParte = if (plano == null) null else Partes.efeitoEm(plano, pr.partes)
+    /** Cada imagem por cima, com as horas em que aparece no vídeo final. */
+    private val imagens = if (plano == null) emptyList() else pr.imagens.flatMap { im -> Partes.naSaida(plano, im.de, im.ate).filter { it.second - it.first > 0.15 }.map { im to it } }
+    private val fotos = HashMap<String, Bitmap?>()
+    private fun fotoDe(im: ImagemPorCima) = fotos.getOrPut(im.arquivo) { ImagensPorCima.abrir(im.arquivo, (w * im.tamanho).toInt().coerceAtLeast(200)) }
     /** Os títulos que são só de um vídeo: começo, fim e texto. */
     private val titulosDosVideos = if (plano == null) emptyList() else plano.cenas.filter { it.midia.titulo.isNotBlank() }
         .map { Triple(it.inicio + 0.15, minOf(it.fim, it.inicio + 0.15 + pr.configTitulo.duracao), it.midia.titulo) }
@@ -143,6 +149,7 @@ class Desenhista(
         val cenaAgora = if (varias) plano?.cenaEm(t) else null
         estilo = pr.estiloDe(cenaAgora?.midia)
         efeito = cenaAgora?.midia?.efeito ?: geralEfeito
+        efeitoDaParte?.invoke(t)?.let { x -> efeito = if (x.tipo == Parte.SEM_EFEITO) efeito.copy(efeitoVisual = "nenhum") else efeito.copy(efeitoVisual = x.valor, forcaEfeito = x.forca) }
         arrumarBase()
         // título: aparece e some no tempo que a pessoa escolheu
         val ct = pr.configTitulo
@@ -187,7 +194,14 @@ class Desenhista(
         val cenaMidia = if (pintado) plano?.cenaEm(t) else null
         val barraCheia = if (pr.barraProgresso != "nenhuma") (t / duracaoS.coerceAtLeast(0.1) * 240).toInt() else 0
         val lugarMarca = if (pr.marca && pr.posicaoMarca == "passeia") MarcaDagua.volta(t) else 0
-        val nova = "$baseDe|$textoTit|$tit$passoTit|$cha$passoCha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso|$entrada|$fracao|$qe|$qt|$barraCheia|$lugarMarca|${cenaMidia?.indice}"
+        val porCima = imagens.filter { t >= it.second.first && t < it.second.second }
+        // entrando e saindo ela se mexe rápido; no meio só chega perto devagar
+        val qi = porCima.joinToString(",") { (im, q) ->
+            val d = t - q.first
+            val rapido = d < ImagensPorCima.ENTRA + 0.05 || q.second - t < ImagensPorCima.SAI + 0.05
+            "${im.id}:${if (rapido) "r" else "l"}${(d * (if (rapido) 30 else if (leve) 6 else 12)).toInt()}"
+        }
+        val nova = "$baseDe|$qi|$textoTit|$tit$passoTit|$cha$passoCha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso|$entrada|$fracao|$qe|$qt|$barraCheia|$lugarMarca|${cenaMidia?.indice}"
         if (nova == chave) return telas[qual]
         chave = nova
         qual = 1 - qual
@@ -217,6 +231,8 @@ class Desenhista(
             } catch (_: Throwable) {
             }
         }
+        // a imagem vai por baixo da legenda: a fala continua legível
+        for ((im, q) in porCima) fotoDe(im)?.let { ImagensPorCima.desenhar(c, im, it, w, h, t - q.first, q.second - q.first) }
         if (fi >= 0 && !cheia) desenharFrase(c, frases[fi], wi)
         if (tit) desenharTitulo(c, w, h, u, barra, textoTit, ct, t - desdeTit)
         if (cha) desenharTitulo(c, w, h, u, barra, pr.textoChamada, cc, t - iniCha)

@@ -52,6 +52,14 @@ object EstadoPrevia {
     var mudo by mutableStateOf(false)
     /** A pessoa está ouvindo uma música da lista: a prévia espera. */
     var calar by mutableStateOf(false)
+    /** Pedido para pausar (a pessoa escolheu uma coisa para mudar). */
+    var parar by mutableStateOf(false)
+    /** A imagem por cima que a pessoa está arrumando. */
+    var imagem by mutableStateOf<Int?>(null)
+    /** Pedido para abrir "Mudar uma parte" neste ponto. */
+    var mudarParte by mutableStateOf(false)
+    /** Qual aba está aberta: diz o que a prévia mostra por cima. */
+    var aba by mutableStateOf<Ferramenta?>(null)
     /** Pedido para mostrar um ponto do vídeo final (tocar numa cena, por exemplo). */
     var irPara by mutableStateOf<Double?>(null)
 }

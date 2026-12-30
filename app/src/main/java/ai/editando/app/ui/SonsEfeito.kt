@@ -51,7 +51,7 @@ object SonsEfeito {
 
     /** Som de um momento, já no volume certo. Se não der para baixar, usa o do app. */
     fun carregar(ctx: Context, kit: String, momento: String, taxa: Int): FloatArray {
-        val alvo = TROCAS[kit]?.get(momento) ?: momento
+        val alvo = TROCAS[kit]?.get(momento) ?: if (momento == "pop") "clique" else momento
         if (alvo.startsWith("http")) {
             try {
                 return aparar(Audio.deArquivo(baixar(ctx, alvo), taxa), taxa)

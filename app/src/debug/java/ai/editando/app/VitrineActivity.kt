@@ -222,6 +222,10 @@ private val TELAS = listOf(
     TelaVitrine("EditorVazio", escura = true) { _, _, voltar ->
         MoldeEditor(tr("Novo projeto"), tr("Exportar"), false, Ferramenta.Tudo, voltar, {}, {}, semVideo = true, previa = { ConviteVideo {} }) {}
     },
+    // o editor de verdade, com um vídeo de exemplo (passo = a ferramenta)
+    TelaVitrine("EditorReal", escura = true) { pedido, prefs, voltar -> EditorDeProva(prefs, pedido.passo, voltar) },
+    // exporta um vídeo de exemplo (passo = qual prova, ver Provas.kt)
+    TelaVitrine("Prova", escura = true) { pedido, prefs, _ -> ProvaDeExportar(prefs, pedido.passo) },
     // passo 1 = com a caixa de uma palavra aberta
     TelaVitrine("Corrigir", escura = true) { pedido, _, voltar -> CorrigirExemplo(pedido.passo == 1, voltar) },
 )

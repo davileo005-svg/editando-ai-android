@@ -122,6 +122,12 @@ object Analise {
 
     /** Decide o que sai do vídeo: pausas, "éé"/"hum" e repetições. */
     fun planejar(palavras: List<Whisper.Palavra>, duracao: Double, pr: Projeto, velocidade: Float): Pair<Plano, List<Whisper.Palavra>> {
+        val (plano, mantidas) = planejarTudo(palavras, duracao, pr, velocidade)
+        // o que a pessoa mudou só num pedaço vem por cima do que o app decidiu
+        return Partes.aplicar(plano, mantidas, pr.partes)
+    }
+
+    private fun planejarTudo(palavras: List<Whisper.Palavra>, duracao: Double, pr: Projeto, velocidade: Float): Pair<Plano, List<Whisper.Palavra>> {
         if (pr.midias.isNotEmpty()) return planejarVarias(palavras, pr, velocidade)
         val dur = if (duracao > 0) duracao else (palavras.lastOrNull()?.fim ?: 1.0) + 0.5
         val (trechos, mantidas) = cortar(palavras, 0.0, dur, pr.cortesGerais())

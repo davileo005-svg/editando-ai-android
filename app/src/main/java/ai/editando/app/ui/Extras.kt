@@ -366,6 +366,7 @@ private class MontagemPrevia(
     val trilha: TrilhaRosto?,
     val quadros: UltimosQuadros?,
     val frases: List<Frase>,
+    val sons: List<SomMarcado>,
 )
 
 /**
@@ -427,7 +428,8 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
         }
     }
 
-    val chave = projeto.chaveVisual()
+    // os efeitos sonoros também mudam a montagem: a prévia toca os mesmos do vídeo final
+    val chave = projeto.chaveVisual() + projeto.chaveSons()
     val montagem = remember(chave, palavras) {
         val vel = projeto.velocidade.toFloatOrNull() ?: 1f
         val (plano, mantidas) = Analise.planejar(palavras, maxOf(duracao, 1.0), projeto, vel)
@@ -457,7 +459,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                 projeto, w, h, plano.duracaoSaida, frases, destaques, titulo, cenas, trocas = Transicoes.doProjeto(projeto, plano), aOrigem = aspectoVideo,
                 plano = plano, saindo = quadros?.let { q -> { c -> q.quadro(c) } },
             ),
-            camera, trilha, quadros, frases,
+            camera, trilha, quadros, frases, AgendaSons.montar(projeto, plano, frases, destaques, cenas, titulo),
         )
     }
     // os quadros que saem nas transições são tirados por trás, sem travar a tela
@@ -468,6 +470,8 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
     val varias = montagem.plano.cenas.isNotEmpty()
     LaunchedEffect(montagem) {
         projeto.planoAtual = montagem.plano
+        projeto.frasesAtuais = montagem.frases
+        projeto.sonsAtuais = montagem.sons
         val usado = if (projeto.midias.isEmpty()) duracao else projeto.midias.sumOf { it.usado }
         if (duracao > 0) projeto.resumoCortes = Triple((montagem.plano.trechos.size - 1 - (montagem.plano.cenas.size - 1).coerceAtLeast(0)).coerceAtLeast(0), usado, montagem.plano.duracaoSaida)
     }
@@ -543,6 +547,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
     val comFoco = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(comFoco) { if (!comFoco) tocar = false }
     LaunchedEffect(EstadoPrevia.calar) { if (EstadoPrevia.calar) tocar = false }
+    LaunchedEffect(EstadoPrevia.parar) { if (EstadoPrevia.parar) { tocar = false; EstadoPrevia.parar = false } }
     LaunchedEffect(EstadoPrevia.irPara) {
         EstadoPrevia.irPara?.let { pedido = it.coerceIn(0.0, (montagemAtual.plano.duracaoSaida - 0.05).coerceAtLeast(0.0)); tocar = true; EstadoPrevia.irPara = null }
     }
@@ -662,6 +667,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
         // mudou a ordem ou o corte: continua no mesmo ponto do vídeo final
         if (varias && pronto && pedido == null) pedido = posSaida.coerceAtMost((montagem.plano.duracaoSaida - 0.05).coerceAtLeast(0.0))
     }
+    SonsPrevia(projeto, montagem.sons, tocar && !arrastando && pronto, mudo) { posSaida }
     MusicaPrevia(projeto, tocar && !arrastando && pronto, mudo, { posSaida }) { t -> montagemAtual.frases.any { t >= it.inicio - 0.15 && t <= it.fim + 0.25 } }
     LaunchedEffect(montagem, pronto) {
         while (true) {
@@ -861,6 +867,15 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                 aoTocar = { tocar = !tocar },
                 aoArrastar = irPara,
                 aoSoltar = { arrastando = false },
+            )
+            // arrumando uma imagem: dá para pegar ela com o dedo
+            val arrumando = if (EstadoPrevia.aba != Ferramenta.Imagem || desistiu) null else projeto.imagens.firstOrNull { it.id == EstadoPrevia.imagem }
+            if (arrumando != null && !tocar && Partes.dentro(Partes.naSaida(montagem.plano, arrumando.de, arrumando.ate), posSaida)) MexerImagem(projeto, arrumando)
+            // parou o vídeo: oferece mudar o que está neste ponto
+            if (!tocar && !arrastando && !desistiu && temQuadro && EstadoPrevia.aba.let { it != null && it != Ferramenta.Partes && it != Ferramenta.Imagem }) Text(
+                tr("Mudar esta parte"), color = LocalPaleta.current.sobreRoxo, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).clip(RoundedCornerShape(50)).background(LocalPaleta.current.roxo)
+                    .clickable(role = Role.Button) { EstadoPrevia.mudarParte = true }.padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }
     }

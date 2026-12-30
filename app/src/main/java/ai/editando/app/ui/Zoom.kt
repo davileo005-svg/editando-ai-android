@@ -169,18 +169,23 @@ fun criarZoom(
     val geral = ajustes[0] to pr.estilo
     val movimentos = (doVideo.values + geral).distinct().associateWith { movimento(it.first, it.second) }
 
+    // onde a pessoa pediu sem zoom, a imagem volta macia para o tamanho normal
+    val semZoom = Partes.naSaida(plano, pr.partes, Parte.SEM_ZOOM)
+
     return CameraVideo(aspecto) { t ->
         val cena = plano.cenaEm(t)
         val foto = cena?.midia?.foto == true
         val par = cena?.let { doVideo[it.midia.id] } ?: geral
         val ajuste = par.first
         val passeio = if (foto && cena != null) MovimentoFoto.em(MovimentoFoto.tipo(cena.midia, cena.indice, pr.versaoAutomatica), (t - cena.inicio) / (cena.fim - cena.inicio).coerceAtLeast(0.1), t - cena.inicio) else null
-        var z = passeio?.get(0) ?: movimentos[par]?.invoke(t) ?: 1f
+        val livre = if (semZoom.isEmpty()) 1f else Partes.fora(semZoom, t)
+        var z = passeio?.get(0) ?: movimentos[par]?.invoke(t)?.let { 1f + (it - 1f) * livre } ?: 1f
         var x = 0f
         var y = 0f
         var giro = 0f
         var tremor = -1.0
         if (!foto && ajuste.tremida) for (d in tremer) if (t >= d && t < d + 0.3) tremor = d
+        if (livre < 0.5f) tremor = -1.0
         if (tremor >= 0) z = maxOf(z, 1.05f)
         val r = if (foto || rosto?.existe(t) != true) null else rosto.em(t)
         val (vx, vy) = visivel?.invoke(t) ?: (fx to fy)

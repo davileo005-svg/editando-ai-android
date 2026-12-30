@@ -215,6 +215,12 @@ private val TELAS = listOf(
         val uri = "android.resource://" + LocalContext.current.packageName + "/" + R.raw.antes_depois
         TelaPronto(VideoSalvo(uri, "Exemplo", 0L, 9_000L, "9:16", "viral"), aoArrumarLegenda = {}, aoOutro = voltar, aoFechar = voltar)
     },
+    // passo 1: ainda assistindo; 0: o vídeo de exemplo analisado de verdade
+    TelaVitrine("Analise", escura = true) { pedido, _, voltar ->
+        val ctx = LocalContext.current
+        if (pedido.passo == 1) ai.editando.app.ui.LaudoNaTela(null, 1, 0.55f, false, {}, voltar)
+        else ai.editando.app.ui.TelaAnalise(VideoSalvo(Provas.fala(ctx), "Exemplo", 0L, 9_000L, "9:16", "viral"), {}, voltar)
+    },
     TelaVitrine("SemEspaco", escura = true) { _, _, voltar -> TelaSemEspaco("420 MB", "130 MB", aoLiberar = {}, aoTentar = {}, aoFechar = voltar) },
     TelaVitrine("NaoExportou", escura = true) { _, _, voltar -> TelaNaoExportou("", aoTentar = {}, aoWhatsApp = {}, aoEmail = {}, aoFechar = voltar) },
     // passo = a ferramenta (0 Editar tudo, 1 Cenas, 2 Estilos, 3 Legendas... na ordem de Ferramenta)

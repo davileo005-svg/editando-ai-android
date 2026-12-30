@@ -145,6 +145,34 @@ internal suspend fun Projeto.porImagens(ctx: Context, uris: List<Uri>, video: St
     return primeira
 }
 
+/**
+ * As fotos que estavam no meio do vídeo passam para cima dele: quem fala continua aparecendo enquanto mostra a foto.
+ * Cada foto vai para o vídeo falado que vem antes dela (ou o primeiro). As que não cabem continuam como cena. Diz quantas mudaram.
+ */
+internal suspend fun Projeto.fotosPorCima(ctx: Context, video: String, fotos: List<Midia>, ps: List<ai.editando.app.Whisper.Palavra>): Int {
+    val falados = midias.filter { !it.foto && Analise.temFala(ps, it) }
+    if (falados.isEmpty()) return 0
+    val porVideo = fotos.filter { it.foto }.groupBy { f -> val i = midias.indexOfFirst { it.id == f.id }; midias.take(maxOf(0, i)).lastOrNull { v -> falados.any { it.id == v.id } } ?: falados.first() }
+    val novas = ArrayList<ImagemPorCima>()
+    val usadas = HashSet<Int>()
+    var id = (imagens.maxOfOrNull { it.id } ?: 0) + 1
+    for ((v, l) in porVideo) {
+        // uma a cada 3 segundos, no máximo: mais do que isso ninguém consegue ver
+        val cabem = l.take(((v.fim - v.inicio) / 3.0).toInt())
+        val horas = ImagensPorCima.distribuir(ps, cabem.size, v.offset + v.inicio, v.offset + v.fim)
+        for ((f, h) in cabem.zip(horas)) {
+            val (arq, prop) = withContext(Dispatchers.IO) { guardarImagem(ctx, Uri.parse(f.uri)) } ?: continue
+            val lugar = withContext(Dispatchers.IO) { LugarLivre.achar(ctx, this@fotosPorCima, video, h.first + 0.3, prop) }
+            novas += ImagemPorCima(id++, arq.path, prop, h.first, h.second, y = lugar.y, tamanho = lugar.tamanho)
+            usadas += f.id
+        }
+    }
+    if (novas.isEmpty()) return 0
+    imagens = imagens + novas
+    midias = midias.filter { it.id !in usadas }
+    return novas.size
+}
+
 private fun Projeto.mudarImagem(id: Int, como: (ImagemPorCima) -> ImagemPorCima) { imagens = imagens.map { if (it.id == id) como(it) else it } }
 
 /** A aba "Imagem": pôr uma foto, um print ou uma notícia em cima do vídeo enquanto a pessoa continua falando. */

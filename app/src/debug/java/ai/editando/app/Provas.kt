@@ -53,6 +53,8 @@ object Provas {
             qual == 1 -> pr.imagens = listOf(noticia(ctx))
             qual == 2 -> pr.partes = listOf(Parte(1, Parte.TIRAR, 2.6, 5.3), Parte(2, Parte.SEM_LEGENDA, 6.0, 8.6), Parte(3, Parte.EFEITO, 0.0, 2.4, "brilhos", 80f))
             qual == 3 -> pr.palavras = emptyList()
+            // começa pelo trecho forte, com a chamada do botão de seguir no final
+            qual == 4 -> { pr.partes = listOf(Parte(1, Parte.COMECO, 6.0, 8.2)); pr.chamadaFinal = true; pr.textoMarca = "@davi.treina" }
         }
         pr.musica = false
         return pr to video

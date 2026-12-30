@@ -357,6 +357,18 @@ private fun EditorCena(pr: Projeto, m: Midia, aoAjustar: (Int, Ferramenta) -> Un
     }
     Spacer(Modifier.height(8.dp))
     if (m.foto) {
+        // a foto pode ir para cima do vídeo falado, em vez de tirar a pessoa da tela
+        val ps = pr.palavras
+        val video = pr.videoTranscrito
+        if (ps != null && video != null && pr.midias.any { !it.foto && Analise.temFala(ps, it) }) {
+            val ctx = LocalContext.current
+            val escopo = rememberCoroutineScope()
+            var indo by remember(m.id) { mutableStateOf(false) }
+            BotaoPainel(if (indo) tr("Colocando…") else tr("Mostrar por cima do vídeo")) {
+                if (!indo) { indo = true; escopo.launch { val n = try { pr.fotosPorCima(ctx, video, listOf(m), ps) } catch (_: Throwable) { 0 }; indo = false; if (n > 0) { aoApagar(); pr.imagens.lastOrNull()?.let { im -> pr.planoAtual?.let { EstadoPrevia.irPara = (it.paraSaida(im.de) - 0.6).coerceAtLeast(0.0) } } } } }
+            }
+            Explicacao(tr("Você continua aparecendo e falando, e a foto entra do lado. Dá para mudar o lugar e o tamanho na aba Imagem."))
+        }
         DuracaoFoto(tr("Tempo na tela"), m.fim) { v -> pr.trocar(m.id) { it.copy(fim = v) } }
         RotuloPainel(tr("Movimento"))
         PilulasDe(MovimentoFoto.TODOS, m.movimento) { v -> pr.trocar(m.id) { it.copy(movimento = v) }; pr.mostrar(m.id) }

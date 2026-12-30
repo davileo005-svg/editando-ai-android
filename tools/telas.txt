@@ -9,3 +9,9 @@ real_legendas EditorReal 3 8
 real_titulos EditorReal 6 8
 real_imagem EditorReal 14 8
 real_partes EditorReal 15 8
+analise Analise 0 9
+analisando Analise 1 3
+preparando Preparando 1 3
+montando Preparando 2 4
+modelos Modelos 0 9
+real_efeitos EditorReal 7 8

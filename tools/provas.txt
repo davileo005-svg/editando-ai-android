@@ -1,3 +1,4 @@
 imagem 1
 partes 2
 jogo_sem_fala 3
+abertura 4

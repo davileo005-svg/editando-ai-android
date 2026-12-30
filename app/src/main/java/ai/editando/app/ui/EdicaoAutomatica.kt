@@ -88,6 +88,10 @@ object EdicaoAutomatica {
         // música fica por conta da pessoa: a que o estilo ligou sai, a que ela escolheu continua
         if (pr.musica && pr.musicaDoEstilo) { pr.musica = false; pr.musicaDoEstilo = false }
 
+        // vídeo falado com fotos junto: as fotos entram por cima, para a pessoa não sumir enquanto fala
+        var porCima = 0
+        if (temFala && pr.pedeJeito != "legenda" && pr.midias.any { it.foto }) porCima = try { pr.fotosPorCima(ctx, video, pr.midias.filter { it.foto }, palavras) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Throwable) { 0 }
+
         val varias = pr.midias.size > 1 || pr.midias.any { it.foto }
         if (varias) {
             val calmo = id in setOf("luxo", "historia", "clean", "cinematografico", "podcast")
@@ -104,6 +108,7 @@ object EdicaoAutomatica {
         val nome = if (pr.pedeJeito == "legenda") tr("Só a legenda") else tr("Estilo {0}", combo?.nome ?: estiloPorId(id).nome)
         val extras = listOfNotNull(
             if (varias) tr("{0} cenas", pr.midias.size) else null,
+            if (porCima == 1) tr("a foto aparece por cima enquanto você fala") else if (porCima > 1) tr("{0} fotos aparecem por cima enquanto você fala", porCima) else null,
             when {
                 pr.partes.none { it.valor == Parte.AUTO } -> if (pr.pedeTamanho == "inteiro") null else tr("o vídeo já era curto, ficou inteiro")
                 pr.pedeTamanho == "melhores" -> tr("só os melhores momentos")

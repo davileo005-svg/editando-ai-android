@@ -186,7 +186,7 @@ class DesenhoAssinatura(
             val e = (d / (m.ate - m.de)).toFloat()
             when (m.tipo) {
                 "passo" -> if (!ocupado) passoDaAula(c, p, m, d, m.ate - t, barra)
-                "preco" -> etiqueta(c, p, m, d, m.ate - t, barra)
+                "preco" -> etiqueta(c, p, m, d, m.ate - t, if (final) 0.32f else 0.385f)
                 "painel" -> painel(c, p, e)
                 "risco" -> risco(c, p, e)
                 "linhas" -> EfeitosVisuais.desenhar(c, "velocidade", w, h, u, barra, t, 0.85f * min(1f, (1f - e) * 2.5f))
@@ -330,7 +330,7 @@ class DesenhoAssinatura(
     }
 
     /** A etiqueta do preço cai pendurada num fio, balança e assenta. */
-    private fun etiqueta(c: Canvas, p: Paint, m: Momento, d: Double, falta: Double, barra: Float) {
+    private fun etiqueta(c: Canvas, p: Paint, m: Momento, d: Double, falta: Double, onde: Float) {
         val some = min(1f, (falta / 0.2).toFloat()).coerceAtLeast(0f)
         val desce = Assinaturas.volta((d / 0.42).toFloat())
         val giro = (9.0 * Math.exp(-d * 2.6) * sin(d * 11)).toFloat() - 3f
@@ -342,7 +342,7 @@ class DesenhoAssinatura(
         val alt = tam * (if (velho) 1.95f else 1.42f)
         // pendurada de um lado, na altura do peito: não cobre o rosto nem a legenda
         val cx = lw - meia - u * 0.075f
-        val topo = lh * 0.385f
+        val topo = lh * onde
         val y = -alt + (topo + alt) * desce - (topo + alt * 1.4f) * (1f - some) * (1f - some)
         c.save(); c.rotate(giro * 0.45f, cx, y - topo)
         // fio

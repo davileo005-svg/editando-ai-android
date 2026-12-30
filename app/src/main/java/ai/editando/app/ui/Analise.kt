@@ -107,6 +107,10 @@ object Analise {
 
     private val VICIOS = setOf("né", "ne", "tá", "ta", "então", "entao", "daí", "dai", "aí", "ai", "assim", "sabe", "entendeu", "ok", "beleza", "bom", "bem", "tipo", "enfim", "certo")
 
+    /** O título que o app escreve sozinho: o começo da fala. */
+    fun tituloDaFala(mantidas: List<Whisper.Palavra>): String =
+        mantidas.filter { !it.escondida }.take(6).joinToString(" ") { it.escrita }.trimEnd('.', ',', '!', '?')
+
     fun normal(s: String) = s.lowercase().trim { !it.isLetterOrDigit() }
     fun emojiPara(s: String) = EMOJIS[normal(s)]
     fun forte(s: String): Boolean {
@@ -125,7 +129,7 @@ object Analise {
     }
 
     /** Tem fala de verdade neste pedaço? (duas palavras soltas costumam ser barulho entendido errado) */
-    fun temFala(palavras: List<Whisper.Palavra>, m: Midia): Boolean = falaDe(palavras, m).size >= 3
+    fun temFala(palavras: List<Whisper.Palavra>, m: Midia): Boolean = falaDe(palavras, m).count { !it.aMao } >= 3
 
     /** As palavras que estão no pedaço usado de uma mídia. */
     fun falaDe(palavras: List<Whisper.Palavra>, m: Midia): List<Whisper.Palavra> {
@@ -150,7 +154,7 @@ object Analise {
             var b = m.offset + m.fim
             val fala = falaDe(palavras, m)
             val v = if (m.foto) 1f else m.velocidade?.toFloatOrNull() ?: velocidade
-            if (fala.size >= 3) {
+            if (fala.count { !it.aMao } >= 3) {
                 val (tr, mant) = cortar(fala, a, b, pr.cortesDe(m))
                 tr.forEach { trechos += it.copy(midia = k); saida += (it.fim - it.inicio) / v }
                 ficam += mant
@@ -174,9 +178,11 @@ object Analise {
 
     /** Corta pausas, "éé" e repetições entre os segundos [ini] e [dur]. */
     private fun cortar(palavras: List<Whisper.Palavra>, ini: Double, dur: Double, pr: AjusteCortes): Pair<List<Trecho>, List<Whisper.Palavra>> {
-        if (palavras.isEmpty()) return listOf(Trecho(ini, dur)) to palavras
+        // só legenda escrita à mão: ninguém fala, então não há pausa para cortar
+        if (palavras.all { it.aMao }) return listOf(Trecho(ini, dur)) to palavras
         val remover = BooleanArray(palavras.size)
         for (i in palavras.indices) {
+            if (palavras[i].aMao) continue
             val n = normal(palavras[i].texto)
             if (pr.tirarMuletas && n in MULETAS) {
                 if (n !in SO_ISOLADAS) remover[i] = true
@@ -239,7 +245,9 @@ object Analise {
     }
 
     /** Agrupa as palavras em frases curtas para a legenda. */
-    fun frases(mantidas: List<Whisper.Palavra>, plano: Plano, estilo: String, /** O tamanho de frase de cada vídeo, quando ele tem legenda própria. */ doVideo: (Midia) -> String = { estilo }): List<Frase> {
+    fun frases(todas: List<Whisper.Palavra>, plano: Plano, estilo: String, /** O tamanho de frase de cada vídeo, quando ele tem legenda própria. */ doVideo: (Midia) -> String = { estilo }): List<Frase> {
+        // a palavra que a pessoa tirou da legenda continua no vídeo, só não aparece escrita
+        val mantidas = todas.filter { !it.escondida && it.escrita.isNotEmpty() }
         fun limites(estilo: String): Pair<Int, Int> {
             val escolhido = estilo.removePrefix("n:").toIntOrNull()
             val max = escolhido ?: when (estilo) { "viral", "publicitario" -> 3; "podcast" -> 7; else -> 5 }
@@ -253,7 +261,7 @@ object Analise {
         for ((i, w) in mantidas.withIndex()) {
             val (ini, fim) = plano.palavra(w.inicio, w.fim)
             val (max, maxLetras) = if (porVideo.isEmpty()) geral else porVideo[plano.cenaEm(ini + 0.01)?.midia?.id] ?: geral
-            val ps = PalavraSaida(w.texto.trim(), ini, fim, forte(w.texto))
+            val ps = PalavraSaida(w.escrita, ini, fim, forte(w.escrita))
             if (atual.isNotEmpty()) {
                 val prev = mantidas[i - 1]
                 // cena nova começa frase nova: a legenda não atravessa a troca

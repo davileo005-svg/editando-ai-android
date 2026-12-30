@@ -46,7 +46,7 @@ Java_ai_editando_app_Whisper_cancelar(JNIEnv *, jobject) {
     g_parar.store(true);
 }
 
-// Devolve uma linha por palavra: inicio<TAB>fim<TAB>texto (tempos em centésimos de segundo).
+// Devolve uma linha por palavra: inicio<TAB>fim<TAB>texto<TAB>certeza<TAB>chance de não ter fala (tempos em centésimos de segundo).
 JNIEXPORT jbyteArray JNICALL
 Java_ai_editando_app_Whisper_transcrever(JNIEnv *env, jobject, jlong ptr, jfloatArray audio,
                                          jstring idioma, jstring prompt, jint threads, jboolean caprichar) {
@@ -98,6 +98,7 @@ Java_ai_editando_app_Whisper_transcrever(JNIEnv *env, jobject, jlong ptr, jfloat
             ini[i] = t0;
             fim[i] = t1;
         }
+        float semFala = 0.0f;
         for (int i = 0; i < segs; i++) {
             int64_t a = ini[i];
             int64_t b = fim[i];
@@ -107,7 +108,25 @@ Java_ai_editando_app_Whisper_transcrever(JNIEnv *env, jobject, jlong ptr, jfloat
             saida += '\t';
             saida += std::to_string(b);
             saida += '\t';
-            saida += whisper_full_get_segment_text(ctx, i);
+            std::string texto = whisper_full_get_segment_text(ctx, i);
+            for (char &ch : texto) if (ch == '\t' || ch == '\n') ch = ' ';
+            saida += texto;
+            // quanta certeza ele tem desta palavra
+            float soma = 0.0f;
+            int quantos = 0;
+            const int nt = whisper_full_n_tokens(ctx, i);
+            for (int k = 0; k < nt; k++) {
+                if (whisper_full_get_token_id(ctx, i, k) >= fimTexto) continue;
+                soma += whisper_full_get_token_p(ctx, i, k);
+                quantos++;
+            }
+            // só a primeira palavra de cada trecho traz este número: vale para as outras até o próximo
+            const float np = whisper_full_get_segment_no_speech_prob(ctx, i);
+            if (np > 0.0f) semFala = np;
+            saida += '\t';
+            saida += std::to_string(quantos > 0 ? soma / quantos : 1.0f);
+            saida += '\t';
+            saida += std::to_string(semFala);
             saida += '\n';
         }
     }

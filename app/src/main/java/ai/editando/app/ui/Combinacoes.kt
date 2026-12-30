@@ -166,14 +166,6 @@ object Combinacoes {
             configChamada.usar(fonte = "vt323", fundo = "nenhum", corTexto = "branco", posicao = "meio", animacao = "digitar", tamanho = 165f)
             som("Retrô", 24f)
         },
-        Combinacao("noite", tr("Noite"), tr("Letra de neon, feixes de luz rosa e azul e imagem indo e voltando no ritmo. Para festa, evento e música."), "viral", tr("a noite é NOSSA")) {
-            visualLegenda = "neon"; corDestaque = "rosa"; fonteLegenda = "righteous"; palavrasPorVez = "3"
-            filtro = "neon"; intensidadeFiltro = 75f; efeitoVisual = "balada"; forcaEfeito = 55f; vinheta = 28f
-            tipoZoom = "vaivem"; intensidadeZoom = "forte"; transicaoCorte = "luz"; frequenciaTransicao = "algumas"; kitSons = "grave"; quantidadeSfx = "pouco"
-            configTitulo.usar(fonte = "righteous", fundo = "neon", corFundo = "rosa", corTexto = "branco", animacao = "surgir", tamanho = 140f)
-            configChamada.usar(fonte = "righteous", fundo = "neon", corFundo = "azul", corTexto = "branco", posicao = "meio_baixo", animacao = "surgir", tamanho = 120f)
-            som("Dançante", 28f)
-        },
         Combinacao("historia", tr("História"), tr("Legenda amarelinha de filme, pausas que ficam e imagem chegando devagar. Para relato, mistério e documentário."), "cinematografico", tr("foi ali que tudo começou")) {
             visualLegenda = "cinema"; posicaoLegenda = "baixo"
             cortarPausas = true; intensidadeCortes = "minimo"; respiroCortes = 100f

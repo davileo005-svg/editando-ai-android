@@ -39,8 +39,8 @@ object EdicaoAutomatica {
     )
     /** Do que combina com quase tudo para o mais marcante: é a ordem de "Outra versão". */
     private val COM_FALA = listOf("viral", "clean", "cartaz", "publicitario", "podcast", "vlog", "aula")
-    private val SEM_FALA_CLARO = listOf("vlog", "luxo", "viral", "fita90", "historia", "cartaz", "noite")
-    private val SEM_FALA_ESCURO = listOf("noite", "historia", "luxo", "treino", "vlog", "fita90", "viral")
+    private val SEM_FALA_CLARO = listOf("vlog", "luxo", "viral", "fita90", "historia", "cartaz")
+    private val SEM_FALA_ESCURO = listOf("historia", "luxo", "treino", "vlog", "fita90", "viral")
     private val MUSICA = mapOf("viral" to "Hip-hop", "clean" to "Lo-fi", "publicitario" to "Animada", "podcast" to "Lo-fi", "cinematografico" to "Emocionante")
 
     /** Os estilos em ordem de quanto combinam com o vídeo. */

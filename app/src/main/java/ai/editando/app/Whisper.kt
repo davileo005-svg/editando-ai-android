@@ -20,6 +20,9 @@ object Whisper {
 
     data class Palavra(val texto: String, val inicio: Double, val fim: Double)
 
+    /** Uma palavra como veio do reconhecimento: quanta [certeza] ele tem (0 a 1) e a chance de ali não ter fala nenhuma. */
+    data class Ouvida(val palavra: Palavra, val certeza: Float = 1f, val semFala: Float = 0f)
+
     private fun arquivoModelo(ctx: Context, preciso: Boolean) =
         File(ctx.filesDir, if (preciso) "ggml-small-q5_1.bin" else "ggml-base-q5_1.bin")
 
@@ -166,11 +169,14 @@ object Whisper {
                 val p = linha.split('\t')
                 if (p.size < 3) return@mapNotNull null
                 val t = p[2].trim()
-                if (t.isEmpty() || t.startsWith("[") || t.startsWith("(")) return@mapNotNull null
+                if (t.isEmpty()) return@mapNotNull null
                 val ini = (p[0].toLongOrNull() ?: return@mapNotNull null) / 100.0
                 val fim = (p[1].toLongOrNull() ?: return@mapNotNull null) / 100.0
-                Palavra(t, ini, maxOf(fim, ini + 0.05))
-            }.toList().let { if (corrigir) corrigirTexto(it) else it }
+                Ouvida(Palavra(t, ini, maxOf(fim, ini + 0.05)), p.getOrNull(3)?.toFloatOrNull() ?: 1f, p.getOrNull(4)?.toFloatOrNull() ?: 0f)
+            }.toList()
+                // "[música de fundo]", aplausos e frases inventadas no silêncio não são fala: não viram legenda
+                .let { SemFala.limpar(it, prompt) }
+                .let { if (corrigir) corrigirTexto(it) else it }
                 // encaixa cada palavra onde a voz realmente está (legenda sincronizada)
                 .let { lista -> try { Sincronia.ajustar(lista, audio16k) } catch (_: Throwable) { lista } }
         }

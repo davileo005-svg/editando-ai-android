@@ -2,7 +2,7 @@ name: Gerar APK
 
 on:
   push:
-    branches: [main, seguranca, kit-criador]
+    branches: [main, seguranca, kit-criador, atualizacao-janeiro]
   workflow_dispatch:
 
 permissions:

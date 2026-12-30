@@ -422,7 +422,7 @@ class Exportacao(private val ctx: Context) {
         val destaques = Analise.destaques(frases, pr)
         val cenas = Motion.roteiro(frases, pr, plano.duracaoSaida)
         val titulo = if (!pr.titulo) "" else pr.textoTitulo.ifBlank {
-            mantidas.take(6).joinToString(" ") { it.texto.trim() }.trimEnd('.', ',', '!', '?')
+            Analise.tituloDaFala(mantidas)
         }
         // com várias mídias cada uma já foi nivelada na montagem do som
         val ganho = if (pr.nivelarVolume && audio.isNotEmpty() && pr.midias.isEmpty()) Audio.ganhoNivelar(audio, 16000) else 1f

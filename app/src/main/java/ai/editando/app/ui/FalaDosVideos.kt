@@ -59,8 +59,8 @@ object FalaDosVideos {
             if (parar()) return emptyList()
             return Whisper.abrir(ctx, aoBaixar) { aoOuvir(0, 1) }.use { ouvido ->
                 if (parar()) return emptyList()
-                val l = ouvido.ouvir(tudo, idioma, corrigir)
-                if (video.isNotEmpty() && l.isNotEmpty() && !inventada(l) && !ouvido.parado && !parar()) MemoriaFala.guardar(ctx, video, idioma, l)
+                val l = ouvido.ouvir(tudo, idioma, corrigir).let { if (inventada(it)) emptyList() else it }
+                if (video.isNotEmpty() && l.isNotEmpty() && !ouvido.parado && !parar()) MemoriaFala.guardar(ctx, video, idioma, l)
                 l
             }
         }

@@ -379,7 +379,7 @@ private fun CorrigirExemplo(aberta: Boolean, voltar: () -> Unit) {
         palavras.indices.forEach { i -> if (palavras[i].texto.endsWith(".") || i == palavras.lastIndex) { saida += (de..i).toList(); de = i + 1 } }
         saida
     }
-    TelaCorrigir(palavras, listOf(ParteFala(null, 0.0, linhas)), true, {}, { palavras = it }, voltar, aberta = if (aberta) 9 else -1)
+    TelaCorrigir(palavras, listOf(ParteFala(null, 0.0, linhas)), true, {}, { palavras = it }, voltar, aberta = if (aberta) 9 else -1, comeco = 3.0, duracao = 12.0, aoEscrever = { _, _ -> })
 }
 
 /** Uma das fotos de demonstração, no papel da capa do vídeo da pessoa. */

@@ -26,7 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.AttachMoney
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bolt
@@ -98,6 +98,15 @@ fun RevisarEdicao(projeto: Projeto, video: String, aoFechar: () -> Unit) {
     TelaCorrigir(
         palavras, partes, semVideos = projeto.midias.isEmpty(), semFala = { AvisoSemFala(projeto, it) },
         aoMudar = { projeto.palavras = it }, aoFechar = aoFechar,
+        // a legenda nova começa no ponto em que a prévia parou
+        comeco = remember { projeto.planoAtual?.let { pl -> projeto.posicaoPrevia.coerceIn(0.0, pl.duracaoSaida) } ?: 0.0 },
+        duracao = projeto.planoAtual?.duracaoSaida ?: 0.0,
+        aoEscrever = { texto, s ->
+            projeto.planoAtual?.let { pl ->
+                val trecho = pl.trechos.getOrNull(pl.trechoNaSaida(s))
+                projeto.palavras = EditarFala.nova(palavras, texto, pl.paraEntrada(s), trecho?.fim ?: Double.MAX_VALUE)
+            }
+        },
     )
 }
 
@@ -118,24 +127,41 @@ internal fun TelaCorrigir(
     aoFechar: () -> Unit,
     /** Palavra que já abre escolhida (só a Vitrine usa). */
     aberta: Int = -1,
+    /** Em que segundo do vídeo final a legenda nova começa, e quanto o vídeo tem. */
+    comeco: Double = 0.0,
+    duracao: Double = 0.0,
+    /** Escrever uma legenda onde não tem. */
+    aoEscrever: ((String, Double) -> Unit)? = null,
 ) = ComPaleta(PaletaEdicao) {
     val p = LocalPaleta.current
     BarrasClaras()
     var editando by remember { mutableIntStateOf(aberta) }
     // o Voltar fecha primeiro a caixa da palavra
-    BackHandler { if (editando >= 0) editando = -1 else aoFechar() }
+    var escrevendo by remember { mutableStateOf(false) }
+    // as versões anteriores, para o "Desfazer" daqui
+    var antes by remember { mutableStateOf(listOf<List<Whisper.Palavra>>()) }
+    fun mudar(nova: List<Whisper.Palavra>) {
+        if (nova == palavras) return
+        antes = (antes + listOf(palavras)).takeLast(40)
+        aoMudar(nova)
+    }
+    fun desfazer() {
+        val volta = antes.lastOrNull() ?: return
+        editando = -1
+        escrevendo = false
+        antes = antes.dropLast(1)
+        aoMudar(volta)
+    }
+    BackHandler { if (editando >= 0) editando = -1 else if (escrevendo) escrevendo = false else aoFechar() }
 
     Column(Modifier.fillMaxSize().background(p.fundo).statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = aoFechar) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Voltar"), tint = p.texto)
-            }
-            Text(
-                tr("Corrigir a legenda"), color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                maxLines = 2, lineHeight = 20.sp, modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-            )
+            BotaoVoltar(tr("Voltar"), aoFechar)
+            Spacer(Modifier.weight(1f))
+            BotaoPasso(Icons.AutoMirrored.Outlined.Undo, tr("Desfazer"), antes.isNotEmpty()) { desfazer() }
+            Spacer(Modifier.weight(1f))
             // com a caixa da palavra aberta, o botão cheio é o de salvar
-            val cheio = editando < 0
+            val cheio = editando < 0 && !escrevendo
             Box(
                 Modifier.padding(end = 8.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(if (cheio) p.roxo else Color.Transparent)
                     .then(if (cheio) Modifier else Modifier.border(2.dp, p.bordaCampo, RoundedCornerShape(12.dp)))
@@ -145,26 +171,34 @@ internal fun TelaCorrigir(
         }
 
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            ListaFala(palavras, partes, semVideos, semFala, editando) { editando = it }
+            ListaFala(palavras, partes, semVideos, semFala, editando, aoNova = if (aoEscrever == null) null else ({ escrevendo = true })) { editando = it }
             // com a caixa aberta, um toque na lista só fecha a caixa
-            if (editando >= 0) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.35f)).pointerInput(Unit) { detectTapGestures { editando = -1 } })
+            if (editando >= 0 || escrevendo) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.35f)).pointerInput(Unit) { detectTapGestures { editando = -1; escrevendo = false } })
         }
 
         if (editando in palavras.indices) {
             val alvo = editando
-            CaixaPalavra(palavras, alvo, aoFechar = { editando = -1 }) { novo, todas ->
-                val original = palavras[alvo].texto.trim()
+            CaixaPalavra(
+                palavras, alvo, aoFechar = { editando = -1 },
+                aoTirar = { todas ->
+                    val iguais = if (todas) palavras.indices.filter { limpa(palavras[it].escrita) == limpa(palavras[alvo].escrita) } else listOf(alvo)
+                    mudar(EditarFala.tirar(palavras, iguais))
+                    editando = -1
+                },
+                aoTrazer = { mudar(EditarFala.trazer(palavras, listOf(alvo))); editando = -1 },
+                aoAdicionar = { texto, depois -> mudar(EditarFala.adicionar(palavras, alvo, texto, depois)); editando = -1 },
+            ) { novo, todas ->
+                val original = palavras[alvo].escrita
                 if (novo.isNotEmpty() && novo != original) {
-                    aoMudar(palavras.mapIndexed { i, w ->
-                        if (i == alvo || (todas && limpa(w.texto) == limpa(original))) {
-                            // mantém a pontuação que vinha grudada na palavra
-                            val fimPont = w.texto.trim().takeLastWhile { it in ",.!?;:" }
-                            w.copy(texto = " " + novo.trimEnd(',', '.', '!', '?', ';', ':') + fimPont)
-                        } else w
-                    })
+                    mudar(palavras.mapIndexed { i, w -> if (i == alvo || (todas && !w.escondida && limpa(w.escrita) == limpa(original))) EditarFala.trocar(w, novo) else w })
                 }
                 editando = -1
             }
+        }
+        if (escrevendo && aoEscrever != null) CaixaNova(comeco, duracao, aoFechar = { escrevendo = false }) { texto, s ->
+            antes = (antes + listOf(palavras)).takeLast(40)
+            aoEscrever(texto, s)
+            escrevendo = false
         }
     }
 }
@@ -177,14 +211,15 @@ private fun ListaFala(
     semVideos: Boolean,
     semFala: @Composable (Midia) -> Unit,
     editando: Int,
+    aoNova: (() -> Unit)?,
     aoEditar: (Int) -> Unit,
 ) {
     val p = LocalPaleta.current
     if (palavras.isEmpty() && semVideos) {
-        Text(
-            tr("Ainda não tem legenda para arrumar. Toque em \"Ver prévia com legendas\" ou exporte o vídeo primeiro."),
-            color = p.textoSuave, fontSize = 15.sp, modifier = Modifier.padding(24.dp),
-        )
+        Column(Modifier.widthIn(max = 460.dp).fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(tr("Ninguém fala neste vídeo, então ele não tem legenda. Você pode escrever uma."), color = p.textoSuave, fontSize = 16.sp, lineHeight = 22.sp)
+            if (aoNova != null) BotaoEdicao(tr("Escrever uma legenda"), p.roxo, p.sobreRoxo, null, Modifier.heightIn(min = 52.dp), aoClicar = aoNova)
+        }
         return
     }
     LazyColumn(
@@ -193,7 +228,8 @@ private fun ListaFala(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            Text(tr("Toque na palavra que saiu errada para corrigir."), color = p.textoSuave, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(bottom = 6.dp))
+            Text(tr("Toque numa palavra para corrigir, tirar ou adicionar outra do lado."), color = p.textoSuave, fontSize = 15.sp, lineHeight = 20.sp, modifier = Modifier.padding(bottom = 10.dp))
+            if (aoNova != null) BotaoEdicao(tr("Escrever uma legenda nova"), Color.Transparent, p.texto, p.bordaCampo, Modifier.heightIn(min = 52.dp).padding(bottom = 4.dp), aoClicar = aoNova)
         }
         partes.forEach { parte ->
             val qual = parte.video
@@ -213,8 +249,11 @@ private fun ListaFala(
                                 Modifier.heightIn(min = 48.dp).toque { aoEditar(i) }.padding(horizontal = 1.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
+                                val fora = palavras[i].escondida
                                 Text(
-                                    palavras[i].texto.trim(), color = if (sel) p.sobreRoxo else p.texto,
+                                    palavras[i].escrita, color = if (sel) p.sobreRoxo else if (fora) p.textoSuave else p.texto,
+                                    // a que a pessoa tirou fica riscada: dá para ver e trazer de volta
+                                    textDecoration = if (fora) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
                                     fontSize = 23.sp, lineHeight = 28.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.Bold,
                                     modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(if (sel) p.roxo else Color.Transparent).padding(horizontal = 4.dp),
                                 )
@@ -227,49 +266,112 @@ private fun ListaFala(
     }
 }
 
-/** A caixa de baixo: como se escreve, só esta palavra ou todas as iguais. */
+/** O campo grande de escrever das caixas de baixo. O teclado já abre junto. */
 @Composable
-private fun CaixaPalavra(palavras: List<Whisper.Palavra>, i: Int, aoFechar: () -> Unit, aoSalvar: (String, Boolean) -> Unit) {
+private fun CampoCaixa(campo: TextFieldValue, chave: Any, dica: String, aoMudar: (TextFieldValue) -> Unit, aoPronto: () -> Unit) {
     val p = LocalPaleta.current
-    val original = palavras[i].texto.trim()
-    // o cursor já fica no fim da palavra, e o teclado abre junto
-    var campo by remember(i) { mutableStateOf(TextFieldValue(original, TextRange(original.length))) }
-    val texto = campo.text
     val foco = remember { FocusRequester() }
     val teclado = LocalSoftwareKeyboardController.current
-    LaunchedEffect(i) {
+    LaunchedEffect(chave) {
         foco.requestFocus()
         teclado?.show()
     }
-    val vezes = remember(i, palavras) { palavras.count { limpa(it.texto) == limpa(original) } }
+    OutlinedTextField(
+        value = campo,
+        onValueChange = { aoMudar(if ('\n' in it.text) it.copy(text = it.text.replace("\n", "")) else it) },
+        singleLine = true,
+        placeholder = { if (dica.isNotEmpty()) Text(dica, color = p.textoSuave, fontSize = 18.sp) },
+        textStyle = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold, fontFamily = FonteTexto),
+        shape = RoundedCornerShape(12.dp),
+        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.texto, unfocusedBorderColor = p.bordaCampo, focusedTextColor = p.texto, unfocusedTextColor = p.texto, cursorColor = p.texto),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { aoPronto() }),
+        modifier = Modifier.fillMaxWidth().focusRequester(foco),
+    )
+}
+
+/** A moldura das caixas de baixo: título, fechar e o conteúdo. */
+@Composable
+private fun CaixaDeBaixo(titulo: String, aoFechar: () -> Unit, conteudo: @Composable () -> Unit) {
+    val p = LocalPaleta.current
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).background(p.superficie).padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 460.dp).fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Como se escreve?"), color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(titulo, color = p.texto, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 IconButton(onClick = aoFechar) { Icon(Icons.Outlined.Close, contentDescription = tr("Fechar"), tint = p.textoSuave) }
             }
-            OutlinedTextField(
-                value = campo,
-                onValueChange = { campo = if ('\n' in it.text) it.copy(text = it.text.replace("\n", "")) else it },
-                singleLine = true,
-                textStyle = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold, fontFamily = FonteTexto),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.texto, unfocusedBorderColor = p.bordaCampo, focusedTextColor = p.texto, unfocusedTextColor = p.texto, cursorColor = p.texto),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { aoSalvar(texto.trim(), vezes > 1) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(foco),
-            )
+            conteudo()
+        }
+    }
+}
+
+/** Uma legenda onde não tem: o texto e em que segundo do vídeo ela entra. */
+@Composable
+private fun CaixaNova(comeco: Double, duracao: Double, aoFechar: () -> Unit, aoSalvar: (String, Double) -> Unit) {
+    val p = LocalPaleta.current
+    var campo by remember { mutableStateOf(TextFieldValue("")) }
+    var quando by remember { mutableDoubleStateOf((comeco * 2).toInt() / 2.0) }
+    val fim = (duracao - 0.5).coerceAtLeast(0.0)
+    CaixaDeBaixo(tr("Escreva a legenda"), aoFechar) {
+        CampoCaixa(campo, Unit, tr("Digite aqui"), { campo = it }) { aoSalvar(campo.text, quando) }
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("Aparece em"), color = p.texto, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            BotaoEdicao("−", Color.Transparent, p.texto, p.bordaCampo, Modifier.width(56.dp).heightIn(min = 48.dp)) { quando = (quando - 0.5).coerceAtLeast(0.0) }
             Text(
-                tr("Dica: dá para escrever mais de uma palavra, por exemplo um nome com sobrenome."),
-                color = p.textoSuave, fontSize = 13.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 6.dp),
+                "%d:%04.1f".format(java.util.Locale.US, (quando / 60).toInt(), quando % 60), color = p.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.width(76.dp),
             )
-            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (vezes > 1) BotaoEdicao(tr("Só esta"), Color.Transparent, p.texto, p.bordaCampo, Modifier.weight(1f).heightIn(min = 52.dp)) { aoSalvar(texto.trim(), false) }
-                BotaoEdicao(if (vezes > 1) tr("As {0} vezes", vezes) else tr("Salvar"), p.roxo, p.sobreRoxo, null, Modifier.weight(1f).heightIn(min = 52.dp)) { aoSalvar(texto.trim(), vezes > 1) }
+            BotaoEdicao("+", Color.Transparent, p.texto, p.bordaCampo, Modifier.width(56.dp).heightIn(min = 48.dp)) { quando = (quando + 0.5).coerceAtMost(fim) }
+        }
+        BotaoEdicao(tr("Colocar no vídeo"), p.roxo, p.sobreRoxo, null, Modifier.padding(top = 12.dp).heightIn(min = 52.dp)) { aoSalvar(campo.text, quando) }
+    }
+}
+
+/** A caixa de baixo: como se escreve, só esta palavra ou todas as iguais, tirar e adicionar outra do lado. */
+@Composable
+private fun CaixaPalavra(
+    palavras: List<Whisper.Palavra>, i: Int, aoFechar: () -> Unit,
+    aoTirar: (Boolean) -> Unit, aoTrazer: () -> Unit, aoAdicionar: (String, Boolean) -> Unit,
+    aoSalvar: (String, Boolean) -> Unit,
+) {
+    val p = LocalPaleta.current
+    val original = palavras[i].escrita
+    if (palavras[i].escondida) {
+        CaixaDeBaixo(tr("Você tirou \"{0}\" da legenda", original), aoFechar) {
+            Text(tr("A fala continua no vídeo, só não aparece escrita."), color = p.textoSuave, fontSize = 15.sp, lineHeight = 20.sp)
+            BotaoEdicao(tr("Trazer de volta"), p.roxo, p.sobreRoxo, null, Modifier.padding(top = 14.dp).heightIn(min = 52.dp), aoClicar = aoTrazer)
+        }
+        return
+    }
+    // adicionando uma palavra do lado desta
+    var adicionando by remember(i) { mutableStateOf(false) }
+    if (adicionando) {
+        var nova by remember(i) { mutableStateOf(TextFieldValue("")) }
+        CaixaDeBaixo(tr("Que palavra você quer colocar?"), { adicionando = false }) {
+            CampoCaixa(nova, "nova$i", tr("Digite aqui"), { nova = it }) { aoAdicionar(nova.text, true) }
+            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BotaoEdicao(tr("Antes de \"{0}\"", original), Color.Transparent, p.texto, p.bordaCampo, Modifier.weight(1f).heightIn(min = 52.dp)) { aoAdicionar(nova.text, false) }
+                BotaoEdicao(tr("Depois de \"{0}\"", original), p.roxo, p.sobreRoxo, null, Modifier.weight(1f).heightIn(min = 52.dp)) { aoAdicionar(nova.text, true) }
             }
+        }
+        return
+    }
+    // o cursor já fica no fim da palavra, e o teclado abre junto
+    var campo by remember(i) { mutableStateOf(TextFieldValue(original, TextRange(original.length))) }
+    val texto = campo.text
+    val vezes = remember(i, palavras) { palavras.count { !it.escondida && limpa(it.escrita) == limpa(original) } }
+    CaixaDeBaixo(tr("Como se escreve?"), aoFechar) {
+        CampoCaixa(campo, i, "", { campo = it }) { aoSalvar(texto.trim(), vezes > 1) }
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (vezes > 1) BotaoEdicao(tr("Só esta"), Color.Transparent, p.texto, p.bordaCampo, Modifier.weight(1f).heightIn(min = 52.dp)) { aoSalvar(texto.trim(), false) }
+            BotaoEdicao(if (vezes > 1) tr("As {0} vezes", vezes) else tr("Salvar"), p.roxo, p.sobreRoxo, null, Modifier.weight(1f).heightIn(min = 52.dp)) { aoSalvar(texto.trim(), vezes > 1) }
+        }
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            BotaoEdicao(tr("Tirar palavra"), Color.Transparent, p.texto, p.bordaCampo, Modifier.weight(1f).heightIn(min = 52.dp)) { aoTirar(false) }
+            BotaoEdicao(tr("Pôr outra palavra"), Color.Transparent, p.texto, p.bordaCampo, Modifier.weight(1f).heightIn(min = 52.dp)) { adicionando = true }
         }
     }
 }

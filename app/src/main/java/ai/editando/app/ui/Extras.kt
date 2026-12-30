@@ -434,7 +434,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
         val frases = Analise.frases(mantidas, plano, estiloDasFrases(projeto)) { estiloDasFrases(projeto, it) }
         val destaques = Analise.destaques(frases, projeto)
         val titulo = if (!projeto.titulo) "" else projeto.textoTitulo.ifBlank {
-            mantidas.take(6).joinToString(" ") { it.texto.trim() }.trimEnd('.', ',', '!', '?')
+            Analise.tituloDaFala(mantidas)
         }
         val cenas = Motion.roteiro(frases, projeto, plano.duracaoSaida)
         val guardado = projeto.cacheRosto

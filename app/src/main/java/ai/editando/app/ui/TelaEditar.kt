@@ -41,7 +41,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Redo
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Style
@@ -412,6 +413,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         numeros.forEach { (k, v) -> o.put(k, v.get().toDouble()) }
         ligados.forEach { (k, v) -> o.put(k, v.get()) }
         o.put("versaoAutomatica", versaoAutomatica)
+        o.put("cenasRemovidas", org.json.JSONArray(cenasRemovidas.sorted()))
         if (midias.isNotEmpty()) o.put("midias", org.json.JSONArray().apply { midias.forEach { put(it.paraJson()) } })
         return o
     }
@@ -472,6 +474,10 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         ligados.forEach { (k, v) -> if (o.has(k)) v.set(o.optBoolean(k, v.get())) }
         posicaoMarca = MarcaDagua.lugar(posicaoMarca)
         versaoAutomatica = o.optInt("versaoAutomatica", versaoAutomatica)
+        o.optJSONArray("cenasRemovidas")?.let { a -> cenasRemovidas = (0 until a.length()).map { a.getString(it) }.toSet() }
+        // o estilo Noite saiu do app: a edição guardada com ele abre no Viral, sem as luzes
+        if (combinacao == "noite") combinacao = ""
+        if (efeitoVisual == "balada") efeitoVisual = "nenhum"
         midias = try { Midia.lista(o.optJSONArray("midias")) } catch (_: Exception) { emptyList() }
     }
 
@@ -570,8 +576,17 @@ fun TelaEditar(
         para()
     }
 
-    BackHandler { sair(aoVoltar) }
+    // Voltar anda um passo de cada vez: fecha a gaveta aberta, volta para o começo do editor e só então pergunta se quer sair.
+    var querSair by remember { mutableStateOf(false) }
+    fun voltarUmPasso() {
+        if (ferramenta != Ferramenta.Tudo && video != null && !projeto.reconhecendo) ferramenta = Ferramenta.Tudo
+        else if (video != null && !projeto.mostrarResumo) querSair = true
+        else sair(aoVoltar)
+    }
+    BackHandler { voltarUmPasso() }
     OuvirFala(projeto, prefs, video)
+    val historico = remember { Historico(projeto) }
+    AcompanharHistorico(historico, projeto, video)
 
     val escopo = rememberCoroutineScope()
     var acrescentar by remember { mutableStateOf(false) }
@@ -774,10 +789,11 @@ fun TelaEditar(
         )
     } else MoldeEditor(
         titulo = if (guardado != null) tr("Continuar a edição") else if (salvo != null) tr("Reeditar vídeo") else tr("Novo projeto"),
+        historico = historico,
         textoExportar = if (projeto.reconhecendo) tr("Carregando") else tr("Exportar"),
         podeExportar = video != null && !projeto.reconhecendo,
         ferramenta = ferramenta,
-        aoVoltar = { sair(aoVoltar) },
+        aoVoltar = { voltarUmPasso() },
         aoExportar = { exportar = true },
         aoFerramenta = { ferramenta = it },
         // com a aba "Editar tudo" mostrando o botão cheio, o "Exportar" não disputa com ele
@@ -903,6 +919,15 @@ fun TelaEditar(
         )
     }
 
+    if (querSair) AlertDialog(
+        onDismissRequest = { querSair = false },
+        title = { Text(tr("Quer sair da edição?")) },
+        text = { Text(tr("Pode sair tranquilo: ela fica guardada em Rascunhos, do jeito que está."), fontSize = 16.sp, lineHeight = 22.sp) },
+        confirmButton = { TextButton(onClick = { querSair = false }) { Text(tr("Continuar editando"), color = p.roxoTexto, fontSize = 16.sp, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onClick = { querSair = false; sair(aoVoltar) }) { Text(tr("Sair"), color = p.texto, fontSize = 16.sp) } },
+        containerColor = p.superficie, titleContentColor = p.texto, textContentColor = p.texto,
+    )
+
     if (problema.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { problema = "" },
@@ -975,6 +1000,8 @@ internal fun MoldeEditor(
     exportarEmContorno: Boolean = false,
     /** Ainda não tem vídeo nem foto: a tela mostra só o convite, sem abas e sem "Exportar". */
     semVideo: Boolean = false,
+    /** Os passos para o Desfazer e o Refazer (nulo na Vitrine). */
+    historico: Historico? = null,
     previa: @Composable () -> Unit,
     painel: @Composable () -> Unit,
 ) = ComPaleta(PaletaEdicao) {
@@ -993,14 +1020,22 @@ internal fun MoldeEditor(
             .imePadding(),
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = aoVoltar) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Voltar"), tint = p.texto)
+            // o botão do celular e este fazem a mesma coisa: quem estiver aberto por último (uma gaveta, por exemplo) fecha primeiro
+            val doCelular = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            BotaoVoltar(if (ferramenta == Ferramenta.Tudo) tr("Sair") else tr("Voltar")) { if (doCelular?.hasEnabledCallbacks() == true) doCelular.onBackPressed() else aoVoltar() }
+            if (semVideo) {
+                Text(
+                    titulo, color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    maxLines = 2, lineHeight = 20.sp, modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                )
+                Spacer(Modifier.width(72.dp))
+            } else {
+                Spacer(Modifier.weight(1f))
+                BotaoPasso(Icons.AutoMirrored.Outlined.Undo, tr("Desfazer"), historico?.podeDesfazer == true) { historico?.desfazer() }
+                BotaoPasso(Icons.AutoMirrored.Outlined.Redo, tr("Refazer"), historico?.podeRefazer == true) { historico?.refazer() }
+                Spacer(Modifier.weight(1f))
+                BotaoExportar(textoExportar, podeExportar, exportarEmContorno, aoExportar)
             }
-            Text(
-                titulo, color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                maxLines = 2, lineHeight = 20.sp, modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-            )
-            if (semVideo) Spacer(Modifier.width(48.dp)) else BotaoExportar(textoExportar, podeExportar, exportarEmContorno, aoExportar)
         }
 
         if (semVideo) {

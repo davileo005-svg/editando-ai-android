@@ -76,6 +76,7 @@ internal fun RotuloPainel(texto: String) {
 fun Gaveta(aberta: MutableState<String>, titulo: String, agora: String = "", conteudo: @Composable () -> Unit) {
     val p = LocalPaleta.current
     val abriu = aberta.value == titulo
+    androidx.activity.compose.BackHandler(enabled = abriu) { aberta.value = "" }
     val giro by animateFloatAsState(if (abriu) 180f else 0f, label = "gaveta")
     Column(Modifier.fillMaxWidth()) {
         Row(

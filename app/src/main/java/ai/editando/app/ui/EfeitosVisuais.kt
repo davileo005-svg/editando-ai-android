@@ -35,7 +35,6 @@ object EfeitosVisuais {
         Escolha("vhs", tr("Fita VHS"), tr("Linhas, chuvisco, a data no canto e a imagem falhando embaixo, como filmadora dos anos 90.")),
         Escolha("camera", tr("Câmera gravando"), tr("Moldura de câmera com o ponto vermelho e o tempo correndo.")),
         Escolha("aspero", tr("Textura áspera"), tr("Poeira, arranhões e bordas gastas. Deixa o vídeo pesado e bruto.")),
-        Escolha("balada", tr("Luzes de balada"), tr("Feixes coloridos girando devagar, como numa festa.")),
         Escolha("luz", tr("Vazamento de luz"), tr("Manchas de luz quente passando devagar pelas bordas.")),
         Escolha("bokeh", tr("Luzes desfocadas"), tr("Bolas de luz flutuando, clima de festa ou noite.")),
         Escolha("brilhos", tr("Brilhos"), tr("Estrelinhas piscando. Bom para produto, beleza e antes e depois.")),

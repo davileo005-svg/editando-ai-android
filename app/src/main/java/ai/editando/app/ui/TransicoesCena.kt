@@ -79,7 +79,6 @@ object TransicoesCena {
         "aula" -> listOf("empurrar_e", "deslizar_e", "dissolver")
         "loja" -> listOf("empurrar_e", "mergulho", "empurrar_c")
         "fita90" -> listOf("falha", "escuro", "luz")
-        "noite" -> listOf("mergulho", "flash", "girar")
         "historia", "cinematografico" -> listOf("escuro", "dissolver")
         "podcast", "clean" -> listOf("dissolver", "deslizar_e", "desfocar")
         "publicitario" -> listOf("empurrar_e", "mergulho", "revelar")

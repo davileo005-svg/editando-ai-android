@@ -56,7 +56,7 @@ object MemoriaFala {
     fun buscar(ctx: Context, video: String, idioma: String): List<Whisper.Palavra>? = try {
         val f = arquivo(ctx, video, idioma)
         if (f == null || !f.exists()) null
-        else deJson(JSONObject(f.readText()).getJSONArray("palavras")).also { f.setLastModified(System.currentTimeMillis()) }
+        else ai.editando.app.SemFala.semAnotacoes(deJson(JSONObject(f.readText()).getJSONArray("palavras"))).also { f.setLastModified(System.currentTimeMillis()) }
     } catch (_: Exception) {
         null
     }

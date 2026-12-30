@@ -59,13 +59,12 @@ fun SonsPrevia(pr: Projeto, sons: List<SomMarcado>, tocando: Boolean, mudo: Bool
 /** O som em arquivo, do jeito que o vídeo final usa. */
 private fun arquivo(ctx: android.content.Context, som: String): File? = try {
     val f = File(ctx.cacheDir, "som_$som.wav")
-    if (!f.exists() || f.length() < 100) {
+    if (f.exists() && f.length() > 100) f
+    else {
         val taxa = 44100
         val d = SonsEfeito.carregar(ctx, som, taxa)
-        if (d.isEmpty()) return null
-        Mixagem(taxa, d.size.toDouble() / taxa).apply { somar(d, 0.0, 1f); salvarWav(f) }
+        if (d.isEmpty()) null else { Mixagem(taxa, d.size.toDouble() / taxa).apply { somar(d, 0.0, 1f); salvarWav(f) }; f }
     }
-    f
 } catch (_: Throwable) {
     null
 }

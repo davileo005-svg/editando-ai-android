@@ -116,6 +116,12 @@ fun TelaPronto(
             BackHandler(onBack = aoFechar)
             var limpo by remember { mutableStateOf(false) }
             var mudo by remember { mutableStateOf(false) }
+            var analisando by remember { mutableStateOf(false) }
+            if (analisando) {
+                // o vídeo sai da tela e solta o leitor do celular: quem assiste agora é o app
+                TelaAnalise(video, aoArrumar = if (aoArrumarLegenda == null) null else aoFechar) { analisando = false }
+                return@ComPaleta
+            }
             BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF17181A))) {
                 FundoSuave(video.uri)
                 val alto = maxHeight
@@ -128,7 +134,7 @@ fun TelaPronto(
                             }
                             BotoesDeCima(mudo, aoFechar) { mudo = !mudo }
                         }
-                        Painel(video, naGaleria, aoArrumarLegenda, aoOutro, Modifier.width(360.dp).fillMaxHeight())
+                        Painel(video, naGaleria, aoArrumarLegenda, aoOutro, { analisando = true }, Modifier.width(360.dp).fillMaxHeight())
                     }
                 } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                     // fechar e som têm a própria linha: não tampam o vídeo
@@ -140,11 +146,12 @@ fun TelaPronto(
                         contentAlignment = Alignment.Center,
                     ) { VideoInteiro(video, mudo, if (limpo) 0.dp else 12.dp) }
                     if (!limpo) Painel(
-                        video, naGaleria, aoArrumarLegenda, aoOutro,
+                        video, naGaleria, aoArrumarLegenda, aoOutro, { analisando = true },
                         // em tela baixa o painel rola, para o vídeo não sumir
                         Modifier.fillMaxWidth().heightIn(max = alto * 0.62f).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
                     )
                 }
+                PapelPicado(video.uri)
             }
         }
     }
@@ -212,7 +219,7 @@ private fun BotoesDeCima(mudo: Boolean, aoFechar: () -> Unit, aoMudo: () -> Unit
 
 /** O aviso de pronto e os botões. Rola quando não cabe (letra grande, tela baixa). */
 @Composable
-private fun Painel(video: VideoSalvo, naGaleria: Boolean, aoArrumarLegenda: (() -> Unit)?, aoOutro: () -> Unit, modifier: Modifier) {
+private fun Painel(video: VideoSalvo, naGaleria: Boolean, aoArrumarLegenda: (() -> Unit)?, aoOutro: () -> Unit, aoAnalisar: () -> Unit, modifier: Modifier) {
     val ctx = LocalContext.current
     Box(modifier.background(LilasMarca), contentAlignment = Alignment.Center) {
         Column(
@@ -232,6 +239,8 @@ private fun Painel(video: VideoSalvo, naGaleria: Boolean, aoArrumarLegenda: (() 
                 BotaoEdicao(tr("No WhatsApp"), Color.Transparent, TINTA, TINTA, Modifier.weight(1f).heightIn(min = 48.dp)) { postar(ctx, Rede.WhatsApp, video.uri) }
                 BotaoEdicao(tr("Outros apps"), Color.Transparent, TINTA, TINTA, Modifier.weight(1f).heightIn(min = 48.dp)) { compartilharVideo(ctx, video.uri) }
             }
+            // antes de postar: o app assiste o vídeo inteiro e diz o que viu
+            BotaoEdicao(tr("Análise de viral"), Color.White, TINTA, null, Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp), aoClicar = aoAnalisar)
             // dois por linha e o terceiro embaixo: com três colunas os nomes quebravam
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Atalho(tr("Fazer outro vídeo"), Modifier.weight(1f), aoOutro)

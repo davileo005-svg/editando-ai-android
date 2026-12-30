@@ -795,6 +795,8 @@ class Exportacao(private val ctx: Context) {
             arq.delete()
             val salvo = VideoSalvo(uri.toString(), nome.removeSuffix(".mp4"), System.currentTimeMillis(), duracaoMs, pr.formato, pr.estilo)
             Historico.adicionar(ctx, salvo)
+            // a análise do vídeo pronto usa o que o app já sabe, em vez de adivinhar
+            preparoAtual?.let { p -> try { RetratoDaEdicao.guardar(salvo.uri, RetratoDaEdicao.tirar(pr, p.plano, p.frases)) } catch (_: Throwable) {} }
             // guarda o projeto para dar para reeditar pelo Histórico
             ProjetosSalvos.salvar(ctx, salvo.uri, pr, videoOriginal, duracaoOriginalMs)
             avisar(prefs)

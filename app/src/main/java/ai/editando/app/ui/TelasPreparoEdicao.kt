@@ -76,7 +76,7 @@ fun TelaPreparando(capa: Bitmap?, fase: Int, comJuntar: Boolean, comEdicao: Bool
         },
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            CapaDoVideo(capa, 0.28f)
+            CenaDoTrabalho(capa, fase, comEdicao)
             Andamento(if (progresso > 0.005f) progresso else null, if (comEdicao) tr("Editando o seu vídeo") else tr("Preparando o seu vídeo"))
             Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                 for ((nomes, deste) in passos) {

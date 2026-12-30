@@ -257,6 +257,7 @@ object Combinacoes {
 @Composable
 fun FileiraEstilos(pr: Projeto, prefs: Preferencias, fotoGeral: Bitmap?) {
     val p = LocalPaleta.current
+    val toque = androidx.compose.ui.platform.LocalHapticFeedback.current
     val alvo = pr.alvo(pr.midias)
     val foto = alvo?.let { UltimosQuadros.MINIATURAS.get(it.id) } ?: fotoGeral
     /** O que está escolhido: o do vídeo, se ele tem um só dele, senão o do projeto. */
@@ -275,7 +276,8 @@ fun FileiraEstilos(pr: Projeto, prefs: Preferencias, fotoGeral: Bitmap?) {
             val sel = escolhido == c.id.ifEmpty { c.base }
             Column(
                 // sem largura fixa: um nome comprido ("Cinematográfico") alarga a coluna em vez de ser cortado
-                Modifier.clip(RoundedCornerShape(14.dp)).clickable {
+                Modifier.escolhido(sel).clip(RoundedCornerShape(14.dp)).clickable {
+                    toque.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                     if (alvo == null) Combinacoes.usarEmTodos(pr, c)
                     else { Combinacoes.usarNoVideo(prefs, pr, alvo.id, c); pr.mostrar(alvo.id) }
                 },

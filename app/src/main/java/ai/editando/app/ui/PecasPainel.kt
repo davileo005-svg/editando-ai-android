@@ -112,6 +112,7 @@ fun PilulasDe(opcoes: List<Escolha>, selecionada: String, aoEscolher: (String) -
 @Composable
 fun CartoesDe(opcoes: List<Escolha>, selecionada: String, largura: Dp, altura: Dp, aoEscolher: (String) -> Unit, desenho: @Composable (Escolha) -> Unit) {
     val p = LocalPaleta.current
+    val toque = androidx.compose.ui.platform.LocalHapticFeedback.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -122,7 +123,7 @@ fun CartoesDe(opcoes: List<Escolha>, selecionada: String, largura: Dp, altura: D
         for (o in opcoes) {
             val sel = o.id == selecionada
             Column(
-                Modifier.width(largura).clip(RoundedCornerShape(12.dp)).clickable { aoEscolher(o.id) },
+                Modifier.width(largura).escolhido(sel).clip(RoundedCornerShape(12.dp)).clickable { toque.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); aoEscolher(o.id) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(

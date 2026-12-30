@@ -774,13 +774,16 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                     val cw = maxWidth
                     val ch = maxHeight
                     val razaoCaixa = cw / ch
+                    // na "janela", o vídeo deitado perde um pouco dos lados
+                    val aJanela = if (cortar) aspectoVideo else FundosFormato.janela(projeto, aspectoVideo, prop)
                     // tamanho do vídeo: preenchendo (cortar) ou inteiro (sobras)
-                    val (vw, vh) = if (cortar == (aspectoVideo > razaoCaixa)) {
-                        (ch * aspectoVideo) to ch
+                    val (vw, vh) = if (cortar == (aJanela > razaoCaixa)) {
+                        (ch * aJanela) to ch
                     } else {
-                        cw to (cw / aspectoVideo)
+                        cw to (cw / aJanela)
                     }
-                    if (!cortar && projeto.fundoFormato == "desfocado") {
+                    val inteiroW = vh * aspectoVideo
+                    if (!cortar && FundosFormato.borrado(projeto.fundoFormato)) {
                         // sobras com o próprio vídeo borrado (aproximação da exportação)
                         val fundo = midia?.let { UltimosQuadros.BORROES.get(it.id) } ?: borrao
                         if (fundo != null) Image(
@@ -795,9 +798,9 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                     val dxDp = if (seguirCorte) ((cw.value / 2f - rostoX * vw.value) + sobraX / 2f).coerceIn(-sobraX / 2f, sobraX / 2f) else 0f
                     val dyDp = if (seguirCorte) ((ch.value / 2f - rostoY * vh.value) + sobraY / 2f).coerceIn(-sobraY / 2f, sobraY / 2f) else 0f
                     // com várias mídias o vídeo leve é quadrado, com cada uma inteira dentro: mostra só a parte dela
-                    val lado = if (vw > vh) vw else vh
+                    val lado = if (inteiroW > vh) inteiroW else vh
                     Box(
-                        Modifier.align(Alignment.Center).requiredSize(vw, vh).graphicsLayer { translationX = dxDp * density; translationY = dyDp * density; clip = midia != null },
+                        Modifier.align(Alignment.Center).requiredSize(vw, vh).graphicsLayer { translationX = dxDp * density; translationY = dyDp * density; clip = midia != null || aJanela != aspectoVideo },
                         contentAlignment = Alignment.Center,
                     ) {
                     AndroidView(
@@ -824,7 +827,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                             }
                         },
                         update = { v -> v.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, corFiltro) },
-                        modifier = if (midia != null) Modifier.requiredSize(lado, lado) else Modifier.requiredSize(vw, vh),
+                        modifier = if (midia != null) Modifier.requiredSize(lado, lado) else Modifier.requiredSize(inteiroW, vh),
                     )
                     }
                 }

@@ -204,7 +204,16 @@ private fun PainelTitulos(pr: Projeto) {
     LinhaSwitch(tr("Chamada no final"), tr("Ex.: \"Siga para mais dicas\""), pr.chamadaFinal) { pr.chamadaFinal = it }
     if (pr.chamadaFinal) {
         CampoTexto(pr.textoChamada, tr("Texto da chamada")) { pr.textoChamada = it }
-        AjustesTitulo(pr.configChamada, chamada = true) { FrasesProntas(
+        RotuloPainel(tr("Animação"))
+        CartoesDe(Finais.TODOS, pr.modeloFinal, 104.dp, 150.dp, { pr.modeloFinal = it; pr.irParaChamada() }) { o ->
+            Amostra("fim|${o.id}|${pr.textoChamada}|${pr.textoMarca}|${pr.configChamada.chave()}|${pr.fontesProntas}|${pr.logoMarca}") { Amostras.final(pr, o.id) }
+        }
+        val usado = Finais.modelo(pr)
+        if (usado == "perfil" || usado == "faixa" || usado == "tela" || usado == "elegante") {
+            RotuloPainel(tr("O seu @"))
+            CampoTexto(pr.textoMarca, tr("@seuperfil")) { pr.textoMarca = it }
+        }
+        AjustesTitulo(pr.configChamada, chamada = true, modelo = usado) { FrasesProntas(
             listOf(
                 tr("Siga para mais dicas"), tr("Salva para ver depois"), tr("Comenta EU QUERO"), tr("Link na bio"), tr("Manda para um amigo"),
                 tr("Segue para a parte 2"), tr("Chama no WhatsApp"), tr("Qual você escolhe?"),
@@ -221,6 +230,7 @@ private fun PainelEfeitos(pr: Projeto, foto: Bitmap?) {
     CartoesDe(EfeitosVisuais.TODOS, a.efeitoVisual, 84.dp, 112.dp, { v -> mudar { it.copy(efeitoVisual = v) } }) { o ->
         Amostra("ef|${o.id}|${foto?.hashCode() ?: 0}") { Amostras.efeito(o.id, foto, 80f) }
     }
+    if (alvo == null) LinhaSwitch(tr("Detalhes do estilo"), tr("O que é só deste estilo: etiqueta de preço, número do passo, onda da voz…"), pr.assinatura) { pr.assinatura = it }
     if (a.efeitoVisual != "nenhum") LinhaSlider(tr("Força do efeito"), a.forcaEfeito, { v -> mudar { it.copy(forcaEfeito = v) } })
     if (alvo != null) return
     val g = lembrarGavetas()
@@ -524,4 +534,10 @@ private fun PainelVariasPessoas(pr: Projeto) {
     Divisor()
     RotuloPainel(if (varias) tr("Tem mais de uma pessoa no vídeo. Seguir:") else tr("Se tiver mais de uma pessoa, seguir:"))
     Pilulas(Rosto.OPCOES_QUEM, pr.quemSeguir, explicacoes = Rosto.EXPLICA_QUEM) { pr.quemSeguir = it }
+}
+
+/** Leva a prévia até a hora em que a chamada do final entra. */
+internal fun Projeto.irParaChamada() {
+    val d = planoAtual?.duracaoSaida ?: return
+    EstadoPrevia.irPara = (d - configChamada.inicio - 0.3).coerceAtLeast(0.0)
 }

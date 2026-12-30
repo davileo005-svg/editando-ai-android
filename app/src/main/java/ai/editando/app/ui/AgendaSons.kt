@@ -76,12 +76,24 @@ object AgendaSons {
         }
         if (pr.chamadaFinal && pr.textoChamada.isNotBlank() && dur > 4) {
             val t = (dur - pr.configChamada.inicio).coerceAtLeast(0.0)
-            if (t > 2.5) por(t - 0.02, "antes", 0.4f, 9)
-            por(t + 0.10, "chamada", 0.75f, 10)
+            if (t > 2.5 && Finais.modelo(pr) in setOf("texto", "tela", "faixa")) por(t - 0.02, "antes", 0.4f, 9)
+            val modelo = Finais.modelo(pr)
+            if (modelo == "texto") por(t + 0.10, "chamada", 0.75f, 10)
+            else for ((d, som, vol) in Finais.sons(modelo)) if (d < pr.configChamada.duracao) marcar(t + d, "chamada", som, vol, 10)
         }
         for (im in pr.imagens) if (im.som) for ((a, b) in Partes.naSaida(plano, im.de, im.ate).take(1)) {
             por(a + 0.10, if (im.entrada == "pulo" || im.entrada == "cair") "pulo" else "imagem", 0.8f, 10)
             if (b - a > 2.2 && im.saida != "nenhuma") por(b - ImagensPorCima.SAI / 2, "sai", 0.35f, 5)
+        }
+
+        // o que é só do estilo: a etiqueta de preço, o número do passo…
+        if (pr.assinatura) {
+            val geral = pr.combinacao.ifEmpty { pr.estilo }
+            for (id in (plano.cenas.mapNotNull { it.midia.estilo } + geral).distinct()) for (m in Assinaturas.momentos(id, frases, plano)) {
+                if ((plano.cenaEm(m.de)?.midia?.estilo ?: geral) != id) continue
+                val som = Assinaturas.som(m)
+                if (som.isNotEmpty()) marcar(m.de + (if (m.tipo == "painel") 0.24 else 0.10), "estilo", som, 0.6f, 9)
+            }
         }
 
         if (pr.sfxTransicoes) {

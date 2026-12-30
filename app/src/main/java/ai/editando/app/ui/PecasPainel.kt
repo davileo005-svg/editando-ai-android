@@ -200,6 +200,16 @@ object Amostras {
             val z = maxOf(w / foto.width.toFloat(), h / foto.height.toFloat()) * (if (pr.intensidadeZoom == "maximo") 1.28f else if (pr.intensidadeZoom == "forte") 1.12f else 1f)
             val lw = foto.width * z; val lh = foto.height * z
             cv.drawBitmap(foto, null, android.graphics.RectF((w - lw) / 2, (h - lh) * 0.4f, (w + lw) / 2, (h - lh) * 0.4f + lh), cor)
+            if (pr.fundoFormato == "janela") {
+                // a tela do jogo no meio, com ela mesma borrada em volta
+                val f = Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(foto, 40, 40, true), 12, 12, true)
+                cv.drawBitmap(f, null, android.graphics.RectF(0f, 0f, w.toFloat(), h.toFloat()), cor)
+                val r = areaDe(1.25f, w, h)
+                val a = foto.width / foto.height.toFloat()
+                val pw = if (a > 1.25f) (foto.height * 1.25f).toInt() else foto.width
+                val ph = if (a > 1.25f) foto.height else (foto.width / 1.25f).toInt()
+                cv.drawBitmap(foto, android.graphics.Rect((foto.width - pw) / 2, ((foto.height - ph) * 0.35f).toInt(), (foto.width + pw) / 2, ((foto.height - ph) * 0.35f).toInt() + ph), r, cor)
+            }
         } else {
             val g = android.graphics.Paint().apply { shader = android.graphics.LinearGradient(0f, 0f, w * 0.4f, h.toFloat(), intArrayOf(0xFF6E8FB0.toInt(), 0xFFB98C70.toInt(), 0xFF3B2F33.toInt()), null, android.graphics.Shader.TileMode.CLAMP) }
             val q = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -208,8 +218,21 @@ object Amostras {
         }
         val t = c.exemplo.split(" ")
         val ps = t.mapIndexed { i, s -> PalavraSaida(s, i * 0.4, i * 0.4 + 0.4, i == t.lastIndex && c.base != "cinematografico") }
-        val agora = (t.size - 1) * 0.4 + 0.3
-        cv.drawBitmap(Desenhista(pr, w, h, 6.0, listOf(Frase(ps)), emptyList(), "").quadro((agora * 1_000_000).toLong()), 0f, 0f, null)
+        val agora = maxOf((t.size - 1) * 0.4 + 0.38, if (c.id == "luxo") 1.75 else 0.0)
+        cv.drawBitmap(Desenhista(pr, w, h, 6.0, listOf(Frase(ps)), emptyList(), "", aOrigem = if (pr.fundoFormato == "janela") 16f / 9f else 0f, plano = Plano(listOf(Trecho(0.0, 6.0)), 1f)).quadro((agora * 1_000_000).toLong()), 0f, 0f, null)
+        return b
+    }
+
+    /** Uma chamada de final no instante que melhor mostra o que ela faz. */
+    fun final(pr: Projeto, id: String): Bitmap {
+        val w = 270
+        val h = 390
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(b)
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), android.graphics.Paint().apply { shader = android.graphics.LinearGradient(0f, 0f, w * 0.5f, h.toFloat(), intArrayOf(0xFF7C95A8.toInt(), 0xFFA98A73.toInt(), 0xFF41383A.toInt()), null, android.graphics.Shader.TileMode.CLAMP) })
+        val m = if (id == "auto") Finais.modelo(pr).let { if (pr.modeloFinal == "auto") it else "perfil" } else id
+        val dt = when (m) { "perfil" -> 1.20; "comentario" -> 1.40; "bilhete" -> 3.0; else -> 2.2 }
+        Finais.desenhar(c, w, h, w * 0.94f, 0f, pr, dt, 9.0, false, m)
         return b
     }
 

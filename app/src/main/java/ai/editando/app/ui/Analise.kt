@@ -109,7 +109,11 @@ object Analise {
 
     /** O título que o app escreve sozinho: o começo da fala. */
     fun tituloDaFala(mantidas: List<Whisper.Palavra>): String =
-        mantidas.filter { !it.escondida }.take(6).joinToString(" ") { it.escrita }.trimEnd('.', ',', '!', '?')
+        mantidas.filter { !it.escondida }.let { l ->
+            // para no fim da primeira frase: meia frase emendada na outra não faz sentido escrita
+            val fim = l.take(8).indexOfFirst { it.escrita.trimEnd().lastOrNull() in setOf('.', '!', '?') }
+            l.take(if (fim >= 2) fim + 1 else 6)
+        }.joinToString(" ") { it.escrita }.trimEnd('.', ',', '!')
 
     fun normal(s: String) = s.lowercase().trim { !it.isLetterOrDigit() }
     fun emojiPara(s: String) = EMOJIS[normal(s)]

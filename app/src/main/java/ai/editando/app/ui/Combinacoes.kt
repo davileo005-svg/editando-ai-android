@@ -42,7 +42,7 @@ object Combinacoes {
             cortarPausas = true; intensidadeCortes = "normal"; respiroCortes = 42f; velocidade = "1.1"
             zoom = true; tipoZoom = "editor"; intensidadeZoom = "medio"
             filtro = "vibrante"; intensidadeFiltro = 55f; vinheta = 0f
-            sfx = true; kitSons = "padrao"; quantidadeSfx = "normal"; caixaAlta = true
+            sfx = true; kitSons = "padrao"; quantidadeSfx = "normal"; caixaAlta = true; barraProgresso = "baixo"
             configTitulo.usar(fonte = "montserrat", fundo = "linhas", corFundo = "branco", animacao = "pulo")
             configChamada.usar(fonte = "montserrat", fundo = "borda", corFundo = "preto", corTexto = "amarelo", posicao = "meio_baixo", maiusculas = true)
         },
@@ -62,7 +62,7 @@ object Combinacoes {
             filtro = "estudio"; intensidadeFiltro = 75f; vinheta = 16f
             sfx = false; caixaAlta = false
             configTitulo.usar(fonte = "anton", fundo = "linhas", corFundo = "branco", animacao = "pulo", tamanho = 118f, duracao = 5f)
-            configChamada.usar(fonte = "inter", fundo = "caixa", corFundo = "preto", posicao = "alto", animacao = "subir", maiusculas = false, opacidade = 85f)
+            configChamada.usar(fonte = "inter", fundo = "caixa", corFundo = "preto", posicao = "meio_baixo", animacao = "subir", maiusculas = false, opacidade = 85f)
         },
         // Anúncio: o gancho escrito já no primeiro instante, corte seco, branco limpo e uma chamada só, no fim
         "publicitario" to {
@@ -87,7 +87,7 @@ object Combinacoes {
 
     /** As edições prontas. */
     val TODAS = listOf(
-        Combinacao("cartaz", tr("Cartaz"), tr("Palavras enormes empilhadas em amarelo e branco, batida grave e troca de plano. Para frase de impacto."), "viral", tr("isso muda TUDO")) {
+        Combinacao("cartaz", tr("Cartaz"), tr("Palavras enormes em amarelo e branco. Na palavra forte o fundo apaga e ela fica sozinha na tela."), "viral", tr("isso muda TUDO")) {
             visualLegenda = "empilhada"; corDestaque = "amarelo"; fonteLegenda = "anton"; tamanhoLegenda = "g"
             tipoZoom = "editor"; intensidadeZoom = "forte"; transicaoCorte = "soco"; frequenciaTransicao = "algumas"
             filtro = "drama"; intensidadeFiltro = 40f; vinheta = 24f; kitSons = "grave"; quantidadeSfx = "pouco"
@@ -95,7 +95,7 @@ object Combinacoes {
             configChamada.usar(fonte = "anton", fundo = "borda", corFundo = "preto", corTexto = "amarelo", posicao = "meio_baixo", tamanho = 130f)
             som("Hip-hop", 20f)
         },
-        Combinacao("vlog", tr("Vlog"), tr("Texto na tira branca, cor de foto instantânea e câmera na mão. Para o dia a dia, viagem e rotina."), "clean", tr("um dia comigo")) {
+        Combinacao("vlog", tr("Vlog"), tr("A data escrita à mão, texto na tira branca, cor de foto instantânea e câmera na mão. Para dia a dia e viagem."), "clean", tr("um dia comigo")) {
             visualLegenda = "fita"; fonteLegenda = "classica"; palavrasPorVez = "4"
             tipoZoom = "balanco"; intensidadeZoom = "suave"; transicaoCorte = "luz"; frequenciaTransicao = "algumas"
             filtro = "polaroid"; intensidadeFiltro = 50f; efeitoVisual = "filme"; forcaEfeito = 16f
@@ -104,7 +104,7 @@ object Combinacoes {
             configChamada.usar(fonte = "classica", fundo = "linhas", corFundo = "branco", posicao = "meio_baixo", animacao = "subir", maiusculas = false)
             som("Lo-fi", 22f)
         },
-        Combinacao("luxo", tr("Luxo"), tr("Serifa fina, tons de areia e câmera lenta chegando. Sem brilho nem pulo: o luxo é discreto."), "clean", tr("feito para durar")) {
+        Combinacao("luxo", tr("Luxo"), tr("Um fio dourado se desenha em volta da tela, serifa fina, tons de areia e câmera chegando devagar."), "clean", tr("feito para durar")) {
             visualLegenda = "revista"; fonteLegenda = "playfair"; corDestaque = "champanhe"; corTextoLegenda = "creme"; palavrasPorVez = "4"
             intensidadeCortes = "leve"; respiroCortes = 95f
             tipoZoom = "lento"; intensidadeZoom = "suave"; transicaoCorte = "escuro"; frequenciaTransicao = "algumas"
@@ -113,7 +113,7 @@ object Combinacoes {
             configChamada.usar(fonte = "playfair", fundo = "nenhum", corTexto = "branco", posicao = "meio", animacao = "surgir", maiusculas = false, tamanho = 120f)
             som("Emocionante", 20f)
         },
-        Combinacao("treino", tr("Treino"), tr("Letra pesada e inclinada no bloco vermelho, tudo quase cinza e a pele com cor, textura áspera e grave forte."), "viral", tr("sem DESCULPA")) {
+        Combinacao("treino", tr("Treino"), tr("Letra pesada no bloco vermelho, riscos cortando os cantos na palavra forte, cor de aço e grave forte."), "viral", tr("sem DESCULPA")) {
             visualLegenda = "inclinada"; fonteLegenda = "archivo"; corDestaque = "vermelho"; velocidade = "1.0"; respiroCortes = 50f
             tipoZoom = "palavra"; intensidadeZoom = "forte"; tremida = true; transicaoCorte = "flash"; frequenciaTransicao = "algumas"
             filtro = "aco"; intensidadeFiltro = 90f; vinheta = 42f; efeitoVisual = "aspero"; forcaEfeito = 34f
@@ -132,15 +132,17 @@ object Combinacoes {
             configChamada.usar(fonte = "luckiest", fundo = "etiqueta", corFundo = "rosa", corTexto = "branco", posicao = "meio_baixo", tamanho = 115f)
             som("Engraçada", 16f)
         },
-        Combinacao("jogo", tr("Gameplay"), tr("Letra de quadrinhos pulando, soco de zoom, tremida e sons de videogame. Para jogo, react e desafio."), "viral", tr("olha essa JOGADA")) {
+        Combinacao("jogo", tr("Gameplay"), tr("Jogo deitado vira vídeo em pé, com o fundo borrado, barra de vida, letra de quadrinhos e sons de videogame."), "viral", tr("olha essa JOGADA")) {
+            // jogo gravado deitado vira vídeo em pé: a tela do jogo grande no meio, ele mesmo borrado em volta e a legenda na sobra de baixo
+            formato = "9:16"; fundoFormato = "janela"; posicaoLegenda = "baixo"
             visualLegenda = "quadrinhos"; fonteLegenda = "luckiest"; corDestaque = "limao"; coresInteligentes = true; palavrasPorVez = "3"
-            respiroCortes = 40f; tipoZoom = "palavra"; intensidadeZoom = "maximo"; tremida = true; transicaoCorte = "falha"; frequenciaTransicao = "algumas"
+            respiroCortes = 40f; tipoZoom = "palavra"; intensidadeZoom = "forte"; tremida = true; transicaoCorte = "falha"; frequenciaTransicao = "algumas"
             filtro = "vibrante"; intensidadeFiltro = 85f; kitSons = "jogo"; quantidadeSfx = "normal"
             configTitulo.usar(fonte = "luckiest", fundo = "borda", corFundo = "roxo", corTexto = "limao", animacao = "zoom", tamanho = 135f)
             configChamada.usar(fonte = "luckiest", fundo = "borda", corFundo = "roxo", corTexto = "branco", posicao = "meio_baixo", tamanho = 120f)
             som("Dançante", 16f)
         },
-        Combinacao("aula", tr("Aula"), tr("Marca-texto só na palavra importante, frase calma e barra de progresso. Para dica, tutorial e explicação."), "podcast", tr("anote esta DICA")) {
+        Combinacao("aula", tr("Aula"), tr("Marca-texto na palavra importante e o número do passo na tela quando você fala \"primeiro\", \"segundo\"…"), "podcast", tr("anote esta DICA")) {
             visualLegenda = "marcador_um"; corDestaque = "manteiga"; fonteLegenda = "poppins"; palavrasPorVez = "4"; caixaAlta = false; intensidadeCortes = "normal"; respiroCortes = 60f
             tipoZoom = "editor"; intensidadeZoom = "suave"; barraProgresso = "baixo"; filtro = "estudio"; intensidadeFiltro = 45f; vinheta = 0f
             sfx = true; kitSons = "estalos"; quantidadeSfx = "pouco"; volumeSfx = 50f
@@ -148,7 +150,7 @@ object Combinacoes {
             configChamada.usar(fonte = "poppins", fundo = "caixa", corFundo = "amarelo", corTexto = "preto", posicao = "meio_baixo", animacao = "subir", maiusculas = false)
             som("Lo-fi", 13f)
         },
-        Combinacao("loja", tr("Loja"), tr("Gancho escrito no primeiro segundo, branco de vitrine, preço em verde e uma chamada só no fim."), "publicitario", tr("só hoje por R$49")) {
+        Combinacao("loja", tr("Loja"), tr("Quando você fala o preço, a etiqueta cai na tela. Gancho escrito no começo e uma chamada só no fim."), "publicitario", tr("só hoje por R$49")) {
             corDestaque = "rosa"; fonteLegenda = "poppins"; coresInteligentes = true
             intensidadeCortes = "forte"; tipoZoom = "editor"; intensidadeZoom = "medio"; filtro = "vitrine"; intensidadeFiltro = 80f
             kitSons = "brilho"; quantidadeSfx = "normal"; volumeSfx = 60f
@@ -188,6 +190,8 @@ object Combinacoes {
     /** Volta ao ponto de partida tudo o que uma receita mexe, para nada do estilo anterior sobrar. */
     private fun limpar(pr: Projeto) {
         pr.transicaoCorte = "nenhuma"; pr.frequenciaTransicao = "todas"; pr.efeitoVisual = "nenhum"; pr.forcaEfeito = 60f; pr.vinheta = 0f
+        pr.assinatura = true
+        if (pr.fundoFormato == "janela") pr.fundoFormato = "desfocado"
         pr.barraProgresso = "nenhuma"; pr.tremida = false; pr.coresInteligentes = false; pr.sfxTransicoes = true; pr.sfxImpacto = true; pr.volumeSfx = pr.volumeSfxPadrao
         pr.titulo = false; pr.chamadaFinal = false; pr.intensidadeFiltro = 60f
         if (pr.textoTitulo == tr("Olha esse achado")) pr.textoTitulo = ""

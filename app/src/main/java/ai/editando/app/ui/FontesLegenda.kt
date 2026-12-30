@@ -61,7 +61,12 @@ object FontesLegenda {
     /** Todas as fontes que o projeto usa agora (a do estilo também conta). */
     fun precisa(pr: Projeto): List<String> = ((listOf(pr.legendaGeral() to pr.estilo) + pr.midias.filter { it.legenda != null || it.estilo != null }.map { pr.legendaDe(it) to pr.estiloDe(it) }).map { (l, estilo) ->
         if (l.fonteLegenda != "padrao") l.fonteLegenda else when (l.visualLegenda) { "quadrinhos" -> "luckiest"; "inclinada" -> "archivo"; "cinema" -> "classica"; else -> doEstilo(estilo) }
-    } + if ((listOf(pr.efeitoVisual) + pr.midias.mapNotNull { it.efeito?.efeitoVisual }).any { it == "vhs" || it == "camera" }) "vt323" else "padrao").filter { it != "padrao" }.distinct()
+    } + (if ((listOf(pr.efeitoVisual) + pr.midias.mapNotNull { it.efeito?.efeitoVisual }).any { it == "vhs" || it == "camera" }) "vt323" else "padrao") + letrasDoEstilo(pr) + (if (pr.chamadaFinal) Finais.fontes(Finais.modelo(pr)) else emptyList())).filter { it != "padrao" }.distinct()
+
+    /** As que os detalhes do estilo usam (etiqueta de preço, data à mão, número do passo). */
+    private fun letrasDoEstilo(pr: Projeto): List<String> = if (!pr.assinatura) emptyList() else (pr.midias.mapNotNull { it.estilo } + pr.combinacao.ifEmpty { pr.estilo }).flatMap {
+        when (it) { "aula" -> listOf("poppins"); "loja", "publicitario" -> listOf("anton", "poppins"); "vlog" -> listOf("caveat"); else -> emptyList() }
+    }
 
     private fun opcao(id: String) = OPCOES.firstOrNull { it.id == id }
 

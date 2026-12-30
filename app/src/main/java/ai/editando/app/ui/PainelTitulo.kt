@@ -28,10 +28,18 @@ import kotlin.math.roundToInt
 
 /** Ideias de frase, quando aparece, letra, visual e lugar de um título: cada assunto na sua gaveta. */
 @Composable
-fun AjustesTitulo(cfg: ConfigTitulo, chamada: Boolean, ideias: @Composable () -> Unit) {
+fun AjustesTitulo(cfg: ConfigTitulo, chamada: Boolean, modelo: String = "texto", ideias: @Composable () -> Unit) {
     val g = lembrarGavetas()
     Gaveta(g, tr("Ideias de frase")) { ideias() }
-    Gaveta(g, tr("Visual"), nomeDe(CoresTitulo.FUNDOS, cfg.fundo)) {
+    // nas chamadas animadas o desenho já vem pronto: sobra a cor, o tamanho e o lugar
+    if (modelo != "texto") Gaveta(g, tr("Cor e tamanho")) {
+        if (modelo != "elegante") {
+            RotuloPainel(tr("Cor"))
+            BolinhasCor(CoresTitulo.FUNDO, cfg.corFundo) { cfg.corFundo = it }
+        }
+        LinhaSlider(tr("Tamanho"), cfg.tamanho, { cfg.tamanho = it }, 60f..200f)
+    }
+    if (modelo == "texto") Gaveta(g, tr("Visual"), nomeDe(CoresTitulo.FUNDOS, cfg.fundo)) {
         CartoesDe(CoresTitulo.FUNDOS, cfg.fundo, 118.dp, 68.dp, { cfg.fundo = it }) { o ->
             Amostra("tit|${o.id}|${cfg.corFundo}|${cfg.corTexto}|${cfg.opacidade.toInt() / 10}|${cfg.fonte}|${FontesLegenda.pronta(cfg.fonte)}") { Amostras.titulo(o.id, cfg) }
         }
@@ -44,7 +52,7 @@ fun AjustesTitulo(cfg: ConfigTitulo, chamada: Boolean, ideias: @Composable () ->
         BolinhasCor(CoresTitulo.TEXTO, cfg.corTexto) { cfg.corTexto = it }
         if (cfg.corTexto == "auto") Explicacao(tr("Automática: branco ou preto, o que der para ler melhor em cima do fundo."))
     }
-    Gaveta(g, tr("Letra"), FontesLegenda.OPCOES.firstOrNull { it.id == cfg.fonte }?.let { if (it.id == "padrao") tr("Padrão") else it.nome } ?: "") {
+    if (modelo == "texto" || modelo == "faixa" || modelo == "tela") Gaveta(g, tr("Letra"), FontesLegenda.OPCOES.firstOrNull { it.id == cfg.fonte }?.let { if (it.id == "padrao") tr("Padrão") else it.nome } ?: "") {
         Pilulas(
             FontesLegenda.OPCOES.map { it.id to (if (it.id == "padrao") tr("Padrão") else it.nome) },
             cfg.fonte,
@@ -55,16 +63,18 @@ fun AjustesTitulo(cfg: ConfigTitulo, chamada: Boolean, ideias: @Composable () ->
         LinhaSlider(tr("Tamanho"), cfg.tamanho, { cfg.tamanho = it }, 60f..200f)
         LinhaSwitch(tr("Letras maiúsculas"), null, cfg.maiusculas) { cfg.maiusculas = it }
     }
-    Gaveta(g, tr("Lugar e entrada"), nomeDe(CoresTitulo.POSICOES, cfg.posicao)) {
+    if (modelo != "tela") Gaveta(g, if (modelo == "texto") tr("Lugar e entrada") else tr("Lugar"), nomeDe(CoresTitulo.POSICOES, cfg.posicao)) {
         RotuloPainel(tr("Posição"))
         PilulasDe(CoresTitulo.POSICOES, cfg.posicao) { cfg.posicao = it }
-        RotuloPainel(tr("Como aparece"))
-        PilulasDe(CoresTitulo.ANIMACOES, cfg.animacao) { cfg.animacao = it }
+        if (modelo == "texto") {
+            RotuloPainel(tr("Como aparece"))
+            PilulasDe(CoresTitulo.ANIMACOES, cfg.animacao) { cfg.animacao = it }
+        }
     }
     Gaveta(g, tr("Tempo na tela"), seg(cfg.duracao)) {
         if (chamada) {
-            LinhaSegundos(tr("Aparece antes do fim"), cfg.inicio, 1f..15f) { cfg.inicio = it; if (cfg.duracao > it) cfg.duracao = it }
-            LinhaSegundos(tr("Fica na tela por"), cfg.duracao, 0.5f..maxOf(0.5f, cfg.inicio)) { cfg.duracao = it }
+            LinhaSegundos(tr("Aparece antes do fim"), cfg.inicio, (if (modelo == "texto") 1f else 3f)..15f) { cfg.inicio = it; if (cfg.duracao > it) cfg.duracao = it }
+            LinhaSegundos(tr("Fica na tela por"), cfg.duracao, (if (modelo == "texto") 0.5f else 2.5f)..maxOf(if (modelo == "texto") 0.5f else 2.5f, cfg.inicio)) { cfg.duracao = it }
             Explicacao(tr("A chamada aparece {0} antes do vídeo acabar e some depois de {1}.", seg(cfg.inicio), seg(cfg.duracao)))
         } else {
             LinhaSegundos(tr("Aparece no segundo"), cfg.inicio, 0f..15f) { cfg.inicio = it }

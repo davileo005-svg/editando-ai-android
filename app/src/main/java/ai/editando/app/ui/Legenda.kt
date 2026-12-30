@@ -95,13 +95,19 @@ class Desenhista(
     /** Os títulos que são só de um vídeo: começo, fim e texto. */
     private val titulosDosVideos = if (plano == null) emptyList() else plano.cenas.filter { it.midia.titulo.isNotBlank() }
         .map { Triple(it.inicio + 0.15, minOf(it.fim, it.inicio + 0.15 + pr.configTitulo.duracao), it.midia.titulo) }
+    /** O que é só do estilo: contagem de passos, etiqueta de preço, onda da voz… */
+    private val assinaturas = HashMap<String, DesenhoAssinatura>()
+    private fun assinatura(id: String): DesenhoAssinatura? = if (!pr.assinatura || plano == null) null else assinaturas.getOrPut(id) {
+        DesenhoAssinatura(id, w, h, u, area, frases, plano, corDe(legGeral).let { if (it == Color.WHITE) corEstilo else it }, leve)
+    }
+    private val modeloFinal = Finais.modelo(pr)
     private val chamada = pr.chamadaFinal && pr.textoChamada.isNotBlank() && duracaoS > 1.5
     /** Onde a imagem do vídeo aparece (com fundo desfocado ou colorido, sobram faixas em volta). */
     private val area: RectF = run {
         val aSaida = w.toFloat() / h
         val inteira = aOrigem <= 0f || varias || pr.fundoFormato == "rosto" || pr.fundoFormato == "cortar" || kotlin.math.abs(aOrigem - aSaida) < 0.02f
         if (inteira) RectF(0f, 0f, w.toFloat(), h.toFloat())
-        else areaDe(aOrigem, w, h)
+        else areaDe(FundosFormato.janela(pr, aOrigem, aSaida), w, h)
     }
     private var base = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     private var baseDe = ""
@@ -162,7 +168,7 @@ class Desenhista(
         val iniCha = (duracaoS - cc.inicio).coerceAtLeast(0.0)
         val cha = chamada && t >= iniCha && t < iniCha + cc.duracao
         val passoTit = if (tit) passoTitulo(ct, textoTit, t - desdeTit) else 0
-        val passoCha = if (cha) passoTitulo(cc, pr.textoChamada, t - iniCha) else 0
+        val passoCha = if (!cha) "" else if (modeloFinal == "texto") "${passoTitulo(cc, pr.textoChamada, t - iniCha)}" else Finais.passo(modeloFinal, t - iniCha, cc.duracao.toDouble())
         val fi = fraseEm(t).let { if (it >= 0 && legDaFrase[it].legendas) it else -1 }
         leg = if (fi >= 0) legDaFrase[fi] else legGeral
         val wi = if (fi >= 0) frases[fi].palavras.indexOfLast { it.inicio <= t + 0.02 } else -1
@@ -201,7 +207,9 @@ class Desenhista(
             val rapido = d < ImagensPorCima.ENTRA + 0.05 || q.second - t < ImagensPorCima.SAI + 0.05
             "${im.id}:${if (rapido) "r" else "l"}${(d * (if (rapido) 30 else if (leve) 6 else 12)).toInt()}"
         }
-        val nova = "$baseDe|$qi|$textoTit|$tit$passoTit|$cha$passoCha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso|$entrada|$fracao|$qe|$qt|$barraCheia|$lugarMarca|${cenaMidia?.indice}"
+        val ass = assinatura(cenaAgora?.midia?.estilo ?: pr.combinacao.ifEmpty { pr.estilo })
+        val passoAss = ass?.passo(t) ?: ""
+        val nova = "$baseDe|$passoAss|$qi|$textoTit|$tit$passoTit|$cha$passoCha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso|$entrada|$fracao|$qe|$qt|$barraCheia|$lugarMarca|${cenaMidia?.indice}"
         if (nova == chave) return telas[qual]
         chave = nova
         qual = 1 - qual
@@ -231,11 +239,15 @@ class Desenhista(
             } catch (_: Throwable) {
             }
         }
+        if (passoAss.isNotEmpty() && !cheia) ass?.desenhar(c, t, barra, tit, cha)
         // a imagem vai por baixo da legenda: a fala continua legível
         for ((im, q) in porCima) fotoDe(im)?.let { ImagensPorCima.desenhar(c, im, it, w, h, t - q.first, q.second - q.first) }
-        if (fi >= 0 && !cheia) desenharFrase(c, frases[fi], wi)
+        sobeLegenda = if (!cha || modeloFinal == "texto" || leg.posicaoLegenda != "meio_baixo" || cc.posicao !in setOf("meio_baixo", "baixo")) 0f
+        else Assinaturas.sai(((t - iniCha) / 0.3).toFloat()) * (1f - Assinaturas.sai(((t - iniCha - cc.duracao + 0.2) / 0.2).toFloat()))
+        val finalCheio = cha && (modeloFinal == "tela" || (modeloFinal == "elegante" && leg.posicaoLegenda != "cima"))
+        if (fi >= 0 && !cheia && !finalCheio) desenharFrase(c, frases[fi], wi)
         if (tit) desenharTitulo(c, w, h, u, barra, textoTit, ct, t - desdeTit)
-        if (cha) desenharTitulo(c, w, h, u, barra, pr.textoChamada, cc, t - iniCha)
+        if (cha) Finais.desenhar(c, w, h, u, barra, pr, t - iniCha, cc.duracao.toDouble(), leg.posicaoLegenda == "baixo")
         if (barraCheia > 0) EfeitosVisuais.progresso(c, w, h, u, pr.barraProgresso, corDe(legGeral).let { if (it == Color.WHITE) ROXO else it }, barraCheia / 240f)
         if (troca != null && troca.cena < 0) Transicoes.desenhar(c, troca.tipo, troca.k, w, h, t - troca.t)
         return bmp
@@ -273,7 +285,10 @@ class Desenhista(
     private fun fonteLegenda(padrao: Typeface): Typeface =
         FontesLegenda.tipo(if (leg.fonteLegenda == "padrao") FontesLegenda.doEstilo(estilo) else leg.fonteLegenda) ?: padrao
 
-    private fun centroLegenda(): Float = -leg.alturaLegenda / 100f * h * 0.2f + when (leg.posicaoLegenda) {
+    /** Quanto a legenda sobe para a chamada do final caber embaixo dela. */
+    private var sobeLegenda = 0f
+
+    private fun centroLegenda(): Float = -sobeLegenda * h * 0.125f - leg.alturaLegenda / 100f * h * 0.2f + when (leg.posicaoLegenda) {
         "cima" -> h * 0.22f + barra
         "meio", "esquerda", "direita" -> h * 0.5f
         "meio_baixo" -> h * 0.64f

@@ -38,6 +38,8 @@ class ConfigTitulo(private val prefixo: String, inicioPadrao: Float, corFundoPad
              tamanho: Float = 100f, maiusculas: Boolean = true, opacidade: Float = 100f, duracao: Float = 3.5f) {
         this.fonte = fonte; this.fundo = fundo; this.corFundo = corFundo; this.corTexto = corTexto; this.posicao = posicao; this.animacao = animacao
         this.tamanho = tamanho; this.maiusculas = maiusculas; this.opacidade = opacidade; this.duracao = duracao
+        // a chamada entra, faz a animação inteira e sai um instante antes do vídeo acabar
+        if (prefixo == "cha") { inicio = 3.8f; this.duracao = 3.6f }
     }
 
     /** Tudo junto numa linha: muda quando qualquer ajuste muda (para a prévia redesenhar). */

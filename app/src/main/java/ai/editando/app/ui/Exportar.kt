@@ -37,6 +37,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
+import androidx.media3.effect.Crop
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.GaussianBlurWithFrameOverlaid
 import androidx.media3.effect.OverlayEffect
@@ -574,11 +575,13 @@ class Exportacao(private val ctx: Context) {
                     val (px, py) = parte(a)
                     if (p.rosto != null && pr.fundoFormato == "rosto" && !seguro && p.rosto.existe(inicioSaida + 0.01) && abs(a - aSaida) >= 0.02f) e += comRelogio(Rosto.enquadramento(p.rosto, px, py), relogio)
                     e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
-                } else if (seguro || pr.fundoFormato != "desfocado") {
+                } else if (seguro || !FundosFormato.borrado(pr.fundoFormato)) {
                     e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT)
                 } else {
+                    val j = FundosFormato.janela(pr, a, aSaida)
+                    if (j != a) e += Crop(-j / a, j / a, -1f, 1f)
                     e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_STRETCH_TO_FIT)
-                    e += if (a > aSaida) GaussianBlurWithFrameOverlaid(25f, 1f, aSaida / a) else GaussianBlurWithFrameOverlaid(25f, a / aSaida, 1f)
+                    e += if (j > aSaida) GaussianBlurWithFrameOverlaid(25f, 1f, aSaida / j) else GaussianBlurWithFrameOverlaid(25f, j / aSaida, 1f)
                 }
                 if (zoom != null) e += comRelogio(zoom, relogio)
                 e += efeitosDeCor(pr, p.balancos[m.id], m)
@@ -605,9 +608,11 @@ class Exportacao(private val ctx: Context) {
                         e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT)
                     else -> {
                         // Fundo desfocado: o vídeo esticado e borrado atrás, o original inteiro na frente.
+                        val j = FundosFormato.janela(pr, aOrigem, aSaida)
+                        if (j != aOrigem) e += Crop(-j / aOrigem, j / aOrigem, -1f, 1f)
                         e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_STRETCH_TO_FIT)
-                        e += if (aOrigem > aSaida) GaussianBlurWithFrameOverlaid(25f, 1f, aSaida / aOrigem)
-                        else GaussianBlurWithFrameOverlaid(25f, aOrigem / aSaida, 1f)
+                        e += if (j > aSaida) GaussianBlurWithFrameOverlaid(25f, 1f, aSaida / j)
+                        else GaussianBlurWithFrameOverlaid(25f, j / aSaida, 1f)
                     }
                 }
                 if (zoom != null) e += comRelogio(zoom, relogio)

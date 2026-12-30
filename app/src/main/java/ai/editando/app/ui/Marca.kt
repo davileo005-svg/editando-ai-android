@@ -160,6 +160,7 @@ object MarcaDagua {
 object FundosFormato {
     val TODOS = listOf(
         Escolha("desfocado", tr("Fundo desfocado"), tr("O vídeo inteiro aparece no meio e as sobras são preenchidas com ele mesmo borrado.")),
+        Escolha("janela", tr("Janela no meio"), tr("O vídeo deitado fica grande no meio, com ele mesmo borrado em cima e embaixo. É o jeito dos vídeos de jogo que viralizam.")),
         Escolha("cortar", tr("Preencher a tela"), tr("Corta as sobras e o vídeo ocupa a tela toda, com o centro parado.")),
         Escolha("rosto", tr("Cortar e seguir o rosto"), tr("Corta as laterais para preencher a tela toda e a imagem acompanha o seu rosto. Ótimo para vídeo deitado virar Reels.")),
         Escolha("preto", tr("Fundo preto"), tr("O vídeo inteiro aparece no meio, com faixas pretas nas sobras.")),
@@ -174,6 +175,11 @@ object FundosFormato {
     )
     private val PINTADOS = setOf("cor", "degrade", "listras", "bolinhas")
     fun pintado(id: String) = id in PINTADOS
+    /** As sobras são o próprio vídeo borrado. */
+    fun borrado(id: String) = id == "desfocado" || id == "janela"
+
+    /** A proporção com que a imagem aparece: na janela, o vídeo deitado perde um pouco dos lados para ficar maior. */
+    fun janela(pr: Projeto, origem: Float, saida: Float): Float = if (pr.fundoFormato == "janela" && saida < 0.9f && origem > 1.25f) 1.25f else origem
 
     fun desenhar(c: Canvas, pr: Projeto, w: Int, h: Int, area: RectF) {
         if (!pintado(pr.fundoFormato) || (area.width() >= w - 1f && area.height() >= h - 1f)) return

@@ -212,6 +212,10 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var textoTitulo by mutableStateOf("")
     var chamadaFinal by mutableStateOf(false)
     var textoChamada by mutableStateOf(tr("Siga para mais dicas"))
+    /** Que animação a chamada do final tem (ver Finais.kt). */
+    var modeloFinal by mutableStateOf("auto")
+    /** Os detalhes que são só do estilo (ver Assinaturas.kt). */
+    var assinatura by mutableStateOf(true)
     /** Tempo, fonte, posição e fundo do título do começo e da chamada do final. */
     val configTitulo = ConfigTitulo("tit", 0f, "preto", true)
     val configChamada = ConfigTitulo("cha", 3f, "roxo", false)
@@ -347,14 +351,14 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         "forcaRuido" to ::forcaRuido, "vozEfeito" to ::vozEfeito, "tipoZoom" to ::tipoZoom, "corFundo" to ::corFundo, "visualMarca" to ::visualMarca,
         "transicaoCenas" to ::transicaoCenas, "duracaoTransicao" to ::duracaoTransicao, "faixaSorteada" to ::faixaSorteada,
         "resumoAutomatico" to ::resumoAutomatico, "frequenciaMotion" to ::frequenciaMotion, "fundoMotion" to ::fundoMotion,
-        "frequenciaGraficos" to ::frequenciaGraficos, "fundoGrafico" to ::fundoGrafico, "corMarca" to ::corMarca, "fonteMarca" to ::fonteMarca, "logoMarca" to ::logoMarca, "combinacao" to ::combinacao,
+        "frequenciaGraficos" to ::frequenciaGraficos, "fundoGrafico" to ::fundoGrafico, "corMarca" to ::corMarca, "fonteMarca" to ::fonteMarca, "logoMarca" to ::logoMarca, "combinacao" to ::combinacao, "modeloFinal" to ::modeloFinal,
     )
     private val numeros = listOf(
         "alturaLegenda" to ::alturaLegenda, "respiroCortes" to ::respiroCortes, "forcaEfeito" to ::forcaEfeito, "inicioMusica" to ::inicioMusica,
         "volumeVoz" to ::volumeVoz, "brilho" to ::brilho, "contraste" to ::contraste, "saturacao" to ::saturacao, "temperatura" to ::temperatura,
         "desbotado" to ::desbotado, "vinheta" to ::vinheta, "tamanhoMarca" to ::tamanhoMarca, "opacidadeMarca" to ::opacidadeMarca, "volumeMusica" to ::volumeMusica, "bpmMusica" to ::bpmMusica, "faseMusica" to ::faseMusica,
     )
-    private val ligados = listOf("tirarVicios" to ::tirarVicios, "manterTom" to ::manterTom, "coresInteligentes" to ::coresInteligentes, "naBatida" to ::naBatida,
+    private val ligados = listOf("assinatura" to ::assinatura, "tirarVicios" to ::tirarVicios, "manterTom" to ::manterTom, "coresInteligentes" to ::coresInteligentes, "naBatida" to ::naBatida,
         "musicaDoEstilo" to ::musicaDoEstilo, "motion" to ::motion, "graficos" to ::graficos, "graficoNumeros" to ::graficoNumeros, "graficoPalavra" to ::graficoPalavra, "graficoSetas" to ::graficoSetas, "graficoEmojis" to ::graficoEmojis)
 
     /** Tudo o que muda a imagem da prévia: quando este texto muda, a prévia monta de novo. */
@@ -362,7 +366,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         estilo, formato, legendas, posicaoLegenda, tamanhoLegenda, corDestaque, caixaAlta, emojis, palavrasChave, visualLegenda, fonteLegenda, fontesProntas,
         animacaoLegenda, palavrasPorVez, corTextoLegenda, alturaLegenda, coresInteligentes, frequenciaTransicao,
         tirarMuletas, tirarRepeticoes, tirarVicios, cortarPausas, intensidadeCortes, respiroCortes, transicaoCorte, velocidade,
-        titulo, textoTitulo, chamadaFinal, textoChamada, configTitulo.chave(), configChamada.chave(), graficos, motion, cenasRemovidas,
+        titulo, textoTitulo, chamadaFinal, textoChamada, modeloFinal, assinatura, configTitulo.chave(), configChamada.chave(), graficos, motion, cenasRemovidas,
         efeitoVisual, forcaEfeito, barraProgresso, vinheta,
         zoom, tipoZoom, intensidadeZoom, tremida, seguirRosto, nivelRosto, quemSeguir, rostoPronto, fundoFormato, corFundo,
         marca, textoMarca, posicaoMarca, visualMarca, corMarca, fonteMarca, tamanhoMarca, opacidadeMarca, logoMarca,
@@ -493,6 +497,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         posicaoMarca = MarcaDagua.lugar(posicaoMarca)
         versaoAutomatica = o.optInt("versaoAutomatica", versaoAutomatica)
         o.optJSONArray("cenasRemovidas")?.let { a -> cenasRemovidas = (0 until a.length()).map { a.getString(it) }.toSet() }
+        // edição guardada antes destas novidades: continua com a cara que tinha
+        if (o.has("estilo") && !o.has("modeloFinal")) { modeloFinal = "texto"; assinatura = false }
         // o estilo Noite saiu do app: a edição guardada com ele abre no Viral, sem as luzes
         if (combinacao == "noite") combinacao = ""
         if (efeitoVisual == "balada") efeitoVisual = "nenhum"

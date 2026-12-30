@@ -419,12 +419,15 @@ class UltimosQuadros(
                 dy = -(-(1 - 2 * xy[1])).coerceIn(-(1 - lh / ih), 1 - lh / ih) * ih / 2
             }
             RectF((lw - iw) / 2 + dx, (lh - ih) / 2 + dy, (lw + iw) / 2 + dx, (lh + ih) / 2 + dy)
-        } else areaDe(a, w, h)
-        if (!cheia && pr.fundoFormato == "desfocado") {
+        } else areaDe(FundosFormato.janela(pr, a, lw / lh), w, h)
+        if (!cheia && FundosFormato.borrado(pr.fundoFormato)) {
             val f = Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(b, 48, 48, true), 16, 16, true)
             cv.drawBitmap(f, null, RectF(0f, 0f, lw, lh), p)
         }
-        cv.drawBitmap(b, null, r, p)
+        // na janela, só o miolo do quadro aparece
+        val parte = if (cheia) 1f else FundosFormato.janela(pr, a, lw / lh) / a
+        val de = if (parte >= 0.999f) null else android.graphics.Rect((b.width * (1 - parte) / 2).toInt(), 0, (b.width * (1 + parte) / 2).toInt(), b.height)
+        cv.drawBitmap(b, de, r, p)
         cv.restore()
         if (!cheia) FundosFormato.desenhar(cv, pr, w, h, areaDe(a, w, h))
         return s

@@ -608,7 +608,7 @@ fun TelaEditar(
     LaunchedEffect(ferramenta) { EstadoPrevia.aba = ferramenta }
     LaunchedEffect(EstadoPrevia.mudarParte) { if (EstadoPrevia.mudarParte) { EstadoPrevia.mudarParte = false; ferramenta = Ferramenta.Partes } }
     OuvirFala(projeto, prefs, video)
-    val historico = remember { Historico(projeto) }
+    val historico = remember { PassosDaEdicao(projeto) }
     AcompanharHistorico(historico, projeto, video)
 
     val escopo = rememberCoroutineScope()
@@ -1028,7 +1028,7 @@ internal fun MoldeEditor(
     /** Ainda não tem vídeo nem foto: a tela mostra só o convite, sem abas e sem "Exportar". */
     semVideo: Boolean = false,
     /** Os passos para o Desfazer e o Refazer (nulo na Vitrine). */
-    historico: Historico? = null,
+    historico: PassosDaEdicao? = null,
     previa: @Composable () -> Unit,
     painel: @Composable () -> Unit,
 ) = ComPaleta(PaletaEdicao) {

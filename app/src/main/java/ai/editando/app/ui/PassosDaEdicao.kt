@@ -38,7 +38,7 @@ import org.json.JSONObject
  * Não precisa avisar quando algo muda: ele olha o projeto inteiro e, quando a pessoa para de mexer, guarda um passo.
  * Arrastar um controle conta como uma mudança só.
  */
-class Historico(private val pr: Projeto) {
+class PassosDaEdicao(private val pr: Projeto) {
     private class Passo(val opcoes: String, val chave: String, val palavras: List<Whisper.Palavra>?)
 
     private val passados = ArrayDeque<Passo>()
@@ -115,7 +115,7 @@ class Historico(private val pr: Projeto) {
 
 /** Acompanha as mudanças enquanto o editor está aberto. [video] novo recomeça a história. */
 @Composable
-fun AcompanharHistorico(h: Historico, pr: Projeto, video: String?) {
+fun AcompanharHistorico(h: PassosDaEdicao, pr: Projeto, video: String?) {
     val pronto = video != null && !pr.reconhecendo && pr.videoTranscrito == video && pr.palavras != null
     LaunchedEffect(h, video, pronto) {
         if (!pronto) return@LaunchedEffect

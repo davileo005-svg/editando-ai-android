@@ -194,6 +194,16 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var cenaTocando by mutableStateOf(-1)
     /** O que a edição automática fez, para mostrar à pessoa. */
     var resumoAutomatico by mutableStateOf("")
+    /** Como a pessoa quer que o "Editar tudo pra mim" faça (ver PedidoDaEdicao). */
+    var pedeTamanho by mutableStateOf("inteiro")
+    var pedeJeito by mutableStateOf("auto")
+    var pedeCortes by mutableStateOf(true)
+    var pedeForte by mutableStateOf(false)
+    var pedeVoz by mutableStateOf(true)
+    var pedeFinal by mutableStateOf(false)
+    /** As escolhas com que a edição de agora foi feita. */
+    var pedidoFeito by mutableStateOf("")
+    fun pedido() = "$pedeTamanho|$pedeJeito|$pedeCortes|$pedeForte|$pedeVoz|$pedeFinal"
     /** Cada "Outra versão" muda as escolhas automáticas. */
     var versaoAutomatica by mutableStateOf(0)
     /** Quantos cortes o vídeo vai ter, duração de antes e de depois (a prévia preenche). */
@@ -351,14 +361,14 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         "forcaRuido" to ::forcaRuido, "vozEfeito" to ::vozEfeito, "tipoZoom" to ::tipoZoom, "corFundo" to ::corFundo, "visualMarca" to ::visualMarca,
         "transicaoCenas" to ::transicaoCenas, "duracaoTransicao" to ::duracaoTransicao, "faixaSorteada" to ::faixaSorteada,
         "resumoAutomatico" to ::resumoAutomatico, "frequenciaMotion" to ::frequenciaMotion, "fundoMotion" to ::fundoMotion,
-        "frequenciaGraficos" to ::frequenciaGraficos, "fundoGrafico" to ::fundoGrafico, "corMarca" to ::corMarca, "fonteMarca" to ::fonteMarca, "logoMarca" to ::logoMarca, "combinacao" to ::combinacao, "modeloFinal" to ::modeloFinal,
+        "frequenciaGraficos" to ::frequenciaGraficos, "fundoGrafico" to ::fundoGrafico, "corMarca" to ::corMarca, "fonteMarca" to ::fonteMarca, "logoMarca" to ::logoMarca, "combinacao" to ::combinacao, "modeloFinal" to ::modeloFinal, "pedeTamanho" to ::pedeTamanho, "pedeJeito" to ::pedeJeito, "pedidoFeito" to ::pedidoFeito,
     )
     private val numeros = listOf(
         "alturaLegenda" to ::alturaLegenda, "respiroCortes" to ::respiroCortes, "forcaEfeito" to ::forcaEfeito, "inicioMusica" to ::inicioMusica,
         "volumeVoz" to ::volumeVoz, "brilho" to ::brilho, "contraste" to ::contraste, "saturacao" to ::saturacao, "temperatura" to ::temperatura,
         "desbotado" to ::desbotado, "vinheta" to ::vinheta, "tamanhoMarca" to ::tamanhoMarca, "opacidadeMarca" to ::opacidadeMarca, "volumeMusica" to ::volumeMusica, "bpmMusica" to ::bpmMusica, "faseMusica" to ::faseMusica,
     )
-    private val ligados = listOf("assinatura" to ::assinatura, "tirarVicios" to ::tirarVicios, "manterTom" to ::manterTom, "coresInteligentes" to ::coresInteligentes, "naBatida" to ::naBatida,
+    private val ligados = listOf("assinatura" to ::assinatura, "pedeCortes" to ::pedeCortes, "pedeForte" to ::pedeForte, "pedeVoz" to ::pedeVoz, "pedeFinal" to ::pedeFinal, "tirarVicios" to ::tirarVicios, "manterTom" to ::manterTom, "coresInteligentes" to ::coresInteligentes, "naBatida" to ::naBatida,
         "musicaDoEstilo" to ::musicaDoEstilo, "motion" to ::motion, "graficos" to ::graficos, "graficoNumeros" to ::graficoNumeros, "graficoPalavra" to ::graficoPalavra, "graficoSetas" to ::graficoSetas, "graficoEmojis" to ::graficoEmojis)
 
     /** Tudo o que muda a imagem da prévia: quando este texto muda, a prévia monta de novo. */
@@ -853,9 +863,10 @@ fun TelaEditar(
                         Ferramenta.Tudo -> Column(borda.padding(top = 10.dp)) {
                             video?.let { BotaoEditarSozinho(projeto, it) }
                             if (projeto.resumoAutomatico.isEmpty()) Text(
-                                tr("Um toque e o vídeo sai editado: estilo, cortes, legenda e música. Depois você muda o que quiser nas outras abas."),
+                                tr("Um toque e o vídeo sai editado: estilo, cortes, legenda e sons. Depois você muda o que quiser nas outras abas."),
                                 color = p.textoSuave, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 12.dp),
                             )
+                            if (projeto.palavras != null) PedidoDaEdicao(projeto)
                         }
                         Ferramenta.Cenas -> {
                             FaixaCenas(projeto, aoAjustar = { id, f -> projeto.videoEscolhido = id; ferramenta = f }) { adicionar() }

@@ -141,7 +141,15 @@ fun PainelPartes(pr: Projeto, foto: Bitmap?, aoAbrir: (Ferramenta) -> Unit, aoCo
     val minhas = pr.partes
     if (minhas.isNotEmpty()) {
         Text(tr("O que você já mudou"), color = p.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 4.dp))
-        for (x in minhas.sortedBy { it.de }) MudancaFeita(pr, plano, x)
+        // a versão curta tirou vários pedaços: aparece como uma mudança só
+        if (minhas.any { it.valor == Parte.AUTO }) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(tr("Versão curta"), color = p.texto, fontSize = 16.sp, lineHeight = 21.sp)
+                Text(tr("O app tirou {0} segundos", "%.0f".format(minhas.filter { it.valor == Parte.AUTO }.sumOf { it.ate - it.de })), color = p.textoSuave, fontSize = 14.sp)
+            }
+            BotaoEdicao(tr("Voltar ao normal"), Color.Transparent, p.texto, p.bordaCampo, Modifier.heightIn(min = 48.dp), encher = false) { pr.partes = pr.partes.filterNot { it.valor == Parte.AUTO } }
+        }
+        for (x in minhas.filter { it.valor != Parte.AUTO }.sortedBy { it.de }) MudancaFeita(pr, plano, x)
     }
 }
 
@@ -156,6 +164,7 @@ private fun MudancaFeita(pr: Projeto, plano: Plano, x: Parte) {
         Parte.EFEITO -> tr("Efeito {0}", nomeDe(EfeitosVisuais.TODOS, x.valor))
         Parte.SEM_SONS -> tr("Sem efeitos sonoros")
         Parte.SEM_MUSICA -> tr("Sem música")
+        Parte.COMECO -> tr("Começa pelo trecho mais forte")
         else -> if (x.valor.endsWith(">fora")) tr("Som tirado") else tr("Som mudado: {0}", SonsEfeito.nome(x.valor.substringAfter('>')))
     }
     // o que foi tirado não aparece mais no vídeo: mostra quanto tempo saiu

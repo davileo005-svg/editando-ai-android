@@ -260,9 +260,7 @@ fun ResumoDaEdicao(
 
     TelaEdicaoPronta(
         projeto.resumoAutomatico, itens,
-        // a prévia não toca a música nem os efeitos sonoros: avisa para ninguém achar que não veio
-        aviso = if (projeto.musica) tr("A música e os efeitos sonoros entram no vídeo exportado.")
-        else if (projeto.sfx) tr("Os efeitos sonoros entram no vídeo exportado.") else null,
+        aviso = null,
         fazendoOutra = fazendo,
         aoExportar = aoExportar,
         aoOutraVersao = {

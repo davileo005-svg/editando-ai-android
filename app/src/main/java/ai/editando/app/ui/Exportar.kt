@@ -645,7 +645,7 @@ class Exportacao(private val ctx: Context) {
                 )
                 EditedMediaItem.Builder(b.build()).setRemoveAudio(true).setEffects(Effects(ImmutableList.of(), videoDe(p.plano.comeco(i), m)))
                     .apply { if (m.foto) setFrameRate(30) }.build()
-            } else trechos.map { tr ->
+            } else trechos.mapIndexed { i, tr ->
                 // o arquivo inteiro só quando o trecho vai do começo ao fim do original: silêncio aparado no fim também é corte
                 val ateOFim = duracaoOriginalMs <= 0 || tr.fim * 1000 >= duracaoOriginalMs - 50
                 val mi = if (trechos.size == 1 && tr.inicio < 0.05 && ateOFim) {
@@ -661,7 +661,7 @@ class Exportacao(private val ctx: Context) {
                         )
                         .build()
                 }
-                EditedMediaItem.Builder(mi).setRemoveAudio(p.vozNaFaixa).setEffects(Effects(audio(tr.fim - tr.inicio), video(p.plano.paraSaida(tr.inicio)))).build()
+                EditedMediaItem.Builder(mi).setRemoveAudio(p.vozNaFaixa).setEffects(Effects(audio(tr.fim - tr.inicio), video(p.plano.comeco(i)))).build()
             }
             val sequencias = mutableListOf(EditedMediaItemSequence(itens))
             p.sons?.let {

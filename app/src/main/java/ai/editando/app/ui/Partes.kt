@@ -33,6 +33,10 @@ data class Parte(
         const val SEM_MUSICA = "semMusica"
         /** Um efeito sonoro só: trocado, mais alto, mais baixo ou calado. */
         const val SOM = "som"
+        /** O trecho mais forte, que passa também no começo do vídeo, como amostra. */
+        const val COMECO = "comeco"
+        /** Marca o que foi a edição automática que tirou (a versão curta), para dar para desfazer de uma vez. */
+        const val AUTO = "auto"
 
         fun lista(a: JSONArray?): List<Parte> = if (a == null) emptyList() else (0 until a.length()).map { i ->
             a.getJSONObject(i).let { o -> Parte(o.getInt("id"), o.getString("tipo"), o.getDouble("de"), o.getDouble("ate"), o.optString("valor"), o.optDouble("forca", 60.0).toFloat()) }
@@ -116,7 +120,16 @@ object Partes {
             ps = ps.filterNot { it.aMao && cala(it) }
             ps = EditarFala.tirar(ps, ps.indices.filter { cala(ps[it]) })
         }
+        // um vídeo só: o melhor trecho abre o vídeo e depois tudo segue na ordem
+        val forte = partes.lastOrNull { it.tipo == Parte.COMECO }
+        if (forte != null && plano.midias.isEmpty()) comAbertura(p.trechos, forte.de, forte.ate)?.let { p = Plano(it, p.velocidade, p.midias, abertura = true) }
         return p to ps
+    }
+
+    /** Os trechos com a amostra na frente, ou nulo se ela já está no começo ou foi cortada. */
+    fun comAbertura(trechos: List<Trecho>, de: Double, ate: Double): List<Trecho>? {
+        val x = trechos.mapNotNull { t -> maxOf(de, t.inicio).let { a -> minOf(ate, t.fim).let { b -> if (b - a >= 0.9) t.copy(inicio = a, fim = b) else null } } }.maxByOrNull { it.fim - it.inicio } ?: return null
+        return if (x.inicio < trechos.first().inicio + 2.0) null else listOf(x) + trechos
     }
 
     /** O efeito visual que vale agora por causa de um pedaço (nulo = nenhum pedaço manda aqui). */

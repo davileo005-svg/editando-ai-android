@@ -468,6 +468,8 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
         montagem.quadros?.let { q -> delay(150); withContext(Dispatchers.IO) { q.preparar() } }
     }
     val varias = montagem.plano.cenas.isNotEmpty()
+    // os pedaços não estão na ordem do vídeo original: a prévia precisa saber em qual deles está
+    val emPedacos = varias || montagem.plano.abertura
     LaunchedEffect(montagem) {
         projeto.planoAtual = montagem.plano
         projeto.frasesAtuais = montagem.frases
@@ -616,6 +618,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                 x.setOnSeekCompleteListener { busca.chegou() }
                 // volta para onde estava (ou mostra o começo) antes de tocar
                 busca.ir(x, montagemAtual.plano.paraEntrada(posSaida))
+                pedacoAtual = montagemAtual.plano.trechoNaSaida(posSaida)
                 // quem toca é o efeito aqui embaixo, respeitando o "pausado"
                 pronto = true
             }
@@ -665,7 +668,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
 
     LaunchedEffect(montagem) {
         // mudou a ordem ou o corte: continua no mesmo ponto do vídeo final
-        if (varias && pronto && pedido == null) pedido = posSaida.coerceAtMost((montagem.plano.duracaoSaida - 0.05).coerceAtLeast(0.0))
+        if (emPedacos && pronto && pedido == null) pedido = posSaida.coerceAtMost((montagem.plano.duracaoSaida - 0.05).coerceAtLeast(0.0))
     }
     SonsPrevia(projeto, montagem.sons, tocar && !arrastando && pronto, mudo) { posSaida }
     MusicaPrevia(projeto, tocar && !arrastando && pronto, mudo, { posSaida }) { t -> montagemAtual.frases.any { t >= it.inicio - 0.15 && t <= it.fim + 0.25 } }
@@ -674,12 +677,12 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
             val mp = tocador
             if (mp != null && pronto) {
                 val destino = pedido
-                if (varias && pedacoAtual >= montagem.plano.trechos.size) {
+                if (emPedacos && pedacoAtual >= montagem.plano.trechos.size) {
                     // a pessoa tirou cenas: volta para um ponto que existe
                     pedacoAtual = 0
                     if (destino == null) busca.ir(mp, montagem.plano.trechos.first().inicio)
                 }
-                if (destino != null && varias) pedacoAtual = montagem.plano.trechoNaSaida(destino)
+                if (destino != null && emPedacos) pedacoAtual = montagem.plano.trechoNaSaida(destino)
                 if (destino != null && busca.livre()) {
                     busca.ir(mp, montagem.plano.paraEntrada(destino))
                     if (pedido == destino) pedido = null
@@ -691,7 +694,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                 }
                 val trechos = montagem.plano.trechos
                 // pula os pedaços que os cortes tiram (como no vídeo final)
-                if (varias && !arrastando && destino == null && busca.livre()) {
+                if (emPedacos && !arrastando && destino == null && busca.livre()) {
                     val este = trechos[pedacoAtual]
                     if (pos >= este.fim - 0.01 || pos < este.inicio - 0.25) {
                         // acabou este pedaço: passa para o próximo da ordem que a pessoa montou
@@ -702,11 +705,11 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                         if (!emendado) busca.ir(mp, trechos[prox].inicio)
                     }
                 }
-                if (!varias && !arrastando && destino == null && busca.livre() && trechos.isNotEmpty() && trechos.none { pos >= it.inicio - 0.02 && pos <= it.fim }) {
+                if (!emPedacos && !arrastando && destino == null && busca.livre() && trechos.isNotEmpty() && trechos.none { pos >= it.inicio - 0.02 && pos <= it.fim }) {
                     val proximo = trechos.firstOrNull { it.inicio > pos } ?: trechos.first()
                     busca.ir(mp, proximo.inicio)
                 }
-                val saida = if (varias) trechos[pedacoAtual].let { x ->
+                val saida = if (emPedacos) trechos[pedacoAtual].let { x ->
                     val onde = if (busca.livre()) pos else if (destino != null) pos else busca.alvo
                     montagem.plano.comeco(pedacoAtual) + (onde.coerceIn(x.inicio, x.fim) - x.inicio) / montagem.plano.vel(pedacoAtual)
                 } else montagem.plano.paraSaida(pos)

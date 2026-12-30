@@ -11,7 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * "Editar tudo pra mim": olha o que a pessoa mandou, escolhe estilo, música, transições, movimento das fotos e o
+ * "Editar tudo pra mim": olha o que a pessoa mandou, escolhe estilo, transições, movimento das fotos e o
  * melhor pedaço de cada vídeo sem fala. Tudo o que ele escolhe continua podendo ser mudado na mão.
  */
 object EdicaoAutomatica {
@@ -41,7 +41,8 @@ object EdicaoAutomatica {
     private val COM_FALA = listOf("viral", "clean", "cartaz", "publicitario", "podcast", "vlog", "aula")
     private val SEM_FALA_CLARO = listOf("vlog", "luxo", "viral", "fita90", "historia", "cartaz")
     private val SEM_FALA_ESCURO = listOf("historia", "luxo", "treino", "vlog", "fita90", "viral")
-    private val MUSICA = mapOf("viral" to "Hip-hop", "clean" to "Lo-fi", "publicitario" to "Animada", "podcast" to "Lo-fi", "cinematografico" to "Emocionante")
+    private val ANIMADOS = listOf("viral", "cartaz", "zoeira", "treino", "jogo", "loja", "publicitario")
+    private val CALMOS = listOf("clean", "luxo", "historia", "cinematografico", "podcast", "vlog")
 
     /** Os estilos em ordem de quanto combinam com o vídeo. */
     fun ordem(palavras: List<Whisper.Palavra>, claro: Boolean): List<String> {
@@ -67,39 +68,123 @@ object EdicaoAutomatica {
         val v = pr.versaoAutomatica
         val temFala = palavras.size >= 4
         val claro = withContext(Dispatchers.IO) { luz(ctx, pr, video) } > 0.30f
-        val lista = ordem(palavras, claro)
+        // o jeito que a pessoa pediu limita os estilos; dentro dele, vale o que combina com o assunto
+        val lista = ordem(palavras, claro).let { l ->
+            when (pr.pedeJeito) {
+                "animado" -> l.filter { it in ANIMADOS } + ANIMADOS.filter { it !in l && it in setOf("viral", "cartaz", "publicitario") }
+                "calmo" -> l.filter { it in CALMOS } + CALMOS.filter { it !in l }
+                "legenda" -> listOf("viral", "clean", "podcast")
+                else -> l
+            }
+        }
         val id = lista[Math.floorMod(v, lista.size)]
         val combo = Combinacoes.TODAS.firstOrNull { it.id == id }
+        // a chamada é da pessoa: o estilo não pode apagar o que ela escreveu
+        val chamada = pr.textoChamada
         if (combo != null) Combinacoes.usar(pr, combo) else Combinacoes.usarEstilo(pr, estiloPorId(id))
+        pr.textoChamada = chamada
+        aplicarPedido(pr, id)
 
-        // música: sempre quando ninguém fala; com fala, só a que o estilo pede
+        // música fica por conta da pessoa: a que o estilo ligou sai, a que ela escolheu continua
+        if (pr.musica && pr.musicaDoEstilo) { pr.musica = false; pr.musicaDoEstilo = false }
+
         val varias = pr.midias.size > 1 || pr.midias.any { it.foto }
-        if ((!temFala || varias) && !pr.musica) {
-            pr.musica = true; pr.musicaDoEstilo = true; pr.abaixarMusica = true
-            pr.climaMusica = MUSICA[id] ?: "Animada"; pr.faixaMusica = "auto"; pr.inicioMusica = -1f
-            pr.volumeMusica = 18f
-        }
-        if (pr.musica && !temFala && pr.musicaDoEstilo) pr.volumeMusica = 80f
-        Musicas.sortear(ctx, pr, outra = outra && pr.musicaDoEstilo)
-
         if (varias) {
             val calmo = id in setOf("luxo", "historia", "clean", "cinematografico", "podcast")
             val n = pr.midias.size
             pr.transicaoCenas = "auto"
             pr.duracaoTransicao = if (calmo) "lenta" else if (n > 10) "rapida" else "normal"
-            val base = when { n <= 4 -> 3.0; n <= 8 -> 2.4; n <= 15 -> 1.8; else -> 1.3 } * (if (calmo) 1.25 else 1.0) * doubleArrayOf(1.0, 0.8, 1.2)[v % 3]
+            var base = when { n <= 4 -> 3.0; n <= 8 -> 2.4; n <= 15 -> 1.8; else -> 1.3 } * (if (calmo) 1.25 else 1.0) * doubleArrayOf(1.0, 0.8, 1.2)[v % 3]
+            // sem fala, o tamanho pedido se acerta no tempo de cada foto e de cada vídeo
+            pr.pedeTamanho.toDoubleOrNull()?.let { alvo -> if (!temFala) base = minOf(base, (alvo / pr.midias.sumOf { if (it.foto) 1.0 else 1.5 }).coerceAtLeast(0.7)) }
             pr.midias = withContext(Dispatchers.IO) { cortarSemFala(ctx, pr.midias, video, palavras, base, null, aoAndar) }
         }
-        val nome = combo?.nome ?: estiloPorId(id).nome
-        val faixa = if (pr.musica) Musicas.faixa(ctx, pr)?.nome else null
-        pr.resumoAutomatico = when {
-            varias && faixa != null -> tr("Estilo {0}, {1} cenas e a música {2}", nome, pr.midias.size, faixa)
-            varias -> tr("Estilo {0} e {1} cenas", nome, pr.midias.size)
-            faixa != null -> tr("Estilo {0} e a música {1}", nome, faixa)
-            else -> tr("Estilo {0}", nome)
-        }
+        withContext(Dispatchers.IO) { encurtar(ctx, pr, video, palavras) }
+
+        val nome = if (pr.pedeJeito == "legenda") tr("Só a legenda") else tr("Estilo {0}", combo?.nome ?: estiloPorId(id).nome)
+        val extras = listOfNotNull(
+            if (varias) tr("{0} cenas", pr.midias.size) else null,
+            when {
+                pr.partes.none { it.valor == Parte.AUTO } -> if (pr.pedeTamanho == "inteiro") null else tr("o vídeo já era curto, ficou inteiro")
+                pr.pedeTamanho == "melhores" -> tr("só os melhores momentos")
+                else -> tr("a melhor parte, com começo e fim")
+            },
+            if (pr.partes.any { it.tipo == Parte.COMECO }) tr("começa pelo trecho mais forte") else if (pr.pedeForte && pr.midias.isEmpty()) tr("o começo já é o trecho mais forte") else null,
+        )
+        pr.resumoAutomatico = (listOf(nome) + extras).joinToString(", ")
+        pr.pedidoFeito = pr.pedido()
         pr.edicoesProntas++
         pr.mostrarResumo = true
+    }
+
+    /** O que a pessoa marcou em "Escolher como vai ficar" manda mais do que a receita do estilo. */
+    private fun aplicarPedido(pr: Projeto, id: String) {
+        when (pr.pedeJeito) {
+            "animado" -> {
+                pr.velocidade = "1.1"; pr.zoom = true
+                if (pr.intensidadeZoom == "suave" || pr.intensidadeZoom == "medio") pr.intensidadeZoom = "forte"
+                pr.sfx = true; if (pr.quantidadeSfx == "pouco") pr.quantidadeSfx = "normal"
+                if (pr.pedeCortes) { pr.intensidadeCortes = "forte"; pr.respiroCortes = 38f }
+            }
+            "calmo" -> {
+                pr.velocidade = "1.0"; pr.sfx = false; pr.tremida = false
+                if (pr.zoom) { pr.tipoZoom = "lento"; pr.intensidadeZoom = "suave" }
+            }
+            "legenda" -> {
+                pr.velocidade = "1.0"; pr.sfx = false; pr.zoom = false; pr.tremida = false; pr.assinatura = false; pr.titulo = false
+                pr.filtro = "natural"; pr.vinheta = 0f; pr.efeitoVisual = "nenhum"; pr.barraProgresso = "nenhuma"; pr.transicaoCorte = "nenhuma"
+            }
+        }
+        pr.legendas = true
+        pr.tirarMuletas = pr.pedeCortes
+        pr.tirarRepeticoes = pr.pedeCortes
+        if (!pr.pedeCortes) pr.cortarPausas = false
+        else if (!pr.cortarPausas) { pr.cortarPausas = true; pr.intensidadeCortes = "leve"; pr.respiroCortes = 90f }
+        pr.melhorarVoz = pr.pedeVoz; pr.reduzirRuido = pr.pedeVoz; pr.nivelarVolume = pr.pedeVoz
+        pr.chamadaFinal = pr.pedeFinal
+        if (pr.pedeFinal) {
+            pr.modeloFinal = "auto"
+            if (pr.textoChamada.isBlank()) pr.textoChamada = tr("Siga para mais dicas")
+        }
+        if (id == "loja" && pr.pedeJeito != "legenda") pr.titulo = true
+    }
+
+    /** A versão curta e a abertura pelo trecho mais forte. O que sai pode voltar em "Mudar uma parte". */
+    private fun encurtar(ctx: Context, pr: Projeto, video: String, palavras: List<Whisper.Palavra>) {
+        val outras = pr.partes.filterNot { it.valor == Parte.AUTO || it.tipo == Parte.COMECO }
+        pr.partes = outras
+        val alvo = pr.pedeTamanho.toDoubleOrNull()
+        val melhores = pr.pedeTamanho == "melhores"
+        val temFala = palavras.size >= 4
+        val forte = pr.pedeForte && pr.midias.isEmpty() && temFala
+        if (alvo == null && !melhores && !forte) return
+        // com fotos no meio, só os vídeos com fala encurtam; sem fala nenhuma, o tempo já foi acertado cena por cena
+        if (pr.midias.isNotEmpty() && !temFala) return
+        val som = try {
+            (pr.cacheAudio?.takeIf { it.first == video }?.second ?: ai.editando.app.Audio.deUri(ctx, Uri.parse(video), 16000).also { pr.cacheAudio = video to it })
+        } catch (_: Throwable) { FloatArray(0) }
+        val energia = Momentos.energia(som, 16000)
+        val total = if (pr.midias.isEmpty()) maxOf(som.size / 16000.0, palavras.lastOrNull()?.fim ?: 0.0) else pr.midias.maxOf { it.offset + it.fim }
+        val vel = pr.velocidade.toDoubleOrNull() ?: 1.0
+        val reserva = if (pr.pedeFinal) 1.0 else 0.0
+        val frases = if (temFala) Momentos.frases(palavras, energia) else emptyList()
+        val ficam: List<Pair<Double, Double>>? = when {
+            alvo == null && !melhores -> null
+            !temFala -> Momentos.picos(energia, total, (alvo ?: (total * 0.4).coerceIn(15.0, 60.0)) * vel)
+            melhores -> Momentos.melhores(frases, total)
+            else -> Momentos.janela(frases, ((alvo ?: 30.0) - reserva) * vel)?.let { listOf(it) }
+        }
+        var id = (outras.maxOfOrNull { it.id } ?: 0) + 1
+        val novas = ArrayList<Parte>()
+        if (ficam != null) {
+            val limites = if (pr.midias.isEmpty()) listOf(0.0 to total + 5.0) else pr.midias.filter { Analise.temFala(palavras, it) }.map { it.offset + it.inicio to it.offset + it.fim }
+            for ((a, b) in Momentos.oQueSai(ficam, limites)) novas += Parte(id++, Parte.TIRAR, a, b, Parte.AUTO)
+        }
+        if (forte) {
+            val usadas = if (ficam == null) frases else frases.filter { f -> ficam.any { f.de >= it.first - 0.3 && f.ate <= it.second + 0.4 } }
+            Momentos.maisForte(usadas)?.let { (a, b) -> novas += Parte(id++, Parte.COMECO, a, b) }
+        }
+        pr.partes = outras + novas
     }
 
     /** Escolhe o tempo de cada foto e o melhor pedaço dos vídeos sem fala. [so] limita às mídias recém-chegadas. */

@@ -94,18 +94,21 @@ fun BotaoEditarSozinho(pr: Projeto, video: String) {
     Column(Modifier.fillMaxWidth()) {
         // a primeira edição é a ação principal; "outra versão" vira botão de contorno, para não disputar com Exportar
         val primeira = pr.resumoAutomatico.isEmpty()
-        val cor = if (primeira) p.sobreRoxo else p.texto
+        // mudou as escolhas depois de editar: o botão volta a ser o principal
+        val mudou = !primeira && pr.pedidoFeito.isNotEmpty() && pr.pedidoFeito != pr.pedido()
+        val cheio = primeira || mudou
+        val cor = if (cheio) p.sobreRoxo else p.texto
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(if (primeira) p.roxo else Color.Transparent)
-                .border(if (primeira) 0.dp else 2.dp, if (primeira) Color.Transparent else p.bordaCampo, RoundedCornerShape(14.dp))
+                .background(if (cheio) p.roxo else Color.Transparent)
+                .border(if (cheio) 0.dp else 2.dp, if (cheio) Color.Transparent else p.bordaCampo, RoundedCornerShape(14.dp))
                 .clickable(enabled = !fazendo) {
                     fazendo = true
                     escopo.launch {
-                        try { EdicaoAutomatica.editar(ctx, pr, video, palavras, outra = pr.resumoAutomatico.isNotEmpty(), aoAndar = {}) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Throwable) {}
+                        try { EdicaoAutomatica.editar(ctx, pr, video, palavras, outra = !primeira && !mudou, aoAndar = {}) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Throwable) {}
                         fazendo = false
                         EstadoPrevia.irPara = 0.0
                     }
@@ -115,14 +118,46 @@ fun BotaoEditarSozinho(pr: Projeto, video: String) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (fazendo) CircularProgressIndicator(color = cor, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-            else Icon(if (primeira) Icons.Outlined.AutoAwesome else Icons.Outlined.Refresh, contentDescription = null, tint = cor, modifier = Modifier.size(20.dp))
+            else Icon(if (cheio) Icons.Outlined.AutoAwesome else Icons.Outlined.Refresh, contentDescription = null, tint = cor, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(9.dp))
             Text(
-                if (fazendo) tr("Editando…") else if (pr.resumoAutomatico.isEmpty()) tr("Editar tudo pra mim") else tr("Fazer outra versão"),
+                if (fazendo) tr("Editando…") else if (primeira) tr("Editar tudo pra mim") else if (mudou) tr("Editar de novo assim") else tr("Fazer outra versão"),
                 color = cor, fontSize = 16.sp, fontWeight = FontWeight.Bold,
             )
         }
         if (pr.resumoAutomatico.isNotEmpty()) Text(pr.resumoAutomatico, color = p.textoSuave, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp))
+    }
+}
+
+/** As escolhas da edição automática. Ficam fechadas: quem não quer pensar só toca no botão. */
+@Composable
+fun PedidoDaEdicao(pr: Projeto) {
+    val g = lembrarGavetas()
+    val tamanhos = listOf("inteiro" to tr("Vídeo inteiro"), "melhores" to tr("Melhores momentos"), "60" to tr("1 minuto"), "30" to tr("30 segundos"), "15" to tr("15 segundos"))
+    val jeitos = listOf("auto" to tr("O app escolhe"), "animado" to tr("Mais animado"), "calmo" to tr("Calmo e elegante"), "legenda" to tr("Só a legenda"))
+    val resumo = tamanhos.first { it.first == pr.pedeTamanho }.second + ", " + jeitos.first { it.first == pr.pedeJeito }.second.replaceFirstChar { it.lowercase() }
+    Spacer(Modifier.height(10.dp))
+    Gaveta(g, tr("Escolher como vai ficar"), resumo) {
+        RotuloPainel(tr("Tamanho"))
+        Pilulas(tamanhos, pr.pedeTamanho, explicacoes = mapOf(
+            "inteiro" to tr("Não tira nada além dos silêncios e dos erros da fala."),
+            "melhores" to tr("Junta as partes mais fortes do vídeo, na ordem em que aconteceram."),
+            "60" to tr("Acha a melhor parte, com começo e fim, em até 1 minuto."),
+            "30" to tr("Acha a melhor parte, com começo e fim, em até 30 segundos."),
+            "15" to tr("Acha a melhor parte, com começo e fim, em até 15 segundos."),
+        )) { pr.pedeTamanho = it }
+        RotuloPainel(tr("Jeito do vídeo"))
+        Pilulas(jeitos, pr.pedeJeito, explicacoes = mapOf(
+            "auto" to tr("Olha o assunto do vídeo e usa o estilo que combina."),
+            "animado" to tr("Ritmo rápido, zoom forte e efeitos sonoros."),
+            "calmo" to tr("Movimento lento, letra fina e sem barulho."),
+            "legenda" to tr("O vídeo fica como você gravou, só com a legenda."),
+        )) { pr.pedeJeito = it }
+        LinhaSwitch(tr("Cortar silêncios e gaguejadas"), null, pr.pedeCortes) { pr.pedeCortes = it }
+        LinhaSwitch(tr("Voz mais clara"), tr("Tira o barulho do fundo e acerta o volume."), pr.pedeVoz) { pr.pedeVoz = it }
+        if (pr.midias.isEmpty()) LinhaSwitch(tr("Começar pelo trecho mais forte"), tr("Mostra um pedacinho do melhor momento antes de o vídeo começar."), pr.pedeForte) { pr.pedeForte = it }
+        LinhaSwitch(tr("Chamada no final"), tr("Ex.: o botão de seguir, com o seu @."), pr.pedeFinal) { pr.pedeFinal = it }
+        if (pr.pedeFinal) CampoTexto(pr.textoChamada, tr("Texto da chamada")) { pr.textoChamada = it }
     }
 }
 

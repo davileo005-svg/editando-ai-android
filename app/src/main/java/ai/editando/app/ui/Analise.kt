@@ -17,7 +17,12 @@ class Frase(val palavras: List<PalavraSaida>) {
 data class Destaque(val tipo: String, val texto: String, val inicio: Double)
 
 /** O que fica e em que ordem. Com várias mídias os trechos podem estar fora da ordem do vídeo leve. */
-class Plano(val trechos: List<Trecho>, val velocidade: Float, val midias: List<Midia> = emptyList()) {
+class Plano(
+    val trechos: List<Trecho>, val velocidade: Float, val midias: List<Midia> = emptyList(),
+    /** O primeiro trecho é uma amostra do momento mais forte: ele passa de novo no lugar dele, mais adiante. */
+    val abertura: Boolean = false,
+) {
+    private val desde = if (abertura && trechos.size > 1) 1 else 0
     /** A velocidade do trecho [i]: a do vídeo dele. Foto não acelera, fica na tela o tempo que a pessoa escolheu. */
     fun vel(i: Int): Float = velDe(midias.getOrNull(trechos.getOrNull(i)?.midia ?: -1))
     fun velDe(m: Midia?): Float = if (m?.foto == true) 1f else m?.velocidade?.toFloatOrNull() ?: velocidade
@@ -55,10 +60,10 @@ class Plano(val trechos: List<Trecho>, val velocidade: Float, val midias: List<M
 
     /** Converte um instante do vídeo original para o vídeo final (depois dos cortes e da velocidade). */
     fun paraSaida(t: Double): Double {
-        for (i in trechos.indices) if (t >= trechos[i].inicio && t <= trechos[i].fim) return comecos[i] + (t - trechos[i].inicio) / vel(i)
+        for (i in desde until trechos.size) if (t >= trechos[i].inicio && t <= trechos[i].fim) return comecos[i] + (t - trechos[i].inicio) / vel(i)
         // caiu num pedaço cortado: vai para o começo do próximo que ficou
         var melhor = -1
-        for (i in trechos.indices) if (trechos[i].inicio > t && (melhor < 0 || trechos[i].inicio < trechos[melhor].inicio)) melhor = i
+        for (i in desde until trechos.size) if (trechos[i].inicio > t && (melhor < 0 || trechos[i].inicio < trechos[melhor].inicio)) melhor = i
         return if (melhor >= 0) comecos[melhor] else duracaoSaida
     }
 
@@ -255,7 +260,13 @@ object Analise {
     }
 
     /** Agrupa as palavras em frases curtas para a legenda. */
-    fun frases(todas: List<Whisper.Palavra>, plano: Plano, estilo: String, /** O tamanho de frase de cada vídeo, quando ele tem legenda própria. */ doVideo: (Midia) -> String = { estilo }): List<Frase> {
+    fun frases(todas: List<Whisper.Palavra>, plano: Plano, estilo: String, amostra: Boolean = true, /** O tamanho de frase de cada vídeo, quando ele tem legenda própria. */ doVideo: (Midia) -> String = { estilo }): List<Frase> {
+        // a amostra do começo tem a sua própria legenda
+        if (amostra && plano.abertura && plano.trechos.size > 1) {
+            val x = plano.trechos[0]
+            val dela = todas.filter { (it.inicio + it.fim) / 2 in x.inicio..x.fim }
+            return frases(dela, Plano(listOf(x), plano.velocidade, plano.midias), estilo, false, doVideo) + frases(todas, plano, estilo, false, doVideo)
+        }
         // a palavra que a pessoa tirou da legenda continua no vídeo, só não aparece escrita
         val mantidas = todas.filter { !it.escondida && it.escrita.isNotEmpty() }
         fun limites(estilo: String): Pair<Int, Int> {

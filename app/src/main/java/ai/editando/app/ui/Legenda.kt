@@ -244,6 +244,17 @@ class Desenhista(
         for ((im, q) in porCima) fotoDe(im)?.let { ImagensPorCima.desenhar(c, im, it, w, h, t - q.first, q.second - q.first) }
         sobeLegenda = if (!cha || modeloFinal == "texto" || leg.posicaoLegenda != "meio_baixo" || cc.posicao !in setOf("meio_baixo", "baixo")) 0f
         else Assinaturas.sai(((t - iniCha) / 0.3).toFloat()) * (1f - Assinaturas.sai(((t - iniCha - cc.duracao + 0.2) / 0.2).toFloat()))
+        // uma imagem em cima do vídeo no lugar da legenda: a legenda passa para baixo dela (ou para cima, se não couber)
+        if (sobeLegenda == 0f) porCima.maxByOrNull { it.first.tamanho }?.let { (im, q) ->
+            val meia = im.tamanho * w / im.proporcao.coerceAtLeast(0.2f) / h / 2
+            val aqui = centroLegenda() / h
+            val folga = 0.075f
+            if (aqui > im.y - meia - folga && aqui < im.y + meia + folga) {
+                val alvo = if (im.y + meia + folga <= 0.83f) im.y + meia + folga else im.y - meia - folga
+                val k = Assinaturas.sai(((t - q.first) / 0.25).toFloat()) * (1f - Assinaturas.sai(((t - q.second + 0.2) / 0.2).toFloat()))
+                if (alvo > 0.08f) sobeLegenda = (aqui - alvo) / 0.125f * k
+            }
+        }
         val finalCheio = cha && (modeloFinal == "tela" || (modeloFinal == "elegante" && leg.posicaoLegenda != "cima"))
         if (fi >= 0 && !cheia && !finalCheio) desenharFrase(c, frases[fi], wi)
         if (tit) desenharTitulo(c, w, h, u, barra, textoTit, ct, t - desdeTit)

@@ -127,7 +127,7 @@ private class DesenhoFinal(
         "alto" -> h * 0.24f + barra
         "meio" -> h * 0.50f
         "baixo" -> h * 0.80f - barra
-        else -> if (legendaEmbaixo) h * 0.60f else h * 0.785f - barra
+        else -> if (legendaEmbaixo && pr.fundoFormato == "janela") h * 0.205f else if (legendaEmbaixo) h * 0.60f else h * 0.785f - barra
     }.coerceIn(h * 0.07f + barra + alt / 2, h * 0.87f - barra - alt / 2)
 
     /** Quebra em até [linhas] linhas que cabem em [max], diminuindo a letra se precisar. */

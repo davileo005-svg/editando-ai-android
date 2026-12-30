@@ -134,7 +134,7 @@ object Combinacoes {
         },
         Combinacao("jogo", tr("Gameplay"), tr("Jogo deitado vira vídeo em pé, com o fundo borrado, barra de vida, letra de quadrinhos e sons de videogame."), "viral", tr("olha essa JOGADA")) {
             // jogo gravado deitado vira vídeo em pé: a tela do jogo grande no meio, ele mesmo borrado em volta e a legenda na sobra de baixo
-            formato = "9:16"; fundoFormato = "janela"; posicaoLegenda = "baixo"
+            formato = "9:16"; fundoFormato = "janela"; posicaoLegenda = "baixo"; barraProgresso = "nenhuma"
             visualLegenda = "quadrinhos"; fonteLegenda = "luckiest"; corDestaque = "limao"; coresInteligentes = true; palavrasPorVez = "3"
             respiroCortes = 40f; tipoZoom = "palavra"; intensidadeZoom = "forte"; tremida = true; transicaoCorte = "falha"; frequenciaTransicao = "algumas"
             filtro = "vibrante"; intensidadeFiltro = 85f; kitSons = "jogo"; quantidadeSfx = "normal"

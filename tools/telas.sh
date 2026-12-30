@@ -15,19 +15,8 @@ while read -r nome tela passo espera; do
   [ -z "${nome:-}" ] && continue
   foto "$nome" "$tela" "$passo" "$espera" < /dev/null
 done < tools/telas.txt
-# provas de exportação: o app exporta um vídeo de verdade e a gente olha os quadros
-if [ -f tools/provas.txt ]; then
-  while read -r nome passo; do
-    [ -z "${nome:-}" ] && continue
-    adb shell am start -W -n $PKG/.VitrineActivity --es tela Prova --ei passo "$passo" < /dev/null >/dev/null
-    for i in $(seq 1 90); do
-      sleep 2
-      adb logcat -d -s Prova < /dev/null | grep -q "FIM $passo " && break
-    done
-    adb exec-out run-as $PKG cat files/prova_$passo.mp4 < /dev/null > "telas/$nome.mp4"
-  done < tools/provas.txt
-fi
-adb logcat -d -s Prova > telas/provas.log
+# a conferência inteira: exporta vídeos de verdade e testa cada item da atualização, uma vez só
+bash tools/bateria.sh
 adb logcat -d -b crash > telas/quedas.log
 adb logcat -d "*:E" | tail -400 > telas/erros.log
 cp -r app/build/reports/tests telas/testes 2>/dev/null

@@ -139,6 +139,8 @@ data class Pedido(
     val idade: Int? = null,
     /** Na entrada: ver a idade bloqueada (com o botão de excluir a conta). */
     val bloqueada: Boolean = false,
+    /** Na Bateria: só estes testes, separados por vírgula. */
+    val so: String = "",
     /** Muda a cada pedido, para a tela recomeçar do zero. */
     val vez: Long = System.nanoTime(),
 )
@@ -232,6 +234,8 @@ private val TELAS = listOf(
     TelaVitrine("EditorReal", escura = true) { pedido, prefs, voltar -> EditorDeProva(prefs, pedido.passo, voltar) },
     // exporta um vídeo de exemplo (passo = qual prova, ver Provas.kt)
     TelaVitrine("Prova", escura = true) { pedido, prefs, _ -> ProvaDeExportar(prefs, pedido.passo) },
+    // testa tudo da atualização de uma vez, ou só os nomes em "so" (ver Bateria.kt)
+    TelaVitrine("Bateria", escura = true) { pedido, prefs, _ -> TelaBateria(prefs, pedido.so) },
     // passo 1 = com a caixa de uma palavra aberta
     TelaVitrine("Corrigir", escura = true) { pedido, _, voltar -> CorrigirExemplo(pedido.passo == 1, voltar) },
 )
@@ -418,6 +422,7 @@ class VitrineActivity : ComponentActivity() {
         fase = i.getIntExtra("fase", 0),
         idade = i.getIntExtra("idade", -1).takeIf { it >= 0 },
         bloqueada = i.getBooleanExtra("bloqueada", false),
+        so = i.getStringExtra("so").orEmpty(),
     )
 
     override fun onNewIntent(intent: Intent) {

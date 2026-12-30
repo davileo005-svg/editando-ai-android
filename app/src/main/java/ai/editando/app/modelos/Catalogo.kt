@@ -53,8 +53,15 @@ object CatalogoModelos {
      */
     private fun juntar(a: LeitorModelos.Catalogo, b: LeitorModelos.Catalogo?): LeitorModelos.Catalogo {
         if (b == null || b.modelos.isEmpty() || b.atualizado < a.atualizado) return a
-        return if (b.apelidos.isEmpty()) b.copy(apelidos = a.apelidos) else b
+        // os que não são de época nenhuma (família, receita, negócio…) ficam mesmo que o site ainda não tenha
+        val sempre = a.modelos.filter { m -> m.id in SEM_EPOCA && b.modelos.none { it.id == m.id } }
+        return b.copy(modelos = b.modelos + sempre, apelidos = b.apelidos.ifEmpty { a.apelidos })
     }
+
+    private val SEM_EPOCA = setOf(
+        "defina-aura", "pode-me-chamar", "vou-dar-uma-volta", "dia-1-de-30", "foto-antiga", "anos-juntos", "receita-da-vo",
+        "mae-com-minhas-roupas", "bom-dia", "ser-avo-e", "embalando-pedido", "o-que-voce-ve",
+    )
 
     private fun baixar(url: String): String? = try {
         val c = URL(url).openConnection() as HttpURLConnection

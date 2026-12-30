@@ -7,11 +7,12 @@ from datetime import date
 from base import MODELOS, CATEGORIAS
 import modelos  # noqa: F401
 import modelos_20261227  # noqa: F401
+import modelos_20261230  # noqa: F401
 # vitrine: estes aparecem primeiro, nesta ordem; o resto segue a ordem dos arquivos
-TOPO = ["eu-dia-31", "dia-qualquer", "de-segunda-a-sexta", "nota-fiscal", "uma-palavra", "desejo-2027", "teve-uma-epoca", "fica-em-2026", "dois-tipos-ferias", "contagem-da-virada"]
+TOPO = ["obrigado-2026", "eu-dia-31", "defina-aura", "promessas-sinceras", "foto-antiga", "pode-me-chamar", "dia-1-de-30", "dia-qualquer", "de-segunda-a-sexta", "nota-fiscal", "uma-palavra", "desejo-2027", "teve-uma-epoca", "fica-em-2026", "dois-tipos-ferias", "contagem-da-virada"]
 MODELOS[:] = sorted(MODELOS, key=lambda m: TOPO.index(m["id"]) if m["id"] in TOPO else len(TOPO))
-# "em alta" só nos modelos ligados a trends no pico (Radar de 27/12/2026)
-ALTA = {"eu-dia-31", "dia-qualquer", "dump-rapido", "fica-em-2026", "mural-seis", "desejo-2027"}
+# "em alta" só nos modelos ligados a trends no pico (pesquisa de 30/12/2026)
+ALTA = {"eu-dia-31", "dia-qualquer", "dump-rapido", "fica-em-2026", "desejo-2027", "obrigado-2026", "defina-aura", "pode-me-chamar", "promessas-sinceras"}
 for _m in MODELOS: _m["emAlta"] = _m["id"] in ALTA
 # ids do catálogo antigo que o Radar de trends ainda usa -> modelo novo equivalente
 APELIDOS = {"retrospectiva": "dump-rapido", "ano-em-12-fotos": "dia-qualquer", "photo-dump": "dump-rapido", "obcecado": "pov", "zoom-batida": "quatro-na-tela", "nosso-filme": "se-eu-pudesse", "te-amo-fotos": "dias-com-voce",

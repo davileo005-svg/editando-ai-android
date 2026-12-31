@@ -145,7 +145,8 @@ fun PainelPartes(pr: Projeto, foto: Bitmap?, aoAbrir: (Ferramenta) -> Unit, aoCo
         if (minhas.any { it.valor == Parte.AUTO }) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(tr("Versão curta"), color = p.texto, fontSize = 16.sp, lineHeight = 21.sp)
-                Text(tr("O app tirou {0} segundos", "%.0f".format(minhas.filter { it.valor == Parte.AUTO }.sumOf { it.ate - it.de })), color = p.textoSuave, fontSize = 14.sp)
+                val tirado = "%.0f".format(minhas.filter { it.valor == Parte.AUTO }.sumOf { it.ate - it.de })
+                Text(if (tirado == "1") tr("O app tirou 1 segundo") else tr("O app tirou {0} segundos", tirado), color = p.textoSuave, fontSize = 14.sp)
             }
             BotaoEdicao(tr("Voltar ao normal"), Color.Transparent, p.texto, p.bordaCampo, Modifier.heightIn(min = 48.dp), encher = false) { pr.partes = pr.partes.filterNot { it.valor == Parte.AUTO } }
         }

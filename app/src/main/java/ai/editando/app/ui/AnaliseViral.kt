@@ -113,7 +113,10 @@ object AnaliseViral {
         )
         else if (dur > 8 && m.mudanca.size > 6) {
             val trocas = m.mudanca.count { it >= 0.10f }
-            if (trocas >= dur / 6) out += Achado(true, tr("Bom ritmo"), tr("A imagem muda de verdade a cada {0} segundos, mais ou menos.", "%.0f".format(max(1.0, dur / trocas))))
+            if (trocas >= dur / 6) {
+                val cada = "%.0f".format(max(1.0, dur / trocas))
+                out += Achado(true, tr("Bom ritmo"), if (cada == "1") tr("A imagem muda de verdade a cada segundo, mais ou menos.") else tr("A imagem muda de verdade a cada {0} segundos, mais ou menos.", cada))
+            }
         }
         if (temFala) {
             var pior = 0.0; var onde = 0.0

@@ -288,7 +288,8 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
                     for ((i, c) in cenas.withIndex()) for (f in listOf(0.06, 0.5, 0.94)) {
                         val q = m.getFrameAtTime(((c.inicio + (c.fim - c.inicio) * f) * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) ?: throw Falhou("não li o quadro da foto ${tipos[i]}")
                         val linha = (0 until q.width).map { q.getPixel(it, q.height / 2) }
-                        val forte = { x: Int, a: Int, d: Int -> (x shr a and 255) > 120 && (x shr a and 255) - (x shr d and 255) > 90 }
+                        // cor pura: o fundo borrado tem a mesma cor, só que lavada
+                        val forte = { x: Int, a: Int, d: Int -> (x shr a and 255) > 205 && (x shr d and 255) < 55 && (x shr 8 and 255) < 55 }
                         val vermelho = linha.count { forte(it, 16, 0) }; val azul = linha.count { forte(it, 0, 16) }
                         lugares += linha.indexOfFirst { forte(it, 16, 0) }
                         // cada borda ocupa 3% da foto, que tem pelo menos 88% da tela

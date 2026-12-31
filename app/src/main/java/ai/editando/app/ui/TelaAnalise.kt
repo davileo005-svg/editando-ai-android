@@ -1,5 +1,9 @@
 package ai.editando.app.ui
 
+import androidx.compose.runtime.produceState
+import android.net.Uri
+import android.media.MediaMetadataRetriever
+import android.graphics.Bitmap
 import ai.editando.app.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -71,12 +75,25 @@ fun TelaAnalise(video: VideoSalvo, aoArrumar: (() -> Unit)?, aoVoltar: () -> Uni
         delay((900 - (System.currentTimeMillis() - inicio)).coerceAtLeast(0))
         if (l == null) falhou = true else laudo = l
     }
-    LaudoNaTela(laudo, fase, quanto, falhou, aoArrumar, aoVoltar)
+    val capa by produceState<Bitmap?>(null, video.uri) {
+        value = withContext(Dispatchers.IO) {
+            val r = MediaMetadataRetriever()
+            try {
+                r.setDataSource(ctx, Uri.parse(video.uri))
+                r.getFrameAtTime(1_000_000)
+            } catch (_: Exception) {
+                null
+            } finally {
+                try { r.release() } catch (_: Exception) {}
+            }
+        }
+    }
+    LaudoNaTela(laudo, fase, quanto, falhou, aoArrumar, aoVoltar, capa)
 }
 
 /** Só desenha (a Vitrine abre com dados de exemplo). */
 @Composable
-fun LaudoNaTela(laudo: LaudoViral?, fase: Int, quanto: Float, falhou: Boolean, aoArrumar: (() -> Unit)?, aoVoltar: () -> Unit) {
+fun LaudoNaTela(laudo: LaudoViral?, fase: Int, quanto: Float, falhou: Boolean, aoArrumar: (() -> Unit)?, aoVoltar: () -> Unit, capa: Bitmap? = null) {
     BackHandler(onBack = aoVoltar)
     MoldeEdicao(tr("Análise de viral"), aoVoltar, rodape = {
         if (laudo != null && aoArrumar != null && laudo.arrumar.isNotEmpty()) BotaoEdicao(tr("Voltar e arrumar"), LilasMarca, TintaNoLilas, null, Modifier.fillMaxWidth().padding(vertical = 10.dp).heightIn(min = 56.dp)) { aoArrumar() }
@@ -86,7 +103,11 @@ fun LaudoNaTela(laudo: LaudoViral?, fase: Int, quanto: Float, falhou: Boolean, a
                 Text(tr("Não consegui abrir este vídeo para olhar. Ele pode ter sido apagado da galeria."), color = Color.White, fontSize = 17.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = 30.dp))
                 return@Column
             }
-            if (laudo == null) { Assistindo(fase, quanto); return@Column }
+            if (laudo == null) {
+                if (capa != null) Box(Modifier.padding(top = 16.dp)) { CapaDoVideo(capa, 0.34f) }
+                Assistindo(fase, quanto)
+                return@Column
+            }
             val bons = laudo.bons
             val arrumar = laudo.arrumar
             Text(

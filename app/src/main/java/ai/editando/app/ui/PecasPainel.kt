@@ -85,7 +85,7 @@ fun Gaveta(aberta: MutableState<String>, titulo: String, agora: String = "", con
         ) {
             Text(titulo, color = p.texto, fontSize = 15.sp, fontWeight = if (abriu) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
             Text(
-                if (abriu) "" else agora, color = p.textoSuave, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
+                if (abriu) "" else agora, color = p.textoSuave, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
                 modifier = Modifier.weight(1f).padding(start = 14.dp, end = 6.dp),
             )
             Icon(Icons.Outlined.ExpandMore, contentDescription = if (abriu) tr("Fechar") else tr("Abrir"), tint = p.textoSuave, modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = giro })

@@ -220,7 +220,7 @@ private val TELAS = listOf(
     // passo 1: ainda assistindo; 0: o vídeo de exemplo analisado de verdade
     TelaVitrine("Analise", escura = true) { pedido, _, voltar ->
         val ctx = LocalContext.current
-        if (pedido.passo == 1) ai.editando.app.ui.LaudoNaTela(null, 1, 0.55f, false, {}, voltar)
+        if (pedido.passo == 1) ai.editando.app.ui.LaudoNaTela(null, 1, 0.55f, false, {}, voltar, capaDeExemplo())
         else ai.editando.app.ui.TelaAnalise(VideoSalvo(Provas.fala(ctx), "Exemplo", 0L, 9_000L, "9:16", "viral"), {}, voltar)
     },
     TelaVitrine("SemEspaco", escura = true) { _, _, voltar -> TelaSemEspaco("420 MB", "130 MB", aoLiberar = {}, aoTentar = {}, aoFechar = voltar) },

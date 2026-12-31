@@ -430,14 +430,14 @@ class Desenhista(
         val escala = escalaLegenda()
         val serifa = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = TiposMotion.serifa()
-            textSize = u * 0.058f * escala
+            textSize = u * 0.075f * escala
             textAlign = Paint.Align.CENTER
             color = corTexto
             setShadowLayer(u * 0.012f, 0f, u * 0.003f, Color.argb(190, 0, 0, 0))
         }
         val grande = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = fonteLegenda(TiposMotion.titulo())
-            textSize = u * 0.112f * escala
+            textSize = u * 0.135f * escala
             textAlign = Paint.Align.CENTER
             color = corDe(ps[iChave].texto, if (leg.palavrasChave) corChave() else corTexto)
             setShadowLayer(u * 0.016f, 0f, u * 0.004f, Color.argb(170, 0, 0, 0))
@@ -908,7 +908,7 @@ class Desenhista(
             }
             "cinema" -> {
                 p.typeface = FontesLegenda.tipo(if (leg.fonteLegenda == "padrao") "classica" else leg.fonteLegenda) ?: Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                val b = bloco(textosDe(f), p, tam0 * 0.64f, junto = 0.02f, linha = 1.30f)
+                val b = bloco(textosDe(f), p, tam0 * 0.80f, junto = 0.02f, linha = 1.30f)
                 val amarelo = if (escolheuLetra) corTexto else 0xFFF4E27A.toInt()
                 val chave = if (leg.corDestaque == "padrao") 0xFFFFA62B.toInt() else corDestaque
                 cada(b, atual) { i, x, y ->
@@ -1045,7 +1045,7 @@ class Desenhista(
             // Cinematográfico: itálico fino com serifa, pequeno, e só um tom de luz quente na palavra-chave
             "cinematografico" -> {
                 p.typeface = fonteLegenda(TiposMotion.serifa())
-                val b = bloco(textosDe(f), p, u * 0.066f * e, junto = 0.02f, linha = 1.18f)
+                val b = bloco(textosDe(f), p, u * 0.084f * e, junto = 0.02f, linha = 1.18f)
                 p.setShadowLayer(b.tam * 0.22f, 0f, b.tam * 0.04f, Color.argb(200, 0, 0, 0))
                 cada(b, atual) { i, x, y ->
                     p.color = if (i <= atual || atual < 0) corEspecial(f, i, if (leg.corDestaque == "padrao") 0xFFF0CF94.toInt() else corDestaque).let { if (it != 0) it else if (corTexto == Color.WHITE) 0xFFFBF6EA.toInt() else corTexto } else comAlfa(corTexto, 120)

@@ -1,1 +1,1 @@
-05_estilo_jogo,06_analise_sem_fala,10_juntar_videos_e_foto,11_todos_os_sons,08_opcoes_auto,08_opcoes_animado,08_opcoes_calmo,08_opcoes_legenda,09_final_texto
+08_opcoes_auto,08_opcoes_animado,08_opcoes_calmo,08_opcoes_legenda

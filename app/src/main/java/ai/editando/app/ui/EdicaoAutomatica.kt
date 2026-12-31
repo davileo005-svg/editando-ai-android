@@ -183,20 +183,24 @@ object EdicaoAutomatica {
             melhores -> Momentos.melhores(frases, total)
             else -> Momentos.janela(frases, ((alvo ?: 30.0) - reserva) * vel - menos)?.let { listOf(it) }
         }
-        var ficam = escolher(0.0)
-        var abertura = oMaisForte(ficam)
-        // o trecho forte passa duas vezes: o resto encolhe para o vídeo caber no tamanho pedido
-        if (alvo != null && ficam != null && abertura != null) {
-            escolher(abertura.second - abertura.first)?.let { menor -> oMaisForte(menor)?.let { a -> ficam = menor; abertura = a } }
+        val primeiro = (outras.maxOfOrNull { it.id } ?: 0) + 1
+        var menos = 0.0
+        for (vez in 0..5) {
+            val ficam = escolher(menos)
+            var id = primeiro
+            val novas = ArrayList<Parte>()
+            if (ficam != null) {
+                val limites = if (pr.midias.isEmpty()) listOf(0.0 to total + 5.0) else pr.midias.filter { Analise.temFala(palavras, it) }.map { it.offset + it.inicio to it.offset + it.fim }
+                for ((a, b) in Momentos.oQueSai(ficam, limites)) novas += Parte(id++, Parte.TIRAR, a, b, Parte.AUTO)
+            }
+            oMaisForte(ficam)?.let { (a, b) -> novas += Parte(id++, Parte.COMECO, a, b) }
+            pr.partes = outras + novas
+            // confere no plano de verdade: as pausas que o estilo deixa e a amostra do começo também contam no tempo pedido
+            if (alvo == null || !temFala) break
+            val sobra = Analise.planejar(palavras, total, pr, vel.toFloat()).first.duracaoSaida - alvo * 1.03
+            if (sobra <= 0) break
+            menos += sobra * vel + 0.4
         }
-        var id = (outras.maxOfOrNull { it.id } ?: 0) + 1
-        val novas = ArrayList<Parte>()
-        ficam?.let { ficam ->
-            val limites = if (pr.midias.isEmpty()) listOf(0.0 to total + 5.0) else pr.midias.filter { Analise.temFala(palavras, it) }.map { it.offset + it.inicio to it.offset + it.fim }
-            for ((a, b) in Momentos.oQueSai(ficam, limites)) novas += Parte(id++, Parte.TIRAR, a, b, Parte.AUTO)
-        }
-        abertura?.let { (a, b) -> novas += Parte(id++, Parte.COMECO, a, b) }
-        pr.partes = outras + novas
     }
 
     /** Escolhe o tempo de cada foto e o melhor pedaço dos vídeos sem fala. [so] limita às mídias recém-chegadas. */

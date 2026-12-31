@@ -6,6 +6,9 @@ mkdir -p telas
 APK=$(ls -t app/build/outputs/apk/debug/*.apk app/build/intermediates/apk/debug/*.apk 2>/dev/null | head -1)
 adb install -r -t -g "$APK" || exit 1
 adb shell settings put secure show_ime_with_hard_keyboard 0
+# o aviso "Pixel Launcher não responde" é do emulador e tapa as fotos
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
 adb logcat -c
 foto() { # nome tela passo espera
   adb shell am start -W -n $PKG/.VitrineActivity --es idioma pt --es tela "$2" --ei passo "$3" --es tema escuro >/dev/null

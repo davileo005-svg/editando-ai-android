@@ -1,5 +1,6 @@
 package ai.editando.app.ui
 
+import android.os.SystemClock
 import ai.editando.app.tr
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
@@ -205,6 +206,7 @@ fun TelaExportando(
 ) {
     // o Voltar não cancela sem querer: só o botão Cancelar
     BackHandler { }
+    val falta = tempoQueFalta(etapa, progresso)
     MoldeEdicao(
         tr("Seu vídeo"), null,
         rodape = {
@@ -219,12 +221,34 @@ fun TelaExportando(
             CapaDoVideo(capa, if (LocalConfiguration.current.screenHeightDp < 700) 0.2f else 0.3f)
             Andamento(progresso, tr("Exportando o seu vídeo"))
             Column(Modifier.padding(horizontal = 20.dp)) {
+                if (falta != null) Text(falta, color = Color(0xFFC9CDD2), fontSize = 16.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 4.dp))
                 // a etapa principal já está no título: só aparece quando é outra coisa (baixando a música, salvando...)
                 if (etapa != tr("Exportando o vídeo")) Text(etapa, color = Color.White, fontSize = 17.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 14.dp))
                 if (detalhe.isNotEmpty()) Text(detalhe, color = Color(0xFFC9CDD2), fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 10.dp, bottom = 12.dp))
             }
         }
     }
+}
+
+/**
+ * Quanto falta, medido pela velocidade desta etapa. Só aparece depois de alguns segundos andando,
+ * para não mostrar um chute. Recomeça quando a etapa muda ou o número volta.
+ */
+@Composable
+private fun tempoQueFalta(etapa: String, progresso: Float?): String? {
+    val inicio = remember(etapa) { longArrayOf(0L) }
+    val base = remember(etapa) { floatArrayOf(0f) }
+    if (progresso == null) return null
+    val agora = SystemClock.elapsedRealtime()
+    if (inicio[0] == 0L || progresso < base[0]) {
+        inicio[0] = agora
+        base[0] = progresso
+    }
+    val passou = agora - inicio[0]
+    val andou = progresso - base[0]
+    if (passou < 5_000 || andou < 0.08f || progresso >= 0.99f) return null
+    val segundos = (passou / andou * (1f - progresso) / 1000f).toInt()
+    return if (segundos < 60) tr("falta menos de 1 min") else tr("faltam uns {0} min", (segundos + 30) / 60)
 }
 
 /** O número grande, o título e a barra. */

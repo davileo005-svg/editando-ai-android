@@ -1,5 +1,12 @@
 package ai.editando.app.ui.entrada
 
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
 import ai.editando.app.Conta
 import ai.editando.app.tr
 import ai.editando.app.ui.FonteEntrada
@@ -255,6 +262,7 @@ internal fun TelaEmail(
                     teclado = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                     acoes = KeyboardActions(onNext = { focoSenha.requestFocus() }),
                     modifier = Modifier.surge(450, parado, 500),
+                    certo = cadastro && f.email.matches(Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$")),
                 )
                 Campo(
                     rotulo = tr("Senha"), valor = f.senha, dica = "", aoMudar = { f.senha = it },
@@ -262,6 +270,7 @@ internal fun TelaEmail(
                     acoes = KeyboardActions(onNext = { focoZap.requestFocus() }, onDone = { enviar() }),
                     modifier = Modifier.surge(550, parado, 500), foco = focoSenha, senha = true,
                     explicacao = if (cadastro) tr("8 ou mais, com letras e números") else null,
+                    certo = cadastro && Conta.senhaFraca(f.senha) == null,
                 )
                 if (cadastro) {
                     Campo(
@@ -269,6 +278,7 @@ internal fun TelaEmail(
                         teclado = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
                         acoes = KeyboardActions(onDone = { enviar() }),
                         modifier = Modifier.surge(650, parado, 500), foco = focoZap, prefixo = "+55 ",
+                        certo = f.zap.length >= 10,
                         explicacao = tr("Para o suporte falar com você se precisar. Não mandamos spam."),
                     )
                 } else {
@@ -332,6 +342,7 @@ private fun Campo(
     prefixo: String? = null,
     explicacao: String? = null,
     mascara: VisualTransformation = VisualTransformation.None,
+    certo: Boolean = false,
 ) {
     var mostrar by remember { mutableStateOf(false) }
     var focado by remember { mutableStateOf(false) }
@@ -375,6 +386,7 @@ private fun Campo(
                         if (valor.isEmpty()) Text(dica, style = estilo.copy(color = CoresEntrada.Apagado), maxLines = 1)
                         miolo()
                     }
+                    if (certo) Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = Color(0xFF5BD68A), modifier = Modifier.padding(start = 8.dp).size(20.dp))
                     if (senha) {
                         Box(
                             Modifier.size(alvoDeToque()).clip(RoundedCornerShape(12.dp))
@@ -460,6 +472,14 @@ internal fun LinkEntrada(
     ) { Text(texto, style = estilo) }
 }
 
+/** O botão encolhe um pouco assim que o dedo encosta: a resposta vem antes de o app terminar o serviço. */
+@Composable
+private fun Modifier.afunda(toque: MutableInteractionSource): Modifier {
+    val apertado by toque.collectIsPressedAsState()
+    val tamanho by animateFloatAsState(if (apertado) 0.97f else 1f, tween(90), label = "afunda")
+    return graphicsLayer { scaleX = tamanho; scaleY = tamanho }
+}
+
 /** Botão lilás (ou cinza quando ainda não dá para tocar). */
 @Composable
 internal fun BotaoLilas(
@@ -471,13 +491,15 @@ internal fun BotaoLilas(
     carregando: Boolean = false,
     aoClicar: () -> Unit,
 ) {
+    val toque = remember { MutableInteractionSource() }
     Box(
         modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
+            .afunda(toque)
             .clip(RoundedCornerShape(14.dp))
             .background(if (carregando) CoresEntrada.Lilas else fundo)
-            .clickable(enabled = habilitado && !carregando, role = Role.Button, onClick = aoClicar)
+            .clickable(toque, LocalIndication.current, enabled = habilitado && !carregando, role = Role.Button, onClick = aoClicar)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -488,13 +510,15 @@ internal fun BotaoLilas(
 
 @Composable
 internal fun BotaoContornoEntrada(texto: String, habilitado: Boolean, aoClicar: () -> Unit) {
+    val toque = remember { MutableInteractionSource() }
     Box(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
+            .afunda(toque)
             .clip(RoundedCornerShape(14.dp))
             .border(1.5.dp, CoresEntrada.BordaBotao, RoundedCornerShape(14.dp))
-            .clickable(enabled = habilitado, role = Role.Button, onClick = aoClicar)
+            .clickable(toque, LocalIndication.current, enabled = habilitado, role = Role.Button, onClick = aoClicar)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) { Text(texto, style = letra(16, 650)) }
@@ -503,13 +527,15 @@ internal fun BotaoContornoEntrada(texto: String, habilitado: Boolean, aoClicar: 
 /** Botão branco oficial "Continuar com o Google", com o "G". */
 @Composable
 private fun BotaoGoogle(carregando: Boolean, habilitado: Boolean, aoClicar: () -> Unit) {
+    val toque = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
+            .afunda(toque)
             .clip(RoundedCornerShape(14.dp))
             .background(Color.White)
-            .clickable(enabled = habilitado, role = Role.Button, onClick = aoClicar)
+            .clickable(toque, LocalIndication.current, enabled = habilitado, role = Role.Button, onClick = aoClicar)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,

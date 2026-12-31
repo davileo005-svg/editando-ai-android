@@ -104,7 +104,7 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
     }
 
     /** Exporta de verdade e confere o arquivo: abre, tem o tamanho certo, tem som e não está preto. */
-    private suspend fun exportar(nome: String, pr: Projeto, video: String, emPe: Boolean = false, semTarja: Boolean = false): Pair<VideoSalvo, String> {
+    private suspend fun exportar(nome: String, pr: Projeto, video: String, emPe: Boolean = false, semTarja: Boolean = false, som: Boolean = true): Pair<VideoSalvo, String> {
         val exp = Exportacao(ctx)
         exp.iniciar(pr, video, prefs, mesmoAssim = true)
         try {
@@ -139,9 +139,9 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
                 }
                 exigir(luz.size == 3) { "não deu para ler os quadros do vídeo" }
                 exigir(luz.max() > 14) { "o vídeo saiu preto" }
-                val som = Audio.deArquivo(arq, 8000)
-                exigir(som.any { abs(it) > 0.02f }) { "o vídeo saiu sem som" }
-                val estouro = som.count { abs(it) > 0.995f }.toDouble() / som.size.coerceAtLeast(1)
+                val ondas = if (som) Audio.deArquivo(arq, 8000) else FloatArray(0)
+                exigir(!som || ondas.any { abs(it) > 0.02f }) { "o vídeo saiu sem som" }
+                val estouro = ondas.count { abs(it) > 0.995f }.toDouble() / ondas.size.coerceAtLeast(1)
                 exigir(estouro < 0.01) { "o som está estourando" }
                 r to "${l}x$h, %.1fs".format(java.util.Locale.US, ms / 1000.0)
             } finally {
@@ -257,6 +257,49 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
             val (pr, _) = projeto()
             pr.midias = todas; pr.palavras = Provas.FALA; pr.videoTranscrito = leve
             exportar("10_juntar_videos_e_foto", pr, leve, semTarja = true).second
+        }
+
+        // a foto deitada aparece inteira o tempo todo, em qualquer movimento: as duas bordas pintadas têm de estar na tela
+        item("10_foto_inteira", 300) {
+            val foto = File(pasta, "bordas.png")
+            val b = android.graphics.Bitmap.createBitmap(1600, 900, android.graphics.Bitmap.Config.ARGB_8888)
+            android.graphics.Canvas(b).apply {
+                drawColor(android.graphics.Color.WHITE)
+                val p = android.graphics.Paint()
+                p.color = android.graphics.Color.RED; drawRect(0f, 0f, 48f, 900f, p)
+                p.color = android.graphics.Color.BLUE; drawRect(1552f, 0f, 1600f, 900f, p)
+            }
+            foto.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            val tipos = listOf("aproximar", "afastar", "direita", "esquerda", "descer", "pulsar")
+            val (novas, _) = withContext(Dispatchers.IO) { Juncao.olhar(ctx, tipos.map { Uri.fromFile(foto) }, 100) {} }
+            exigir(novas.size == tipos.size) { "só ${novas.size} fotos abriram" }
+            val todas = Juncao.arrumar(emptyList(), novas).mapIndexed { i, m -> m.copy(movimento = tipos[i], transicao = "nenhuma") }
+            val leve = Juncao.montar(ctx, todas) {}
+            val (pr, _) = projeto("clean")
+            pr.midias = todas; pr.palavras = emptyList(); pr.legendas = false; pr.assinatura = false; pr.sfx = false; pr.musica = false; pr.videoTranscrito = leve
+            val cenas = plano(pr, 1.0).first.cenas
+            exigir(cenas.size == tipos.size) { "eram ${tipos.size} cenas e ficaram ${cenas.size}" }
+            val medida = exportar("10_foto_inteira", pr, leve, som = false).second
+            withContext(Dispatchers.IO) {
+                val m = MediaMetadataRetriever()
+                try {
+                    m.setDataSource(File(pasta, "10_foto_inteira.mp4").path)
+                    val lugares = HashSet<Int>()
+                    for ((i, c) in cenas.withIndex()) for (f in listOf(0.06, 0.5, 0.94)) {
+                        val q = m.getFrameAtTime(((c.inicio + (c.fim - c.inicio) * f) * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) ?: throw Falhou("não li o quadro da foto ${tipos[i]}")
+                        val linha = (0 until q.width).map { q.getPixel(it, q.height / 2) }
+                        val forte = { x: Int, a: Int, d: Int -> (x shr a and 255) > 120 && (x shr a and 255) - (x shr d and 255) > 90 }
+                        val vermelho = linha.count { forte(it, 16, 0) }; val azul = linha.count { forte(it, 0, 16) }
+                        lugares += linha.indexOfFirst { forte(it, 16, 0) }
+                        // cada borda ocupa 3% da foto, que tem pelo menos 88% da tela
+                        exigir(vermelho >= q.width * 0.018) { "${tipos[i]}: a borda esquerda da foto foi cortada" }
+                        exigir(azul >= q.width * 0.018) { "${tipos[i]}: a borda direita da foto foi cortada" }
+                        q.recycle()
+                    }
+                    exigir(lugares.size >= 4) { "a foto não se mexe" }
+                } finally { m.release() }
+            }
+            "$medida, ${tipos.size} movimentos, as bordas aparecem sempre"
         }
 
         // 11. todos os efeitos sonoros abrem, têm volume bom e a batida cai dentro do som

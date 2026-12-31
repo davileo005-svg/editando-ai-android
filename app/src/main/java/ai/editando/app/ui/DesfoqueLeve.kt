@@ -19,12 +19,13 @@ import kotlin.math.max
  * O desfoque que vem pronto na biblioteca borra a imagem em tamanho cheio, com 200 leituras por ponto: em celular simples
  * a exportação se arrastava ou travava. Aqui a imagem encolhe 8 vezes, é borrada pequena e cresce de volta: fica igual
  * aos olhos e custa quase nada. [escalaX] e [escalaY] dizem quanto da tela o vídeo nítido ocupa.
+ * [mexer] move só a imagem nítida (zoom, x e y; metade da tela = 1), com o fundo parado.
  */
 @UnstableApi
-class DesfoqueLeve(private val escalaX: Float, private val escalaY: Float) : GlEffect {
-    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Programa(escalaX, escalaY, useHdr)
+class DesfoqueLeve(private val escalaX: Float, private val escalaY: Float, private val mexer: ((Long) -> FloatArray)? = null) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Programa(escalaX, escalaY, mexer, useHdr)
 
-    private class Programa(private val ex: Float, private val ey: Float, hdr: Boolean) : BaseGlShaderProgram(hdr, 1) {
+    private class Programa(private val ex: Float, private val ey: Float, private val mexer: ((Long) -> FloatArray)?, hdr: Boolean) : BaseGlShaderProgram(hdr, 1) {
         private val cantos: FloatBuffer = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)); position(0) }
         private var encolher = 0
         private var borrar = 0
@@ -74,11 +75,14 @@ class DesfoqueLeve(private val escalaX: Float, private val escalaY: Float) : GlE
                 pintar(borrar, telas[1], pw, ph, texturas[0]) { p -> GLES20.glUniform2f(GLES20.glGetUniformLocation(p, "uPasso"), 1f / pw, 0f) }
                 pintar(borrar, telas[0], pw, ph, texturas[1]) { p -> GLES20.glUniform2f(GLES20.glGetUniformLocation(p, "uPasso"), 0f, 1f / ph) }
             }
+            val v = mexer?.invoke(presentationTimeUs)
+            val z = v?.get(0) ?: 1f
             pintar(juntar, destino[0], w, h, inputTexId) { p ->
                 GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
                 GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texturas[0])
                 GLES20.glUniform1i(GLES20.glGetUniformLocation(p, "uBorrao"), 1)
-                GLES20.glUniform2f(GLES20.glGetUniformLocation(p, "uEscala"), ex, ey)
+                GLES20.glUniform2f(GLES20.glGetUniformLocation(p, "uEscala"), ex * z, ey * z)
+                GLES20.glUniform2f(GLES20.glGetUniformLocation(p, "uLugar"), (v?.get(1) ?: 0f) / 2f, (v?.get(2) ?: 0f) / 2f)
             }
             GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
@@ -148,6 +152,6 @@ class DesfoqueLeve(private val escalaX: Float, private val escalaY: Float) : GlE
         /** Borrão em uma direção (sigma de uns 2,4 pontos; duas passadas dão o borrão final). */
         const val BORRAR = CABECA + "uniform vec2 uPasso;\nvoid main() { vec4 s = texture2D(uImagem, vOnde) * 0.1665; for (int i = 1; i < 7; i++) { float d = float(i); float k = 0.1665 * exp(-d * d / 11.52); s += (texture2D(uImagem, vOnde + uPasso * d) + texture2D(uImagem, vOnde - uPasso * d)) * k; } gl_FragColor = vec4(s.rgb / s.a, 1.0); }"
 
-        const val JUNTAR = CABECA + "uniform sampler2D uBorrao; uniform vec2 uEscala;\nvoid main() { vec2 q = (vOnde - 0.5) / uEscala + 0.5; if (q.x >= 0.0 && q.x <= 1.0 && q.y >= 0.0 && q.y <= 1.0) gl_FragColor = texture2D(uImagem, q); else gl_FragColor = vec4(texture2D(uBorrao, vOnde).rgb, 1.0); }"
+        const val JUNTAR = CABECA + "uniform sampler2D uBorrao; uniform vec2 uEscala; uniform vec2 uLugar;\nvoid main() { vec2 q = (vOnde - 0.5 - uLugar) / uEscala + 0.5; if (q.x >= 0.0 && q.x <= 1.0 && q.y >= 0.0 && q.y <= 1.0) gl_FragColor = texture2D(uImagem, q); else gl_FragColor = vec4(texture2D(uBorrao, vOnde).rgb, 1.0); }"
     }
 }

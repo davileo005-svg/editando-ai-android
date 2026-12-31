@@ -565,6 +565,7 @@ class Exportacao(private val ctx: Context) {
                 val e = mutableListOf<Effect>()
                 val a = m.proporcao
                 val cheia = Encaixe.encher(pr, m, a, aSaida)
+                fun naFoto(ts: Long): FloatArray = (relogio.us(ts) / 1_000_000.0).let { t -> MovimentoFoto.dentro(pr, p.plano.cenaEm(t), aSaida, t) } ?: floatArrayOf(1f, 0f, 0f)
                 if (!m.foto) {
                     val v = p.plano.velDe(m)
                     if (v != 1f) e += SpeedChangeEffect(v)
@@ -576,11 +577,16 @@ class Exportacao(private val ctx: Context) {
                     e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
                 } else if (seguro || !FundosFormato.borrado(pr.fundoFormato)) {
                     e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT)
+                    if (m.foto) e += androidx.media3.effect.MatrixTransformation { ts ->
+                        val v = naFoto(ts)
+                        android.graphics.Matrix().apply { postScale(v[0], v[0]); postTranslate(v[1], v[2]) }
+                    }
                 } else {
-                    val j = FundosFormato.janela(pr, a, aSaida)
+                    val j = FundosFormato.janelaDe(pr, m, aSaida)
                     if (j != a) e += Crop(-j / a, j / a, -1f, 1f)
                     e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_STRETCH_TO_FIT)
-                    e += if (j > aSaida) DesfoqueLeve(1f, aSaida / j) else DesfoqueLeve(j / aSaida, 1f)
+                    val mexer = if (m.foto) ::naFoto else null
+                    e += if (j > aSaida) DesfoqueLeve(1f, aSaida / j, mexer) else DesfoqueLeve(j / aSaida, 1f, mexer)
                 }
                 if (zoom != null) e += comRelogio(zoom, relogio)
                 e += efeitosDeCor(pr, p.balancos[m.id], m)

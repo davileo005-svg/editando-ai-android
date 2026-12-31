@@ -181,6 +181,9 @@ object FundosFormato {
     /** A proporção com que a imagem aparece: na janela, o vídeo deitado perde um pouco dos lados para ficar maior. */
     fun janela(pr: Projeto, origem: Float, saida: Float): Float = if (pr.fundoFormato == "janela" && saida < 0.9f && origem > 1.25f) 1.25f else origem
 
+    /** Foto nunca é cortada pela janela: pode ter texto nas bordas. */
+    fun janelaDe(pr: Projeto, m: Midia, saida: Float): Float = if (m.foto) m.proporcao else janela(pr, m.proporcao, saida)
+
     fun desenhar(c: Canvas, pr: Projeto, w: Int, h: Int, area: RectF) {
         if (!pintado(pr.fundoFormato) || (area.width() >= w - 1f && area.height() >= h - 1f)) return
         val cor = CORES.firstOrNull { it.first == pr.corFundo }?.second ?: Color.WHITE

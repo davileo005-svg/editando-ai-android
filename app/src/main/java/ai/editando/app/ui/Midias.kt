@@ -139,4 +139,32 @@ object MovimentoFoto {
             else -> floatArrayOf(1f, 0f, 0f)
         }
     }
+
+    /**
+     * O mesmo movimento para a foto que aparece inteira, com fundo nas sobras: ela cresce, diminui e passeia dentro da
+     * tela, sem perder as bordas (numa notícia ou num print, o zoom comum comia as letras dos lados).
+     */
+    fun inteira(tipo: String, e: Double, passou: Double): FloatArray {
+        val s = e.coerceIn(0.0, 1.0).let { it * 0.7 + (it * it * (3 - 2 * it)) * 0.3 }.toFloat()
+        val z = 0.92f
+        val l = 1f - z
+        return when (tipo) {
+            "aproximar" -> floatArrayOf(0.88f + 0.12f * s, 0f, 0f)
+            "afastar" -> floatArrayOf(1f - 0.12f * s, 0f, 0f)
+            "esquerda" -> floatArrayOf(z, -l + 2 * l * s, 0f)
+            "direita" -> floatArrayOf(z, l - 2 * l * s, 0f)
+            "subir" -> floatArrayOf(z, 0f, l - 2 * l * s)
+            "descer" -> floatArrayOf(z, 0f, -l + 2 * l * s)
+            "pulsar" -> floatArrayOf(0.90f + 0.03f * s + 0.07f * Math.exp(-passou.coerceAtLeast(0.0) * 7).toFloat(), 0f, 0f)
+            else -> floatArrayOf(1f, 0f, 0f)
+        }
+    }
+
+    /** Como a foto da [cena] está dentro da tela na hora [t]. Nulo quando não é foto ou quando ela preenche a tela. */
+    fun dentro(pr: Projeto, cena: CenaPlano?, aSaida: Float, t: Double): FloatArray? {
+        if (cena == null || !cena.midia.foto || Encaixe.encher(pr, cena.midia, cena.midia.proporcao, aSaida)) return null
+        // o fundo pintado tem o recorte da foto parada
+        if (FundosFormato.pintado(pr.fundoFormato)) return floatArrayOf(1f, 0f, 0f)
+        return inteira(tipo(cena.midia, cena.indice, pr.versaoAutomatica), (t - cena.inicio) / (cena.fim - cena.inicio).coerceAtLeast(0.1), t - cena.inicio)
+    }
 }

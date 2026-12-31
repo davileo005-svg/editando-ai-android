@@ -73,6 +73,13 @@ class EdicaoTest {
         assertTrue(l.any { !it.bom && it.hora in 29.0..32.0 })
     }
 
+    @Test fun fotoInteiraNuncaPerdeAsBordas() {
+        for (o in ai.editando.app.ui.MovimentoFoto.TODOS) for (i in 0..50) {
+            val v = ai.editando.app.ui.MovimentoFoto.inteira(o.id, i / 50.0, i * 0.06)
+            assertTrue("${o.id} saiu da tela", v[0] + kotlin.math.abs(v[1]) <= 1.0001f && v[0] + kotlin.math.abs(v[2]) <= 1.0001f && v[0] > 0.8f)
+        }
+    }
+
     @Test fun todoSomEscolhidoExiste() {
         for (k in SonsEfeito.KITS) for (m in listOf("corte", "troca", "titulo", "digitar", "imagem", "pulo", "sai", "impacto", "antes", "chamada", "numero", "clique")) for (v in 0..4) {
             assertTrue("${k.id}/$m", SonsEfeito.escolher(k.id, m, v) in SonsEfeito.SONS)

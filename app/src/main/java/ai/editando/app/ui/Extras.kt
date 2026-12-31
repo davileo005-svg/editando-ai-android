@@ -509,6 +509,8 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
     var camada by remember { mutableStateOf<Bitmap?>(null) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var zoomX by remember { mutableFloatStateOf(0f) }
+    // a foto que aparece inteira se mexe sozinha, com o fundo parado
+    var naFoto by remember { mutableStateOf<FloatArray?>(null) }
     var zoomY by remember { mutableFloatStateOf(0f) }
     var giro by remember { mutableFloatStateOf(0f) }
     var rostoX by remember { mutableFloatStateOf(0.5f) }
@@ -727,6 +729,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                 } else {
                     zoom = 1f; zoomX = 0f; zoomY = 0f; giro = 0f
                 }
+                naFoto = if (varias) MovimentoFoto.dentro(projeto, montagem.plano.cenaEm(saida), prop, saida) else null
                 montagem.trilha?.em(us / 1_000_000.0)?.let { rostoX = it[0]; rostoY = it[1] }
             }
             delay(33)
@@ -778,7 +781,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                     val ch = maxHeight
                     val razaoCaixa = cw / ch
                     // na "janela", o vídeo deitado perde um pouco dos lados
-                    val aJanela = if (cortar) aspectoVideo else FundosFormato.janela(projeto, aspectoVideo, prop)
+                    val aJanela = if (cortar || midia?.foto == true) aspectoVideo else FundosFormato.janela(projeto, aspectoVideo, prop)
                     // tamanho do vídeo: preenchendo (cortar) ou inteiro (sobras)
                     val (vw, vh) = if (cortar == (aJanela > razaoCaixa)) {
                         (ch * aJanela) to ch
@@ -803,7 +806,10 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                     // com várias mídias o vídeo leve é quadrado, com cada uma inteira dentro: mostra só a parte dela
                     val lado = if (inteiroW > vh) inteiroW else vh
                     Box(
-                        Modifier.align(Alignment.Center).requiredSize(vw, vh).graphicsLayer { translationX = dxDp * density; translationY = dyDp * density; clip = midia != null || aJanela != aspectoVideo },
+                        Modifier.align(Alignment.Center).requiredSize(vw, vh).graphicsLayer {
+                            val f = naFoto
+                            scaleX = f?.get(0) ?: 1f; scaleY = f?.get(0) ?: 1f
+                            translationX = dxDp * density + (f?.get(1) ?: 0f) * cw.toPx() / 2f; translationY = dyDp * density - (f?.get(2) ?: 0f) * ch.toPx() / 2f; clip = midia != null || aJanela != aspectoVideo },
                         contentAlignment = Alignment.Center,
                     ) {
                     AndroidView(

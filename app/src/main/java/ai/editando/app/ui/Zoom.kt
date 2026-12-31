@@ -177,7 +177,9 @@ fun criarZoom(
         val foto = cena?.midia?.foto == true
         val par = cena?.let { doVideo[it.midia.id] } ?: geral
         val ajuste = par.first
-        val passeio = if (foto && cena != null) MovimentoFoto.em(MovimentoFoto.tipo(cena.midia, cena.indice, pr.versaoAutomatica), (t - cena.inicio) / (cena.fim - cena.inicio).coerceAtLeast(0.1), t - cena.inicio) else null
+        // a foto inteira se mexe por dentro da tela (MovimentoFoto.dentro): a câmera fica parada
+        val passeio = if (foto && cena != null && !Encaixe.encher(pr, cena.midia, cena.midia.proporcao, aspecto)) floatArrayOf(1f, 0f, 0f)
+        else if (foto && cena != null) MovimentoFoto.em(MovimentoFoto.tipo(cena.midia, cena.indice, pr.versaoAutomatica), (t - cena.inicio) / (cena.fim - cena.inicio).coerceAtLeast(0.1), t - cena.inicio) else null
         val livre = if (semZoom.isEmpty()) 1f else Partes.fora(semZoom, t)
         var z = passeio?.get(0) ?: movimentos[par]?.invoke(t)?.let { 1f + (it - 1f) * livre } ?: 1f
         var x = 0f

@@ -419,13 +419,20 @@ class UltimosQuadros(
                 dy = -(-(1 - 2 * xy[1])).coerceIn(-(1 - lh / ih), 1 - lh / ih) * ih / 2
             }
             RectF((lw - iw) / 2 + dx, (lh - ih) / 2 + dy, (lw + iw) / 2 + dx, (lh + ih) / 2 + dy)
-        } else areaDe(FundosFormato.janela(pr, a, lw / lh), w, h)
+        } else areaDe(FundosFormato.janelaDe(pr, m, lw / lh), w, h).apply {
+            // a foto inteira se mexe por dentro da tela
+            MovimentoFoto.dentro(pr, c, lw / lh, t)?.let { f ->
+                val cx = lw / 2 + f[1] * lw / 2; val cy = lh / 2 - f[2] * lh / 2
+                val mw = width() / 2 * f[0]; val mh = height() / 2 * f[0]
+                set(cx - mw, cy - mh, cx + mw, cy + mh)
+            }
+        }
         if (!cheia && FundosFormato.borrado(pr.fundoFormato)) {
             val f = Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(b, 48, 48, true), 16, 16, true)
             cv.drawBitmap(f, null, RectF(0f, 0f, lw, lh), p)
         }
         // na janela, só o miolo do quadro aparece
-        val parte = if (cheia) 1f else FundosFormato.janela(pr, a, lw / lh) / a
+        val parte = if (cheia) 1f else FundosFormato.janelaDe(pr, m, lw / lh) / a
         val de = if (parte >= 0.999f) null else android.graphics.Rect((b.width * (1 - parte) / 2).toInt(), 0, (b.width * (1 + parte) / 2).toInt(), b.height)
         cv.drawBitmap(b, de, r, p)
         cv.restore()

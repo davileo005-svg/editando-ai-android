@@ -1,5 +1,11 @@
 package ai.editando.app.ui
 
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import ai.editando.app.tr
 
 import android.content.Context
@@ -226,7 +232,10 @@ private fun Painel(video: VideoSalvo, naGaleria: Boolean, aoArrumarLegenda: (() 
             Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp).widthIn(max = 440.dp).fillMaxWidth(),
         ) {
-            Text(tr("Tá pronto."), color = TINTA, fontSize = 34.sp, lineHeight = 36.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.ExtraBold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(tr("Tá pronto."), color = TINTA, fontSize = 34.sp, lineHeight = 36.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.ExtraBold)
+                CertoDesenhado()
+            }
             Text(
                 if (naGaleria) tr("Já está salvo na sua galeria.") else tr("Já está salvo em Meus vídeos, no app."),
                 color = TINTA, fontSize = 15.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 2.dp, bottom = 14.dp),
@@ -248,6 +257,25 @@ private fun Painel(video: VideoSalvo, naGaleria: Boolean, aoArrumarLegenda: (() 
             }
             if (aoArrumarLegenda != null) Atalho(tr("Arrumar a legenda"), Modifier.fillMaxWidth(), aoArrumarLegenda)
         }
+    }
+}
+
+/** O "certo" que se desenha quando o vídeo fica pronto: primeiro o círculo aparece, depois o traço. */
+@Composable
+private fun CertoDesenhado() {
+    val desenho = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { desenho.animateTo(1f, tween(700, delayMillis = 250)) }
+    Canvas(Modifier.size(30.dp)) {
+        val t = desenho.value
+        drawCircle(TINTA, radius = size.minDimension / 2 * (t * 2.5f).coerceAtMost(1f))
+        val a = Offset(size.width * 0.27f, size.height * 0.53f)
+        val b = Offset(size.width * 0.43f, size.height * 0.68f)
+        val c = Offset(size.width * 0.74f, size.height * 0.36f)
+        val traco = 3.dp.toPx()
+        val p1 = ((t - 0.4f) / 0.25f).coerceIn(0f, 1f)
+        val p2 = ((t - 0.65f) / 0.35f).coerceIn(0f, 1f)
+        if (p1 > 0f) drawLine(Color.White, a, a + (b - a) * p1, traco, StrokeCap.Round)
+        if (p2 > 0f) drawLine(Color.White, b, b + (c - b) * p2, traco, StrokeCap.Round)
     }
 }
 

@@ -267,14 +267,16 @@ private fun tempoQueFalta(etapa: String, progresso: Float?): String? {
 /** O número grande, o título e a barra. */
 @Composable
 internal fun Andamento(progresso: Float?, titulo: String) {
+    // o número e a barra sobem de forma contínua, sem pular
+    val suave by animateFloatAsState(progresso ?: 0f, tween(400), label = "andamento")
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
         if (progresso != null) Text(
-            "${(progresso * 100).toInt().coerceIn(0, 100)}%", color = Color.White, fontSize = 72.sp, lineHeight = 72.sp,
+            "${(suave * 100).toInt().coerceIn(0, 100)}%", color = Color.White, fontSize = 72.sp, lineHeight = 72.sp,
             fontFamily = FonteTitulo, fontWeight = FontWeight.ExtraBold,
         )
         Text(titulo, color = Color.White, fontSize = 28.sp, lineHeight = 31.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         val barra = Modifier.fillMaxWidth().padding(top = 14.dp).height(6.dp)
-        if (progresso != null) LinearProgressIndicator(progress = { progresso }, color = LilasMarca, trackColor = Color(0xFF45494F), gapSize = 0.dp, drawStopIndicator = {}, modifier = barra)
+        if (progresso != null) LinearProgressIndicator(progress = { suave }, color = LilasMarca, trackColor = Color(0xFF45494F), gapSize = 0.dp, drawStopIndicator = {}, modifier = barra)
         else BarraAndando(barra)
     }
 }

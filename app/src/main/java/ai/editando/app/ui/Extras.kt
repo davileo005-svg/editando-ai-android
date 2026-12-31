@@ -879,9 +879,9 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
             if (arrumando != null && !tocar && Partes.dentro(Partes.naSaida(montagem.plano, arrumando.de, arrumando.ate), posSaida)) MexerImagem(projeto, arrumando)
             // parou o vídeo: oferece mudar o que está neste ponto
             if (!tocar && !arrastando && !desistiu && temQuadro && EstadoPrevia.aba.let { it != null && it != Ferramenta.Partes && it != Ferramenta.Imagem }) Text(
-                tr("Mudar esta parte"), color = LocalPaleta.current.sobreRoxo, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                tr("Mudar aqui"), color = LocalPaleta.current.sobreRoxo, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).clip(RoundedCornerShape(50)).background(LocalPaleta.current.roxo)
-                    .clickable(role = Role.Button) { EstadoPrevia.mudarParte = true }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    .clickable(role = Role.Button) { EstadoPrevia.mudarParte = true }.padding(horizontal = 14.dp, vertical = 10.dp),
             )
         }
     }

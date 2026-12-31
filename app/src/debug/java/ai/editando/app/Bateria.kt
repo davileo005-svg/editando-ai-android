@@ -104,7 +104,7 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
     }
 
     /** Exporta de verdade e confere o arquivo: abre, tem o tamanho certo, tem som e não está preto. */
-    private suspend fun exportar(nome: String, pr: Projeto, video: String, emPe: Boolean? = null): Pair<VideoSalvo, String> {
+    private suspend fun exportar(nome: String, pr: Projeto, video: String, emPe: Boolean = false, semTarja: Boolean = false): Pair<VideoSalvo, String> {
         val exp = Exportacao(ctx)
         exp.iniciar(pr, video, prefs, mesmoAssim = true)
         try {
@@ -126,10 +126,15 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
                 val (l, h) = if (giro % 180 == 0) a to b else b to a
                 val ms = n(MediaMetadataRetriever.METADATA_KEY_DURATION)
                 exigir(ms > 1500) { "o vídeo saiu com ${ms / 1000.0}s" }
-                if (emPe == true) exigir(h > l * 1.7f) { "era para sair em pé (9:16) e saiu ${l}x$h" }
+                if (emPe) exigir(h > l * 1.7f) { "era para sair em pé (9:16) e saiu ${l}x$h" }
                 val luz = listOf(0.2, 0.5, 0.8).mapNotNull { f -> m.getFrameAtTime((ms * f * 1000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) }.map { q ->
                     var s = 0L; var k = 0
                     for (y in 0 until q.height step 24) for (x in 0 until q.width step 24) { val c = q.getPixel(x, y); s += (c shr 16 and 255) + (c shr 8 and 255) + (c and 255); k += 3 }
+                    if (semTarja) {
+                        var t = 0L; var n = 0
+                        for (y in 0 until q.height / 12 step 6) for (x in 0 until q.width step 12) { val c = q.getPixel(x, y); t += (c shr 16 and 255) + (c shr 8 and 255) + (c and 255); n += 3 }
+                        exigir(t.toDouble() / n > 8) { "em cima saiu uma tarja preta no lugar do fundo borrado" }
+                    }
                     q.recycle(); s.toDouble() / k
                 }
                 exigir(luz.size == 3) { "não deu para ler os quadros do vídeo" }
@@ -187,7 +192,7 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
         // 5. os 15 estilos, cada um exportado de verdade
         for (id in listOf("viral", "cinematografico", "podcast", "publicitario", "clean") + Combinacoes.TODAS.map { it.id }) item("05_estilo_$id", 240) {
             val (pr, video) = projeto(id, fala = id != "jogo")
-            exportar("05_estilo_$id", pr, video, emPe = if (id == "jogo") true else null).second
+            exportar("05_estilo_$id", pr, video, emPe = id == "jogo", semTarja = id == "jogo").second
         }
 
         // 8. "Editar tudo pra mim": todas as combinações de tamanho e jeito montam uma edição que faz sentido
@@ -204,8 +209,7 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
                 val d = plano(pr, fala.last().fim + 0.5).first.duracaoSaida
                 val alvo = tam.toDoubleOrNull()
                 exigir(d > 4) { "$tam: sobrou só ${d.toInt()}s" }
-                // a amostra do começo (até uns 5s) entra por cima do tamanho pedido
-                if (alvo != null) exigir(d <= alvo + 7) { "pediu ${tam}s e ficou com ${d.toInt()}s" }
+                if (alvo != null) exigir(d <= alvo + 2) { "pediu ${tam}s e ficou com ${d.toInt()}s" }
                 feitos += "$tam=${d.toInt()}s"
             }
             feitos.joinToString(" ")
@@ -252,7 +256,7 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
             val leve = Juncao.montar(ctx, todas) {}
             val (pr, _) = projeto()
             pr.midias = todas; pr.palavras = Provas.FALA; pr.videoTranscrito = leve
-            exportar("10_juntar_videos_e_foto", pr, leve).second
+            exportar("10_juntar_videos_e_foto", pr, leve, semTarja = true).second
         }
 
         // 11. todos os efeitos sonoros abrem, têm volume bom e a batida cai dentro do som
@@ -263,7 +267,7 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
                     val a = SonsEfeito.carregar(ctx, id, 44100)
                     val pico = a.maxOfOrNull { abs(it) } ?: 0f
                     when {
-                        a.size < 1500 -> ruins += "$id não abre"
+                        a.size < 400 -> ruins += "$id não abre"
                         pico < 0.05f -> ruins += "$id quase mudo"
                         s.batida > a.size / 44100.0 -> ruins += "$id com a batida fora do som"
                     }

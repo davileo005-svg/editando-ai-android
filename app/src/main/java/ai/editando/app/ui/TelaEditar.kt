@@ -620,7 +620,7 @@ fun TelaEditar(
         else sair(aoVoltar)
     }
     BackHandler { voltarUmPasso() }
-    // a prévia sabe em que aba a pessoa está, e o botão "Mudar esta parte" dela abre a aba certa
+    // a prévia sabe em que aba a pessoa está, e o botão "Mudar aqui" dela abre a aba certa
     LaunchedEffect(ferramenta) { EstadoPrevia.aba = ferramenta }
     LaunchedEffect(EstadoPrevia.mudarParte) { if (EstadoPrevia.mudarParte) { EstadoPrevia.mudarParte = false; ferramenta = Ferramenta.Partes } }
     OuvirFala(projeto, prefs, video)
@@ -968,7 +968,7 @@ fun TelaEditar(
         title = { Text(tr("Quer sair da edição?")) },
         text = { Text(tr("Pode sair tranquilo: ela fica guardada em Rascunhos, do jeito que está."), fontSize = 16.sp, lineHeight = 22.sp) },
         confirmButton = { TextButton(onClick = { querSair = false }) { Text(tr("Continuar editando"), color = p.roxoTexto, fontSize = 16.sp, fontWeight = FontWeight.Bold) } },
-        dismissButton = { TextButton(onClick = { querSair = false; sair(aoVoltar) }) { Text(tr("Sair"), color = p.texto, fontSize = 16.sp) } },
+        dismissButton = { TextButton(onClick = { querSair = false; sair(aoVoltar) }) { Text(sairDoEditor(), color = p.texto, fontSize = 16.sp) } },
         containerColor = p.superficie, titleContentColor = p.texto, textContentColor = p.texto,
     )
 
@@ -1066,7 +1066,7 @@ internal fun MoldeEditor(
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             // o botão do celular e este fazem a mesma coisa: quem estiver aberto por último (uma gaveta, por exemplo) fecha primeiro
             val doCelular = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-            BotaoVoltar(if (ferramenta == Ferramenta.Tudo) tr("Sair") else tr("Voltar")) { if (doCelular?.hasEnabledCallbacks() == true) doCelular.onBackPressed() else aoVoltar() }
+            BotaoVoltar(if (ferramenta == Ferramenta.Tudo) sairDoEditor() else tr("Voltar")) { if (doCelular?.hasEnabledCallbacks() == true) doCelular.onBackPressed() else aoVoltar() }
             if (semVideo) {
                 Text(
                     titulo, color = p.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
@@ -1348,3 +1348,6 @@ private fun OpcaoEscolha(icone: ImageVector, titulo: String, detalhe: String, ao
         }
     }
 }
+
+/** "Sair" do editor. Nas outras línguas a palavra "Sair" do app quer dizer sair da conta. */
+private fun sairDoEditor() = if (ai.editando.app.Idioma.atual == "pt") "Sair" else tr("Fechar")

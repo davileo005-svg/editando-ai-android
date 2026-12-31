@@ -242,7 +242,7 @@ class Desenhista(
         if (passoAss.isNotEmpty() && !cheia) ass?.desenhar(c, t, barra, tit, cha)
         // a imagem vai por baixo da legenda: a fala continua legível
         for ((im, q) in porCima) fotoDe(im)?.let { ImagensPorCima.desenhar(c, im, it, w, h, t - q.first, q.second - q.first) }
-        sobeLegenda = if (!cha || modeloFinal == "texto" || leg.posicaoLegenda != "meio_baixo" || cc.posicao !in setOf("meio_baixo", "baixo")) 0f
+        sobeLegenda = if (!cha || leg.posicaoLegenda != "meio_baixo" || cc.posicao !in setOf("meio_baixo", "baixo")) 0f
         else Assinaturas.sai(((t - iniCha) / 0.3).toFloat()) * (1f - Assinaturas.sai(((t - iniCha - cc.duracao + 0.2) / 0.2).toFloat()))
         // uma imagem em cima do vídeo no lugar da legenda: a legenda passa para baixo dela (ou para cima, se não couber)
         if (sobeLegenda == 0f) porCima.maxByOrNull { it.first.tamanho }?.let { (im, q) ->

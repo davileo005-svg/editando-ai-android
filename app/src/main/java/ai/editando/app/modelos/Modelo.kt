@@ -45,7 +45,11 @@ data class Txt(val pt: String, val en: String? = null, val es: String? = null, v
         "es" -> es ?: en ?: pt
         "fr" -> fr ?: en ?: pt
         else -> pt
-    }.replace("{ano}", java.util.Calendar.getInstance().get(java.util.Calendar.YEAR).toString())
+    }.let { s ->
+        if ("{ano" !in s) return@let s
+        val ano = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+        s.replace("{ano}", ano.toString()).replace("{ano_que_vem}", (ano + 1).toString())
+    }
     companion object {
         fun de(v: Any?): Txt? = when (v) {
             null, JSONObject.NULL -> null

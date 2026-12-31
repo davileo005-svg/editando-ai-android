@@ -39,7 +39,6 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.effect.Crop
 import androidx.media3.effect.FrameDropEffect
-import androidx.media3.effect.GaussianBlurWithFrameOverlaid
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.SpeedChangeEffect
@@ -581,7 +580,7 @@ class Exportacao(private val ctx: Context) {
                     val j = FundosFormato.janela(pr, a, aSaida)
                     if (j != a) e += Crop(-j / a, j / a, -1f, 1f)
                     e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_STRETCH_TO_FIT)
-                    e += if (j > aSaida) GaussianBlurWithFrameOverlaid(25f, 1f, aSaida / j) else GaussianBlurWithFrameOverlaid(25f, j / aSaida, 1f)
+                    e += if (j > aSaida) DesfoqueLeve(1f, aSaida / j) else DesfoqueLeve(j / aSaida, 1f)
                 }
                 if (zoom != null) e += comRelogio(zoom, relogio)
                 e += efeitosDeCor(pr, p.balancos[m.id], m)
@@ -611,8 +610,8 @@ class Exportacao(private val ctx: Context) {
                         val j = FundosFormato.janela(pr, aOrigem, aSaida)
                         if (j != aOrigem) e += Crop(-j / aOrigem, j / aOrigem, -1f, 1f)
                         e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_STRETCH_TO_FIT)
-                        e += if (j > aSaida) GaussianBlurWithFrameOverlaid(25f, 1f, aSaida / j)
-                        else GaussianBlurWithFrameOverlaid(25f, j / aSaida, 1f)
+                        e += if (j > aSaida) DesfoqueLeve(1f, aSaida / j)
+                        else DesfoqueLeve(j / aSaida, 1f)
                     }
                 }
                 if (zoom != null) e += comRelogio(zoom, relogio)

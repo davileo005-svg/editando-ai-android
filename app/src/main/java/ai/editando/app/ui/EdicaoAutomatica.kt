@@ -173,22 +173,29 @@ object EdicaoAutomatica {
         val vel = pr.velocidade.toDoubleOrNull() ?: 1.0
         val reserva = if (pr.pedeFinal) 1.0 else 0.0
         val frases = if (temFala) Momentos.frases(palavras, energia) else emptyList()
-        val ficam: List<Pair<Double, Double>>? = when {
+        fun oMaisForte(ficam: List<Pair<Double, Double>>?): Pair<Double, Double>? {
+            if (!forte) return null
+            return Momentos.maisForte(if (ficam == null) frases else frases.filter { f -> ficam.any { f.de >= it.first - 0.3 && f.ate <= it.second + 0.4 } })
+        }
+        fun escolher(menos: Double): List<Pair<Double, Double>>? = when {
             alvo == null && !melhores -> null
             !temFala -> Momentos.picos(energia, total, (alvo ?: (total * 0.4).coerceIn(15.0, 60.0)) * vel)
             melhores -> Momentos.melhores(frases, total)
-            else -> Momentos.janela(frases, ((alvo ?: 30.0) - reserva) * vel)?.let { listOf(it) }
+            else -> Momentos.janela(frases, ((alvo ?: 30.0) - reserva) * vel - menos)?.let { listOf(it) }
+        }
+        var ficam = escolher(0.0)
+        var abertura = oMaisForte(ficam)
+        // o trecho forte passa duas vezes: o resto encolhe para o vídeo caber no tamanho pedido
+        if (alvo != null && ficam != null && abertura != null) {
+            escolher(abertura.second - abertura.first)?.let { menor -> oMaisForte(menor)?.let { a -> ficam = menor; abertura = a } }
         }
         var id = (outras.maxOfOrNull { it.id } ?: 0) + 1
         val novas = ArrayList<Parte>()
-        if (ficam != null) {
+        ficam?.let { ficam ->
             val limites = if (pr.midias.isEmpty()) listOf(0.0 to total + 5.0) else pr.midias.filter { Analise.temFala(palavras, it) }.map { it.offset + it.inicio to it.offset + it.fim }
             for ((a, b) in Momentos.oQueSai(ficam, limites)) novas += Parte(id++, Parte.TIRAR, a, b, Parte.AUTO)
         }
-        if (forte) {
-            val usadas = if (ficam == null) frases else frases.filter { f -> ficam.any { f.de >= it.first - 0.3 && f.ate <= it.second + 0.4 } }
-            Momentos.maisForte(usadas)?.let { (a, b) -> novas += Parte(id++, Parte.COMECO, a, b) }
-        }
+        abertura?.let { (a, b) -> novas += Parte(id++, Parte.COMECO, a, b) }
         pr.partes = outras + novas
     }
 

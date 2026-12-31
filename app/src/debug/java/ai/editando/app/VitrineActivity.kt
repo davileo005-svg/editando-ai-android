@@ -436,7 +436,7 @@ class VitrineActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val prefs = Preferencias(applicationContext)
         Fontes.carregar(applicationContext)
-        Idioma.iniciar(applicationContext, prefs.texto("idioma_app", "auto"))
+        Idioma.iniciar(applicationContext, intent.getStringExtra("idioma") ?: prefs.texto("idioma_app", "auto"))
         pedido = ler(intent)
 
         setContent {

@@ -20,8 +20,8 @@ mkdir -p telas/bateria
 adb shell run-as $PKG rm -rf files/bateria
 ler() { adb exec-out run-as $PKG cat files/bateria/resultado.txt 2>/dev/null < /dev/null | tr -d '\r' | grep -E "^(TESTE|FIM)\|" > "$RES"; }
 abrir() {
-  if [ -n "$SO" ]; then adb shell am start -W -n $PKG/.VitrineActivity --es tela Bateria --es so "$SO" >/dev/null
-  else adb shell am start -W -n $PKG/.VitrineActivity --es tela Bateria >/dev/null; fi
+  if [ -n "$SO" ]; then adb shell am start -W -n $PKG/.VitrineActivity --es idioma pt --es tela Bateria --es so "$SO" >/dev/null
+  else adb shell am start -W -n $PKG/.VitrineActivity --es idioma pt --es tela Bateria >/dev/null; fi
 }
 abrir; quedas=0
 ini=$(date +%s); feitos=0; ultimo=$ini; motivo=""

@@ -7,12 +7,16 @@ from datetime import date
 from base import MODELOS, CATEGORIAS
 import modelos  # noqa: F401
 import modelos_20261227  # noqa: F401
+import modelos_20261231  # noqa: F401
 # vitrine: estes aparecem primeiro, nesta ordem; o resto segue a ordem dos arquivos
-TOPO = ["eu-dia-31", "dia-qualquer", "de-segunda-a-sexta", "nota-fiscal", "uma-palavra", "desejo-2027", "teve-uma-epoca", "fica-em-2026", "dois-tipos-ferias", "contagem-da-virada"]
+TOPO = ["pronto-pra-2027", "musica-de-saida", "desejo-2027", "eu-dia-31", "sai-entra", "dia-qualquer", "a-pose-e-a-mesma", "contagem-da-virada", "fica-em-2026", "dump-rapido"]
 MODELOS[:] = sorted(MODELOS, key=lambda m: TOPO.index(m["id"]) if m["id"] in TOPO else len(TOPO))
-# "em alta" só nos modelos ligados a trends no pico (Radar de 27/12/2026)
-ALTA = {"eu-dia-31", "dia-qualquer", "dump-rapido", "fica-em-2026", "mural-seis", "desejo-2027"}
+# "em alta" só nos modelos ligados a trends no pico (Radar de 31/12/2026)
+ALTA = {"pronto-pra-2027", "musica-de-saida", "desejo-2027", "eu-dia-31", "dia-qualquer", "dump-rapido", "fica-em-2026", "contagem-da-virada"}
 for _m in MODELOS: _m["emAlta"] = _m["id"] in ALTA
+# "novo" só nos modelos desta rodada e da anterior
+NOVOS = {"pronto-pra-2027", "musica-de-saida", "sai-entra", "a-pose-e-a-mesma", "eu-dia-31", "de-segunda-a-sexta", "teve-uma-epoca", "uma-palavra", "dois-tipos-ferias"}
+for _m in MODELOS: _m["novo"] = _m["id"] in NOVOS
 # ids do catálogo antigo que o Radar de trends ainda usa -> modelo novo equivalente
 APELIDOS = {"retrospectiva": "dump-rapido", "ano-em-12-fotos": "dia-qualquer", "photo-dump": "dump-rapido", "obcecado": "pov", "zoom-batida": "quatro-na-tela", "nosso-filme": "se-eu-pudesse", "te-amo-fotos": "dias-com-voce",
     "antes-agora": "crescendo-juntos", "um-dia-comigo": "dia-qualquer", "minha-rotina": "dia-qualquer", "me-reconhece": "antes-do-corte", "nessa-cidade": "so-a-gente", "quatro-desejos": "desejo-2027", "tudo-que-eu-quero": "eu-so-queria",

@@ -1,5 +1,6 @@
 package ai.editando.app.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import android.os.SystemClock
 import ai.editando.app.tr
 import android.graphics.Bitmap
@@ -181,12 +182,24 @@ fun TelaExportar(
 private fun Escolha(nome: String, opcoes: List<Pair<String, String>>, atual: String, respiro: Dp, aoMudar: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = respiro)) {
         Text(nome, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // o branco desliza até a opção escolhida, em vez de pular
+        val escolhida = opcoes.indexOfFirst { it.first == atual }.coerceAtLeast(0)
+        val posicao by animateFloatAsState(escolhida.toFloat(), tween(220), label = "escolha")
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF45494F))
+                .drawBehind {
+                    val largura = size.width / opcoes.size
+                    val folga = 3.dp.toPx()
+                    drawRoundRect(
+                        Color.White, Offset(posicao * largura + folga, folga),
+                        Size(largura - 2 * folga, size.height - 2 * folga), CornerRadius(10.dp.toPx()),
+                    )
+                },
+        ) {
             opcoes.forEach { (valor, rotulo) ->
                 val ativo = valor == atual
                 Box(
                     Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
-                        .background(if (ativo) Color.White else Color(0xFF45494F))
                         .selectable(selected = ativo, role = Role.RadioButton) { aoMudar(valor) },
                     contentAlignment = Alignment.Center,
                 ) { Text(rotulo, color = if (ativo) Color(0xFF1F2123) else Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }

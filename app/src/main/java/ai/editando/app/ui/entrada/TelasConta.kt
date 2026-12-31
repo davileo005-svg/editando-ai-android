@@ -1,5 +1,6 @@
 package ai.editando.app.ui.entrada
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
@@ -415,11 +416,17 @@ private fun Campo(
 private fun Mensagem(erro: String?, aviso: String?) {
     val texto = erro ?: aviso ?: return
     val comErro = erro != null
+    // o aviso de erro dá uma sacudida curta, para a pessoa perceber sem precisar procurar
+    val sacode = remember { Animatable(0f) }
+    LaunchedEffect(erro) {
+        if (erro != null) for (x in listOf(10f, -8f, 5f, -3f, 0f)) sacode.animateTo(x, tween(50))
+    }
     Text(
         texto,
         style = letra(15, 600, if (comErro) CoresEntrada.Perigo else CoresEntrada.Tinta, 21),
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer { translationX = sacode.value.dp.toPx() }
             .background(if (comErro) Color(0xFF34191E) else CoresEntrada.Texto, RoundedCornerShape(14.dp))
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .semantics { contentDescription = texto },

@@ -230,7 +230,7 @@ fun TelaExportando(
             BotaoContorno(tr("Cancelar"), aoClicar = aoCancelar)
         },
     ) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
             CapaDoVideo(capa, if (LocalConfiguration.current.screenHeightDp < 700) 0.2f else 0.3f)
             Andamento(progresso, tr("Exportando o seu vídeo"))
             Column(Modifier.padding(horizontal = 20.dp)) {

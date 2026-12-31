@@ -1048,7 +1048,7 @@ class Desenhista(
                 val b = bloco(textosDe(f), p, u * 0.084f * e, junto = 0.02f, linha = 1.18f)
                 p.setShadowLayer(b.tam * 0.22f, 0f, b.tam * 0.04f, Color.argb(200, 0, 0, 0))
                 cada(b, atual) { i, x, y ->
-                    p.color = if (i <= atual || atual < 0) corEspecial(f, i, if (leg.corDestaque == "padrao") 0xFFF0CF94.toInt() else corDestaque).let { if (it != 0) it else if (corTexto == Color.WHITE) 0xFFFBF6EA.toInt() else corTexto } else comAlfa(corTexto, 120)
+                    p.color = if (i <= atual || atual < 0) corEspecial(f, i, if (leg.corDestaque == "padrao") 0xFFF0CF94.toInt() else corDestaque).let { if (it != 0) it else if (corTexto == Color.WHITE) 0xFFFBF6EA.toInt() else corTexto } else comAlfa(corTexto, 170)
                     c.drawText(b.textos[i], x, y, p)
                 }
             }

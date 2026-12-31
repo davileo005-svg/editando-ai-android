@@ -98,7 +98,11 @@ fun LaudoNaTela(laudo: LaudoViral?, fase: Int, quanto: Float, falhou: Boolean, a
     MoldeEdicao(tr("Análise de viral"), aoVoltar, rodape = {
         if (laudo != null && aoArrumar != null && laudo.arrumar.isNotEmpty()) BotaoEdicao(tr("Voltar e arrumar"), LilasMarca, TintaNoLilas, null, Modifier.fillMaxWidth().padding(vertical = 10.dp).heightIn(min = 56.dp)) { aoArrumar() }
     }) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            // esperando, o conteúdo fica no meio; com o resultado, a lista começa em cima
+            verticalArrangement = if (laudo == null && !falhou) Arrangement.Center else Arrangement.Top,
+        ) {
             if (falhou) {
                 Text(tr("Não consegui abrir este vídeo para olhar. Ele pode ter sido apagado da galeria."), color = Color.White, fontSize = 17.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = 30.dp))
                 return@Column
@@ -175,7 +179,7 @@ private fun LinhaAchado(a: Achado, laudo: LaudoViral, ordem: Int) {
 private fun Assistindo(fase: Int, quanto: Float) {
     val passos = listOf(tr("Ouvindo o som"), tr("Assistindo a imagem"), tr("Juntando o que eu vi"))
     val p by animateFloatAsState(quanto, tween(400), label = "analise")
-    Column(Modifier.fillMaxWidth().padding(top = 36.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 16.dp)) {
         Text(tr("Estou assistindo o seu vídeo inteiro."), color = Color.White, fontSize = 24.sp, lineHeight = 29.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.ExtraBold)
         Box(Modifier.fillMaxWidth().padding(vertical = 20.dp).height(10.dp).clip(CircleShape).background(Color(0xFF2C2F33))) {
             Box(Modifier.fillMaxWidth(p.coerceIn(0.02f, 1f)).fillMaxHeight().clip(CircleShape).background(LilasMarca))

@@ -22,7 +22,7 @@ Da última vez os testes passaram de 15 horas repetindo a mesma coisa sem result
 2. Se faltarem, baixe o Whisper e o LAME como está em `.github/workflows/telas.yml` (passo "Whisper e LAME").
 3. Compile uma vez, já com os testes de código:
    `gradle :app:assembleDebug :app:testDebugUnitTest -Pandroid.injected.build.abi=x86_64`
-   (Java 17 ou o do Android Studio, Gradle 8.11.1). Este código nunca foi compilado: podem aparecer erros de compilação. Corrija todos de uma vez.
+   (Java 17 ou o do Android Studio, Gradle 8.11.1). Se aparecerem erros de compilação, corrija todos de uma vez.
 4. Ligue um emulador (Android 14, x86_64). Se a instalação reclamar de assinatura diferente, desinstale o app **do emulador**; nunca de um celular de verdade sem perguntar.
 5. Rode a conferência completa, no Git Bash: `bash tools/bateria.sh`
    Ela testa tudo sozinha em cerca de 30 a 45 minutos, sem precisar tocar na tela, e segue adiante se o app fechar. Rode em segundo plano e, enquanto isso, corrija o que já apareceu com erro.
@@ -60,4 +60,4 @@ Não mude um teste só para ele passar. Se o teste estiver errado, corrija e dig
 
 ## Como terminar
 
-Uma mensagem curta em português com: quantos testes passaram, o que foi corrigido, o que ainda falha e por quê, e onde está o APK de teste (`app/build/outputs/apk/debug/`). Diga também o que só uma pessoa consegue julgar num celular de verdade: se os sons agradam e se o app fica leve.
+Uma mensagem curta em português com: quantos testes passaram, o que foi corrigido, o que ainda falha e por quê, e onde está o APK de teste (na página de versões do GitHub, `previa-atualizacao-janeiro-N`, ou o que você compilou em `app/build`). Diga também o que só uma pessoa consegue julgar num celular de verdade: se os sons agradam e se o app fica leve.

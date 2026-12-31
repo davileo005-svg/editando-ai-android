@@ -3,7 +3,8 @@
 set -u
 PKG=ai.editando.app
 mkdir -p telas
-adb install -r -g app/build/outputs/apk/debug/app-debug.apk || exit 1
+APK=$(ls -t app/build/outputs/apk/debug/*.apk app/build/intermediates/apk/debug/*.apk 2>/dev/null | head -1)
+adb install -r -t -g "$APK" || exit 1
 adb shell settings put secure show_ime_with_hard_keyboard 0
 adb logcat -c
 foto() { # nome tela passo espera

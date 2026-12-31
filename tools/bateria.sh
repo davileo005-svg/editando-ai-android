@@ -8,9 +8,10 @@ export MSYS_NO_PATHCONV=1   # no Git Bash do Windows, não mexer nos caminhos do
 PKG=ai.editando.app
 SO="${1:-}"
 LIMITE=$(( ${LIMITE_MIN:-45} * 60 ))
-APK=app/build/outputs/apk/debug/app-debug.apk
-[ -f "$APK" ] || { echo "Falta compilar: $APK"; exit 2; }
-adb install -r -g "$APK" || exit 2
+# compilado para um processador só, o Gradle deixa o app em build/intermediates (e como "só para teste", daí o -t)
+APK=$(ls -t app/build/outputs/apk/debug/*.apk app/build/intermediates/apk/debug/*.apk 2>/dev/null | head -1)
+[ -n "$APK" ] || { echo "Falta compilar o app de teste (assembleDebug)"; exit 2; }
+adb install -r -t -g "$APK" || exit 2
 adb shell svc power stayon true
 adb shell am force-stop $PKG
 adb logcat -b all -c

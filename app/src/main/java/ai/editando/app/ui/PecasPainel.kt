@@ -323,7 +323,7 @@ object Amostras {
         } else c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), android.graphics.Paint().apply {
             shader = android.graphics.LinearGradient(0f, 0f, w * 0.5f, h.toFloat(), intArrayOf(0xFF7C95A8.toInt(), 0xFFA98A73.toInt(), 0xFF41383A.toInt()), null, android.graphics.Shader.TileMode.CLAMP)
         })
-        val k = when (id) { "flash" -> 0.20f; "luz" -> 0.50f; "circulo" -> 0.62f; "olho" -> 0.66f; "tv" -> 0.56f; "lados" -> 0.42f; "faixas" -> 0.52f; else -> 0.50f }
+        val k = when (id) { "flash" -> 0.14f; "luz" -> 0.50f; "circulo" -> 0.62f; "olho" -> 0.66f; "tv" -> 0.56f; "lados" -> 0.42f; "faixas" -> 0.52f; else -> 0.50f }
         Fechamentos.desenhar(c, w, h, w * 0.94f, id, k, cor)
         return b
     }

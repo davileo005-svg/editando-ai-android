@@ -1,5 +1,1 @@
-corrigir Corrigir 0 3
-corrigir_parado Corrigir 2 3
-corrigir_palavra Corrigir 1 3
 real_final EditorReal 16 9
-modelos Modelos 0 9

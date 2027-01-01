@@ -453,11 +453,6 @@ fun TelaUsarModelo(
         for (g in aliviadas.toList()) escolhidas[g]?.let { carregarPrevia(g, it) }
         aliviadas.clear()
     }
-    // segura o app acordado enquanto exporta, mesmo com a tela apagada ou em outro aplicativo
-    DisposableEffect(ocupado) {
-        if (ocupado) ai.editando.app.Trabalho.comecar(ctx)
-        onDispose { if (ocupado) ai.editando.app.Trabalho.terminar() }
-    }
     if (ocupado) ai.editando.app.ui.ManterTelaLigada()
     fun exportar() {
         tocando = false; texto = null; midiaSel = null; recortando = false

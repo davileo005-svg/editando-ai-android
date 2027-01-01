@@ -38,6 +38,8 @@ object Fechamentos {
         Escolha("quadradinhos", tr("Quadradinhos"), tr("Quadrados vão aparecendo até cobrir a tela.")),
         Escolha("cor", tr("Cor da marca"), tr("A tela vai para a cor que você escolher, como a da sua marca.")),
     )
+    /** Por quantos segundos a tela fica coberta antes do vídeo acabar, no mínimo. */
+    private const val COBERTA = 0.16
     /** Os que usam a cor escolhida pela pessoa. */
     val COM_COR = setOf("cor", "cortina", "lados", "circulo", "persiana", "faixas", "quadradinhos")
     /** Os que podem parar no meio do caminho (não cobrir tudo). */
@@ -76,8 +78,8 @@ object Fechamentos {
     fun tempo(duracao: Float, segura: Float, dur: Double): Tempo? {
         if (dur < 0.8) return null
         val cabe = dur * 0.6
-        // o último quadro sai um tiquinho antes do fim: a tela já tem de estar coberta nele
-        val s = min(segura.toDouble(), cabe * 0.4).coerceAtLeast(0.05)
+        // o último quadro sai um pouco antes do fim (a gravação do celular perde alguns quadros nos cortes): a tela já tem de estar coberta nele
+        val s = min(segura.toDouble(), cabe * 0.4).coerceAtLeast(COBERTA)
         val d = min(duracao.toDouble(), cabe - s).coerceAtLeast(0.1)
         return Tempo(dur - s - d, dur - s, dur)
     }
@@ -119,7 +121,7 @@ object Fechamentos {
         val m = plano.midias.getOrNull(plano.trechos.lastOrNull()?.midia ?: -1)
         if (m?.foto == true) return plano
         val fim = if (m != null) m.offset + m.fim else duracao
-        return esticar(plano, ficam, todas, fim, pr.partes.filter { it.tipo == Parte.TIRAR }.map { it.de }, (pr.duracaoFechamento + max(0.05f, pr.seguraFechamento)).toDouble())
+        return esticar(plano, ficam, todas, fim, pr.partes.filter { it.tipo == Parte.TIRAR }.map { it.de }, (pr.duracaoFechamento + max(COBERTA.toFloat(), pr.seguraFechamento)).toDouble())
     }
 
     /** A câmera chega perto enquanto o vídeo fecha, somando com o zoom que já existe. */
@@ -201,9 +203,9 @@ object Fechamentos {
     private fun circulo(c: Canvas, p: Paint, lw: Float, lh: Float, u: Float, k: Float, cor: Int) {
         // o centro fica um pouco acima do meio, onde o rosto costuma estar
         val cx = lw / 2
-        val cy = lh * 0.42f
+        val cy = lh * 0.34f
         val cheio = hypot(cx, lh - cy) * 1.02f
-        val parada = u * 0.24f
+        val parada = u * 0.30f
         // fecha até o rosto, segura um instante e some
         val r = if (k < 0.55f) cheio + (parada - cheio) * macio(k / 0.55f)
         else if (k < 0.78f) parada * (1f + 0.06f * kotlin.math.sin(entre(k, 0.55f, 0.78f) * PI).toFloat())

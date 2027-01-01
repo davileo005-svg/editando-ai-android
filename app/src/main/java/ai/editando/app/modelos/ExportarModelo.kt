@@ -41,6 +41,7 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import ai.editando.app.AppNaTela
 import ai.editando.app.Saidas
+import ai.editando.app.Trabalho
 import ai.editando.app.tr
 import ai.editando.app.ui.Historico
 import ai.editando.app.ui.RelogioTrecho
@@ -183,6 +184,7 @@ class ExportadorModelo(private val ctx: Context) {
     val tentativas get() = tentativa + 1
     /** Só a conferência muda: começa direto num dos jeitos mais leves. */
     var primeiraTentativa = 0
+    var comoAntes = false
 
     // Vigia: o vídeo parou de andar? A hora em que andou pela última vez, e de que tamanho estava o arquivo.
     private var ultimoProgresso = -1f
@@ -213,7 +215,7 @@ class ExportadorModelo(private val ctx: Context) {
             val tamanho = saidaAtual?.length() ?: 0L
             if (ph.progress > ultimoProgresso || tamanho != ultimoTamanho) {
                 ultimoProgresso = ph.progress.toFloat(); ultimoTamanho = tamanho; ultimoAvanco = agora
-            } else if (agora - ultimoAvanco > PARADO_MS) {
+            } else if (!comoAntes && agora - ultimoAvanco > PARADO_MS) {
                 relato += "tentativa ${tentativa + 1}: parou em ${(progresso * 100).toInt()}% | " + (try { androidx.media3.effect.DebugTraceUtil.generateTraceSummary().take(1500) } catch (_: Throwable) { "" }) + "\n"
                 try { t.cancel() } catch (_: Exception) {}
                 saidaAtual?.delete()
@@ -253,7 +255,16 @@ class ExportadorModelo(private val ctx: Context) {
         const val ULTIMA = 2
     }
 
+    /** Segura o app acordado enquanto exporta, mesmo com a tela apagada ou com outro aplicativo na frente. */
+    private var segurando = false
+    private fun segurar(sim: Boolean) {
+        if (sim == segurando || (sim && comoAntes)) return
+        segurando = sim
+        if (sim) Trabalho.comecar(ctx) else Trabalho.terminar()
+    }
+
     fun cancelar() {
+        segurar(false)
         cancelado = true
         handler.removeCallbacks(acompanhar)
         try { transformer?.cancel() } catch (_: Exception) {}
@@ -276,6 +287,7 @@ class ExportadorModelo(private val ctx: Context) {
         resultado = null
         progresso = 0f
         estado = "preparando"
+        segurar(true)
         tentativa = primeiraTentativa
         refeito = false
         voltas = 0
@@ -328,6 +340,7 @@ class ExportadorModelo(private val ctx: Context) {
     }
 
     private fun falhar(m: String) {
+        segurar(false)
         estado = "erro"
         erro = m
     }
@@ -387,7 +400,7 @@ class ExportadorModelo(private val ctx: Context) {
                 efeitos += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
                 if (!cena.colagem) efeitos += MatrixTransformation { ts -> motor.matrizNdc(motor.transf(i, local(ts).coerceIn(0.0, cena.dur))) }
                 if (!cena.colagem) motor.matrizCor(i)?.let { a -> val mm = matrizMedia3(a); efeitos += RgbMatrix { _, _ -> mm } }
-                efeitos += OverlayEffect(ImmutableList.of<TextureOverlay>(CamadaModelo(motor, i, telas) { ts -> local(ts).coerceIn(0.0, cena.dur - 1e-3) }))
+                efeitos += OverlayEffect(ImmutableList.of<TextureOverlay>(CamadaModelo(motor, i, if (comoAntes) arrayOf(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888), Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)) else telas) { ts -> local(ts).coerceIn(0.0, cena.dur - 1e-3) }))
                 val b = EditedMediaItem.Builder(mi).setEffects(Effects(ImmutableList.of(), ImmutableList.copyOf(efeitos)))
                 if (m.video) b.setRemoveAudio(true) else b.setFrameRate(30)
                 b.build()
@@ -406,7 +419,7 @@ class ExportadorModelo(private val ctx: Context) {
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
                 // quem cuida de travamento é o vigia daqui: o do Media3 contava até o tempo com a tela apagada
-                .setMaxDelayBetweenMuxerSamplesMs(600_000L)
+                .setMaxDelayBetweenMuxerSamplesMs(if (comoAntes) 60_000L else 600_000L)
                 .setAssetLoaderFactory(leitorDeVideo(ctx, soPrograma = tentativa > 0))
                 .setEncoderFactory(gravadorDeVideo(ctx, if (base >= 1080) 12_000_000 else 7_000_000))
                 .addListener(object : Transformer.Listener {
@@ -430,7 +443,7 @@ class ExportadorModelo(private val ctx: Context) {
                         if (cancelado) return
                         relato += "tentativa ${tentativa + 1}: ${exportException.errorCodeName} ${exportException.message} ${exportException.cause?.message ?: ""}".take(1500) + "\n"
                         // não foi defeito do vídeo: o Android tomou o leitor porque a tela apagou. Recomeça igual na volta
-                        if (!AppNaTela.agora && voltas < 5) { voltas++; recomecar() }
+                        if (!comoAntes && !AppNaTela.agora && voltas < 5) { voltas++; recomecar() }
                         else outraVez(motivoSimples(exportException))
                     }
                 })
@@ -520,7 +533,7 @@ class ExportadorModelo(private val ctx: Context) {
             val salvo = salvarVideoNaGaleria(ctx, arq, (modelo.duracao * 1000).toLong(), modelo.formato, "modelo")
             // risca este modelo da "primeira semana" do Início
             SemanaModelos.marcarFeito(ctx, modelo.id)
-            handler.post { resultado = salvo; estado = "pronto"; progresso = 1f }
+            handler.post { segurar(false); resultado = salvo; estado = "pronto"; progresso = 1f }
         } catch (e: Exception) {
             handler.post { falhar(e.message ?: "não foi possível salvar") }
         }

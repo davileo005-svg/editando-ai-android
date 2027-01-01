@@ -45,6 +45,18 @@ foto mudar_0 EditorReal 15 9; tocar "Legenda"; tirar mudar_1; tocar "Corrigir o 
 foto final_0 EditorReal 16 9; tocar "Escurecer"; tirar final_1 1; tirar final_2 1; adb shell input swipe 540 2000 540 1500 400; tirar final_3
 # a conferência: exporta vídeos de verdade e testa cada item, uma vez só. Com tools/so.txt, só os testes escritos nele.
 bash tools/bateria.sh "$(cat tools/so.txt 2>/dev/null | tr -d '\r\n ')"
+# sair do app no meio da exportação de um modelo, ficar 80 s fora e voltar: tem de terminar mesmo assim
+cp telas/bateria/resultado.txt /tmp/res.txt
+for t in 15_modelo_fora_antes 15_modelo_fora_agora; do
+  adb shell am force-stop $PKG; adb shell run-as $PKG rm -rf files/bateria
+  adb shell am start -W -n $PKG/.VitrineActivity --es idioma pt --es tela Bateria --es so $t >/dev/null
+  sleep 22; adb shell input keyevent KEYCODE_HOME; sleep 80
+  adb shell input keyevent KEYCODE_APP_SWITCH; sleep 2; adb shell input keyevent KEYCODE_APP_SWITCH
+  for i in $(seq 1 40); do sleep 5; adb exec-out run-as $PKG cat files/bateria/resultado.txt 2>/dev/null < /dev/null | tr -d '\r' > /tmp/r1.txt; grep -q "^FIM" /tmp/r1.txt && break; done
+  adb exec-out screencap -p > telas/$t.png
+  grep "^TESTE" /tmp/r1.txt >> /tmp/res.txt || echo "TESTE|$t|ERRO|não terminou" >> /tmp/res.txt
+done
+cp /tmp/res.txt telas/bateria/resultado.txt
 adb logcat -d -b crash > telas/quedas.log
 adb logcat -d "*:E" | tail -400 > telas/erros.log
 cp -r app/build/reports/tests telas/testes 2>/dev/null

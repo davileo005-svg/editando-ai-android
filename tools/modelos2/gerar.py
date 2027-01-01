@@ -6,21 +6,33 @@ import json, os, sys
 from datetime import date
 from base import MODELOS, CATEGORIAS
 import modelos  # noqa: F401
+import modelos_20270101  # noqa: F401
 import modelos_20261227  # noqa: F401
 import modelos_20261231  # noqa: F401
 # vitrine: estes aparecem primeiro, nesta ordem; o resto segue a ordem dos arquivos
-TOPO = ["pronto-pra-2027", "musica-de-saida", "desejo-2027", "eu-dia-31", "sai-entra", "dia-qualquer", "a-pose-e-a-mesma", "contagem-da-virada", "fica-em-2026", "dump-rapido"]
+# fora da época (passaram o Natal e a virada): saem da vitrine, o código fica para o próximo fim de ano
+FORA = {"eu-so-queria", "eu-dia-31", "contagem-da-virada"}
+MODELOS[:] = [m for m in MODELOS if m["id"] not in FORA]
+# a virada já passou: nos modelos de retrospectiva o ano fica escrito (senão o app mostraria 2027 no lugar de 2026)
+ANO_FIXO = {"nota-fiscal", "desejo-2027", "dump-rapido", "metas-2027", "fica-em-2026", "pronto-pra-2027", "musica-de-saida", "sai-entra"}
+def _fixa(o):
+    if isinstance(o, str): return o.replace("{ano_que_vem}", "2027").replace("{ano}", "2026")
+    if isinstance(o, list): return [_fixa(x) for x in o]
+    if isinstance(o, dict): return {k: _fixa(v) for k, v in o.items()}
+    return o
+MODELOS[:] = [_fixa(m) if m["id"] in ANO_FIXO else m for m in MODELOS]
+TOPO = ["bolo-dos-fracassos", "musica-de-entrada", "pronto-pra-2027", "calendario-2027", "casada-com", "apaga-essa", "desejo-2027", "dia-qualquer", "musica-de-saida", "dump-rapido"]
 MODELOS[:] = sorted(MODELOS, key=lambda m: TOPO.index(m["id"]) if m["id"] in TOPO else len(TOPO))
-# "em alta" só nos modelos ligados a trends no pico (Radar de 31/12/2026)
-ALTA = {"pronto-pra-2027", "musica-de-saida", "desejo-2027", "eu-dia-31", "dia-qualquer", "dump-rapido", "fica-em-2026", "contagem-da-virada"}
+# "em alta" só nos modelos ligados a trends no pico (Radar de 01/01/2027)
+ALTA = {"musica-de-entrada", "pronto-pra-2027", "sai-entra", "so-a-gente", "personalidades-pet"}
 for _m in MODELOS: _m["emAlta"] = _m["id"] in ALTA
 # "novo" só nos modelos desta rodada e da anterior
-NOVOS = {"pronto-pra-2027", "musica-de-saida", "sai-entra", "a-pose-e-a-mesma", "eu-dia-31", "de-segunda-a-sexta", "teve-uma-epoca", "uma-palavra", "dois-tipos-ferias"}
+NOVOS = {"bolo-dos-fracassos", "musica-de-entrada", "calendario-2027", "casada-com", "apaga-essa", "pronto-pra-2027", "musica-de-saida", "sai-entra", "a-pose-e-a-mesma"}
 for _m in MODELOS: _m["novo"] = _m["id"] in NOVOS
 # ids do catálogo antigo que o Radar de trends ainda usa -> modelo novo equivalente
 APELIDOS = {"retrospectiva": "dump-rapido", "ano-em-12-fotos": "dia-qualquer", "photo-dump": "dump-rapido", "obcecado": "pov", "zoom-batida": "quatro-na-tela", "nosso-filme": "se-eu-pudesse", "te-amo-fotos": "dias-com-voce",
-    "antes-agora": "crescendo-juntos", "um-dia-comigo": "dia-qualquer", "minha-rotina": "dia-qualquer", "me-reconhece": "antes-do-corte", "nessa-cidade": "so-a-gente", "quatro-desejos": "desejo-2027", "tudo-que-eu-quero": "eu-so-queria",
-    "contagem": "contagem-da-virada", "contagem-reveillon": "contagem-da-virada", "metas": "metas-2027", "previsoes": "metas-2027", "meu-bonde": "todo-grupo-tem", "camera-girando": "pov", "protagonista": "ninguem-viu"}
+    "antes-agora": "crescendo-juntos", "um-dia-comigo": "dia-qualquer", "minha-rotina": "dia-qualquer", "me-reconhece": "antes-do-corte", "nessa-cidade": "so-a-gente", "quatro-desejos": "desejo-2027", "tudo-que-eu-quero": "desejo-2027",
+    "contagem": "desejo-2027", "contagem-reveillon": "desejo-2027", "metas": "metas-2027", "previsoes": "metas-2027", "meu-bonde": "todo-grupo-tem", "camera-girando": "pov", "protagonista": "ninguem-viu"}
 
 def main():
     pasta = sys.argv[1]; pre = sys.argv[2] if len(sys.argv) > 2 else "modelos2"

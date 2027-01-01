@@ -118,7 +118,7 @@ modelo("crescendo-juntos", T("crescendo juntos", "growing up together", "crecien
 m = musica("city-lights")
 modelo("capa-de-revista", T("capa de revista", "magazine cover", "portada de revista"), ["moda", "fotos"], m,
   [cena(16, "zoom_in", textos=[t(T("Ela", "Her", "Ella"), "editorial", "0.5,0.13", "fade", tam=2.7), t(T("a edição\nque ninguém\nesperava", "the issue\nno one\nsaw coming", "la edición\nque nadie\nesperaba"), "limpo", "0.31,0.74", "fade", 2, tam=.95, larg=.5, alin="esq", fonte="inter"),
-     t(T("dez {ano} · nº 1", "dec {ano} · nº 1", "dic {ano} · nº 1"), "limpo", "0.5,0.95", "fade", 3, tam=.6)])], ["mina_casaco"], capaT=6)
+     t(T("edição nº 1 · {ano}", "issue nº 1 · {ano}", "edición nº 1 · {ano}"), "limpo", "0.5,0.95", "fade", 3, tam=.6)])], ["mina_casaco"], capaT=6)
 
 # ---------------------------------------------------------------- humor
 m = musica("make-funk")

@@ -481,7 +481,10 @@ fun TelaUsarModelo(
             )
         }
         if (exportador.estado == "erro") TelaPorCima {
-            TelaNaoExportou(exportador.erro ?: "", aoTentar = { exportar() }, aoWhatsApp = null, aoEmail = null, aoFechar = { exportador.estado = "parado" })
+            TelaNaoExportou(exportador.erro ?: "", aoTentar = { exportar() },
+                aoWhatsApp = if (exportador.relatorio.isBlank()) null else ({ ai.editando.app.Erros.enviarWhatsApp(ctx, exportador.relatorio) }),
+                aoEmail = if (exportador.relatorio.isBlank()) null else ({ ai.editando.app.Erros.enviarEmail(ctx, exportador.relatorio) }),
+                aoFechar = { exportador.estado = "parado" })
         }
 
         // imePadding: o teclado empurra a tela para cima e nunca cobre o campo do texto

@@ -182,9 +182,12 @@ class ExportadorModelo(private val ctx: Context) {
     var relato = ""
         private set
     val tentativas get() = tentativa + 1
+    /** O texto técnico do erro, para a pessoa mandar se quiser. */
+    var relatorio = ""
+        private set
+    private var qualModelo = ""
     /** Só a conferência muda: começa direto num dos jeitos mais leves. */
     var primeiraTentativa = 0
-    var comoAntes = false
 
     // Vigia: o vídeo parou de andar? A hora em que andou pela última vez, e de que tamanho estava o arquivo.
     private var ultimoProgresso = -1f
@@ -215,7 +218,7 @@ class ExportadorModelo(private val ctx: Context) {
             val tamanho = saidaAtual?.length() ?: 0L
             if (ph.progress > ultimoProgresso || tamanho != ultimoTamanho) {
                 ultimoProgresso = ph.progress.toFloat(); ultimoTamanho = tamanho; ultimoAvanco = agora
-            } else if (!comoAntes && agora - ultimoAvanco > PARADO_MS) {
+            } else if (agora - ultimoAvanco > PARADO_MS) {
                 relato += "tentativa ${tentativa + 1}: parou em ${(progresso * 100).toInt()}% | " + (try { androidx.media3.effect.DebugTraceUtil.generateTraceSummary().take(1500) } catch (_: Throwable) { "" }) + "\n"
                 try { t.cancel() } catch (_: Exception) {}
                 saidaAtual?.delete()
@@ -258,7 +261,7 @@ class ExportadorModelo(private val ctx: Context) {
     /** Segura o app acordado enquanto exporta, mesmo com a tela apagada ou com outro aplicativo na frente. */
     private var segurando = false
     private fun segurar(sim: Boolean) {
-        if (sim == segurando || (sim && comoAntes)) return
+        if (sim == segurando) return
         segurando = sim
         if (sim) Trabalho.comecar(ctx) else Trabalho.terminar()
     }
@@ -294,6 +297,8 @@ class ExportadorModelo(private val ctx: Context) {
         relato = ""
         refazendo = false
         simples = null
+        relatorio = ""
+        qualModelo = "${modelo.id}, ${modelo.cenas.size} cenas, ${midias.values.count { it.video }} vídeos de ${midias.size}"
         Thread {
             try {
                 val pasta = File(Saidas.pasta(ctx), "modelo").apply { deleteRecursively(); mkdirs() }
@@ -343,6 +348,7 @@ class ExportadorModelo(private val ctx: Context) {
         segurar(false)
         estado = "erro"
         erro = m
+        relatorio = try { ai.editando.app.Erros.registrar(ctx, tr("Falha ao exportar"), "Modelo: $qualModelo\nMotivo: $m\n$relato\nEspaço livre: ${Saidas.livreMB(ctx)} MB") } catch (_: Throwable) { "" }
     }
 
     private fun montar(
@@ -368,7 +374,7 @@ class ExportadorModelo(private val ctx: Context) {
             val motor = Motor(modelo, emptyMap(), idioma, w, h, fonte, mudancas.textos, mudancas.extras, mudancas.recortes)
             motor.fotoDoGrupo = { g, _, _ -> coladas[g] }
             // uma cena de cada vez passa pela tela: todas desenham no mesmo par de telas. Um par por cena gastava
-            // até 260 MB num modelo de 16 cenas, e o celular travava perto do fim
+            // mais de 400 MB num modelo de 16 cenas (agora são uns 170), e celular mais simples travava perto do fim
             val telas = arrayOf(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888), Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888))
             val itens = modelo.cenas.mapIndexed { i, cena ->
                 val m = if (cena.colagem) MidiaEscolhida(Uri.fromFile(preto), false, proporcao = w.toFloat() / h) else simples?.get(i) ?: midias[cena.grupoReal] ?: midias.values.first()
@@ -400,7 +406,7 @@ class ExportadorModelo(private val ctx: Context) {
                 efeitos += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
                 if (!cena.colagem) efeitos += MatrixTransformation { ts -> motor.matrizNdc(motor.transf(i, local(ts).coerceIn(0.0, cena.dur))) }
                 if (!cena.colagem) motor.matrizCor(i)?.let { a -> val mm = matrizMedia3(a); efeitos += RgbMatrix { _, _ -> mm } }
-                efeitos += OverlayEffect(ImmutableList.of<TextureOverlay>(CamadaModelo(motor, i, if (comoAntes) arrayOf(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888), Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)) else telas) { ts -> local(ts).coerceIn(0.0, cena.dur - 1e-3) }))
+                efeitos += OverlayEffect(ImmutableList.of<TextureOverlay>(CamadaModelo(motor, i, telas) { ts -> local(ts).coerceIn(0.0, cena.dur - 1e-3) }))
                 val b = EditedMediaItem.Builder(mi).setEffects(Effects(ImmutableList.of(), ImmutableList.copyOf(efeitos)))
                 if (m.video) b.setRemoveAudio(true) else b.setFrameRate(30)
                 b.build()
@@ -419,7 +425,7 @@ class ExportadorModelo(private val ctx: Context) {
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
                 // quem cuida de travamento é o vigia daqui: o do Media3 contava até o tempo com a tela apagada
-                .setMaxDelayBetweenMuxerSamplesMs(if (comoAntes) 60_000L else 600_000L)
+                .setMaxDelayBetweenMuxerSamplesMs(600_000L)
                 .setAssetLoaderFactory(leitorDeVideo(ctx, soPrograma = tentativa > 0))
                 .setEncoderFactory(gravadorDeVideo(ctx, if (base >= 1080) 12_000_000 else 7_000_000))
                 .addListener(object : Transformer.Listener {
@@ -443,7 +449,7 @@ class ExportadorModelo(private val ctx: Context) {
                         if (cancelado) return
                         relato += "tentativa ${tentativa + 1}: ${exportException.errorCodeName} ${exportException.message} ${exportException.cause?.message ?: ""}".take(1500) + "\n"
                         // não foi defeito do vídeo: o Android tomou o leitor porque a tela apagou. Recomeça igual na volta
-                        if (!comoAntes && !AppNaTela.agora && voltas < 5) { voltas++; recomecar() }
+                        if (!AppNaTela.agora && voltas < 5) { voltas++; recomecar() }
                         else outraVez(motivoSimples(exportException))
                     }
                 })

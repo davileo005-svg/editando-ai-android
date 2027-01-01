@@ -47,7 +47,7 @@ foto final_0 EditorReal 16 9; tocar "Escurecer"; tirar final_1 1; tirar final_2 
 bash tools/bateria.sh "$(cat tools/so.txt 2>/dev/null | tr -d '\r\n ')"
 # sair do app no meio da exportação de um modelo, ficar 80 s fora e voltar: tem de terminar mesmo assim
 cp telas/bateria/resultado.txt /tmp/res.txt
-for t in 15_modelo_fora_antes 15_modelo_fora_agora; do
+for t in 15_modelo_fora_do_app; do
   adb shell am force-stop $PKG; adb shell run-as $PKG rm -rf files/bateria
   adb shell am start -W -n $PKG/.VitrineActivity --es idioma pt --es tela Bateria --es so $t >/dev/null
   sleep 22; adb shell input keyevent KEYCODE_HOME; sleep 80

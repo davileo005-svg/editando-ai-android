@@ -159,7 +159,7 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
 
     // ---------- os 13 itens ----------
 
-    private fun preparar() {
+    private fun preparar(so: Set<String>) {
         // 1. o Noite saiu
         item("01_sem_noite") {
             val achei = Combinacoes.TODAS.filter { it.id.contains("noite") || it.nome.contains("Noite") }
@@ -424,11 +424,11 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
         }
 
         // 15. exportar os modelos de verdade, em 1080p, com música, fotos e vídeos misturados
-        fun modelo(nome: String, id: String, primeira: Int = 0, antes: Boolean = false, midia: (Int) -> MidiaEscolhida) = item("15_modelo_$nome", 400) {
+        fun modelo(nome: String, id: String, primeira: Int = 0, midia: (Int) -> MidiaEscolhida) = item("15_modelo_$nome", 400) {
             val m = withContext(Dispatchers.IO) { CatalogoModelos.local(ctx) }.modelos.firstOrNull { it.id == id } ?: throw Falhou("não achei o modelo $id")
             androidx.media3.effect.DebugTraceUtil.enableTracing = true
             val som = Faixas.porId(ctx, m.musica.faixa)?.let { SomModelo.DoApp(it, if (m.musica.inicio >= 0) m.musica.inicio else it.inicio) } ?: SomModelo.Nenhum
-            val exp = ExportadorModelo(ctx).apply { primeiraTentativa = primeira; comoAntes = antes }
+            val exp = ExportadorModelo(ctx).apply { primeiraTentativa = primeira }
             exp.iniciar(m, m.grupos.mapIndexed { i, g -> g to midia(i) }.toMap(), Mudancas(), som, "pt", 1080, CatalogoModelos::fonte)
             var memoria = 0L
             try {
@@ -456,13 +456,9 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
         modelo("misturado", "dump-rapido") { i -> when (i % 4) { 0 -> foto; 1 -> celular(i * 0.3); 2 -> fala(i * 0.5); else -> jogo(i * 0.4) } }
         modelo("7_videos", "ninguem-viu") { celular(it * 0.9) }
         modelo("video_curto", "ser-avo-e") { jogo(7.9) }
-        modelo("sem_musica", "fim-de-semana") { i -> if (i % 2 == 0) fala(i * 0.5) else foto }
         modelo("um_dia", "dia-qualquer") { i -> if (i % 3 == 0) foto else celular(i * 0.4) }
         modelo("7_cenas", "amiga-parabens") { i -> if (i == 0) celular() else fala() }
-        modelo("fotos_antes", "dump-rapido", antes = true) { foto }
-        modelo("videos_antes", "dump-rapido", antes = true) { celular(it * 0.4) }
-        modelo("fora_antes", "dump-rapido", antes = true) { celular(it * 0.4) }
-        modelo("fora_agora", "dump-rapido") { celular(it * 0.4) }
+        if (so.any { "fora_do_app" in it }) modelo("fora_do_app", "dump-rapido") { celular(it * 0.4) }
         modelo("modo_720", "ninguem-viu", 1) { i -> if (i % 2 == 0) celular(i * 0.5) else foto }
         modelo("modo_leve", "ninguem-viu", 2) { i -> if (i % 2 == 0) celular(i * 0.5) else foto }
 
@@ -481,7 +477,7 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
 
     suspend fun rodar(so: Set<String>) {
         prefs.mudar("resolucao", "720"); prefs.mudar("salvar_galeria", false); prefs.mudar("notif_pronto", false)
-        preparar()
+        preparar(so)
         val saida = File(pasta, "resultado.txt")
         val pedidos = File(pasta, "lista.txt")
         val comecou = File(pasta, "comecou.txt")

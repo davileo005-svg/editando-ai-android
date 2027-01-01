@@ -45,7 +45,7 @@ foto mudar_0 EditorReal 15 9; tocar "Legenda"; tirar mudar_1; tocar "Corrigir o 
 foto final_0 EditorReal 16 9; tocar "Escurecer"; tirar final_1 1; tirar final_2 1; adb shell input swipe 540 2000 540 1500 400; tirar final_3
 # o rosto carregando num vídeo deitado, e depois a câmera mexendo só no meio
 adb shell am force-stop $PKG
-foto rosto_0 EditorDeitado 13 2; for i in 1 2 3 4 5 6; do tirar rosto_$i 0.4; done; sleep 6; for i in 7 8 9; do tirar rosto_$i 1; done
+foto rosto_0 EditorDeitado 12 2; for i in 1 2 3 4 5 6; do tirar rosto_$i 0.4; done; sleep 6; for i in 7 8 9; do tirar rosto_$i 1; done
 # a imagem em cima do vídeo: levar com o dedo, puxar o canto e escolher pelo toque em outra aba
 mexer() { # de x,y até x,y, em frações da prévia
   adb shell uiautomator dump /sdcard/t.xml >/dev/null 2>&1 < /dev/null

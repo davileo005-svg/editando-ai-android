@@ -100,7 +100,16 @@ internal fun cobrirJanela(v: FloatArray, aspecto: Float): FloatArray {
     val larg = c + s / aspecto
     val alt = c + s * aspecto
     val z = maxOf(v[0], larg, alt)
-    return floatArrayOf(z, v[1].coerceIn(-(z - larg), z - larg), v[2].coerceIn(-(z - alt), z - alt), v[3])
+    val x = v[1].coerceIn(-(z - larg), z - larg)
+    val y = v[2].coerceIn(-(z - alt), z - alt)
+    if (s == 0f) return floatArrayOf(z, x, y, v[3])
+    // inclinada, andar para um lado também gasta a sobra do outro: encolhe o deslocamento até caber nos dois
+    val gastoX = c * kotlin.math.abs(x) + s / aspecto * kotlin.math.abs(y)
+    val gastoY = c * kotlin.math.abs(y) + s * aspecto * kotlin.math.abs(x)
+    var k = 1f
+    if (gastoX > z - larg) k = minOf(k, (z - larg) / gastoX)
+    if (gastoY > z - alt) k = minOf(k, (z - alt) / gastoY)
+    return floatArrayOf(z, x * k, y * k, v[3])
 }
 
 /** Entre cenas, estas trocas só dão vida à imagem nova: com sobras em volta, mexem dentro da janela. As outras levam a tela inteira embora. */

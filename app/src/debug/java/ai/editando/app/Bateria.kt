@@ -1,5 +1,11 @@
 package ai.editando.app
 
+import ai.editando.app.modelos.CatalogoModelos
+import ai.editando.app.modelos.ExportadorModelo
+import ai.editando.app.modelos.Faixas
+import ai.editando.app.modelos.MidiaEscolhida
+import ai.editando.app.modelos.Mudancas
+import ai.editando.app.modelos.SomModelo
 import ai.editando.app.ui.AgendaSons
 import ai.editando.app.ui.Analise
 import ai.editando.app.ui.AnaliseViral
@@ -416,6 +422,44 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
             exigir(Projeto(prefs, "viral").also { it.deJson(velho) }.fechamento == "nenhum") { "o rascunho antigo do Clean ainda acaba com clarão" }
             "cada estilo com o seu, sem sobra"
         }
+
+        // 15. exportar os modelos de verdade, em 1080p, com música, fotos e vídeos misturados
+        fun modelo(nome: String, id: String, primeira: Int = 0, midia: (Int) -> MidiaEscolhida) = item("15_modelo_$nome", 400) {
+            val m = withContext(Dispatchers.IO) { CatalogoModelos.local(ctx) }.modelos.firstOrNull { it.id == id } ?: throw Falhou("não achei o modelo $id")
+            androidx.media3.effect.DebugTraceUtil.enableTracing = true
+            val som = Faixas.porId(ctx, m.musica.faixa)?.let { SomModelo.DoApp(it, if (m.musica.inicio >= 0) m.musica.inicio else it.inicio) } ?: SomModelo.Nenhum
+            val exp = ExportadorModelo(ctx).apply { primeiraTentativa = primeira }
+            exp.iniciar(m, m.grupos.mapIndexed { i, g -> g to midia(i) }.toMap(), Mudancas(), som, "pt", 1080, CatalogoModelos::fonte)
+            try {
+                while (exp.estado in setOf("preparando", "exportando", "salvando")) { aoAndar("$id: ${(exp.progresso * 100).toInt()}%"); delay(250) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                Log.i("Bateria", "TRACO $nome ${(exp.progresso * 100).toInt()}% ${exp.relato} ${androidx.media3.effect.DebugTraceUtil.generateTraceSummary().take(3000)}")
+                exp.cancelar(); throw e
+            }
+            val r = exp.resultado ?: throw Falhou("não exportou: ${exp.erro} ${exp.relato}")
+            val arq = File(pasta, "15_modelo_$nome.mp4")
+            withContext(Dispatchers.IO) {
+                ctx.contentResolver.openInputStream(Uri.parse(r.uri))?.use { e -> arq.outputStream().use { e.copyTo(it) } }
+                val dur = ai.editando.app.modelos.duracaoVideo(ctx, Uri.fromFile(arq))
+                exigir(abs(dur - m.duracao) < 0.7) { "era para ter ${m.duracao}s e saiu com ${dur}s. ${exp.relato}" }
+            }
+            exigir(exp.tentativas == primeira + 1) { "só saiu na tentativa ${exp.tentativas}: ${exp.relato}" }
+            "${m.cenas.size} cenas, %.1fs".format(java.util.Locale.US, m.duracao)
+        }
+        val foto = MidiaEscolhida(Uri.fromFile(Provas.arquivo(ctx, R.raw.prova_noticia, "prova_noticia.jpg")), false, proporcao = 1000f / 760f)
+        fun celular(de: Double = 0.0) = MidiaEscolhida(Uri.parse(Provas.celular(ctx)), true, 7.0, de, 1080f / 1920f)
+        fun fala(de: Double = 0.0) = MidiaEscolhida(Uri.parse(Provas.fala(ctx)), true, 8.8, de, 540f / 960f)
+        fun jogo(de: Double = 0.0) = MidiaEscolhida(Uri.parse(Provas.jogo(ctx)), true, 8.0, de, 1280f / 720f)
+        modelo("16_fotos", "dump-rapido") { foto }
+        modelo("16_videos", "dump-rapido") { celular(it * 0.4) }
+        modelo("misturado", "dump-rapido") { i -> when (i % 4) { 0 -> foto; 1 -> celular(i * 0.3); 2 -> fala(i * 0.5); else -> jogo(i * 0.4) } }
+        modelo("7_videos", "ninguem-viu") { celular(it * 0.9) }
+        modelo("video_curto", "ser-avo-e") { jogo(7.9) }
+        modelo("sem_musica", "ano-em-12-fotos") { i -> if (i % 2 == 0) fala(i * 0.5) else foto }
+        modelo("um_dia", "dia-qualquer") { i -> if (i % 3 == 0) foto else celular(i * 0.4) }
+        modelo("dois_videos", "obrigado-2026") { i -> if (i == 0) celular() else fala() }
+        modelo("modo_720", "ninguem-viu", 1) { i -> if (i % 2 == 0) celular(i * 0.5) else foto }
+        modelo("modo_leve", "ninguem-viu", 2) { i -> if (i % 2 == 0) celular(i * 0.5) else foto }
 
         // 6. análise de viral, com fala e sem fala (usa vídeos que esta mesma conferência exporta)
         for (fala in listOf(true, false)) item(if (fala) "06_analise_com_fala" else "06_analise_sem_fala", 300) {

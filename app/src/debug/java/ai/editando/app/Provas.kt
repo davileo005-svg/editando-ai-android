@@ -36,6 +36,8 @@ object Provas {
     fun arquivo(ctx: Context, id: Int, nome: String): File = File(ctx.filesDir, nome).also { f -> if (!f.exists()) ctx.resources.openRawResource(id).use { e -> f.outputStream().use { e.copyTo(it) } } }
     fun fala(ctx: Context): String = Uri.fromFile(arquivo(ctx, R.raw.prova_fala, "prova_fala.mp4")).toString()
     fun jogo(ctx: Context): String = Uri.fromFile(arquivo(ctx, R.raw.prova_jogo, "prova_jogo.mp4")).toString()
+    /** Parecido com o que o celular grava: 1080p deitado com a marca de girar, 60 quadros por segundo e som. */
+    fun celular(ctx: Context): String = Uri.fromFile(arquivo(ctx, R.raw.prova_celular, "prova_celular.mp4")).toString()
     fun noticia(ctx: Context, de: Double = 0.6, ate: Double = 3.6) =
         ImagemPorCima(1, arquivo(ctx, R.raw.prova_noticia, "prova_noticia.jpg").path, 1000f / 760f, de, ate, y = 0.62f, tamanho = 0.72f)
 

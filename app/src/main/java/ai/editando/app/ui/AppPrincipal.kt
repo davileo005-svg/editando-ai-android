@@ -185,7 +185,7 @@ fun AppPrincipal(conta: Conta, prefs: Preferencias, aoSair: () -> Unit, aoExclui
                                     aoContinuar = continuar,
                                     abaInicial = if (naMetade) 1 else -1,
                                 )
-                                Aba.Modelos -> TelaModelos(aoAbrir = { aberto = Aberto.DoModelo(it) }, aoCriar = { abrirEditor(estiloPadrao, null) })
+                                Aba.Modelos -> TelaModelos(aoAbrir = { aberto = Aberto.DoModelo(it) })
                                 Aba.Conta -> TelaConta(conta, prefs.texto("perfil_nome", ""), aoSair, aoExcluida, aoAjustes = { aberto = Aberto.Ajustes })
                             }
                         }

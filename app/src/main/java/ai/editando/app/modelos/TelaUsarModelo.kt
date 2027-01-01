@@ -152,12 +152,12 @@ private fun fotoPrevia(ctx: Context, uri: Uri, lado: Int): Bitmap? = try {
     if (b0 == null) null else if (giro == 0f) b0 else Bitmap.createBitmap(b0, 0, 0, b0.width, b0.height, Matrix().apply { postRotate(giro) }, true)
 } catch (_: Exception) { null }
 
-private fun quadrosVideo(ctx: Context, uri: Uri, inicio: Double, dur: Double, fps: Double, lado: Int): List<Bitmap> {
+private fun quadrosVideo(ctx: Context, uri: Uri, inicio: Double, dur: Double, fps: Double, lado: Int, maximo: Int): List<Bitmap> {
     val r = MediaMetadataRetriever()
     val lista = ArrayList<Bitmap>()
     try {
         r.setDataSource(ctx, uri)
-        val n = (dur * fps).toInt().coerceIn(1, 48)
+        val n = (dur * fps).toInt().coerceIn(1, maximo)
         for (k in 0 until n) {
             val us = ((inicio + k / fps) * 1_000_000).toLong()
             val b = if (Build.VERSION.SDK_INT >= 27) {
@@ -168,7 +168,8 @@ private fun quadrosVideo(ctx: Context, uri: Uri, inicio: Double, dur: Double, fp
                     Bitmap.createScaledBitmap(f, (f.width * e).toInt().coerceAtLeast(2), (f.height * e).toInt().coerceAtLeast(2), true)
                 }
             }
-            if (b != null) lista += b
+            // metade da memória, e numa prévia pequena não dá para notar
+            if (b != null) lista += b.copy(Bitmap.Config.RGB_565, false)?.also { c -> if (c !== b) b.recycle() } ?: b
         }
     } catch (_: Exception) {
     } finally {
@@ -288,6 +289,8 @@ fun TelaUsarModelo(
     var recortando by remember { mutableStateOf(false) }
     val relogio = remember { Relogio() }
     val exportador = remember { ExportadorModelo(ctx.applicationContext) }
+    /** Os lugares em que a prévia do vídeo foi guardada para sobrar memória. */
+    val aliviadas = remember { mutableSetOf<Int>() }
     var semEspaco by remember { mutableStateOf<Saidas.Falta?>(null) }
     var demo by remember { mutableStateOf<Map<Int, Bitmap>>(emptyMap()) }
 
@@ -320,8 +323,10 @@ fun TelaUsarModelo(
                 if (m.video && colagem) MidiaPrevia(listOfNotNull(quadroDoVideo(ctx, m.uri, m.inicioS)), 1.0, false)
                 else if (m.video) {
                     val dur = min(lugar.dur * maxVel + 0.2, max(0.3, m.duracaoS - m.inicioS))
-                    val fps = if (dur > 6) 6.0 else 10.0
-                    MidiaPrevia(quadrosVideo(ctx, m.uri, m.inicioS, dur, fps, 540), fps, true)
+                    // a prévia inteira cabe em uns 100 quadros, divididos entre os vídeos: com 8 vídeos a memória estourava
+                    val cabem = (100 / lugares.size.coerceAtLeast(1)).coerceIn(10, 48)
+                    val fps = min(if (dur > 6) 6.0 else 10.0, cabem / dur)
+                    MidiaPrevia(quadrosVideo(ctx, m.uri, m.inicioS, dur, fps, 480, cabem), fps, true)
                 } else MidiaPrevia(listOfNotNull(fotoPrevia(ctx, m.uri, 720)), 1.0, false)
             }
             previas[g] = mp
@@ -442,8 +447,22 @@ fun TelaUsarModelo(
         midiaSel = g; aba = "midia"; texto = null; recortando = false; tocando = false
         if (pular) lugares.firstOrNull { it.grupo == g }?.let { relogio.t = it.instante }
     }
+    // terminou ou a pessoa voltou para mexer: a prévia dos vídeos volta a se mexer
+    LaunchedEffect(ocupado, exportador.estado) {
+        if (ocupado || exportador.estado == "pronto") return@LaunchedEffect
+        for (g in aliviadas.toList()) escolhidas[g]?.let { carregarPrevia(g, it) }
+        aliviadas.clear()
+    }
+    // segura o app acordado enquanto exporta, mesmo com a tela apagada ou em outro aplicativo
+    DisposableEffect(ocupado) {
+        if (ocupado) ai.editando.app.Trabalho.comecar(ctx)
+        onDispose { if (ocupado) ai.editando.app.Trabalho.terminar() }
+    }
+    if (ocupado) ai.editando.app.ui.ManterTelaLigada()
     fun exportar() {
         tocando = false; texto = null; midiaSel = null; recortando = false
+        // a exportação precisa da memória: da prévia fica só o primeiro quadro de cada vídeo
+        for ((g, mp) in previas.toMap()) if (mp.quadros.size > 1) { previas[g] = MidiaPrevia(mp.quadros.take(1), 1.0, false); aliviadas += g }
         exportador.iniciar(modelo, escolhidas.toMap(), Mudancas(edicoes.toMap(), extras.toList(), recortes.toMap()), som, idioma, baseSaida, CatalogoModelos::fonte)
     }
     semEspaco?.let { f -> AvisoEspaco(f, aoContinuar = { semEspaco = null; exportar() }, aoFechar = { semEspaco = null }) }
@@ -462,7 +481,7 @@ fun TelaUsarModelo(
         if (ocupado) TelaPorCima {
             TelaExportando(
                 previas[lugares.first().grupo]?.quadros?.firstOrNull(),
-                when (exportador.estado) { "preparando" -> tr("Preparando suas mídias..."); "salvando" -> tr("Salvando na galeria..."); else -> tr("Exportando o vídeo") },
+                when (exportador.estado) { "preparando" -> tr("Preparando suas mídias..."); "salvando" -> tr("Salvando na galeria..."); else -> if (exportador.refazendo) tr("Tentando de outro jeito") else tr("Exportando o vídeo") },
                 exportador.progresso, "", aoCancelar = { exportador.cancelar() }, aviso = tr("Deixe o app aberto até terminar."),
             )
         }

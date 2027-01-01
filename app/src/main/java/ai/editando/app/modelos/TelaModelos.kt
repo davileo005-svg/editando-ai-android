@@ -7,7 +7,6 @@ import android.util.LruCache
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -105,7 +103,7 @@ fun formatarUsos(n: Int): String = when {
 fun segundosTexto(s: Double): String { val t = s.toInt().coerceAtLeast(1); return "%02d:%02d".format(t / 60, t % 60) }
 
 @Composable
-fun TelaModelos(aoAbrir: (Modelo) -> Unit, aoCriar: (() -> Unit)? = null) {
+fun TelaModelos(aoAbrir: (Modelo) -> Unit) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     var catalogo by remember { mutableStateOf(CatalogoModelos.local(ctx)) }
@@ -161,14 +159,6 @@ fun TelaModelos(aoAbrir: (Modelo) -> Unit, aoCriar: (() -> Unit)? = null) {
             } else {
                 Text(tr("Modelos"), color = p.texto, fontSize = 34.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.weight(1f))
                 IconButton(onClick = { buscando = true }) { Icon(Icons.Outlined.Search, tr("Buscar modelos"), tint = p.texto) }
-            }
-            if (aoCriar != null) Row(
-                Modifier.padding(start = 6.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, p.bordaCampo, RoundedCornerShape(12.dp))
-                    .toque { aoCriar() }.padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Outlined.Add, null, tint = p.texto, modifier = Modifier.size(20.dp))
-                Text(tr("Criar"), color = p.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
             }
         }
         // categorias

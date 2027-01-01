@@ -39,7 +39,9 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
+import ai.editando.app.AppNaTela
 import ai.editando.app.Saidas
+import ai.editando.app.tr
 import ai.editando.app.ui.Historico
 import ai.editando.app.ui.RelogioTrecho
 import ai.editando.app.ui.VideoSalvo
@@ -165,6 +167,9 @@ class ExportadorModelo(private val ctx: Context) {
     var progresso by mutableStateOf(0f)
     var erro by mutableStateOf<String?>(null)
     var resultado by mutableStateOf<VideoSalvo?>(null)
+    /** A primeira tentativa não deu certo e o app está fazendo de um jeito mais leve. */
+    var refazendo by mutableStateOf(false)
+        private set
 
     private val handler = Handler(Looper.getMainLooper())
     private var transformer: Transformer? = null
@@ -172,20 +177,87 @@ class ExportadorModelo(private val ctx: Context) {
     private var tentativa = 0
     private var saidaAtual: File? = null
     private var refeito = false
+    /** O que aconteceu em cada tentativa, para a conferência e o relatório de erro. */
+    var relato = ""
+        private set
+    val tentativas get() = tentativa + 1
+    /** Só a conferência muda: começa direto num dos jeitos mais leves. */
+    var primeiraTentativa = 0
+
+    // Vigia: o vídeo parou de andar? A hora em que andou pela última vez, e de que tamanho estava o arquivo.
+    private var ultimoProgresso = -1f
+    private var ultimoTamanho = -1L
+    private var ultimoAvanco = 0L
+    private var ultimaOlhada = 0L
+    private var voltas = 0
+    /** Monta de novo a mesma exportação. */
+    private var deNovo: (() -> Unit)? = null
+
+    private fun agoraMs() = android.os.SystemClock.elapsedRealtime()
+
+    private fun zerarVigia() {
+        ultimoProgresso = -1f; ultimoTamanho = -1L; ultimaOlhada = 0L
+        ultimoAvanco = agoraMs()
+    }
 
     private val acompanhar = object : Runnable {
         override fun run() {
             val t = transformer ?: return
+            if (estado != "exportando") return
             val ph = ProgressHolder()
-            if (t.getProgress(ph) == Transformer.PROGRESS_STATE_AVAILABLE) progresso = 0.1f + 0.88f * ph.progress / 100f
-            if (estado == "exportando") handler.postDelayed(this, 300)
+            if (t.getProgress(ph) == Transformer.PROGRESS_STATE_AVAILABLE) progresso = maxOf(progresso, 0.1f + 0.88f * ph.progress / 100f)
+            val agora = agoraMs()
+            // o próprio relógio ficou parado (tela apagada, outro aplicativo na frente): esse tempo não conta
+            if (ultimaOlhada > 0 && agora - ultimaOlhada > 3_000) ultimoAvanco += agora - ultimaOlhada
+            ultimaOlhada = agora
+            val tamanho = saidaAtual?.length() ?: 0L
+            if (ph.progress > ultimoProgresso || tamanho != ultimoTamanho) {
+                ultimoProgresso = ph.progress.toFloat(); ultimoTamanho = tamanho; ultimoAvanco = agora
+            } else if (agora - ultimoAvanco > PARADO_MS) {
+                relato += "tentativa ${tentativa + 1}: parou em ${(progresso * 100).toInt()}% | " + (try { androidx.media3.effect.DebugTraceUtil.generateTraceSummary().take(1500) } catch (_: Throwable) { "" }) + "\n"
+                try { t.cancel() } catch (_: Exception) {}
+                saidaAtual?.delete()
+                outraVez(tr("o celular parou de responder no meio. Feche os outros apps e tente de novo."))
+                return
+            }
+            handler.postDelayed(this, 300)
         }
+    }
+
+    /** Passa para a próxima tentativa, mais leve que a anterior. Se já foram todas, avisa a pessoa. */
+    private fun outraVez(motivo: String) {
+        if (cancelado) return
+        if (tentativa >= ULTIMA) { falhar(motivo); return }
+        tentativa++
+        refazendo = true
+        progresso = 0.1f
+        recomecar()
+    }
+
+    /** Uma pausa curta, para o celular soltar o que a tentativa anterior estava usando, e com o app na tela. */
+    private fun recomecar() {
+        handler.removeCallbacks(acompanhar)
+        handler.postDelayed(object : Runnable {
+            override fun run() {
+                if (cancelado) return
+                // fora da tela o celular não entrega o leitor de vídeo: espera a pessoa voltar
+                if (AppNaTela.agora) deNovo?.invoke() else handler.postDelayed(this, 700)
+            }
+        }, 1200)
+    }
+
+    private companion object {
+        /** Quantos milissegundos sem andar nada já é travamento. */
+        const val PARADO_MS = 30_000L
+        /** 0 normal, 1 em 720p com outro leitor, 2 em 720p com os vídeos já cortados e prontos em arquivos simples. */
+        const val ULTIMA = 2
     }
 
     fun cancelar() {
         cancelado = true
         handler.removeCallbacks(acompanhar)
         try { transformer?.cancel() } catch (_: Exception) {}
+        try { cortando?.cancel() } catch (_: Exception) {}
         if (estado != "salvando") saidaAtual?.delete()
         estado = "parado"
     }
@@ -204,8 +276,12 @@ class ExportadorModelo(private val ctx: Context) {
         resultado = null
         progresso = 0f
         estado = "preparando"
-        tentativa = 0
+        tentativa = primeiraTentativa
         refeito = false
+        voltas = 0
+        relato = ""
+        refazendo = false
+        simples = null
         Thread {
             try {
                 val pasta = File(Saidas.pasta(ctx), "modelo").apply { deleteRecursively(); mkdirs() }
@@ -267,13 +343,22 @@ class ExportadorModelo(private val ctx: Context) {
         baseIn: Int,
         fonte: (String?) -> android.graphics.Typeface,
     ) {
+        deNovo = { montar(modelo, midias, coladas, preto, mudancas, musica, idioma, baseIn, fonte) }
+        // última tentativa: cada vídeo é cortado e convertido sozinho antes, para a montagem só juntar arquivos leves
+        if (tentativa == ULTIMA && simples == null && modelo.cenas.any { !it.colagem && (midias[it.grupoReal] ?: midias.values.first()).video }) {
+            simplificar(modelo, midias) { simples = it; if (!cancelado) deNovo?.invoke() }
+            return
+        }
         try {
             val base = if (tentativa > 0) 720 else baseIn
             val (w, h) = tamanhoModelo(modelo.formato, base)
             val motor = Motor(modelo, emptyMap(), idioma, w, h, fonte, mudancas.textos, mudancas.extras, mudancas.recortes)
             motor.fotoDoGrupo = { g, _, _ -> coladas[g] }
+            // uma cena de cada vez passa pela tela: todas desenham no mesmo par de telas. Um par por cena gastava
+            // até 260 MB num modelo de 16 cenas, e o celular travava perto do fim
+            val telas = arrayOf(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888), Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888))
             val itens = modelo.cenas.mapIndexed { i, cena ->
-                val m = if (cena.colagem) MidiaEscolhida(Uri.fromFile(preto), false, proporcao = w.toFloat() / h) else midias[cena.grupoReal] ?: midias.values.first()
+                val m = if (cena.colagem) MidiaEscolhida(Uri.fromFile(preto), false, proporcao = w.toFloat() / h) else simples?.get(i) ?: midias[cena.grupoReal] ?: midias.values.first()
                 val inicioSaida = motor.inicio(i)
                 val relogio = RelogioTrecho((inicioSaida * 1_000_000).toLong())
                 fun local(ts: Long): Double = relogio.us(ts) / 1_000_000.0 - inicioSaida
@@ -281,10 +366,7 @@ class ExportadorModelo(private val ctx: Context) {
                 val mi: MediaItem
                 if (m.video) {
                     // trecho do vídeo: dur * velocidade; se o vídeo for curto, desacelera para caber
-                    var vel = cena.vel.toDouble()
-                    val disponivel = max(0.1, m.duracaoS - m.inicioS)
-                    if (cena.dur * vel > disponivel) vel = max(0.25, disponivel / cena.dur)
-                    val ini = if (cena.dur * vel > disponivel) 0.0 else m.inicioS
+                    val (ini, vel) = pedacoDoVideo(m, cena)
                     mi = MediaItem.Builder()
                         .setUri(m.uri)
                         .setClippingConfiguration(
@@ -305,7 +387,7 @@ class ExportadorModelo(private val ctx: Context) {
                 efeitos += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
                 if (!cena.colagem) efeitos += MatrixTransformation { ts -> motor.matrizNdc(motor.transf(i, local(ts).coerceIn(0.0, cena.dur))) }
                 if (!cena.colagem) motor.matrizCor(i)?.let { a -> val mm = matrizMedia3(a); efeitos += RgbMatrix { _, _ -> mm } }
-                efeitos += OverlayEffect(ImmutableList.of<TextureOverlay>(CamadaModelo(motor, i, w, h) { ts -> local(ts).coerceIn(0.0, cena.dur - 1e-3) }))
+                efeitos += OverlayEffect(ImmutableList.of<TextureOverlay>(CamadaModelo(motor, i, telas) { ts -> local(ts).coerceIn(0.0, cena.dur - 1e-3) }))
                 val b = EditedMediaItem.Builder(mi).setEffects(Effects(ImmutableList.of(), ImmutableList.copyOf(efeitos)))
                 if (m.video) b.setRemoveAudio(true) else b.setFrameRate(30)
                 b.build()
@@ -323,7 +405,8 @@ class ExportadorModelo(private val ctx: Context) {
             val t = Transformer.Builder(ctx)
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
-                .setMaxDelayBetweenMuxerSamplesMs(60_000L)
+                // quem cuida de travamento é o vigia daqui: o do Media3 contava até o tempo com a tela apagada
+                .setMaxDelayBetweenMuxerSamplesMs(600_000L)
                 .setAssetLoaderFactory(leitorDeVideo(ctx, soPrograma = tentativa > 0))
                 .setEncoderFactory(gravadorDeVideo(ctx, if (base >= 1080) 12_000_000 else 7_000_000))
                 .addListener(object : Transformer.Listener {
@@ -344,17 +427,17 @@ class ExportadorModelo(private val ctx: Context) {
 
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                         saida.delete()
-                        if (!cancelado && tentativa == 0) {
-                            tentativa = 1          // tenta de novo mais leve (720p)
-                            handler.postDelayed({ if (!cancelado) montar(modelo, midias, coladas, preto, mudancas, musica, idioma, baseIn, fonte) }, 1200)
-                            return
-                        }
-                        if (!cancelado) falhar(motivoSimples(exportException))
+                        if (cancelado) return
+                        relato += "tentativa ${tentativa + 1}: ${exportException.errorCodeName} ${exportException.message} ${exportException.cause?.message ?: ""}".take(1500) + "\n"
+                        // não foi defeito do vídeo: o Android tomou o leitor porque a tela apagou. Recomeça igual na volta
+                        if (!AppNaTela.agora && voltas < 5) { voltas++; recomecar() }
+                        else outraVez(motivoSimples(exportException))
                     }
                 })
                 .build()
             transformer = t
             estado = "exportando"
+            zerarVigia()
             t.start(composicao, saida.absolutePath)
             handler.removeCallbacks(acompanhar)
             handler.postDelayed(acompanhar, 300)
@@ -362,6 +445,73 @@ class ExportadorModelo(private val ctx: Context) {
             falhar(e.message ?: e.javaClass.simpleName)
         }
     }
+
+    /** De que segundo do vídeo a cena começa e em que velocidade ela passa. Nunca pede um pedaço que o vídeo não tem. */
+    private fun pedacoDoVideo(m: MidiaEscolhida, cena: CenaModelo): Pair<Double, Double> {
+        val vel = cena.vel.toDouble()
+        if (m.duracaoS <= 0.1) return m.inicioS to vel          // não deu para medir: confia no que a pessoa escolheu
+        val ini = m.inicioS.coerceIn(0.0, max(0.0, m.duracaoS - cena.dur * vel))
+        val disponivel = m.duracaoS - ini
+        return ini to if (cena.dur * vel > disponivel) max(0.1, disponivel / cena.dur) else vel
+    }
+
+    /** As cenas de vídeo já cortadas em arquivos simples (ou numa foto, se nem assim o celular leu o pedaço). */
+    private var simples: Map<Int, MidiaEscolhida>? = null
+
+    private fun simplificar(modelo: Modelo, midias: Map<Int, MidiaEscolhida>, pronto: (Map<Int, MidiaEscolhida>) -> Unit) {
+        val cenas = modelo.cenas.filter { !it.colagem }.mapNotNull { c -> (midias[c.grupoReal] ?: midias.values.first()).takeIf { it.video }?.let { c to it } }
+        val feitas = HashMap<Int, MidiaEscolhida>()
+        val pasta = File(Saidas.pasta(ctx), "modelo").apply { mkdirs() }
+        estado = "exportando"
+        fun proxima(k: Int) {
+            if (cancelado) return
+            if (k >= cenas.size) { pronto(feitas); return }
+            progresso = 0.1f + 0.3f * k / cenas.size
+            val (cena, m) = cenas[k]
+            val (ini, vel) = pedacoDoVideo(m, cena)
+            val dura = cena.dur * vel
+            val destino = File(pasta, "cena_${cena.indice}.mp4").apply { delete() }
+            var acabou = false
+            fun seguir(deu: Boolean) {
+                if (acabou) return
+                acabou = true
+                if (deu) feitas[cena.indice] = m.copy(uri = Uri.fromFile(destino), inicioS = 0.0, duracaoS = dura)
+                else {
+                    relato += "cena ${cena.indice + 1}: virou foto\n"
+                    Thread {
+                        val foto = quadroDoVideo(ctx, m.uri, ini)?.let { b ->
+                            val f = File(pasta, "cena_${cena.indice}.jpg")
+                            try { FileOutputStream(f).use { b.compress(Bitmap.CompressFormat.JPEG, 92, it) }; m.copy(uri = Uri.fromFile(f), video = false, proporcao = b.width.toFloat() / b.height) } catch (_: Exception) { null }
+                        }
+                        handler.post { if (foto != null) feitas[cena.indice] = foto; proxima(k + 1) }
+                    }.start()
+                    return
+                }
+                proxima(k + 1)
+            }
+            try {
+                val mi = MediaItem.Builder().setUri(m.uri).setClippingConfiguration(
+                    MediaItem.ClippingConfiguration.Builder().setStartPositionMs((ini * 1000).toLong()).setEndPositionMs(((ini + dura) * 1000).toLong()).build(),
+                ).build()
+                val efeitos = ImmutableList.of<Effect>(androidx.media3.effect.FrameDropEffect.createDefaultFrameDropEffect(30f), Presentation.createForHeight(if (m.proporcao > 1f) 720 else 1280))
+                val t = Transformer.Builder(ctx).setVideoMimeType(MimeTypes.VIDEO_H264)
+                    .setMaxDelayBetweenMuxerSamplesMs(600_000L)
+                    .setAssetLoaderFactory(leitorDeVideo(ctx, soPrograma = true))
+                    .setEncoderFactory(gravadorDeVideo(ctx, 7_000_000))
+                    .addListener(object : Transformer.Listener {
+                        override fun onCompleted(composition: Composition, exportResult: ExportResult) = seguir(Saidas.existe(destino))
+                        override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) = seguir(false)
+                    }).build()
+                transformer = null
+                t.start(EditedMediaItem.Builder(mi).setRemoveAudio(true).setEffects(Effects(ImmutableList.of(), efeitos)).build(), destino.path)
+                cortando = t
+                // cada pedaço tem o seu tempo máximo: um vídeo ruim não segura o modelo inteiro
+                handler.postDelayed({ if (!acabou && cortando === t) { try { t.cancel() } catch (_: Exception) {}; seguir(false) } }, 30_000L)
+            } catch (_: Exception) { seguir(false) }
+        }
+        proxima(0)
+    }
+    private var cortando: Transformer? = null
 
     private fun abs1(x: Double) = if (x < 0) -x else x
 
@@ -415,11 +565,9 @@ fun salvarVideoNaGaleria(ctx: Context, arq: File, duracaoMs: Long, formato: Stri
 private class CamadaModelo(
     private val motor: Motor,
     private val cena: Int,
-    w: Int,
-    h: Int,
+    private val telas: Array<Bitmap>,
     private val local: (Long) -> Double,
 ) : BitmapOverlay() {
-    private val telas = arrayOf(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888), Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888))
     private var qual = 0
     override fun getBitmap(presentationTimeUs: Long): Bitmap {
         qual = 1 - qual

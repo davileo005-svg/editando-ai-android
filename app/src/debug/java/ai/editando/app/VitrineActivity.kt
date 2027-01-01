@@ -162,7 +162,7 @@ private val TELAS = listOf(
     TelaVitrine("Ajustes") { _, prefs, voltar -> AjustesExemplo(prefs.tema, voltar) },
     // passo 0 = conta do Google com senha, 1 = sem nome, com e-mail e sem senha
     TelaVitrine("Conta") { pedido, _, _ -> ContaExemplo(pedido.passo) },
-    TelaVitrine("Modelos") { _, _, _ -> ComoAba { TelaModelos(aoAbrir = {}, aoCriar = {}) } },
+    TelaVitrine("Modelos") { _, _, _ -> ComoAba { TelaModelos(aoAbrir = {}) } },
     TelaVitrine("UsarModelo") { pedido, prefs, voltar ->
         val modelos = CatalogoModelos.local(LocalContext.current).modelos
         modelos.getOrNull(pedido.passo.coerceIn(0, (modelos.size - 1).coerceAtLeast(0)))?.let {

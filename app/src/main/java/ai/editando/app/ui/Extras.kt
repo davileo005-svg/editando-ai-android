@@ -535,7 +535,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
     var tocar by remember(video) { mutableStateOf(true) }
     var arrastando by remember(video) { mutableStateOf(false) }
     var pedido by remember(video) { mutableStateOf<Double?>(null) } // para onde ir, em segundos do vídeo FINAL
-    var posSaida by remember(video) { mutableStateOf(0.0) }
+    var posSaida by remember(video) { mutableStateOf(EstadoPrevia.irPara ?: 0.0) }
     val busca = remember(video) { BuscaPrevia() }
     // com várias mídias: qual pedaço está tocando e qual cena aparece
     var pedacoAtual by remember(video) { mutableStateOf(0) }
@@ -673,8 +673,11 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
         if (emPedacos && pronto && pedido == null) pedido = posSaida.coerceAtMost((montagem.plano.duracaoSaida - 0.05).coerceAtLeast(0.0))
     }
     SonsPrevia(projeto, montagem.sons, tocar && !arrastando && pronto, mudo) { posSaida }
-    MusicaPrevia(projeto, tocar && !arrastando && pronto, mudo, { posSaida }) { t -> montagemAtual.frases.any { t >= it.inicio - 0.15 && t <= it.fim + 0.25 } }
+    // o som some junto com o efeito do final, igual ao vídeo exportado
+    val fimDoSom = remember(montagem) { if (projeto.somSomeFechamento) Fechamentos.tempo(projeto, montagem.plano.duracaoSaida) else null }
+    MusicaPrevia(projeto, tocar && !arrastando && pronto, mudo, { posSaida }, { t -> fimDoSom?.ganho(t) ?: 1f }) { t -> montagemAtual.frases.any { t >= it.inicio - 0.15 && t <= it.fim + 0.25 } }
     LaunchedEffect(montagem, pronto) {
+        var ganhoDado = -1f
         while (true) {
             val mp = tocador
             if (mp != null && pronto) {
@@ -721,6 +724,12 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                 }
                 projeto.posicaoPrevia = saida
                 posSaida = saida
+                val ganho = fimDoSom?.ganho(saida) ?: 1f
+                if (ganho != ganhoDado) {
+                    ganhoDado = ganho
+                    val som = if (mudoAtual || cenaAtual?.midia?.mudo == true) 0f else ganho
+                    try { mp.setVolume(som, som) } catch (_: Exception) {}
+                }
                 val us = (saida * 1_000_000).toLong()
                 camada = montagem.desenhista.quadro(us)
                 val v = montagem.zoom?.em(us / 1_000_000.0)

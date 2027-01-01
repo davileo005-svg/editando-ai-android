@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Undo
@@ -42,11 +44,13 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +80,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import ai.editando.app.Whisper
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -95,15 +101,23 @@ fun RevisarEdicao(projeto: Projeto, video: String, aoFechar: () -> Unit) {
             else ParteFala(n to m, m.offset, linhas(palavras, palavras.indices.filter { (palavras[it].inicio + palavras[it].fim) / 2 in (m.offset + m.inicio)..(m.offset + m.fim) }))
         }
     }
+    // onde o vídeo estava quando a pessoa veio corrigir: a lista abre nessa fala
+    val ponto = remember { projeto.planoAtual?.let { pl -> (projeto.pontoCorrigir ?: projeto.posicaoPrevia).coerceIn(0.0, pl.duracaoSaida) } ?: 0.0 }
+    val plano = projeto.planoAtual
     TelaCorrigir(
         palavras, partes, semVideos = projeto.midias.isEmpty(), semFala = { AvisoSemFala(projeto, it) },
         aoMudar = { projeto.palavras = it }, aoFechar = aoFechar,
         // a legenda nova começa no ponto em que a prévia parou
-        comeco = remember { projeto.planoAtual?.let { pl -> projeto.posicaoPrevia.coerceIn(0.0, pl.duracaoSaida) } ?: 0.0 },
+        comeco = ponto,
+        parouEm = if (plano == null || (ponto < 0.3 && projeto.pontoCorrigir == null)) null else remember { plano.paraEntrada(ponto) },
+        // a mesma hora que a pessoa vê embaixo da prévia, já com os cortes e a velocidade
+        horaDe = { w -> if (plano == null) w.inicio else if (plano.trechos.none { (w.inicio + w.fim) / 2 in it.inicio..it.fim }) null else plano.palavra(w.inicio, w.fim).first },
+        aoEscolher = { w -> if (plano != null && plano.trechos.any { (w.inicio + w.fim) / 2 in it.inicio..it.fim }) projeto.posicaoPrevia = plano.palavra(w.inicio, w.fim).first },
         duracao = projeto.planoAtual?.duracaoSaida ?: 0.0,
         aoEscrever = { texto, s ->
             projeto.planoAtual?.let { pl ->
                 val trecho = pl.trechos.getOrNull(pl.trechoNaSaida(s))
+                projeto.posicaoPrevia = s
                 projeto.palavras = EditarFala.nova(palavras, texto, pl.paraEntrada(s), trecho?.fim ?: Double.MAX_VALUE)
             }
         },
@@ -112,6 +126,19 @@ fun RevisarEdicao(projeto: Projeto, video: String, aoFechar: () -> Unit) {
 
 /** A fala de um vídeo, já separada em linhas (índices das palavras). [video] é nulo quando há um vídeo só. */
 internal class ParteFala(val video: Pair<Int, Midia>?, val inicio: Double, val linhas: List<List<Int>>)
+
+/**
+ * A palavra que está na tela no segundo [t] do vídeo original, entre as [quais] que aparecem na lista.
+ * No silêncio vale a mais perto: a que acabou de ser dita, a não ser que a próxima já esteja chegando.
+ */
+internal fun palavraNoPonto(palavras: List<Whisper.Palavra>, quais: List<Int>, t: Double): Int {
+    val dita = quais.lastOrNull { palavras[it].inicio <= t + 0.03 }
+    val proxima = quais.firstOrNull { palavras[it].inicio > t + 0.03 }
+    if (dita == null) return proxima ?: -1
+    // a legenda fica na tela mais um instante depois da última palavra da frase
+    val passou = t - palavras[dita].fim
+    return if (proxima != null && passou > 0.4 && palavras[proxima].inicio - t < passou) proxima else dita
+}
 
 /** A palavra sem pontuação e sem maiúsculas, para achar as repetições. */
 private fun limpa(s: String) = s.trim().lowercase().trim(',', '.', '!', '?', ';', ':')
@@ -130,6 +157,12 @@ internal fun TelaCorrigir(
     /** Em que segundo do vídeo final a legenda nova começa, e quanto o vídeo tem. */
     comeco: Double = 0.0,
     duracao: Double = 0.0,
+    /** Em que segundo do vídeo original a pessoa parou: a lista abre nessa fala, já marcada (nulo = abre no começo). */
+    parouEm: Double? = null,
+    /** A hora que aparece do lado da fala (nulo = esta fala foi cortada do vídeo). */
+    horaDe: (Whisper.Palavra) -> Double? = { it.inicio },
+    /** A pessoa tocou numa palavra para arrumar. */
+    aoEscolher: (Whisper.Palavra) -> Unit = {},
     /** Escrever uma legenda onde não tem. */
     aoEscrever: ((String, Double) -> Unit)? = null,
 ) = ComPaleta(PaletaEdicao) {
@@ -171,7 +204,7 @@ internal fun TelaCorrigir(
         }
 
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            ListaFala(palavras, partes, semVideos, semFala, editando, aoNova = if (aoEscrever == null) null else ({ escrevendo = true })) { editando = it }
+            ListaFala(palavras, partes, semVideos, semFala, editando, parouEm, horaDe, aoNova = if (aoEscrever == null) null else ({ escrevendo = true })) { editando = it; aoEscolher(palavras[it]) }
             // com a caixa aberta, um toque na lista só fecha a caixa
             if (editando >= 0 || escrevendo) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.35f)).pointerInput(Unit) { detectTapGestures { editando = -1; escrevendo = false } })
         }
@@ -211,6 +244,8 @@ private fun ListaFala(
     semVideos: Boolean,
     semFala: @Composable (Midia) -> Unit,
     editando: Int,
+    parouEm: Double?,
+    horaDe: (Whisper.Palavra) -> Double?,
     aoNova: (() -> Unit)?,
     aoEditar: (Int) -> Unit,
 ) {
@@ -222,24 +257,61 @@ private fun ListaFala(
         }
         return
     }
+    // a palavra em que o vídeo parou, e em que lugar da lista cada linha está (o aviso do topo e o nome de cada vídeo também contam)
+    val parada = remember(palavras, partes, parouEm) { if (parouEm == null) -1 else palavraNoPonto(palavras, partes.flatMap { it.linhas }.flatten(), parouEm) }
+    fun lugarDe(palavra: Int): Int {
+        var n = 1
+        for (parte in partes) {
+            if (parte.video != null) n++
+            for (linha in parte.linhas) { if (palavra in linha) return n; n++ }
+        }
+        return -1
+    }
+    val lugar = remember(parada, partes) { if (parada < 0) -1 else lugarDe(parada) }
+    // abre com a fala anterior em cima, para a pessoa se achar na conversa
+    val lista = rememberLazyListState(if (lugar <= 2) 0 else lugar - 1)
+    val escopo = rememberCoroutineScope()
+    // o teclado e a caixa de baixo encolhem a lista: a palavra que está sendo arrumada continua à vista
+    LaunchedEffect(editando) {
+        if (editando < 0) return@LaunchedEffect
+        val onde = lugarDe(editando)
+        if (onde < 0) return@LaunchedEffect
+        delay(350)
+        val a = lista.layoutInfo
+        val linha = a.visibleItemsInfo.firstOrNull { it.index == onde }
+        if (linha == null || linha.offset < 0 || linha.offset + linha.size > a.viewportEndOffset) lista.animateScrollToItem(onde)
+    }
+    val longe by remember(lugar) { derivedStateOf { lugar >= 0 && lista.layoutInfo.visibleItemsInfo.let { v -> v.isNotEmpty() && v.none { it.index == lugar } } } }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
-        Modifier.fillMaxSize().widthIn(max = 640.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
+        Modifier.fillMaxSize().widthIn(max = 640.dp), lista,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 12.dp, top = 6.dp, bottom = if (lugar >= 0) 88.dp else 32.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            Text(tr("Toque numa palavra para corrigir, tirar ou adicionar outra do lado."), color = p.textoSuave, fontSize = 15.sp, lineHeight = 20.sp, modifier = Modifier.padding(bottom = 10.dp))
+            Text(tr("Toque numa palavra para corrigir, tirar ou adicionar outra do lado."), color = p.textoSuave, fontSize = 15.sp, lineHeight = 20.sp, modifier = Modifier.padding(start = 6.dp, bottom = 10.dp))
             if (aoNova != null) BotaoEdicao(tr("Escrever uma legenda nova"), Color.Transparent, p.texto, p.bordaCampo, Modifier.heightIn(min = 52.dp).padding(bottom = 4.dp), aoClicar = aoNova)
         }
         partes.forEach { parte ->
             val qual = parte.video
             if (qual != null) item {
-                Text(tr("Vídeo {0}", qual.first + 1), color = p.roxoTexto, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                Text(tr("Vídeo {0}", qual.first + 1), color = p.roxoTexto, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, top = 10.dp))
                 if (parte.linhas.isEmpty()) semFala(qual.second)
             }
             items(parte.linhas) { linha ->
+                val aqui = parada in linha
+                val hora = linha.firstNotNullOfOrNull { horaDe(palavras[it]) }
+                Column(
+                    Modifier.fillMaxWidth().then(
+                        if (aqui) Modifier.clip(RoundedCornerShape(16.dp)).background(p.roxo.copy(alpha = 0.16f)).border(2.dp, p.roxo, RoundedCornerShape(16.dp)) else Modifier,
+                    ).padding(horizontal = 6.dp, vertical = if (aqui) 8.dp else 0.dp),
+                ) {
+                if (aqui) Text(tr("Você parou aqui"), color = p.roxoTexto, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
                 Row(Modifier.fillMaxWidth()) {
-                    Text(tempo(palavras[linha.first()].inicio - parte.inicio), color = p.textoSuave, fontSize = 14.sp, modifier = Modifier.widthIn(min = 46.dp).padding(top = 14.dp, end = 6.dp))
+                    Text(
+                        hora?.let { tempo(it) } ?: tr("Cortada"), color = if (aqui) p.texto else p.textoSuave, fontSize = if (hora == null) 12.sp else 14.sp,
+                        fontWeight = if (aqui) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.widthIn(min = 46.dp).padding(top = 14.dp, end = 6.dp),
+                    )
                     FlowRow(Modifier.weight(1f)) {
                         linha.forEach { i ->
                             val sel = i == editando
@@ -251,18 +323,27 @@ private fun ListaFala(
                             ) {
                                 val fora = palavras[i].escondida
                                 Text(
-                                    palavras[i].escrita, color = if (sel) p.sobreRoxo else if (fora) p.textoSuave else p.texto,
+                                    palavras[i].escrita, color = if (sel) p.sobreRoxo else if (fora || hora == null) p.textoSuave else p.texto,
                                     // a que a pessoa tirou fica riscada: dá para ver e trazer de volta
                                     textDecoration = if (fora) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
                                     fontSize = 23.sp, lineHeight = 28.sp, fontFamily = FonteTitulo, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(if (sel) p.roxo else Color.Transparent).padding(horizontal = 4.dp),
+                                    modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(if (sel) p.roxo else if (i == parada) p.roxo.copy(alpha = 0.42f) else Color.Transparent).padding(horizontal = 4.dp),
                                 )
                             }
                         }
                     }
                 }
+                }
             }
         }
+    }
+    // rolou a lista para longe: um toque volta para a fala em que o vídeo parou
+    if (longe && editando < 0) Text(
+        tr("Voltar para onde parei"), color = p.sobreRoxo, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp).clip(RoundedCornerShape(50)).background(p.roxo)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { escopo.launch { lista.animateScrollToItem(if (lugar <= 2) 0 else lugar - 1) } }
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+    )
     }
 }
 

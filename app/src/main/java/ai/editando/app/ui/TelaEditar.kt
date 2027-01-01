@@ -61,6 +61,7 @@ import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Theaters
 import androidx.compose.material.icons.outlined.Title
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material3.AlertDialog
@@ -125,6 +126,7 @@ enum class Ferramenta(val rotulo: String, val icone: ImageVector) {
     Marca(tr("Marca"), Icons.Outlined.Badge),
     Imagem(tr("Imagem"), Icons.Outlined.Image),
     Partes(tr("Mudar uma parte"), Icons.Outlined.TouchApp),
+    Final(tr("Final do vídeo"), Icons.Outlined.Theaters),
 }
 
 /** Tudo o que o usuário escolhe para o vídeo. */
@@ -188,6 +190,8 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     /** Como a prévia está montada agora, em que ponto ela está e que cena aparece. */
     var planoAtual by mutableStateOf<Plano?>(null)
     var posicaoPrevia = 0.0
+    /** A pessoa tocou na legenda deste ponto para corrigir: a lista abre nele. */
+    var pontoCorrigir: Double? = null
     /** As frases e os efeitos sonoros do vídeo como está agora (a prévia preenche). */
     var frasesAtuais by mutableStateOf<List<Frase>>(emptyList())
     var sonsAtuais by mutableStateOf<List<SomMarcado>>(emptyList())
@@ -224,6 +228,18 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     var textoChamada by mutableStateOf(tr("Siga para mais dicas"))
     /** Que animação a chamada do final tem (ver Finais.kt). */
     var modeloFinal by mutableStateOf("auto")
+    /** Como o vídeo termina (ver Fechamentos.kt): o efeito, a cor, os segundos dele e os segundos de tela parada depois. */
+    var fechamento by mutableStateOf("nenhum")
+    /** Veio junto com o estilo: sai quando a pessoa troca de estilo. O que ela escolheu na mão fica. */
+    var fechamentoDoEstilo by mutableStateOf(false)
+    var corFechamento by mutableStateOf("preto")
+    var duracaoFechamento by mutableFloatStateOf(0.8f)
+    var seguraFechamento by mutableFloatStateOf(0f)
+    var forcaFechamento by mutableFloatStateOf(100f)
+    var esperaFechamento by mutableStateOf(true)
+    var somSomeFechamento by mutableStateOf(true)
+    var cameraFechamento by mutableStateOf(false)
+    var efeitoSomFechamento by mutableStateOf(true)
     /** Os detalhes que são só do estilo (ver Assinaturas.kt). */
     var assinatura by mutableStateOf(true)
     /** Tempo, fonte, posição e fundo do título do começo e da chamada do final. */
@@ -361,14 +377,15 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         "forcaRuido" to ::forcaRuido, "vozEfeito" to ::vozEfeito, "tipoZoom" to ::tipoZoom, "corFundo" to ::corFundo, "visualMarca" to ::visualMarca,
         "transicaoCenas" to ::transicaoCenas, "duracaoTransicao" to ::duracaoTransicao, "faixaSorteada" to ::faixaSorteada,
         "resumoAutomatico" to ::resumoAutomatico, "frequenciaMotion" to ::frequenciaMotion, "fundoMotion" to ::fundoMotion,
-        "frequenciaGraficos" to ::frequenciaGraficos, "fundoGrafico" to ::fundoGrafico, "corMarca" to ::corMarca, "fonteMarca" to ::fonteMarca, "logoMarca" to ::logoMarca, "combinacao" to ::combinacao, "modeloFinal" to ::modeloFinal, "pedeTamanho" to ::pedeTamanho, "pedeJeito" to ::pedeJeito, "pedidoFeito" to ::pedidoFeito,
+        "frequenciaGraficos" to ::frequenciaGraficos, "fundoGrafico" to ::fundoGrafico, "corMarca" to ::corMarca, "fonteMarca" to ::fonteMarca, "logoMarca" to ::logoMarca, "combinacao" to ::combinacao, "modeloFinal" to ::modeloFinal, "fechamento" to ::fechamento, "corFechamento" to ::corFechamento, "pedeTamanho" to ::pedeTamanho, "pedeJeito" to ::pedeJeito, "pedidoFeito" to ::pedidoFeito,
     )
     private val numeros = listOf(
         "alturaLegenda" to ::alturaLegenda, "respiroCortes" to ::respiroCortes, "forcaEfeito" to ::forcaEfeito, "inicioMusica" to ::inicioMusica,
         "volumeVoz" to ::volumeVoz, "brilho" to ::brilho, "contraste" to ::contraste, "saturacao" to ::saturacao, "temperatura" to ::temperatura,
         "desbotado" to ::desbotado, "vinheta" to ::vinheta, "tamanhoMarca" to ::tamanhoMarca, "opacidadeMarca" to ::opacidadeMarca, "volumeMusica" to ::volumeMusica, "bpmMusica" to ::bpmMusica, "faseMusica" to ::faseMusica,
+        "duracaoFechamento" to ::duracaoFechamento, "seguraFechamento" to ::seguraFechamento, "forcaFechamento" to ::forcaFechamento,
     )
-    private val ligados = listOf("assinatura" to ::assinatura, "pedeCortes" to ::pedeCortes, "pedeForte" to ::pedeForte, "pedeVoz" to ::pedeVoz, "pedeFinal" to ::pedeFinal, "tirarVicios" to ::tirarVicios, "manterTom" to ::manterTom, "coresInteligentes" to ::coresInteligentes, "naBatida" to ::naBatida,
+    private val ligados = listOf("assinatura" to ::assinatura, "fechamentoDoEstilo" to ::fechamentoDoEstilo, "esperaFechamento" to ::esperaFechamento, "somSomeFechamento" to ::somSomeFechamento, "cameraFechamento" to ::cameraFechamento, "efeitoSomFechamento" to ::efeitoSomFechamento, "pedeCortes" to ::pedeCortes, "pedeForte" to ::pedeForte, "pedeVoz" to ::pedeVoz, "pedeFinal" to ::pedeFinal, "tirarVicios" to ::tirarVicios, "manterTom" to ::manterTom, "coresInteligentes" to ::coresInteligentes, "naBatida" to ::naBatida,
         "musicaDoEstilo" to ::musicaDoEstilo, "motion" to ::motion, "graficos" to ::graficos, "graficoNumeros" to ::graficoNumeros, "graficoPalavra" to ::graficoPalavra, "graficoSetas" to ::graficoSetas, "graficoEmojis" to ::graficoEmojis)
 
     /** Tudo o que muda a imagem da prévia: quando este texto muda, a prévia monta de novo. */
@@ -376,7 +393,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         estilo, formato, legendas, posicaoLegenda, tamanhoLegenda, corDestaque, caixaAlta, emojis, palavrasChave, visualLegenda, fonteLegenda, fontesProntas,
         animacaoLegenda, palavrasPorVez, corTextoLegenda, alturaLegenda, coresInteligentes, frequenciaTransicao,
         tirarMuletas, tirarRepeticoes, tirarVicios, cortarPausas, intensidadeCortes, respiroCortes, transicaoCorte, velocidade,
-        titulo, textoTitulo, chamadaFinal, textoChamada, modeloFinal, assinatura, configTitulo.chave(), configChamada.chave(), graficos, motion, cenasRemovidas,
+        titulo, textoTitulo, chamadaFinal, textoChamada, modeloFinal, assinatura, fechamento, corFechamento, duracaoFechamento, seguraFechamento, forcaFechamento, esperaFechamento, somSomeFechamento, cameraFechamento, configTitulo.chave(), configChamada.chave(), graficos, motion, cenasRemovidas,
         efeitoVisual, forcaEfeito, barraProgresso, vinheta,
         zoom, tipoZoom, intensidadeZoom, tremida, seguirRosto, nivelRosto, quemSeguir, rostoPronto, fundoFormato, corFundo,
         marca, textoMarca, posicaoMarca, visualMarca, corMarca, fonteMarca, tamanhoMarca, opacidadeMarca, logoMarca,
@@ -385,7 +402,7 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
     ).joinToString("|")
 
     /** O que muda só os efeitos sonoros. */
-    fun chaveSons(): String = listOf<Any>(sfx, sfxTransicoes, sfxCliques, sfxImpacto, quantidadeSfx).joinToString("|")
+    fun chaveSons(): String = listOf<Any>(sfx, sfxTransicoes, sfxCliques, sfxImpacto, quantidadeSfx, efeitoSomFechamento).joinToString("|")
 
     /** Opções do projeto em JSON (para reeditar pelo Histórico). */
     fun paraJson(): JSONObject {
@@ -509,6 +526,13 @@ class Projeto(prefs: Preferencias, estiloInicial: String) {
         o.optJSONArray("cenasRemovidas")?.let { a -> cenasRemovidas = (0 until a.length()).map { a.getString(it) }.toSet() }
         // edição guardada antes destas novidades: continua com a cara que tinha
         if (o.has("estilo") && !o.has("modeloFinal")) { modeloFinal = "texto"; assinatura = false }
+        // antes o final vinha escondido dentro do estilo. O de Cinema e o de História continuam; o clarão branco do Clean saiu
+        if (o.has("estilo") && !o.has("fechamento")) {
+            val dele = if (assinatura) Fechamentos.doEstilo(combinacao.ifEmpty { estilo }) else null
+            fechamento = dele?.first ?: "nenhum"
+            fechamentoDoEstilo = dele != null
+            if (dele != null) duracaoFechamento = dele.second
+        }
         // o estilo Noite saiu do app: a edição guardada com ele abre no Viral, sem as luzes
         if (combinacao == "noite") combinacao = ""
         if (efeitoVisual == "balada") efeitoVisual = "nenhum"
@@ -795,6 +819,9 @@ fun TelaEditar(
     if (revisar && videoRevisar != null) {
         RevisarEdicao(projeto, videoRevisar) {
             revisar = false
+            // a prévia volta na fala que a pessoa acabou de arrumar, e não no começo do vídeo
+            projeto.pontoCorrigir = null
+            if (projeto.posicaoPrevia > 0.3) EstadoPrevia.irPara = (projeto.posicaoPrevia - 0.8).coerceAtLeast(0.0)
             // as correções também ficam guardadas para a próxima vez que este vídeo for usado
             val certas = projeto.palavras
             projeto.guardarFala()
@@ -1020,7 +1047,7 @@ fun TelaEditar(
 /** As abas de baixo: cada uma junta as ferramentas de um assunto. */
 private enum class GrupoEditor(val rotulo: String, val ferramentas: List<Ferramenta>) {
     Tudo(tr("Editar tudo"), listOf(Ferramenta.Tudo, Ferramenta.Partes)),
-    Video(tr("Vídeo"), listOf(Ferramenta.Cenas, Ferramenta.Imagem, Ferramenta.Cortes, Ferramenta.Velocidade, Ferramenta.Formato)),
+    Video(tr("Vídeo"), listOf(Ferramenta.Cenas, Ferramenta.Imagem, Ferramenta.Cortes, Ferramenta.Final, Ferramenta.Velocidade, Ferramenta.Formato)),
     Legenda(tr("Legenda"), listOf(Ferramenta.Legendas)),
     Som(tr("Som"), listOf(Ferramenta.Musica, Ferramenta.Audio)),
     Visual(tr("Visual"), listOf(Ferramenta.Estilos, Ferramenta.Cor, Ferramenta.Zoom, Ferramenta.Efeitos)),

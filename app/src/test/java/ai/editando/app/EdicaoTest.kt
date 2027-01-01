@@ -2,6 +2,8 @@ package ai.editando.app
 
 import ai.editando.app.ui.Analise
 import ai.editando.app.ui.AnaliseViral
+import ai.editando.app.ui.Fechamentos
+import ai.editando.app.ui.palavraNoPonto
 import ai.editando.app.ui.Assinaturas
 import ai.editando.app.ui.MedidasDoVideo
 import ai.editando.app.ui.Momentos
@@ -78,6 +80,52 @@ class EdicaoTest {
             val v = ai.editando.app.ui.MovimentoFoto.inteira(o.id, i / 50.0, i * 0.06)
             assertTrue("${o.id} saiu da tela", v[0] + kotlin.math.abs(v[1]) <= 1.0001f && v[0] + kotlin.math.abs(v[2]) <= 1.0001f && v[0] > 0.8f)
         }
+    }
+
+    @Test fun finalCobreATelaAntesDoUltimoQuadro() {
+        for (dur in listOf(1.0, 3.0, 8.0, 60.0)) for (d in listOf(0.3f, 0.8f, 3f)) for (s in listOf(0f, 0.5f, 2f)) {
+            val t = Fechamentos.tempo(d, s, dur)!!
+            assertTrue("começa cedo demais: $dur $d $s", t.de >= dur * 0.4 - 1e-6)
+            assertEquals("no último quadro a tela já está coberta", 1f, t.parte(dur - 1.0 / 30), 0f)
+            assertEquals("antes do efeito não muda nada", 0f, t.parte(t.de - 0.01), 0f)
+            assertEquals(1f, t.ganho(t.de - 0.01), 0f)
+            assertEquals(0f, t.ganho(dur), 0f)
+        }
+        assertNull(Fechamentos.tempo(0.8f, 0f, 0.5))
+    }
+
+    @Test fun cleanNaoTemFinalEscondido() {
+        for (e in listOf("clean", "viral", "podcast", "publicitario", "vlog", "luxo")) assertNull(e, Fechamentos.doEstilo(e))
+        for (e in listOf("cinematografico", "historia")) assertTrue(e, Fechamentos.TODOS.any { it.id == Fechamentos.doEstilo(e)!!.first })
+    }
+
+    @Test fun finalEsperaAUltimaPalavra() {
+        val ps = listOf(Whisper.Palavra("tchau", 4.0, 4.5), Whisper.Palavra("gente.", 4.5, 5.0))
+        val curto = Plano(listOf(Trecho(0.0, 5.18)), 1f)
+        // sobrou gravação: o vídeo vai até caber o efeito inteiro depois da fala
+        assertEquals(5.9, Fechamentos.esticar(curto, ps, ps, 9.0, emptyList(), 0.8).duracaoSaida, 1e-6)
+        // a 2x, o mesmo efeito gasta o dobro da gravação
+        assertEquals(6.7, Fechamentos.esticar(Plano(listOf(Trecho(0.0, 5.18)), 2f), ps, ps, 9.0, emptyList(), 0.8).trechos.last().fim, 1e-6)
+        // não sobrou: vai só até onde tem
+        assertEquals(5.4, Fechamentos.esticar(curto, ps, ps, 5.4, emptyList(), 0.8).duracaoSaida, 1e-6)
+        // não entra na fala seguinte, que foi cortada, nem no pedaço que a pessoa tirou
+        assertEquals(5.45, Fechamentos.esticar(curto, ps, ps + Whisper.Palavra("éé", 5.5, 5.8), 9.0, emptyList(), 0.8).duracaoSaida, 1e-6)
+        assertEquals(5.3, Fechamentos.esticar(curto, ps, ps, 9.0, listOf(1.0, 5.3), 0.8).duracaoSaida, 1e-6)
+        // já tem espaço de sobra: fica igual
+        val folgado = Plano(listOf(Trecho(0.0, 8.0)), 1f)
+        assertTrue(folgado === Fechamentos.esticar(folgado, ps, ps, 9.0, emptyList(), 0.8))
+    }
+
+    @Test fun legendaAbreNaFalaEmQueOVideoParou() {
+        val ps = listOf(Whisper.Palavra("Oi", 0.5, 0.8), Whisper.Palavra("gente.", 0.8, 1.2), Whisper.Palavra("Olha", 4.0, 4.3), Whisper.Palavra("isso.", 4.3, 4.8))
+        val todas = ps.indices.toList()
+        assertEquals(0, palavraNoPonto(ps, todas, 0.0))
+        assertEquals(1, palavraNoPonto(ps, todas, 1.0))
+        assertEquals("a legenda ainda está na tela", 1, palavraNoPonto(ps, todas, 1.5))
+        assertEquals("quase na próxima", 2, palavraNoPonto(ps, todas, 3.8))
+        assertEquals(3, palavraNoPonto(ps, todas, 9.0))
+        assertEquals("só vale o que está na lista", 3, palavraNoPonto(ps, listOf(3), 1.0))
+        assertEquals(-1, palavraNoPonto(ps, emptyList(), 1.0))
     }
 
     @Test fun todoSomEscolhidoExiste() {

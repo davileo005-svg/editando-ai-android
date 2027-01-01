@@ -51,11 +51,14 @@ object AgendaSons {
     }
 
     fun montar(pr: Projeto, plano: Plano, frases: List<Frase>, destaques: List<Destaque>, cenas: List<Cena>, titulo: String): List<SomMarcado> {
-        if (!pr.sfx) return emptyList()
         val dur = plano.duracaoSaida
+        // o som do final é uma escolha à parte: toca mesmo com os outros efeitos sonoros desligados
+        val doFim = Fechamentos.som(pr, dur)?.let { (som, hora, vol) -> SomMarcado(maxOf(0.0, hora - (SonsEfeito.SONS[som]?.batida ?: 0.0)), "fechamento", som, vol, 11, hora = hora) }
+        if (!pr.sfx) return if (doFim == null) emptyList() else mudancasDaPessoa(pr, plano, listOf(doFim))
         val kit = pr.kitSons
         val vezes = HashMap<String, Int>()
         val l = ArrayList<SomMarcado>()
+        doFim?.let { l += it }
         fun marcar(hora: Double, momento: String, som: String, vol: Float, peso: Int) {
             if (hora >= dur - 0.05) return
             l += SomMarcado(maxOf(0.0, hora - (SonsEfeito.SONS[som]?.batida ?: 0.0)), momento, som, vol, peso, hora = maxOf(0.0, hora))

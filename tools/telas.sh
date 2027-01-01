@@ -24,6 +24,25 @@ tirar() { sleep "${2:-2}"; adb exec-out screencap -p > "telas/$1.png"; }
 foto toque_tudo_0 EditorReal 0 8; adb shell input tap 540 1847; tirar toque_tudo_1; adb shell input swipe 540 1900 540 1100 400; tirar toque_tudo_2
 foto toque_estilo_0 EditorReal 2 9; adb shell input tap 497 1469; tirar toque_estilo_1 3; adb shell input tap 454 194; tirar toque_estilo_2 3; adb shell input tap 607 194; tirar toque_estilo_3 3
 foto toque_mudar_0 EditorReal 2 9; adb shell input tap 540 797; tirar toque_mudar_1 3
+# toca no que está escrito na tela, sem depender do lugar (o vídeo precisa estar parado)
+tocar() {
+  adb shell uiautomator dump /sdcard/t.xml >/dev/null 2>&1 < /dev/null
+  p=$(adb exec-out cat /sdcard/t.xml < /dev/null | python3 -c '
+import re,sys
+x=sys.stdin.read()
+for n in re.findall(r"<node [^>]*>", x):
+    if "text=\"%s\"" % sys.argv[1] in n:
+        a=list(map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n).groups()))
+        print((a[0]+a[2])//2, (a[1]+a[3])//2); break
+' "$1")
+  if [ -z "$p" ]; then echo "não achei na tela: $1"; return 1; fi
+  adb shell input tap $p < /dev/null
+}
+# corrigir a legenda abre na fala em que o vídeo parou, pelos dois caminhos; depois a prévia volta na fala arrumada
+foto legenda_0 EditorReal 3 9; tocar "Corrigir a legenda"; tirar legenda_1 3; tocar "Pronto"; tirar legenda_2 3
+foto mudar_0 EditorReal 15 9; tocar "Legenda"; tirar mudar_1; tocar "Corrigir o que está escrito"; tirar mudar_2 3
+# escolher um final toca a prévia nele
+foto final_0 EditorReal 16 9; tocar "Escurecer"; tirar final_1 1; tirar final_2 1; adb shell input swipe 540 2000 540 1500 400; tirar final_3
 # a conferência: exporta vídeos de verdade e testa cada item, uma vez só. Com tools/so.txt, só os testes escritos nele.
 bash tools/bateria.sh "$(cat tools/so.txt 2>/dev/null | tr -d '\r\n ')"
 adb logcat -d -b crash > telas/quedas.log

@@ -47,7 +47,13 @@ fun comRelogio(m: MatrixTransformation, r: RelogioTrecho): MatrixTransformation 
 
 private fun suave(e: Double): Float = e.coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }.toFloat()
 
+/** A câmera do vídeo, com a aproximação do final quando a pessoa liga. */
 fun criarZoom(
+    pr: Projeto, plano: Plano, frases: List<Frase>, destaques: List<Destaque>, aspecto: Float, rosto: TrilhaRosto? = null, fx: Float = 1f, fy: Float = 1f,
+    visivel: ((Double) -> Pair<Float, Float>)? = null,
+): CameraVideo? = Fechamentos.camera(pr, plano, aspecto, cameraDoVideo(pr, plano, frases, destaques, aspecto, rosto, fx, fy, visivel))
+
+private fun cameraDoVideo(
     pr: Projeto,
     plano: Plano,
     frases: List<Frase>,

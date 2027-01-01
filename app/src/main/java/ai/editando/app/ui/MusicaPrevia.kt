@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 /** Toca a música escolhida junto com a prévia, na mesma posição e no mesmo volume do vídeo final. */
 @Composable
-fun MusicaPrevia(pr: Projeto, tocando: Boolean, mudo: Boolean, posicao: () -> Double, falando: (Double) -> Boolean) {
+fun MusicaPrevia(pr: Projeto, tocando: Boolean, mudo: Boolean, posicao: () -> Double, /** Some junto com o efeito do final. */ ganho: (Double) -> Float = { 1f }, falando: (Double) -> Boolean) {
     val ctx = LocalContext.current
     var arquivo by remember { mutableStateOf<File?>(null) }
     var tocador by remember { mutableStateOf<MediaPlayer?>(null) }
@@ -56,6 +56,7 @@ fun MusicaPrevia(pr: Projeto, tocando: Boolean, mudo: Boolean, posicao: () -> Do
     }
     val pos by rememberUpdatedState(posicao)
     val fala by rememberUpdatedState(falando)
+    val noFim by rememberUpdatedState(ganho)
     LaunchedEffect(tocador, pronto, tocando, mudo) {
         val mp = tocador ?: return@LaunchedEffect
         if (!pronto) return@LaunchedEffect
@@ -70,7 +71,7 @@ fun MusicaPrevia(pr: Projeto, tocando: Boolean, mudo: Boolean, posicao: () -> Do
                 val certo = (desde + p) % dura
                 if (!mp.isPlaying) { mp.seekTo((certo * 1000).toInt()); mp.start() }
                 else if (abs(mp.currentPosition / 1000.0 - certo).let { minOf(it, dura - it) } > 0.4) mp.seekTo((certo * 1000).toInt())
-                val alvo = (pr.musicaDe(pr.midias.firstOrNull { it.id == pr.cenaTocando }) / 100f * 0.75f * (if (pr.abaixarMusica && fala(p)) 0.32f else 1f)).coerceIn(0f, 1f)
+                val alvo = (pr.musicaDe(pr.midias.firstOrNull { it.id == pr.cenaTocando }) / 100f * 0.75f * (if (pr.abaixarMusica && fala(p)) 0.32f else 1f) * noFim(p)).coerceIn(0f, 1f)
                 vol = if (vol < 0) alvo else vol + (alvo - vol) * 0.35f
                 mp.setVolume(vol, vol)
                 delay(90)

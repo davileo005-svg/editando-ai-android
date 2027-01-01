@@ -52,6 +52,7 @@ fun PainelFerramenta(f: Ferramenta, pr: Projeto, prefs: Preferencias, foto: Bitm
         Ferramenta.Velocidade -> PainelVelocidade(pr)
         Ferramenta.Formato -> PainelFormato(pr)
         Ferramenta.Marca -> PainelMarca(pr)
+        Ferramenta.Final -> PainelFinal(pr, mini)
     }
 }
 

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Theaters
 import androidx.compose.material.icons.outlined.Title
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material3.Icon
@@ -76,6 +77,7 @@ internal fun itensEm(pr: Projeto, t: Double): List<ItemDaTela> {
     if (efeito != "nenhum") l += ItemDaTela("efeito", tr("Efeito"), nomeDe(EfeitosVisuais.TODOS, efeito), Icons.Outlined.AutoAwesome)
     val z = pr.zoomDe(cena)
     if (z.zoom && cena?.foto != true && !Partes.dentro(Partes.naSaida(plano, pr.partes, Parte.SEM_ZOOM), t)) l += ItemDaTela("zoom", tr("Zoom"), nomeDe(TiposZoom.TODOS, z.tipoZoom), Icons.Outlined.ZoomIn)
+    Fechamentos.tempo(pr, plano.duracaoSaida)?.let { if (t >= it.de - 0.4) l += ItemDaTela("final", tr("Final do vídeo"), nomeDe(Fechamentos.TODOS, pr.fechamento), Icons.Outlined.Theaters) }
     for (s in pr.sonsAtuais) if (s.hora > t - 0.7 && s.hora < t + 1.0) l += ItemDaTela("som", tr("Efeito sonoro"), if (s.calado) tr("{0} (sem som)", SonsEfeito.nome(s.som)) else SonsEfeito.nome(s.som), Icons.AutoMirrored.Outlined.VolumeUp, som = s)
     if (pr.musica && !Partes.dentro(Partes.naSaida(plano, pr.partes, Parte.SEM_MUSICA), t)) l += ItemDaTela("musica", tr("Música"), porcento(pr.musicaDe(cena)), Icons.Outlined.MusicNote)
     return l
@@ -205,6 +207,7 @@ private fun MudarItem(pr: Projeto, item: ItemDaTela, t: Double, foto: Bitmap?, a
                     imagem != null -> { pr.imagens = pr.imagens.filter { it.id != imagem.id }; aoFechar() }
                     item.tipo == "titulo" -> { pr.titulo = false; aoFechar() }
                     item.tipo == "chamada" -> { pr.chamadaFinal = false; aoFechar() }
+                    item.tipo == "final" -> { pr.fechamento = "nenhum"; pr.fechamentoDoEstilo = false; aoFechar() }
                     else -> passo = "tirar"
                 }
             }
@@ -214,7 +217,7 @@ private fun MudarItem(pr: Projeto, item: ItemDaTela, t: Double, foto: Bitmap?, a
                     when (item.tipo) {
                         "som" -> passo = "trocarSom"
                         "efeito" -> passo = "trocarEfeito"
-                        "legenda" -> aoCorrigir()
+                        "legenda" -> { pr.pontoCorrigir = t; aoCorrigir() }
                         "imagem" -> { EstadoPrevia.imagem = imagem?.id; aoAbrir(Ferramenta.Imagem) }
                         else -> aoAbrir(ferramentaDe(item.tipo))
                     }
@@ -269,6 +272,7 @@ private fun ferramentaDe(tipo: String) = when (tipo) {
     "titulo", "chamada" -> Ferramenta.Titulos
     "zoom" -> Ferramenta.Zoom
     "musica" -> Ferramenta.Musica
+    "final" -> Ferramenta.Final
     else -> Ferramenta.Efeitos
 }
 

@@ -101,6 +101,9 @@ class Desenhista(
         DesenhoAssinatura(id, w, h, u, area, frases, plano, corDe(legGeral).let { if (it == Color.WHITE) corEstilo else it }, leve)
     }
     private val modeloFinal = Finais.modelo(pr)
+    /** Como o vídeo termina: vai por cima de tudo. */
+    private val fechamento = Fechamentos.tempo(pr, duracaoS)
+    private val corDoFim = Fechamentos.cor(pr)
     private val chamada = pr.chamadaFinal && pr.textoChamada.isNotBlank() && duracaoS > 1.5
     /** Onde a imagem do vídeo aparece (com fundo desfocado ou colorido, sobram faixas em volta). */
     private val area: RectF = run {
@@ -209,7 +212,9 @@ class Desenhista(
         }
         val ass = assinatura(cenaAgora?.midia?.estilo ?: pr.combinacao.ifEmpty { pr.estilo })
         val passoAss = ass?.passo(t) ?: ""
-        val nova = "$baseDe|$passoAss|$qi|$textoTit|$tit$passoTit|$cha$passoCha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso|$entrada|$fracao|$qe|$qt|$barraCheia|$lugarMarca|${cenaMidia?.indice}"
+        val fecha = fechamento?.parte(t) ?: 0f
+        val passoFim = if (fecha <= 0f) "" else if (fecha >= 1f) "fim" else "${(t * (if (leve) 15 else 30)).toInt()}"
+        val nova = "$baseDe|$passoFim|$passoAss|$qi|$textoTit|$tit$passoTit|$cha$passoCha|$fi|$wi|$di|$passo|$quadroMotion|$popPasso|$entrada|$fracao|$qe|$qt|$barraCheia|$lugarMarca|${cenaMidia?.indice}"
         if (nova == chave) return telas[qual]
         chave = nova
         qual = 1 - qual
@@ -261,6 +266,7 @@ class Desenhista(
         if (cha) Finais.desenhar(c, w, h, u, barra, pr, t - iniCha, cc.duracao.toDouble(), leg.posicaoLegenda == "baixo")
         if (barraCheia > 0) EfeitosVisuais.progresso(c, w, h, u, pr.barraProgresso, corDe(legGeral).let { if (it == Color.WHITE) ROXO else it }, barraCheia / 240f)
         if (troca != null && troca.cena < 0) Transicoes.desenhar(c, troca.tipo, troca.k, w, h, t - troca.t)
+        if (fecha > 0f) Fechamentos.desenhar(c, w, h, u, pr.fechamento, fecha, corDoFim, pr.forcaFechamento / 100f)
         return bmp
     }
 

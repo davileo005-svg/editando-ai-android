@@ -309,6 +309,25 @@ object Amostras {
         return b
     }
 
+    /** O efeito do final no instante que melhor mostra o que ele faz, em cima de um quadro do vídeo da pessoa. */
+    fun fechamento(id: String, foto: Bitmap?, cor: Int): Bitmap {
+        val w = 180
+        val h = 240
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(b)
+        if (foto != null) {
+            val z = maxOf(w / foto.width.toFloat(), h / foto.height.toFloat())
+            val lw = foto.width * z
+            val lh = foto.height * z
+            c.drawBitmap(foto, null, android.graphics.RectF((w - lw) / 2, (h - lh) / 2, (w + lw) / 2, (h + lh) / 2), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        } else c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), android.graphics.Paint().apply {
+            shader = android.graphics.LinearGradient(0f, 0f, w * 0.5f, h.toFloat(), intArrayOf(0xFF7C95A8.toInt(), 0xFFA98A73.toInt(), 0xFF41383A.toInt()), null, android.graphics.Shader.TileMode.CLAMP)
+        })
+        val k = when (id) { "flash" -> 0.20f; "luz" -> 0.50f; "circulo" -> 0.62f; "olho" -> 0.66f; "tv" -> 0.56f; "lados" -> 0.42f; "faixas" -> 0.52f; else -> 0.50f }
+        Fechamentos.desenhar(c, w, h, w * 0.94f, id, k, cor)
+        return b
+    }
+
     private fun recortar(b: Bitmap, parte: Float): Bitmap {
         val h = (b.height * parte).toInt()
         return Bitmap.createBitmap(b, 0, (b.height - h) / 2, b.width, h)

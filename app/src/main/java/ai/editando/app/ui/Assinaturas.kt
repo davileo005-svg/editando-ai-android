@@ -153,9 +153,8 @@ class DesenhoAssinatura(
             ativo -> "a$q"
             id == "podcast" -> "a${(t * (if (leve) 6 else 14)).toLong()}"
             id == "jogo" -> "j${(t / dur.coerceAtLeast(0.1) * 200).toInt()}"
-            id == "cinematografico" && (t < 1.1 || t > dur - 0.9) -> "a$q"
-            id == "historia" && (t < 0.9 || t > dur - 0.8) -> "a$q"
-            id == "clean" && t > dur - 0.6 -> "a$q"
+            id == "cinematografico" && t < 1.1 -> "a$q"
+            id == "historia" && t < 0.9 -> "a$q"
             id == "luxo" -> if (t < 1.7 || t > dur - 0.8) "a$q" else "fixo"
             id == "vlog" && t in 0.2..4.2 -> "a$q"
             else -> ""
@@ -168,14 +167,12 @@ class DesenhoAssinatura(
         val fimEm = dur - t
         when (id) {
             "cinematografico" -> {
-                // as barras abrem no começo e fecham no fim, como cortina de cinema
+                // as barras abrem no começo, como cortina de cinema (quem fecha o vídeo é o final escolhido: Fechamentos.kt)
                 val abre = if (t < 1.1) 1f - Assinaturas.sai((t / 1.1).toFloat()) else 0f
-                val fecha = if (fimEm < 0.9) (1.0 - fimEm / 0.9).toFloat().let { it * it } else 0f
-                val b = barra + (lh * 0.20f) * abre + (lh * 0.5f - barra) * fecha
+                val b = barra + (lh * 0.20f) * abre
                 if (b > barra + 1f) { p.color = Color.BLACK; c.drawRect(0f, 0f, lw, b, p); c.drawRect(0f, lh - b, lw, lh, p) }
             }
-            "historia" -> escurecer(c, p, max(if (t < 0.9) 0.55f * (1f - (t / 0.9).toFloat()) else 0f, if (fimEm < 0.8) (1.0 - fimEm / 0.8).toFloat() else 0f), Color.BLACK)
-            "clean" -> escurecer(c, p, if (fimEm < 0.6) (1.0 - fimEm / 0.6).toFloat() * 0.92f else 0f, Color.WHITE)
+            "historia" -> escurecer(c, p, if (t < 0.9) 0.55f * (1f - (t / 0.9).toFloat()) else 0f, Color.BLACK)
             "luxo" -> filete(c, p, t, fimEm)
             "podcast" -> if (!final) onda(c, p, t)
             "jogo" -> placar(c, p, t, ocupado)

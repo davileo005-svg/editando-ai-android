@@ -133,7 +133,9 @@ object Analise {
     fun planejar(palavras: List<Whisper.Palavra>, duracao: Double, pr: Projeto, velocidade: Float): Pair<Plano, List<Whisper.Palavra>> {
         val (plano, mantidas) = planejarTudo(palavras, duracao, pr, velocidade)
         // o que a pessoa mudou só num pedaço vem por cima do que o app decidiu
-        return Partes.aplicar(plano, mantidas, pr.partes)
+        val (feito, ficam) = Partes.aplicar(plano, mantidas, pr.partes)
+        // o efeito do final entra depois da última palavra, e não em cima dela
+        return Fechamentos.comFolga(feito, ficam, palavras, duracao, pr) to ficam
     }
 
     private fun planejarTudo(palavras: List<Whisper.Palavra>, duracao: Double, pr: Projeto, velocidade: Float): Pair<Plano, List<Whisper.Palavra>> {

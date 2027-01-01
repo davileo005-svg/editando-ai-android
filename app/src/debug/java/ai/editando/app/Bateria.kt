@@ -7,6 +7,7 @@ import ai.editando.app.ui.Combinacoes
 import ai.editando.app.ui.EdicaoAutomatica
 import ai.editando.app.ui.EditarFala
 import ai.editando.app.ui.Exportacao
+import ai.editando.app.ui.Fechamentos
 import ai.editando.app.ui.Finais
 import ai.editando.app.ui.Juncao
 import ai.editando.app.ui.Momentos
@@ -356,6 +357,64 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
             exigir(!h.podeDesfazer) { "sobrou passo para desfazer" }
             h.refazer(); exigir(pr.zoom != zoom) { "refazer não funcionou" }
             "3 passos para trás e 1 para a frente"
+        }
+
+        // 14. como o vídeo termina: cada efeito cobre a tela no último quadro, não aparece antes da hora e o som some junto
+        for (id in Fechamentos.TODOS.map { it.id }) item("14_fim_$id", 200) {
+            val (pr, video) = projeto("clean")
+            exigir(pr.fechamento == "nenhum") { "o estilo Clean ainda escolhe um final sozinho: ${pr.fechamento}" }
+            pr.partes = listOf(Parte(1, Parte.TIRAR, 0.0, 2.6))
+            val semEfeito = plano(pr, 8.8).first.duracaoSaida
+            pr.fechamento = id; pr.corFechamento = "roxo"; pr.duracaoFechamento = 1f; pr.cameraFechamento = id == "preto"
+            val medida = exportar("14_fim_$id", pr, video).second
+            val dur = plano(pr, 8.8).first.duracaoSaida
+            val tempo = Fechamentos.tempo(pr, dur)
+            withContext(Dispatchers.IO) {
+                val arq = File(pasta, "14_fim_$id.mp4")
+                val m = MediaMetadataRetriever()
+                try {
+                    m.setDataSource(arq.path)
+                    val total = (m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toDoubleOrNull() ?: 0.0) / 1000
+                    fun cores(t: Double): List<Int> {
+                        val q = m.getFrameAtTime((t * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) ?: throw Falhou("não li o quadro em ${t}s")
+                        val l = ArrayList<Int>()
+                        for (y in 4 until q.height step q.height / 24) for (x in 4 until q.width step q.width / 14) l += q.getPixel(x, y)
+                        q.recycle()
+                        return l
+                    }
+                    /** Quanto as cores variam na tela: perto de zero quando ela está coberta por uma cor só. */
+                    fun variacao(l: List<Int>) = listOf(16, 8, 0).maxOf { d -> val v = l.map { it shr d and 255 }; v.max() - v.min() }
+                    val fim = cores(minOf(dur, total) - 0.01)
+                    if (tempo == null) exigir(variacao(fim) > 60) { "sem efeito escolhido, o último quadro saiu coberto" }
+                    else {
+                        exigir(variacao(fim) < 28) { "no último quadro a tela não está coberta (variação ${variacao(fim)})" }
+                        exigir(variacao(cores(tempo.de - 0.12)) > 60) { "o efeito apareceu antes da hora" }
+                        exigir(dur > semEfeito + 0.3) { "não esperou a fala terminar: %.2fs e %.2fs".format(java.util.Locale.US, semEfeito, dur) }
+                        val meio = fim.sortedBy { it and 255 }[fim.size / 2]
+                        val luz = ((meio shr 16 and 255) + (meio shr 8 and 255) + (meio and 255)) / 3
+                        if (id in setOf("preto", "flash", "olho", "tv")) exigir(luz < 24) { "era para acabar preto e acabou com luz $luz" }
+                        if (id in setOf("branco", "luz")) exigir(luz > 205) { "era para acabar claro e acabou com luz $luz" }
+                        val som = Audio.deArquivo(arq, 8000)
+                        val ultimos = som.drop(((tempo.cheio - 0.02) * 8000).toInt().coerceAtMost(som.size))
+                        if (!Fechamentos.temSom(id)) exigir(ultimos.none { abs(it) > 0.08f }) { "o som não sumiu junto com a imagem" }
+                    }
+                } finally { m.release() }
+            }
+            medida
+        }
+        // só os estilos que mostram o final deles na aba têm um; trocar de estilo não deixa sobra, e o que a pessoa escolheu fica
+        item("14_fim_dos_estilos") {
+            val (pr, _) = projeto("cinematografico")
+            exigir(pr.fechamento == "cortina") { "Cinematográfico perdeu as barras: ${pr.fechamento}" }
+            usar(pr, "historia"); exigir(pr.fechamento == "preto") { "História perdeu o escurecer: ${pr.fechamento}" }
+            usar(pr, "clean"); exigir(pr.fechamento == "nenhum") { "sobrou um final no Clean: ${pr.fechamento}" }
+            pr.fechamento = "tv"; pr.fechamentoDoEstilo = false
+            usar(pr, "historia"); exigir(pr.fechamento == "tv") { "o estilo trocou o final que a pessoa escolheu" }
+            val volta = Projeto(prefs, "viral").also { it.deJson(pr.paraJson()) }
+            exigir(volta.fechamento == "tv") { "o final não foi guardado no rascunho" }
+            val velho = pr.paraJson().apply { put("estilo", "clean"); put("combinacao", ""); remove("fechamento") }
+            exigir(Projeto(prefs, "viral").also { it.deJson(velho) }.fechamento == "nenhum") { "o rascunho antigo do Clean ainda acaba com clarão" }
+            "cada estilo com o seu, sem sobra"
         }
 
         // 6. análise de viral, com fala e sem fala (usa vídeos que esta mesma conferência exporta)

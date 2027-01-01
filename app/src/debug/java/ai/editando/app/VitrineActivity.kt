@@ -236,8 +236,8 @@ private val TELAS = listOf(
     TelaVitrine("Prova", escura = true) { pedido, prefs, _ -> ProvaDeExportar(prefs, pedido.passo) },
     // testa tudo da atualização de uma vez, ou só os nomes em "so" (ver Bateria.kt)
     TelaVitrine("Bateria", escura = true) { pedido, prefs, _ -> TelaBateria(prefs, pedido.so) },
-    // passo 1 = com a caixa de uma palavra aberta
-    TelaVitrine("Corrigir", escura = true) { pedido, _, voltar -> CorrigirExemplo(pedido.passo == 1, voltar) },
+    // passo 1 = com a caixa de uma palavra aberta, 2 = fala comprida, aberta onde o vídeo parou
+    TelaVitrine("Corrigir", escura = true) { pedido, _, voltar -> CorrigirExemplo(pedido.passo == 1, pedido.passo == 2, voltar) },
 )
 
 @Composable
@@ -381,9 +381,9 @@ private fun EditorExemplo(passo: Int, prefs: Preferencias, voltar: () -> Unit) {
 }
 
 @Composable
-private fun CorrigirExemplo(aberta: Boolean, voltar: () -> Unit) {
+private fun CorrigirExemplo(aberta: Boolean, comprida: Boolean, voltar: () -> Unit) {
     var palavras by remember {
-        val frases = listOf("gente, olha que lugar lindo.", "a gente chegou aqui em Bonete cedinho.", "e a praia Bonete tava vazia.", "guarda esse lugar aí.")
+        val frases = listOf("gente, olha que lugar lindo.", "a gente chegou aqui em Bonete cedinho.", "e a praia Bonete tava vazia.", "guarda esse lugar aí.").let { l -> if (comprida) List(7) { l }.flatten() else l }
         var t = 0.0
         mutableStateOf(frases.flatMap { f -> f.split(" ").map { Whisper.Palavra(" $it", t, t + 0.4).also { t += 0.45 } } })
     }
@@ -393,7 +393,7 @@ private fun CorrigirExemplo(aberta: Boolean, voltar: () -> Unit) {
         palavras.indices.forEach { i -> if (palavras[i].texto.endsWith(".") || i == palavras.lastIndex) { saida += (de..i).toList(); de = i + 1 } }
         saida
     }
-    TelaCorrigir(palavras, listOf(ParteFala(null, 0.0, linhas)), true, {}, { palavras = it }, voltar, aberta = if (aberta) 9 else -1, comeco = 3.0, duracao = 12.0, aoEscrever = { _, _ -> })
+    TelaCorrigir(palavras, listOf(ParteFala(null, 0.0, linhas)), true, {}, { palavras = it }, voltar, aberta = if (aberta) 9 else -1, comeco = 3.0, duracao = 12.0, parouEm = if (comprida) 27.3 else null, aoEscrever = { _, _ -> })
 }
 
 /** Uma das fotos de demonstração, no papel da capa do vídeo da pessoa. */

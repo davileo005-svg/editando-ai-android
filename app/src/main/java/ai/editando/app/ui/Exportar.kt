@@ -500,7 +500,10 @@ class Exportacao(private val ctx: Context) {
             }
             temVoz(true)
         }
-        if (pr.sfx) {
+        // no efeito do final a voz e a música vão sumindo junto com a imagem; os efeitos sonoros não
+        val sumir = if (pr.somSomeFechamento) Fechamentos.tempo(pr, dur) else null
+        if (sumir != null) mix.apagar(sumir.de, sumir::ganho)
+        if (pr.sfx || Fechamentos.som(pr, dur) != null) {
             val vol = pr.volumeSfx / 100f * 0.9f
             val cache = HashMap<String, FloatArray>()
             // a mesma lista que a pessoa ouviu na prévia
@@ -517,7 +520,7 @@ class Exportacao(private val ctx: Context) {
             else plano.cenas.map { Triple(it.inicio, it.fim, pr.musicaDe(it.midia) / pr.volumeMusica) }
             // onde a pessoa pediu sem música, ela some e volta macia
             val semMusica = Partes.naSaida(plano, pr.partes, Parte.SEM_MUSICA).map { Triple(it.first, it.second, 0f) }
-            if (m.isNotEmpty()) mix.musica(m, pr.volumeMusica / 100f * (if (frases.isEmpty()) 1.35f else 0.85f), frases.map { it.inicio to it.fim }, pr.abaixarMusica, alturas + semMusica)
+            if (m.isNotEmpty()) mix.musica(m, pr.volumeMusica / 100f * (if (frases.isEmpty()) 1.35f else 0.85f), frases.map { it.inicio to it.fim }, pr.abaixarMusica, alturas + semMusica, sumir?.de ?: Double.MAX_VALUE) { sumir?.ganho(it) ?: 1f }
         }
         if (!mix.usado) return null
         val f = File(Saidas.pasta(ctx), "sons.wav")

@@ -191,12 +191,21 @@ object Combinacoes {
     private fun limpar(pr: Projeto) {
         pr.transicaoCorte = "nenhuma"; pr.frequenciaTransicao = "todas"; pr.efeitoVisual = "nenhum"; pr.forcaEfeito = 60f; pr.vinheta = 0f
         pr.assinatura = true
+        pr.semFechamentoDoEstilo()
         if (pr.fundoFormato == "janela") pr.fundoFormato = "desfocado"
         pr.barraProgresso = "nenhuma"; pr.tremida = false; pr.coresInteligentes = false; pr.sfxTransicoes = true; pr.sfxImpacto = true; pr.volumeSfx = pr.volumeSfxPadrao
         pr.titulo = false; pr.chamadaFinal = false; pr.intensidadeFiltro = 60f
         if (pr.textoTitulo == tr("Olha esse achado")) pr.textoTitulo = ""
         if (pr.textoChamada == tr("Link na bio")) pr.textoChamada = tr("Siga para mais dicas")
         if (pr.musicaDoEstilo) { pr.musica = false; pr.musicaDoEstilo = false }
+    }
+
+    /** O final que é a cara do estilo, à vista na aba "Final do vídeo". O que a pessoa escolheu na mão ganha. */
+    private fun Projeto.fecharComo(estilo: String) {
+        if (fechamento != "nenhum") return
+        val (qual, dura) = Fechamentos.doEstilo(estilo) ?: return
+        fechamento = qual; duracaoFechamento = dura; corFechamento = "preto"; seguraFechamento = 0f
+        fechamentoDoEstilo = true
     }
 
     private fun limparLegenda(pr: Projeto) {
@@ -210,6 +219,7 @@ object Combinacoes {
         if (pr.combinacao.isNotEmpty()) { limparLegenda(pr); pr.combinacao = "" }
         pr.estilo = e.id
         BASES[e.id]?.invoke(pr)
+        pr.fecharComo(e.id)
     }
 
     /** De qual dos 5 estilos principais esta escolha parte. */
@@ -248,7 +258,9 @@ object Combinacoes {
         limparLegenda(pr)
         pr.titulo = false; pr.chamadaFinal = false
         if (c.id == "loja") { pr.titulo = true; pr.chamadaFinal = true }
+        pr.semFechamentoDoEstilo()
         c.aplicar(pr)
+        pr.fecharComo(c.id)
         pr.combinacao = c.id
     }
 }

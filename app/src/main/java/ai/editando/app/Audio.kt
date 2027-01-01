@@ -314,7 +314,18 @@ class Mixagem(val taxa: Int, duracaoS: Double) {
         if (som.isNotEmpty()) usado = true
     }
 
-    fun musica(m: FloatArray, vol: Float, fala: List<Pair<Double, Double>>, abaixar: Boolean, /** Começo, fim e quanto a música vale naquela cena (1 = igual). */ alturas: List<Triple<Double, Double, Float>> = emptyList()) {
+    /** Do segundo [de] em diante, tudo o que já está na faixa passa a valer [ganho] (0 a 1) naquele instante. */
+    fun apagar(de: Double, ganho: (Double) -> Float) {
+        for (i in (de * taxa).toInt().coerceAtLeast(0) until dados.size) dados[i] *= ganho(i.toDouble() / taxa)
+    }
+
+    fun musica(
+        m: FloatArray, vol: Float, fala: List<Pair<Double, Double>>, abaixar: Boolean,
+        /** Começo, fim e quanto a música vale naquela cena (1 = igual). */
+        alturas: List<Triple<Double, Double, Float>> = emptyList(),
+        /** De que segundo em diante ela some junto com a imagem, e quanto vale em cada instante. */
+        someDesde: Double = Double.MAX_VALUE, ganhoNoFim: (Double) -> Float = { 1f },
+    ) {
         if (m.isEmpty()) return
         val bloco = (taxa / 100).coerceAtLeast(1)
         val falando = BooleanArray(dados.size / bloco + 1)
@@ -339,6 +350,8 @@ class Mixagem(val taxa: Int, duracaoS: Double) {
             if (i < entrada) f = (i / entrada).toFloat()
             val resto = n - i
             if (resto < saida) f *= (resto / saida).toFloat()
+            val s = i.toDouble() / taxa
+            if (s >= someDesde) f *= ganhoNoFim(s)
             dados[i] += m[i % m.size] * vol * g * f * cena
         }
         usado = true

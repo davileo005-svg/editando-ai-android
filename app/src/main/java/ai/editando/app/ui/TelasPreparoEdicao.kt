@@ -197,6 +197,7 @@ private class Antes(pr: Projeto) {
     val vicios = pr.tirarVicios
     val cor = pr.corAuto
     val filtro = pr.filtro
+    val fechamento = pr.fechamento
 }
 
 /** A lista "Foi isso que eu mudei" com o projeto de verdade. */
@@ -235,6 +236,10 @@ fun ResumoDaEdicao(
     val cor = projeto.corAuto || projeto.filtro != "natural"
     val faixa = if (projeto.musica) Musicas.faixa(ctx, projeto)?.nome else null
 
+    // o estilo trouxe um final próprio: a pessoa fica sabendo e pode desligar aqui mesmo
+    val doFinal: Mudanca? = if (antes.fechamento == "nenhum") null
+    else Mudanca(tr("Final do vídeo"), nomeDe(Fechamentos.TODOS, projeto.fechamento), projeto.fechamento != "nenhum") { projeto.fechamento = if (it) antes.fechamento else "nenhum" }
+
     val itens = listOf(
         Mudanca(tr("Cortes"), textoCortes, cortes && !nadaACortar, disponivel = !nadaACortar) { liga ->
             val tinha = antes.pausas || antes.muletas || antes.repeticoes || antes.vicios
@@ -256,7 +261,7 @@ fun ResumoDaEdicao(
             projeto.musica = it
             if (it) Musicas.sortear(ctx, projeto)
         },
-    )
+    ) + listOfNotNull(doFinal)
 
     TelaEdicaoPronta(
         projeto.resumoAutomatico, itens,

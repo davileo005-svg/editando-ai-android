@@ -1,0 +1,212 @@
+{
+ "Como o vídeo termina": {
+  "en": "How the video ends",
+  "es": "Cómo termina el video",
+  "fr": "Comment la vidéo se termine"
+ },
+ "Ver o final": {
+  "en": "Watch the ending",
+  "es": "Ver el final",
+  "fr": "Voir la fin"
+ },
+ "Duração do efeito": {
+  "en": "Effect length",
+  "es": "Duración del efecto",
+  "fr": "Durée de l'effet"
+ },
+ "Tela parada depois do efeito": {
+  "en": "Hold after the effect",
+  "es": "Pantalla fija después del efecto",
+  "fr": "Écran figé après l'effet"
+ },
+ "Quanto cobre a imagem": {
+  "en": "How much it covers the picture",
+  "es": "Cuánto cubre la imagen",
+  "fr": "À quel point l'image est couverte"
+ },
+ "Esperar a fala terminar": {
+  "en": "Wait for the speech to end",
+  "es": "Esperar a que termine el habla",
+  "fr": "Attendre la fin de la parole"
+ },
+ "O efeito começa depois da última palavra, se você gravou um pouquinho a mais": {
+  "en": "The effect starts after the last word, if you filmed a little extra",
+  "es": "El efecto empieza después de la última palabra, si grabaste un poquito más",
+  "fr": "L'effet commence après le dernier mot, si vous avez filmé un peu plus"
+ },
+ "O som some junto": {
+  "en": "Sound fades out too",
+  "es": "El sonido se va también",
+  "fr": "Le son disparaît aussi"
+ },
+ "A voz e a música vão abaixando com a imagem": {
+  "en": "Voice and music get quieter along with the picture",
+  "es": "La voz y la música bajan junto con la imagen",
+  "fr": "La voix et la musique baissent avec l'image"
+ },
+ "A câmera chega perto": {
+  "en": "The camera moves in",
+  "es": "La cámara se acerca",
+  "fr": "La caméra s'approche"
+ },
+ "Um zoom lento enquanto o vídeo fecha": {
+  "en": "A slow zoom while the video closes",
+  "es": "Un zoom lento mientras el video cierra",
+  "fr": "Un zoom lent pendant que la vidéo se ferme"
+ },
+ "Som do efeito": {
+  "en": "Effect sound",
+  "es": "Sonido del efecto",
+  "fr": "Son de l'effet"
+ },
+ "Um som que combina com este final": {
+  "en": "A sound that matches this ending",
+  "es": "Un sonido que combina con este final",
+  "fr": "Un son qui va avec cette fin"
+ },
+ "O vídeo acaba na hora, sem nada por cima.": {
+  "en": "The video just ends, with nothing on top.",
+  "es": "El video termina al instante, sin nada encima.",
+  "fr": "La vidéo s'arrête net, sans rien par-dessus."
+ },
+ "A imagem vai apagando até ficar preta. O final clássico, combina com tudo.": {
+  "en": "The picture fades until it's black. The classic ending, goes with everything.",
+  "es": "La imagen se apaga hasta quedar negra. El final clásico, va con todo.",
+  "fr": "L'image s'éteint jusqu'au noir. La fin classique, qui va avec tout."
+ },
+ "Luz branca": {
+  "en": "White light",
+  "es": "Luz blanca",
+  "fr": "Lumière blanche"
+ },
+ "Uma luz branca cresce e toma a tela.": {
+  "en": "A white light grows and fills the screen.",
+  "es": "Una luz blanca crece y llena la pantalla.",
+  "fr": "Une lumière blanche grandit et remplit l'écran."
+ },
+ "Flash de foto": {
+  "en": "Photo flash",
+  "es": "Flash de foto",
+  "fr": "Flash photo"
+ },
+ "Um clarão rápido, a imagem volta e apaga.": {
+  "en": "A quick flash, the picture comes back and fades out.",
+  "es": "Un destello rápido, la imagen vuelve y se apaga.",
+  "fr": "Un éclair rapide, l'image revient puis s'éteint."
+ },
+ "Luz quente": {
+  "en": "Warm light",
+  "es": "Luz cálida",
+  "fr": "Lumière chaude"
+ },
+ "Uma luz alaranjada entra pelo canto e estoura a imagem, como filme antigo.": {
+  "en": "An orange light leaks in from the corner and blows out the picture, like old film.",
+  "es": "Una luz anaranjada entra por la esquina y quema la imagen, como película antigua.",
+  "fr": "Une lumière orangée entre par le coin et brûle l'image, comme un vieux film."
+ },
+ "Barras de cinema": {
+  "en": "Cinema bars",
+  "es": "Barras de cine",
+  "fr": "Bandes de cinéma"
+ },
+ "Duas barras fecham de cima e de baixo, como no cinema.": {
+  "en": "Two bars close from the top and bottom, like at the movies.",
+  "es": "Dos barras cierran desde arriba y abajo, como en el cine.",
+  "fr": "Deux bandes se ferment en haut et en bas, comme au cinéma."
+ },
+ "A tela fecha pelos dois lados, como uma porta.": {
+  "en": "The screen closes from both sides, like a door.",
+  "es": "La pantalla cierra por los dos lados, como una puerta.",
+  "fr": "L'écran se ferme des deux côtés, comme une porte."
+ },
+ "Círculo": {
+  "en": "Circle",
+  "es": "Círculo",
+  "fr": "Cercle"
+ },
+ "A tela vira um círculo que para em você e depois fecha, como em desenho animado.": {
+  "en": "The screen becomes a circle that stops on you and then closes, like in a cartoon.",
+  "es": "La pantalla se vuelve un círculo que se detiene en ti y luego cierra, como en los dibujos animados.",
+  "fr": "L'écran devient un cercle qui s'arrête sur vous puis se ferme, comme dans un dessin animé."
+ },
+ "Olho fechando": {
+  "en": "Closing eye",
+  "es": "Ojo que se cierra",
+  "fr": "Œil qui se ferme"
+ },
+ "A imagem pisca e fecha, como quem pega no sono.": {
+  "en": "The picture blinks and closes, like falling asleep.",
+  "es": "La imagen parpadea y se cierra, como quien se duerme.",
+  "fr": "L'image cligne puis se ferme, comme quand on s'endort."
+ },
+ "TV desligando": {
+  "en": "TV turning off",
+  "es": "TV que se apaga",
+  "fr": "Télé qui s'éteint"
+ },
+ "A imagem vira uma linha de luz e some, como TV antiga.": {
+  "en": "The picture becomes a line of light and vanishes, like an old TV.",
+  "es": "La imagen se vuelve una línea de luz y desaparece, como una TV antigua.",
+  "fr": "L'image devient une ligne de lumière et disparaît, comme une vieille télé."
+ },
+ "Persiana": {
+  "en": "Blinds",
+  "es": "Persiana",
+  "fr": "Stores"
+ },
+ "Várias faixas fecham uma atrás da outra.": {
+  "en": "Several strips close one after another.",
+  "es": "Varias franjas se cierran una tras otra.",
+  "fr": "Plusieurs bandes se ferment l'une après l'autre."
+ },
+ "Faixas coloridas": {
+  "en": "Color stripes",
+  "es": "Franjas de color",
+  "fr": "Bandes de couleur"
+ },
+ "Faixas inclinadas atravessam a tela e cobrem tudo.": {
+  "en": "Slanted stripes sweep across and cover everything.",
+  "es": "Franjas inclinadas cruzan la pantalla y cubren todo.",
+  "fr": "Des bandes inclinées traversent l'écran et couvrent tout."
+ },
+ "Quadradinhos": {
+  "en": "Little squares",
+  "es": "Cuadraditos",
+  "fr": "Petits carrés"
+ },
+ "Quadrados vão aparecendo até cobrir a tela.": {
+  "en": "Squares keep popping up until they cover the screen.",
+  "es": "Van apareciendo cuadrados hasta cubrir la pantalla.",
+  "fr": "Des carrés apparaissent jusqu'à couvrir l'écran."
+ },
+ "Cor da marca": {
+  "en": "Brand color",
+  "es": "Color de la marca",
+  "fr": "Couleur de la marque"
+ },
+ "A tela vai para a cor que você escolher, como a da sua marca.": {
+  "en": "The screen fades to the color you choose, like your brand's.",
+  "es": "La pantalla pasa al color que elijas, como el de tu marca.",
+  "fr": "L'écran passe à la couleur de votre choix, comme celle de votre marque."
+ },
+ "Você parou aqui": {
+  "en": "You stopped here",
+  "es": "Te detuviste aquí",
+  "fr": "Vous vous êtes arrêté ici"
+ },
+ "Cortada": {
+  "en": "Cut",
+  "es": "Cortada",
+  "fr": "Coupée"
+ },
+ "Voltar para onde parei": {
+  "en": "Back to where I stopped",
+  "es": "Volver a donde me detuve",
+  "fr": "Revenir où je me suis arrêté"
+ },
+ "Final do vídeo": {
+  "en": "Ending",
+  "es": "Final del video",
+  "fr": "Fin de la vidéo"
+ }
+}

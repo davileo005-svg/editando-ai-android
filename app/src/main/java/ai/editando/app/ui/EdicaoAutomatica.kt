@@ -136,7 +136,7 @@ object EdicaoAutomatica {
                 if (pr.zoom) { pr.tipoZoom = "lento"; pr.intensidadeZoom = "suave" }
             }
             "legenda" -> {
-                pr.velocidade = "1.0"; pr.sfx = false; pr.zoom = false; pr.tremida = false; pr.assinatura = false; pr.titulo = false
+                pr.velocidade = "1.0"; pr.sfx = false; pr.zoom = false; pr.tremida = false; pr.assinatura = false; pr.titulo = false; pr.semFechamentoDoEstilo()
                 pr.filtro = "natural"; pr.vinheta = 0f; pr.efeitoVisual = "nenhum"; pr.barraProgresso = "nenhuma"; pr.transicaoCorte = "nenhuma"
             }
         }

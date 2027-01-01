@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import androidx.media3.effect.MatrixTransformation
+import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.Face
@@ -24,6 +25,10 @@ import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetector
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.face.FaceLandmark
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
@@ -67,7 +72,7 @@ class TrilhaCenas(private val plano: Plano, private val trilhas: List<TrilhaRost
  * Rastreamento de rosto.
  *
  * 1) Detecção densa: o vídeo é decodificado de verdade (decodificador de hardware) e o rosto é
- *    procurado ~15 vezes por segundo. A âncora é o ponto entre os olhos (bem mais firme que a
+ *    procurado até 10 vezes por segundo. A âncora é o ponto entre os olhos (bem mais firme que a
  *    caixa do rosto).
  * 2) Caminho ótimo da câmera: um suavizador de mínimos quadrados (Whittaker) olha o vídeo inteiro
  *    para a frente e para trás, então a câmera anda JUNTO com a pessoa (sem atraso), sem tremer,
@@ -110,8 +115,8 @@ object Rosto {
 
     // ------------------------------------------------------------------ detecção
 
-    /** Quantas vezes por segundo procurar o rosto (vídeos longos olham um pouco menos). */
-    private fun frequencia(dur: Double) = (2400.0 / dur).coerceIn(6.0, 15.0)
+    /** Quantas vezes por segundo procurar o rosto (vídeos longos olham um pouco menos). O caminho da câmera liga um ponto no outro. */
+    private fun frequencia(dur: Double) = (1500.0 / dur).coerceIn(5.0, 10.0)
 
     private fun novoDetector(): FaceDetector = FaceDetection.getClient(
         FaceDetectorOptions.Builder()
@@ -119,7 +124,6 @@ object Rosto {
             // olhos (âncora firme) e boca (para saber quem está falando)
             .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
             .setMinFaceSize(0.06f)
-            .enableTracking()
             .build(),
     )
 
@@ -164,6 +168,59 @@ object Rosto {
     ): Amostras? {
         val dur = duracaoMs / 1000.0
         if (dur <= 0.5) return null
+        // o mesmo vídeo de novo (rascunho reaberto, por exemplo): o que já foi achado volta na hora
+        val guardado = arquivoDe(ctx, uri, duracaoMs, minimo)
+        ler(guardado)?.let { aoProgresso(1f); return it }
+        return procurar(ctx, uri, dur, aoProgresso, cancelado, minimo)?.also { guardar(guardado, it) }
+    }
+
+    /** Onde ficam guardados os rostos deste vídeo. Muda quando o arquivo muda. */
+    private fun arquivoDe(ctx: Context, uri: Uri, duracaoMs: Long, minimo: Double): File {
+        val f = if (uri.scheme == "file") uri.path?.let { File(it) } else null
+        val nome = "1|$uri|$duracaoMs|$minimo|${f?.length() ?: 0}|${f?.lastModified() ?: 0}"
+        val resumo = MessageDigest.getInstance("SHA-1").digest(nome.toByteArray()).joinToString("") { "%02x".format(it) }
+        return File(File(ctx.cacheDir, "rostos"), resumo)
+    }
+
+    private fun guardar(f: File, a: Amostras) {
+        try {
+            val pasta = f.parentFile ?: return
+            pasta.mkdirs()
+            val novo = File(pasta, f.name + ".novo")
+            DataOutputStream(novo.outputStream().buffered()).use { s ->
+                s.writeDouble(a.duracao)
+                s.writeInt(a.tempos.size)
+                for (i in a.tempos.indices) {
+                    s.writeDouble(a.tempos[i])
+                    s.writeInt(a.rostos[i].size)
+                    for (r in a.rostos[i]) for (v in r) s.writeFloat(v)
+                }
+            }
+            novo.renameTo(f)
+            pasta.listFiles()?.sortedByDescending { it.lastModified() }?.drop(30)?.forEach { it.delete() }
+        } catch (_: Exception) {
+            // sem espaço: procura de novo na próxima vez
+        }
+    }
+
+    private fun ler(f: File): Amostras? = try {
+        if (!f.exists()) null else DataInputStream(f.inputStream().buffered()).use { s ->
+            val dur = s.readDouble()
+            val n = s.readInt()
+            val tempos = ArrayList<Double>(n)
+            val rostos = ArrayList<List<FloatArray>>(n)
+            repeat(n) {
+                tempos += s.readDouble()
+                rostos += List(s.readInt()) { FloatArray(5) { s.readFloat() } }
+            }
+            Amostras(tempos, rostos, dur)
+        }
+    } catch (_: Exception) {
+        f.delete()
+        null
+    }
+
+    private fun procurar(ctx: Context, uri: Uri, dur: Double, aoProgresso: (Float) -> Unit, cancelado: () -> Boolean, minimo: Double): Amostras? {
         val hz = frequencia(dur)
         val denso = try {
             amostrarDecodificando(ctx, uri, dur, hz, aoProgresso, cancelado, minimo)
@@ -176,7 +233,48 @@ object Rosto {
         return amostrarPorFotos(ctx, uri, dur, aoProgresso, cancelado, minimo)
     }
 
-    /** Jeito principal: decodifica o vídeo e entrega os quadros direto (YUV) ao detector. */
+    /** Um quadro pequeno, do jeito que o detector lê, e o tamanho dele. */
+    private class Quadrinho(val dados: ByteArray, val w: Int, val h: Int)
+
+    /**
+     * Copia o quadro já reduzido (uns 540 pontos no lado menor). Procurar o rosto num quadro 1080p ou 4K inteiro demora
+     * várias vezes mais e acha a mesma coisa.
+     */
+    private fun reduzir(img: Image): Quadrinho {
+        val corte = img.cropRect
+        val passo = max(1, min(corte.width(), corte.height()) / 540)
+        val w = corte.width() / passo / 2 * 2
+        val h = corte.height() / passo / 2 * 2
+        val saida = ByteArray(w * h * 3 / 2)
+        val (py, pu, pv) = img.planes
+        /** Lê um ponto a cada [passo] do plano [p], de [x0] e [y0], e escreve em [saida] a partir de [de]. */
+        fun copiar(p: Image.Plane, x0: Int, y0: Int, larg: Int, alt: Int, de: Int, pula: Int) {
+            val b = p.buffer.duplicate()
+            val linha = ByteArray(p.rowStride)
+            val anda = p.pixelStride * passo
+            for (y in 0 until alt) {
+                b.position(((y0 + y * passo) * p.rowStride).coerceAtMost(b.limit()))
+                // a última linha pode vir mais curta que as outras
+                val tem = min(linha.size, b.remaining())
+                b.get(linha, 0, tem)
+                var s = x0 * p.pixelStride
+                var d = de + y * larg * pula
+                for (x in 0 until larg) {
+                    if (s < tem) saida[d] = linha[s]
+                    s += anda; d += pula
+                }
+            }
+        }
+        copiar(py, corte.left, corte.top, w, h, 0, 1)
+        copiar(pv, corte.left / 2, corte.top / 2, w / 2, h / 2, w * h, 2)
+        copiar(pu, corte.left / 2, corte.top / 2, w / 2, h / 2, w * h + 1, 2)
+        return Quadrinho(saida, w, h)
+    }
+
+    /**
+     * Jeito principal: decodifica o vídeo, reduz os quadros e entrega ao detector. O vídeo continua andando enquanto os
+     * quadros anteriores são olhados, com dois detectores lado a lado quando o celular aguenta.
+     */
     private fun amostrarDecodificando(
         ctx: Context,
         uri: Uri,
@@ -190,10 +288,27 @@ object Rosto {
         var codec: MediaCodec? = null
         var leitor: ImageReader? = null
         val linha = HandlerThread("rosto").apply { start() }
-        val detector = novoDetector()
+        val detectores = List(if (Runtime.getRuntime().availableProcessors() >= 6) 2 else 1) { novoDetector() }
         val tempos = ArrayList<Double>()
         val rostos = ArrayList<List<FloatArray>>()
         var olhadas = 0
+        /** Um quadro que está sendo olhado. */
+        class Olhada(val t: Double, val w: Float, val h: Float, val tarefa: Task<List<Face>>)
+        val olhando = ArrayDeque<Olhada>()
+        // espera a olhada mais antiga: os rostos entram na lista na ordem do vídeo
+        fun colher() {
+            val o = olhando.removeFirst()
+            try {
+                val achados = Tasks.await(o.tarefa, 10, TimeUnit.SECONDS)
+                olhadas++
+                if (achados.isNotEmpty()) {
+                    tempos += o.t
+                    rostos += medir(achados, o.w, o.h)
+                }
+            } catch (_: Exception) {
+            }
+            aoProgresso(min(1f, (o.t / dur).toFloat()))
+        }
         try {
             ex.setDataSource(ctx, uri, null)
             val faixa = (0 until ex.trackCount).firstOrNull {
@@ -210,9 +325,6 @@ object Rosto {
                 rot = try { r.setDataSource(ctx, uri); r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0 } catch (_: Exception) { 0 } finally { try { r.release() } catch (_: Exception) {} }
             }
             rot = ((rot % 360) + 360) % 360
-            // O detector devolve as posições na imagem "em pé" (já girada).
-            val (qw, qh) = if (rot == 90 || rot == 270) h.toFloat() to w.toFloat() else w.toFloat() to h.toFloat()
-
             val fila = ArrayBlockingQueue<Image>(1)
             val lr = ImageReader.newInstance(w, h, ImageFormat.YUV_420_888, 3)
             leitor = lr
@@ -221,30 +333,42 @@ object Rosto {
                 if (!fila.offer(img)) img.close()
             }, Handler(linha.looper))
 
-            val c = MediaCodec.createDecoderByType(mime)
+            fun abrir(f: MediaFormat): MediaCodec {
+                val x = MediaCodec.createDecoderByType(mime)
+                try { x.configure(f, lr.surface, null, 0); x.start() } catch (e: Exception) { x.release(); throw e }
+                return x
+            }
+            // pede o decodificador na velocidade máxima; quem não aceita o pedido abre do jeito comum
+            val c = try {
+                abrir(ex.getTrackFormat(faixa).apply {
+                    setInteger(MediaFormat.KEY_PRIORITY, 1)
+                    setInteger(MediaFormat.KEY_OPERATING_RATE, Short.MAX_VALUE.toInt())
+                })
+            } catch (_: Exception) {
+                abrir(fmt)
+            }
             codec = c
-            c.configure(fmt, lr.surface, null, 0)
-            c.start()
             val info = MediaCodec.BufferInfo()
             var fimEntrada = false
             var fimSaida = false
             var proximo = 0.0
             val passo = 1.0 / hz
             var semSaida = 0
+            var vez = 0
             while (!fimSaida) {
                 if (cancelado()) return null
-                if (!fimEntrada) {
-                    val i = c.dequeueInputBuffer(5_000)
-                    if (i >= 0) {
-                        val buf = c.getInputBuffer(i)
-                        val n = if (buf != null) ex.readSampleData(buf, 0) else -1
-                        if (n < 0) {
-                            c.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                            fimEntrada = true
-                        } else {
-                            c.queueInputBuffer(i, 0, n, ex.sampleTime, 0)
-                            ex.advance()
-                        }
+                // enche todas as entradas livres de uma vez: o decodificador nunca fica esperando
+                while (!fimEntrada) {
+                    val i = c.dequeueInputBuffer(0)
+                    if (i < 0) break
+                    val buf = c.getInputBuffer(i)
+                    val n = if (buf != null) ex.readSampleData(buf, 0) else -1
+                    if (n < 0) {
+                        c.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                        fimEntrada = true
+                    } else {
+                        c.queueInputBuffer(i, 0, n, ex.sampleTime, 0)
+                        ex.advance()
                     }
                 }
                 val o = c.dequeueOutputBuffer(info, 5_000)
@@ -260,26 +384,25 @@ object Rosto {
                 if (!usar) continue
                 while (proximo <= t) proximo += passo
                 val img = fila.poll(800, TimeUnit.MILLISECONDS) ?: continue
-                try {
-                    val achados = Tasks.await(detector.process(InputImage.fromMediaImage(img, rot)), 10, TimeUnit.SECONDS)
-                    olhadas++
-                    if (achados.isNotEmpty()) {
-                        tempos += t
-                        rostos += medir(achados, qw, qh)
-                    }
-                } catch (_: Exception) {
-                } finally {
-                    img.close()
+                val q = try { reduzir(img) } catch (_: Exception) { null } finally { img.close() }
+                if (q != null) {
+                    // o detector devolve as posições na imagem "em pé" (já girada)
+                    val (qw, qh) = if (rot == 90 || rot == 270) q.h.toFloat() to q.w.toFloat() else q.w.toFloat() to q.h.toFloat()
+                    val entrada = InputImage.fromByteArray(q.dados, q.w, q.h, rot, InputImage.IMAGE_FORMAT_NV21)
+                    olhando += Olhada(t, qw, qh, detectores[vez++ % detectores.size].process(entrada))
                 }
-                aoProgresso(min(1f, (t / dur).toFloat()))
+                while (olhando.size > detectores.size + 1) colher()
             }
+            while (olhando.isNotEmpty()) { if (cancelado()) return null; colher() }
         } finally {
+            // parou no meio: espera quem ainda está olhando, para fechar os detectores com segurança
+            for (o in olhando) try { Tasks.await(o.tarefa, 2, TimeUnit.SECONDS) } catch (_: Exception) {}
             try { codec?.stop() } catch (_: Exception) {}
             try { codec?.release() } catch (_: Exception) {}
             try { leitor?.close() } catch (_: Exception) {}
             try { linha.quitSafely() } catch (_: Exception) {}
             try { ex.release() } catch (_: Exception) {}
-            try { detector.close() } catch (_: Exception) {}
+            for (d in detectores) try { d.close() } catch (_: Exception) {}
         }
         // Não conseguiu olhar quase nada: o aparelho não colaborou, tenta o outro jeito.
         if (olhadas < max(4, (dur * hz * 0.4).toInt())) return null
@@ -653,6 +776,9 @@ object Rosto {
         val ty = (-yn).coerceIn(-(1f - fy), 1f - fy)
         return floatArrayOf((xn + tx) / fx, (yn + ty) / fy)
     }
+
+    /** O mesmo ponto quando a imagem não anda antes: aparece inteira ou cortada pelo centro. */
+    fun pontoFixo(xy: FloatArray, fx: Float, fy: Float): FloatArray = floatArrayOf((2f * xy[0] - 1f) / fx, (1f - 2f * xy[1]) / fy)
 
     /**
      * Reenquadra seguindo o rosto: arrasta a imagem antes do corte, para o rosto ficar

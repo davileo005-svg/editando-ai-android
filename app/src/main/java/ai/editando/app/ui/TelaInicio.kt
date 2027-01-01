@@ -1,5 +1,16 @@
 package ai.editando.app.ui
 
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.Canvas
 import ai.editando.app.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -550,40 +561,115 @@ private fun EmAlta(trend: TrendNoInicio?, antes: Dp, aoAbrir: () -> Unit) {
     }
 }
 
-/** Os quatro atalhos. Em tela estreita ou letra grande viram duas fileiras, para nenhum nome ser cortado. */
+/** Uma ferramenta do Início: a cor do cartão, o nome e o que ela faz, em poucas palavras. */
+private class Ferramentinha(val kit: Kit, val cor: Color, val nome: String, val faz: String, val desenho: @Composable () -> Unit)
+
+/** A tinta dos desenhos e dos textos em cima das cores dos cartões: dá para ler em todas, no claro e no escuro. */
+private val Tinta = Color(0xFF1F2123)
+
+/**
+ * As quatro ferramentas fora do editor. Cada uma tem a sua cor e um desenho do resultado que ela dá, para a pessoa
+ * entender sem precisar abrir. Em tela estreita ou com letra grande ficam uma embaixo da outra.
+ */
 @Composable
 private fun Atalhos(antes: Dp, aoAbrir: (Kit) -> Unit) {
     val p = LocalPaleta.current
     val itens = listOf(
-        Triple(Kit.Gancho, R.drawable.ic_kit_gancho, tr("Gancho")),
-        Triple(Kit.Separador, R.drawable.ic_kit_voz, tr("Voz e música")),
-        Triple(Kit.Conversor, R.drawable.ic_kit_conversor, tr("Conversor")),
-        Triple(Kit.Figurinhas, R.drawable.ic_kit_figurinhas, tr("Figurinhas")),
+        Ferramentinha(Kit.Gancho, Color(0xFFFFD34E), tr("Gancho"), tr("Veja se o começo do seu vídeo prende")) { DesenhoGancho() },
+        Ferramentinha(Kit.Separador, Color(0xFFAD92FF), tr("Voz e música"), tr("Tire a música e fique só com a voz")) { DesenhoVoz() },
+        Ferramentinha(Kit.Conversor, Color(0xFF86E0C4), tr("Conversor"), tr("Vídeo vira MP3, GIF ou arquivo leve")) { DesenhoConversor() },
+        Ferramentinha(Kit.Figurinhas, Color(0xFFFF9A7B), tr("Figurinhas"), tr("Foto e vídeo viram figurinha do WhatsApp")) { DesenhoFigurinha() },
     )
     val escala = LocalDensity.current.fontScale
     Text(
         tr("Ferramentas"),
-        style = letra(p.texto, 18, 750, FonteSecao),
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = antes, bottom = 6.dp).semantics { heading() },
+        style = letra(p.texto, 22, 750, FonteSecao),
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = antes, bottom = 12.dp).semantics { heading() },
     )
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp)) {
-        val colunas = if (maxWidth / escala < 300.dp) 2 else 4
-        Column {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+        val colunas = if (maxWidth / escala < 270.dp) 1 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             itens.chunked(colunas).forEach { fileira ->
-                Row(Modifier.fillMaxWidth()) {
-                    fileira.forEach { (kit, icone, nome) ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    fileira.forEach { f ->
                         Column(
-                            Modifier.weight(1f).toque { aoAbrir(kit) }.padding(vertical = 8.dp).semantics(mergeDescendants = true) { },
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                            Modifier.weight(1f).fillMaxHeight().toque { aoAbrir(f.kit) }.clip(RoundedCornerShape(18.dp)).background(f.cor)
+                                .padding(14.dp).semantics(mergeDescendants = true) { role = Role.Button },
                         ) {
-                            Icon(painterResource(icone), contentDescription = null, tint = p.texto, modifier = Modifier.size(28.dp))
-                            Spacer(Modifier.height(8.dp))
-                            Text(nome, style = letra(p.texto, 13, 500, linha = 16f), textAlign = TextAlign.Center, maxLines = 2)
+                            Box(Modifier.fillMaxWidth().height(58.dp).clearAndSetSemantics { }, contentAlignment = Alignment.CenterStart) { f.desenho() }
+                            Spacer(Modifier.height(14.dp))
+                            Text(f.nome, style = letra(Tinta, 19, 750, FonteSecao, 22f))
+                            Spacer(Modifier.height(3.dp))
+                            Text(f.faz, style = letra(Tinta, 14, 500, linha = 18f))
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** Gancho: quem assiste, segundo a segundo. Os 3 primeiros ficam em destaque. */
+@Composable
+private fun DesenhoGancho() {
+    Canvas(Modifier.fillMaxSize()) {
+        val alturas = listOf(1f, 0.93f, 0.86f, 0.55f, 0.44f, 0.37f, 0.32f, 0.29f)
+        val vao = 5.dp.toPx()
+        val larg = (size.width - vao * (alturas.size - 1)) / alturas.size
+        alturas.forEachIndexed { i, a ->
+            val alt = (size.height - 2.dp.toPx()) * a
+            drawRoundRect(if (i < 3) Tinta else Tinta.copy(alpha = 0.26f), Offset(i * (larg + vao), size.height - alt), Size(larg, alt), CornerRadius(4.dp.toPx()))
+        }
+    }
+}
+
+/** Voz e música: a mesma onda cortada em duas, a voz de um lado e a música do outro. */
+@Composable
+private fun DesenhoVoz() {
+    Canvas(Modifier.fillMaxSize()) {
+        val alturas = listOf(0.3f, 0.62f, 0.95f, 0.5f, 0.78f, 0.36f, 0.5f, 0.9f, 0.6f, 1f, 0.42f, 0.28f)
+        val passo = size.width / alturas.size
+        val corte = passo * 6
+        alturas.forEachIndexed { i, a ->
+            val alt = size.height * a * 0.92f
+            val x = passo * (i + 0.5f) + if (i < 6) -3.dp.toPx() else 3.dp.toPx()
+            drawLine(if (i < 6) Tinta else Color.White, Offset(x, (size.height - alt) / 2), Offset(x, (size.height + alt) / 2), 5.dp.toPx(), StrokeCap.Round)
+        }
+        drawLine(Tinta, Offset(corte, 0f), Offset(corte, size.height), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))
+    }
+}
+
+/** Conversor: um arquivo que vira outro. */
+@Composable
+private fun DesenhoConversor() {
+    @Composable
+    fun arquivo(nome: String, fundo: Color, cor: Color) = Box(
+        Modifier.size(width = 50.dp, height = 56.dp).clip(CutCornerShape(topEnd = 13.dp)).clip(RoundedCornerShape(7.dp)).background(fundo).padding(bottom = 9.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) { Text(nome, style = letra(cor, 14, 800).copy(fontSize = with(LocalDensity.current) { 14.dp.toSp() }), maxLines = 1, softWrap = false) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        arquivo("MP4", Color.White, Tinta)
+        Icon(painterResource(R.drawable.ic_seta), contentDescription = null, tint = Tinta, modifier = Modifier.size(20.dp))
+        arquivo("MP3", Tinta, Color.White)
+    }
+}
+
+/** Figurinhas: uma foto de verdade recortada em adesivo, meio torta, com a frase embaixo. */
+@Composable
+private fun DesenhoFigurinha() {
+    Box(Modifier.size(width = 104.dp, height = 58.dp)) {
+        Box(
+            Modifier.requiredSize(66.dp).align(Alignment.CenterStart).offset(x = (-2).dp).graphicsLayer { rotationZ = -7f }
+                .clip(RoundedCornerShape(20.dp)).background(Color.White).padding(4.dp),
+        ) {
+            Image(
+                painterResource(R.drawable.figurinha_exemplo), contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)),
+            )
+        }
+        Box(
+            Modifier.align(Alignment.BottomEnd).graphicsLayer { rotationZ = 5f }.clip(RoundedCornerShape(9.dp)).background(Tinta).padding(horizontal = 9.dp, vertical = 5.dp),
+        ) { Text(tr("Bora!"), style = letra(Color.White, 15, 800).copy(fontSize = with(LocalDensity.current) { 15.dp.toSp() }), maxLines = 1, softWrap = false) }
     }
 }
 

@@ -11,32 +11,41 @@ import androidx.media3.effect.GlShaderProgram
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.sin
 
 /**
  * O vídeo inteiro no meio e ele mesmo borrado nas sobras.
  *
  * O desfoque que vem pronto na biblioteca borra a imagem em tamanho cheio, com 200 leituras por ponto: em celular simples
  * a exportação se arrastava ou travava. Aqui a imagem encolhe 8 vezes, é borrada pequena e cresce de volta: fica igual
- * aos olhos e custa quase nada. [escalaX] e [escalaY] dizem quanto da tela o vídeo nítido ocupa.
- * [mexer] move só a imagem nítida (zoom, x e y; metade da tela = 1), com o fundo parado.
+ * aos olhos e custa quase nada.
+ *
+ * Recebe só a imagem nítida, no tamanho que for, e monta a tela final de [largura] x [altura]. [escalaX] e [escalaY]
+ * dizem quanto da tela a janela da imagem nítida ocupa. [mexer] move a janela (zoom, x e y; metade da tela = 1).
+ * [camera] mexe no que aparece dentro dela (zoom, x, y e giro; metade da janela = 1): a janela e o fundo ficam parados.
  */
 @UnstableApi
-class DesfoqueLeve(private val escalaX: Float, private val escalaY: Float, private val mexer: ((Long) -> FloatArray)? = null) : GlEffect {
-    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Programa(escalaX, escalaY, mexer, useHdr)
+class DesfoqueLeve(
+    private val largura: Int, private val altura: Int, private val escalaX: Float, private val escalaY: Float,
+    private val mexer: ((Long) -> FloatArray)? = null, private val camera: ((Long) -> FloatArray)? = null,
+) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Programa(largura, altura, escalaX, escalaY, mexer, camera, useHdr)
 
-    private class Programa(private val ex: Float, private val ey: Float, private val mexer: ((Long) -> FloatArray)?, hdr: Boolean) : BaseGlShaderProgram(hdr, 1) {
+    private class Programa(
+        private val w: Int, private val h: Int, private val ex: Float, private val ey: Float,
+        private val mexer: ((Long) -> FloatArray)?, private val camera: ((Long) -> FloatArray)?, hdr: Boolean,
+    ) : BaseGlShaderProgram(hdr, 1) {
         private val cantos: FloatBuffer = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)); position(0) }
         private var encolher = 0
         private var borrar = 0
         private var juntar = 0
         private val telas = IntArray(2)
         private val texturas = IntArray(2)
-        private var w = 0; private var h = 0
         private var pw = 0; private var ph = 0
 
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
-            w = inputWidth; h = inputHeight
             // cerca de 90 pontos no lado menor: o borrão fica igual em 720p, 1080p e 4K
             val lado = 90f / minOf(w, h)
             val nw = max(16, (w * lado).toInt()); val nh = max(16, (h * lado).toInt())
@@ -77,12 +86,16 @@ class DesfoqueLeve(private val escalaX: Float, private val escalaY: Float, priva
             }
             val v = mexer?.invoke(presentationTimeUs)
             val z = v?.get(0) ?: 1f
+            val c = camera?.invoke(presentationTimeUs) ?: CAMERA_PARADA
             pintar(juntar, destino[0], w, h, inputTexId) { p ->
                 GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
                 GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texturas[0])
                 GLES20.glUniform1i(GLES20.glGetUniformLocation(p, "uBorrao"), 1)
                 GLES20.glUniform2f(GLES20.glGetUniformLocation(p, "uEscala"), ex * z, ey * z)
                 GLES20.glUniform2f(GLES20.glGetUniformLocation(p, "uLugar"), (v?.get(1) ?: 0f) / 2f, (v?.get(2) ?: 0f) / 2f)
+                GLES20.glUniform3f(GLES20.glGetUniformLocation(p, "uCamera"), c[0], c[1], c[2])
+                val g = Math.toRadians(c[3].toDouble())
+                GLES20.glUniform3f(GLES20.glGetUniformLocation(p, "uGiro"), cos(g).toFloat(), sin(g).toFloat(), ex * w / (ey * h))
             }
             GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
@@ -152,6 +165,13 @@ class DesfoqueLeve(private val escalaX: Float, private val escalaY: Float, priva
         /** Borrão em uma direção (sigma de uns 2,4 pontos; duas passadas dão o borrão final). */
         const val BORRAR = CABECA + "uniform vec2 uPasso;\nvoid main() { vec4 s = texture2D(uImagem, vOnde) * 0.1665; for (int i = 1; i < 7; i++) { float d = float(i); float k = 0.1665 * exp(-d * d / 11.52); s += (texture2D(uImagem, vOnde + uPasso * d) + texture2D(uImagem, vOnde - uPasso * d)) * k; } gl_FragColor = vec4(s.rgb / s.a, 1.0); }"
 
-        const val JUNTAR = CABECA + "uniform sampler2D uBorrao; uniform vec2 uEscala; uniform vec2 uLugar;\nvoid main() { vec2 q = (vOnde - 0.5 - uLugar) / uEscala + 0.5; if (q.x >= 0.0 && q.x <= 1.0 && q.y >= 0.0 && q.y <= 1.0) gl_FragColor = texture2D(uImagem, q); else gl_FragColor = vec4(texture2D(uBorrao, vOnde).rgb, 1.0); }"
+        /**
+         * A janela (uEscala, uLugar) não sai do lugar por causa da câmera: dentro dela, cada ponto procura de onde veio
+         * desfazendo o deslocamento, o giro (na proporção certa) e o zoom. Fora dela fica o borrão.
+         */
+        const val JUNTAR = CABECA + "uniform sampler2D uBorrao; uniform vec2 uEscala; uniform vec2 uLugar; uniform vec3 uCamera; uniform vec3 uGiro;\n" +
+            "void main() { vec2 q = (vOnde - 0.5 - uLugar) / uEscala * 2.0; if (abs(q.x) <= 1.0 && abs(q.y) <= 1.0) { vec2 d = q - uCamera.yz; d.x *= uGiro.z; " +
+            "d = vec2(d.x * uGiro.x + d.y * uGiro.y, d.y * uGiro.x - d.x * uGiro.y); d.x /= uGiro.z; gl_FragColor = texture2D(uImagem, d / uCamera.x * 0.5 + 0.5); } " +
+            "else gl_FragColor = vec4(texture2D(uBorrao, vOnde).rgb, 1.0); }"
     }
 }

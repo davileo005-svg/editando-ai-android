@@ -412,19 +412,26 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
     }
 
     // Câmera seguindo o rosto também na prévia: procura o rosto uma vez (fica guardado no projeto).
-    var procurandoRosto by remember { mutableStateOf(false) }
-    LaunchedEffect(projeto.seguirRosto, projeto.fundoFormato, video, podePesado) {
-        if (!podePesado) return@LaunchedEffect
-        val precisa = projeto.seguirRosto || projeto.fundoFormato == "rosto"
-        val guardado = projeto.cacheRosto
-        if (precisa && (guardado == null || guardado.first != video) && info.third > 0) {
-            procurandoRosto = true
-            val amostras = withContext(Dispatchers.IO) {
-                try { Rosto.amostrar(ctx, Uri.parse(video), info.third, {}, { false }, if (projeto.midias.isEmpty()) 0.3 else 0.03) } catch (_: Throwable) { null }
-            }
-            projeto.cacheRosto = video to amostras
-            projeto.rostoPronto++
-            procurandoRosto = false
+    val querRosto = projeto.seguirRosto || projeto.fundoFormato == "rosto"
+    // o aviso aparece na hora em que a pessoa liga a opção, mesmo que a procura ainda espere o primeiro quadro
+    val procurandoRosto = projeto.rostoPronto >= 0 && querRosto && info.third > 500 && projeto.cacheRosto?.first != video
+    var parteRosto by remember(video) { mutableFloatStateOf(0f) }
+    var semRosto by remember(video) { mutableStateOf(false) }
+    LaunchedEffect(querRosto, video, podePesado) {
+        semRosto = false
+        if (!podePesado || !querRosto || info.third <= 500 || projeto.cacheRosto?.first == video) return@LaunchedEffect
+        parteRosto = 0f
+        val amostras = withContext(Dispatchers.IO) {
+            val eu = this
+            // desligou a opção ou saiu da tela: para de procurar
+            try { Rosto.amostrar(ctx, Uri.parse(video), info.third, { parteRosto = it }, { !eu.isActive }, if (projeto.midias.isEmpty()) 0.3 else 0.03) } catch (_: Throwable) { null }
+        }
+        projeto.cacheRosto = video to amostras
+        projeto.rostoPronto++
+        if (amostras == null) {
+            semRosto = true
+            delay(5000)
+            semRosto = false
         }
     }
 
@@ -441,17 +448,8 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
         val cenas = Motion.roteiro(frases, projeto, plano.duracaoSaida)
         val guardado = projeto.cacheRosto
         val trilha = if (guardado != null && guardado.first == video) guardado.second?.let { Rosto.trilha(it, plano, projeto.quemSeguir, projeto.nivelRosto) } else null
-        // reenquadrar seguindo o rosto: mesma fração visível da exportação
         projeto.fontesProntas // redesenha quando uma fonte termina de baixar
-        val seguirCorte = trilha != null && projeto.fundoFormato == "rosto" && kotlin.math.abs(aspectoVideo - prop) >= 0.02f
-        val fx = if (seguirCorte) minOf(1f, prop / aspectoVideo) else 1f
-        val fy = if (seguirCorte) minOf(1f, aspectoVideo / prop) else 1f
-        val camera = criarZoom(
-            projeto, plano, frases, destaques, prop, if (projeto.seguirRosto) trilha else null, fx, fy,
-            visivel = if (plano.cenas.isEmpty()) null else { t ->
-                plano.cenaEm(t)?.midia?.let { m -> if (Encaixe.encher(projeto, m, m.proporcao, prop)) minOf(1f, prop / m.proporcao) to minOf(1f, m.proporcao / prop) else null } ?: (1f to 1f)
-            },
-        )
+        val camera = criarZoom(projeto, plano, frases, destaques, prop, if (projeto.seguirRosto) trilha else null, quadrosDoVideo(projeto, plano, aspectoVideo, prop))
         val quadros = if (plano.cenas.size < 2) null else UltimosQuadros(ctx, projeto, plano, w, h, video, camera, trilha, final = false)
         MontagemPrevia(
             plano,
@@ -513,6 +511,8 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
     var naFoto by remember { mutableStateOf<FloatArray?>(null) }
     var zoomY by remember { mutableFloatStateOf(0f) }
     var giro by remember { mutableFloatStateOf(0f) }
+    // com sobras em volta, a câmera mexe só no conteúdo da janela: zoom, x, y e giro
+    var miolo by remember { mutableStateOf(CAMERA_PARADA) }
     var rostoX by remember { mutableFloatStateOf(0.5f) }
     var rostoY by remember { mutableFloatStateOf(0.45f) }
     var tocador by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
@@ -731,6 +731,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                     try { mp.setVolume(som, som) } catch (_: Exception) {}
                 }
                 val us = (saida * 1_000_000).toLong()
+                montagem.desenhista.escondida = EstadoPrevia.mexendo
                 camada = montagem.desenhista.quadro(us)
                 val v = montagem.zoom?.em(us / 1_000_000.0)
                 if (v != null) {
@@ -738,6 +739,8 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                 } else {
                     zoom = 1f; zoomX = 0f; zoomY = 0f; giro = 0f
                 }
+                val m = montagem.zoom?.dentro?.invoke(us / 1_000_000.0) ?: CAMERA_PARADA
+                if (!m.contentEquals(miolo)) miolo = m
                 naFoto = if (varias) MovimentoFoto.dentro(projeto, montagem.plano.cenaEm(saida), prop, saida) else null
                 montagem.trilha?.em(us / 1_000_000.0)?.let { rostoX = it[0]; rostoY = it[1] }
             }
@@ -771,7 +774,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                 .clip(RoundedCornerShape(6.dp))
                 .background(Color.Black),
         ) {
-            // Imagem (com zoom e rosto) — o que a exportação faz depois do formato
+            // A tela inteira: o que a exportação faz depois do formato. Com sobras em volta, só as passagens de cena mexem aqui.
             Box(
                 Modifier
                     .fillMaxSize()
@@ -818,7 +821,16 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                         Modifier.align(Alignment.Center).requiredSize(vw, vh).graphicsLayer {
                             val f = naFoto
                             scaleX = f?.get(0) ?: 1f; scaleY = f?.get(0) ?: 1f
-                            translationX = dxDp * density + (f?.get(1) ?: 0f) * cw.toPx() / 2f; translationY = dyDp * density - (f?.get(2) ?: 0f) * ch.toPx() / 2f; clip = midia != null || aJanela != aspectoVideo },
+                            translationX = dxDp * density + (f?.get(1) ?: 0f) * cw.toPx() / 2f; translationY = dyDp * density - (f?.get(2) ?: 0f) * ch.toPx() / 2f; clip = !cortar || midia != null },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                    Box(
+                        Modifier.requiredSize(vw, vh).graphicsLayer {
+                            val c = if (cortar) CAMERA_PARADA else miolo
+                            scaleX = c[0]; scaleY = c[0]
+                            translationX = c[1] * size.width / 2f; translationY = -c[2] * size.height / 2f
+                            rotationZ = -c[3]
+                        },
                         contentAlignment = Alignment.Center,
                     ) {
                     AndroidView(
@@ -848,6 +860,7 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                         modifier = if (midia != null) Modifier.requiredSize(lado, lado) else Modifier.requiredSize(inteiroW, vh),
                     )
                     }
+                    }
                 }
             }
             // até a imagem ao vivo chegar, a capa do vídeo fica no lugar dela. Fica sempre montada e só some na hora do
@@ -866,19 +879,11 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
             camada?.let {
                 Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
             }
-            if (procurandoRosto) {
-                Text(
-                    tr("Procurando o seu rosto…"),
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = 8.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.Black.copy(alpha = 0.55f))
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                )
-            }
+            // escurece por baixo do toque: dá para tocar, pausar e arrastar o vídeo enquanto o rosto carrega
+            if (procurandoRosto && !desistiu) AvisoRosto(parteRosto) else if (semRosto && querRosto && !desistiu) AvisoSemRosto()
+            fun naTela(im: ImagemPorCima) = Partes.dentro(Partes.naSaida(montagem.plano, im.de, im.ate), posSaida)
+            val arrumando = if (EstadoPrevia.aba != Ferramenta.Imagem || desistiu) null else projeto.imagens.firstOrNull { it.id == EstadoPrevia.imagem }
+            val mexerNela = arrumando != null && !tocar && !arrastando && naTela(arrumando)
             if (desistiu) SemPrevia { tentativas = 0; desistiu = false; vezDoTocador++ }
             else ToquePrevia(
                 tocando = tocar,
@@ -888,10 +893,25 @@ fun PreviaAoVivo(projeto: Projeto, video: String, miniatura: Bitmap?) {
                 aoTocar = { tocar = !tocar },
                 aoArrastar = irPara,
                 aoSoltar = { arrastando = false },
+                mostrarBotao = !procurandoRosto && !semRosto && !mexerNela,
+                // tocou numa imagem de cima do vídeo, em qualquer aba: o vídeo para e ela fica pronta para arrastar
+                aoTocarEm = { x, y ->
+                    val im = projeto.imagens.lastOrNull { naTela(it) && ImagensPorCima.pega(it, w, h, x * w, y * h, w * 0.02f) }
+                    if (im != null) {
+                        tocar = false
+                        EstadoPrevia.imagem = im.id
+                        if (EstadoPrevia.aba != Ferramenta.Imagem) EstadoPrevia.abrirImagem = true
+                        // no meio da entrada ela ainda está crescendo: anda até ela assentar
+                        Partes.naSaida(montagem.plano, im.de, im.ate).firstOrNull { posSaida >= it.first && posSaida < it.second }?.let { q ->
+                            val assentou = q.first + ImagensPorCima.ENTRA + 0.04
+                            if (posSaida < assentou && assentou < q.second - 0.3) { pedido = assentou; posSaida = assentou }
+                        }
+                    }
+                    im != null
+                },
             )
             // arrumando uma imagem: dá para pegar ela com o dedo
-            val arrumando = if (EstadoPrevia.aba != Ferramenta.Imagem || desistiu) null else projeto.imagens.firstOrNull { it.id == EstadoPrevia.imagem }
-            if (arrumando != null && !tocar && Partes.dentro(Partes.naSaida(montagem.plano, arrumando.de, arrumando.ate), posSaida)) MexerImagem(projeto, arrumando)
+            if (mexerNela && arrumando != null) MexerImagem(projeto, arrumando) { tocar = true }
             // parou o vídeo: oferece mudar o que está neste ponto
             if (!tocar && !arrastando && !desistiu && temQuadro && EstadoPrevia.aba.let { it != null && it != Ferramenta.Partes && it != Ferramenta.Imagem }) Text(
                 tr("Mudar aqui"), color = LocalPaleta.current.sobreRoxo, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,

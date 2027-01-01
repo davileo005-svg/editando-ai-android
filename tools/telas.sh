@@ -43,6 +43,26 @@ foto legenda_0 EditorReal 3 9; tocar "Corrigir a legenda"; tirar legenda_1 3; to
 foto mudar_0 EditorReal 15 9; tocar "Legenda"; tirar mudar_1; tocar "Corrigir o que está escrito"; tirar mudar_2 3
 # escolher um final toca a prévia nele
 foto final_0 EditorReal 16 9; tocar "Escurecer"; tirar final_1 1; tirar final_2 1; adb shell input swipe 540 2000 540 1500 400; tirar final_3
+# o rosto carregando num vídeo deitado, e depois a câmera mexendo só no meio
+adb shell am force-stop $PKG
+foto rosto_0 EditorDeitado 13 2; for i in 1 2 3 4 5 6; do tirar rosto_$i 0.4; done; sleep 6; for i in 7 8 9; do tirar rosto_$i 1; done
+# a imagem em cima do vídeo: levar com o dedo, puxar o canto e escolher pelo toque em outra aba
+mexer() { # de x,y até x,y, em frações da prévia
+  adb shell uiautomator dump /sdcard/t.xml >/dev/null 2>&1 < /dev/null
+  p=$(adb exec-out cat /sdcard/t.xml < /dev/null | python3 -c '
+import re,sys
+f=list(map(float, sys.argv[1:5]))
+for n in re.findall(r"<node [^>]*>", sys.stdin.read()):
+    if "content-desc=\"Imagem em cima do v\u00eddeo\"" in n:
+        a=list(map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n).groups()))
+        w=a[2]-a[0]; h=a[3]-a[1]
+        print(*(int(v) for v in (a[0]+w*f[0], a[1]+h*f[1], a[0]+w*f[2], a[1]+h*f[3]))); break
+' "$@")
+  if [ -z "$p" ]; then echo "a imagem não está pronta para mexer"; return 1; fi
+  adb shell input swipe $p 900 < /dev/null
+}
+foto imagem_0 EditorImagem 14 9; mexer 0.5 0.62 0.5 0.3; tirar imagem_1 2; mexer 0.82 0.44 0.95 0.5; tirar imagem_2 2
+tocar "Tela toda"; tirar imagem_3 2; tocar "Embaixo"; tirar imagem_4 2
 # a conferência: exporta vídeos de verdade e testa cada item, uma vez só. Com tools/so.txt, só os testes escritos nele.
 bash tools/bateria.sh "$(cat tools/so.txt 2>/dev/null | tr -d '\r\n ')"
 # sair do app no meio da exportação de um modelo, ficar 80 s fora e voltar: tem de terminar mesmo assim

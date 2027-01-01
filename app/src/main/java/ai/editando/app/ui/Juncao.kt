@@ -402,6 +402,8 @@ class UltimosQuadros(
         val t = c.fim - 0.034
         val v = camera?.em(t) ?: floatArrayOf(1f, 0f, 0f, 0f)
         val cheia = Encaixe.encher(pr, m, m.proporcao, lw / lh)
+        // com sobras em volta, a câmera mexe só no conteúdo da janela
+        val miolo = if (cheia) CAMERA_PARADA else camera?.dentro?.invoke(t) ?: CAMERA_PARADA
         cv.save()
         cv.translate(lw / 2 + v[1] * lw / 2, lh / 2 - v[2] * lh / 2)
         cv.scale(v[0], v[0])
@@ -434,7 +436,16 @@ class UltimosQuadros(
         // na janela, só o miolo do quadro aparece
         val parte = if (cheia) 1f else FundosFormato.janelaDe(pr, m, lw / lh) / a
         val de = if (parte >= 0.999f) null else android.graphics.Rect((b.width * (1 - parte) / 2).toInt(), 0, (b.width * (1 + parte) / 2).toInt(), b.height)
+        cv.save()
+        if (!cheia) {
+            cv.clipRect(r)
+            cv.translate(r.centerX() + miolo[1] * r.width() / 2, r.centerY() - miolo[2] * r.height() / 2)
+            cv.scale(miolo[0], miolo[0])
+            cv.rotate(-miolo[3])
+            cv.translate(-r.centerX(), -r.centerY())
+        }
         cv.drawBitmap(b, de, r, p)
+        cv.restore()
         cv.restore()
         if (!cheia) FundosFormato.desenhar(cv, pr, w, h, areaDe(a, w, h))
         return s

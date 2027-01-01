@@ -36,6 +36,8 @@ object Provas {
     fun arquivo(ctx: Context, id: Int, nome: String): File = File(ctx.filesDir, nome).also { f -> if (!f.exists()) ctx.resources.openRawResource(id).use { e -> f.outputStream().use { e.copyTo(it) } } }
     fun fala(ctx: Context): String = Uri.fromFile(arquivo(ctx, R.raw.prova_fala, "prova_fala.mp4")).toString()
     fun jogo(ctx: Context): String = Uri.fromFile(arquivo(ctx, R.raw.prova_jogo, "prova_jogo.mp4")).toString()
+    /** Vídeo deitado, com a pessoa andando de um lado para o outro. As bordas da esquerda e da direita são pintadas. */
+    fun deitado(ctx: Context): String = Uri.fromFile(arquivo(ctx, R.raw.prova_deitado, "prova_deitado.mp4")).toString()
     /** Parecido com o que o celular grava: 1080p deitado com a marca de girar, 60 quadros por segundo e som. */
     fun celular(ctx: Context): String = Uri.fromFile(arquivo(ctx, R.raw.prova_celular, "prova_celular.mp4")).toString()
     fun noticia(ctx: Context, de: Double = 0.6, ate: Double = 3.6) =
@@ -45,7 +47,7 @@ object Provas {
     fun projeto(ctx: Context, prefs: Preferencias, qual: Int): Pair<Projeto, String> {
         val pr = Projeto(prefs, "viral")
         val jogo = qual == 3 || qual == 100 + Combinacoes.TODAS.indexOfFirst { it.id == "jogo" }
-        val video = if (jogo) jogo(ctx) else fala(ctx)
+        val video = if (jogo) jogo(ctx) else if (qual == 5) deitado(ctx) else fala(ctx)
         pr.palavras = FALA
         pr.videoTranscrito = video
         when {
@@ -55,6 +57,8 @@ object Provas {
             qual == 1 -> pr.imagens = listOf(noticia(ctx))
             qual == 2 -> pr.partes = listOf(Parte(1, Parte.TIRAR, 2.6, 5.3), Parte(2, Parte.SEM_LEGENDA, 6.0, 8.6), Parte(3, Parte.EFEITO, 0.0, 2.4, "brilhos", 80f))
             qual == 3 -> pr.palavras = emptyList()
+            // vídeo deitado em pé, com o fundo borrado e a câmera no rosto
+            qual == 5 -> { pr.fundoFormato = "desfocado"; pr.seguirRosto = true; pr.nivelRosto = "forte"; pr.zoom = true }
             // começa pelo trecho forte, com a chamada do botão de seguir no final
             qual == 4 -> { pr.partes = listOf(Parte(1, Parte.COMECO, 6.0, 8.2)); pr.chamadaFinal = true; pr.textoMarca = "@davi.treina" }
         }
@@ -65,14 +69,15 @@ object Provas {
 
 /** O editor inteiro, aberto num rascunho de exemplo. [parado] = segundo em que o vídeo para. */
 @Composable
-internal fun EditorDeProva(prefs: Preferencias, passo: Int, voltar: () -> Unit) {
+internal fun EditorDeProva(prefs: Preferencias, passo: Int, qual: Int = if (passo == Ferramenta.Imagem.ordinal) 1 else if (passo >= 100) passo else 0, tocando: Boolean = false, voltar: () -> Unit) {
     val ctx = LocalContext.current.applicationContext
     val id = remember {
-        val (pr, video) = Provas.projeto(ctx, prefs, if (passo == Ferramenta.Imagem.ordinal) 1 else if (passo >= 100) passo else 0)
+        val (pr, video) = Provas.projeto(ctx, prefs, qual)
         val o = JSONObject().put("video", video).put("opcoes", pr.paraJson()).put("palavras", MemoriaFala.paraJson(Provas.FALA))
-        "prova$passo".also { Rascunhos.gravar(ctx, it, o.toString()) }
+        "prova${passo}_$qual".also { Rascunhos.gravar(ctx, it, o.toString()) }
     }
     LaunchedEffect(Unit) {
+        if (tocando) return@LaunchedEffect
         delay(3500)
         EstadoPrevia.irPara = 1.3
         delay(900)

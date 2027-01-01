@@ -56,6 +56,10 @@ object EstadoPrevia {
     var parar by mutableStateOf(false)
     /** A imagem por cima que a pessoa está arrumando. */
     var imagem by mutableStateOf<Int?>(null)
+    /** A imagem que está na ponta do dedo agora. */
+    var mexendo by mutableStateOf<Int?>(null)
+    /** A pessoa tocou numa imagem do vídeo: pede para abrir a aba dela. */
+    var abrirImagem by mutableStateOf(false)
     /** Pedido para abrir "Mudar uma parte" neste ponto. */
     var mudarParte by mutableStateOf(false)
     /** Qual aba está aberta: diz o que a prévia mostra por cima. */
@@ -83,7 +87,12 @@ fun ToquePrevia(
     aoTocar: () -> Unit,
     aoArrastar: (Double) -> Unit,
     aoSoltar: () -> Unit,
+    /** O triângulo no meio, com o vídeo parado. */
+    mostrarBotao: Boolean = true,
+    /** Onde a pessoa tocou, de 0 a 1. Devolve verdadeiro quando o toque já teve dono (uma imagem, por exemplo). */
+    aoTocarEm: (Float, Float) -> Boolean = { _, _ -> false },
 ) {
+    val onde by rememberUpdatedState(aoTocarEm)
     val pos by rememberUpdatedState(posicao)
     val dur by rememberUpdatedState(duracao)
     val tocar by rememberUpdatedState(aoTocar)
@@ -92,15 +101,18 @@ fun ToquePrevia(
     Box(
         Modifier
             .fillMaxSize()
-            .pointerInput(Unit) { detectTapGestures(onTap = { tocar() }) }
+            .pointerInput(Unit) { detectTapGestures(onTap = { if (!onde(it.x / size.width, it.y / size.height)) tocar() }) }
             .pointerInput(Unit) {
                 var alvo = 0.0
+                // começou em cima de uma imagem: escolhe a imagem, em vez de andar no vídeo
+                var daImagem = false
                 detectHorizontalDragGestures(
-                    onDragStart = { alvo = pos },
-                    onDragEnd = { soltar() },
-                    onDragCancel = { soltar() },
+                    onDragStart = { alvo = pos; daImagem = onde(it.x / size.width, it.y / size.height) },
+                    onDragEnd = { if (!daImagem) soltar() },
+                    onDragCancel = { if (!daImagem) soltar() },
                 ) { mudanca, dx ->
                     mudanca.consume()
+                    if (daImagem) return@detectHorizontalDragGestures
                     // a largura da prévia vale o vídeo todo (até 30 s, para não pular demais nos longos)
                     alvo = (alvo + dx / size.width.coerceAtLeast(1) * minOf(dur, 30.0)).coerceIn(0.0, dur)
                     arrastar(alvo)
@@ -119,7 +131,7 @@ fun ToquePrevia(
                     .background(Color.Black.copy(alpha = 0.6f))
                     .padding(horizontal = 14.dp, vertical = 6.dp),
             )
-        } else if (!tocando) {
+        } else if (!tocando && mostrarBotao) {
             Box(
                 Modifier.size(54.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)),
                 contentAlignment = Alignment.Center,

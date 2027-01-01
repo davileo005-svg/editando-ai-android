@@ -15,6 +15,15 @@ import ai.editando.app.ui.EditarFala
 import ai.editando.app.ui.Exportacao
 import ai.editando.app.ui.Fechamentos
 import ai.editando.app.ui.Finais
+import ai.editando.app.ui.CAMERA_PARADA
+import ai.editando.app.ui.FundosFormato
+import ai.editando.app.ui.ImagemPorCima
+import ai.editando.app.ui.ImagensPorCima
+import ai.editando.app.ui.Rosto
+import ai.editando.app.ui.RostoAntigo
+import ai.editando.app.ui.TiposZoom
+import ai.editando.app.ui.criarZoom
+import ai.editando.app.ui.quadrosDoVideo
 import ai.editando.app.ui.Juncao
 import ai.editando.app.ui.Momentos
 import ai.editando.app.ui.Parte
@@ -308,6 +317,149 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
                 } finally { m.release() }
             }
             "$medida, ${tipos.size} movimentos, as bordas aparecem sempre"
+        }
+
+        // com sobras em volta, a câmera mexe só no vídeo do meio: o fundo, a borda da janela e a legenda ficam parados.
+        // Exporta o mesmo vídeo com a câmera no máximo e com ela parada, e compara os quadros.
+        fun compararSobras(nome: String, janela: Double, limite: Double): String {
+            val a = MediaMetadataRetriever(); val b = MediaMetadataRetriever()
+            try {
+                a.setDataSource(File(pasta, "${nome}_mexe.mp4").path); b.setDataSource(File(pasta, "${nome}_para.mp4").path)
+                val ms = a.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong()
+                var piorFora = 0.0; var maiorDentro = 0.0
+                for (k in 1..9) {
+                    val us = ms * 100 * k
+                    val x = a.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST) ?: throw Falhou("não li o quadro $k")
+                    val y = b.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST) ?: throw Falhou("não li o quadro $k")
+                    val alto = x.width / janela
+                    val cima = ((x.height - alto) / 2).toInt()
+                    fun dif(linhas: IntProgression): Double {
+                        var s = 0L; var n = 0
+                        for (l in linhas) for (c in 0 until x.width step 9) {
+                            val p = x.getPixel(c, l); val q = y.getPixel(c, l)
+                            s += abs((p shr 16 and 255) - (q shr 16 and 255)) + abs((p shr 8 and 255) - (q shr 8 and 255)) + abs((p and 255) - (q and 255)); n += 3
+                        }
+                        return s.toDouble() / n
+                    }
+                    // até 4 pontos da borda da janela: se ela crescesse ou andasse, apareceria aqui
+                    piorFora = maxOf(piorFora, dif(4 until cima - 4 step 5), dif(x.height - cima + 4 until x.height - 4 step 5), dif(cima - 6..cima - 4), dif(x.height - cima + 4..x.height - cima + 6))
+                    maiorDentro = maxOf(maiorDentro, dif(cima + 4 until x.height - cima - 4 step 7))
+                    x.recycle(); y.recycle()
+                }
+                exigir(maiorDentro > 12) { "a câmera não mexeu no vídeo do meio (diferença de %.1f)".format(java.util.Locale.US, maiorDentro) }
+                exigir(piorFora < limite) { "o fundo mudou com a câmera (diferença de %.1f)".format(java.util.Locale.US, piorFora) }
+                return "fundo %.1f, meio %.1f".format(java.util.Locale.US, piorFora, maiorDentro)
+            } finally { a.release(); b.release() }
+        }
+        /** Um rosto de mentira andando de um lado para o outro o tempo todo. */
+        fun rostoAndando(dur: Double, h: Float = 0.25f) = Rosto.Amostras(
+            (0..(dur * 10).toInt()).map { it / 10.0 }, (0..(dur * 10).toInt()).map { listOf(floatArrayOf(0.5f + 0.3f * kotlin.math.sin(it / 9.0).toFloat(), 0.42f, 0.14f, h, -1f)) }, dur,
+        )
+        fun camera(pr: Projeto, mexe: Boolean) {
+            pr.sfx = false; pr.musica = false; pr.assinatura = false
+            pr.zoom = mexe; pr.tipoZoom = "vaivem"; pr.intensidadeZoom = "maximo"; pr.tremida = mexe
+            pr.seguirRosto = mexe; pr.nivelRosto = "forte"; pr.transicaoCorte = if (mexe) "giro" else "nenhuma"
+            pr.fechamento = "nenhum"; pr.cameraFechamento = mexe
+        }
+        for (fundo in listOf("desfocado", "janela", "listras", "preto")) item("16_janela_$fundo", 300) {
+            val video = Provas.deitado(ctx)
+            for (mexe in listOf(true, false)) {
+                val (pr, _) = projeto()
+                pr.palavras = Provas.FALA; pr.videoTranscrito = video; pr.fundoFormato = fundo
+                camera(pr, mexe)
+                if (mexe) pr.cacheRosto = video to rostoAndando(8.8)
+                exportar("16_janela_${fundo}_${if (mexe) "mexe" else "para"}", pr, video, emPe = true)
+            }
+            withContext(Dispatchers.IO) { compararSobras("16_janela_$fundo", if (fundo == "janela") 1.25 else 1280.0 / 720, 5.0) }
+        }
+        // o mesmo com duas cenas, cada uma com a sua câmera
+        item("16_janela_duas_cenas", 400) {
+            val (novas, _) = withContext(Dispatchers.IO) { Juncao.olhar(ctx, listOf(Uri.parse(Provas.deitado(ctx)), Uri.parse(Provas.jogo(ctx))), 100) {} }
+            val todas = Juncao.arrumar(emptyList(), novas).map { it.copy(transicao = "nenhuma") }
+            val leve = Juncao.montar(ctx, todas) {}
+            for (mexe in listOf(true, false)) {
+                val (pr, _) = projeto()
+                pr.midias = todas; pr.palavras = Provas.FALA; pr.videoTranscrito = leve; pr.fundoFormato = "desfocado"
+                camera(pr, mexe)
+                if (mexe) pr.cacheRosto = leve to rostoAndando(todas.sumOf { it.dur }, 0.14f)
+                exportar("16_janela_duas_cenas_${if (mexe) "mexe" else "para"}", pr, leve, emPe = true)
+            }
+            withContext(Dispatchers.IO) { compararSobras("16_janela_duas_cenas", 1280.0 / 720, 5.0) }
+        }
+        // a conta da câmera em todos os fundos, quadro a quadro: a janela sempre coberta e a tela inteira parada
+        item("16_conta_da_camera", 120) {
+            var vistos = 0
+            for (fundo in FundosFormato.TODOS.map { it.id }) for (tipo in TiposZoom.TODOS.map { it.id }) for (troca in listOf("soco", "empurrar", "subir", "giro", "falha")) {
+                val (pr, _) = projeto()
+                pr.palavras = Provas.FALA; pr.fundoFormato = fundo
+                camera(pr, true); pr.tipoZoom = tipo; pr.transicaoCorte = troca
+                val (pl, ficam) = plano(pr, 8.8)
+                val frases = Analise.frases(ficam, pl, estiloDasFrases(pr))
+                val quadro = quadrosDoVideo(pr, pl, 1280f / 720, 9f / 16)
+                val cam = criarZoom(pr, pl, frases, Analise.destaques(frases, pr), 9f / 16, Rosto.trilha(rostoAndando(8.8), pl, pr.quemSeguir, pr.nivelRosto), quadro) ?: throw Falhou("$fundo/$tipo: sem câmera")
+                var t = 0.0
+                while (t < pl.duracaoSaida) {
+                    val v = cam.em(t); val d = cam.dentro!!(t); val q = quadro(t)
+                    if (q.naJanela) {
+                        exigir(v[0] == 1f && v[1] == 0f && v[2] == 0f && v[3] == 0f) { "$fundo/$tipo/$troca: a tela inteira mexeu em %.2f s".format(java.util.Locale.US, t) }
+                        // os quatro cantos da janela têm de cair dentro da imagem
+                        val g = Math.toRadians(-d[3].toDouble()); val a = q.aspecto
+                        for (cx in listOf(-1f, 1f)) for (cy in listOf(-1f, 1f)) {
+                            val x = (cx - d[1]) * a; val y = cy - d[2]
+                            val px = (x * kotlin.math.cos(g) - y * kotlin.math.sin(g)) / a / d[0]; val py = (x * kotlin.math.sin(g) + y * kotlin.math.cos(g)) / d[0]
+                            exigir(abs(px) <= 1.002 && abs(py) <= 1.002) { "$fundo/$tipo/$troca: apareceu a borda da imagem em %.2f s (%.3f, %.3f)".format(java.util.Locale.US, t, px, py) }
+                        }
+                        vistos++
+                    } else exigir(d === CAMERA_PARADA) { "$fundo: a janela mexeu com a tela cheia" }
+                    t += 1 / 30.0
+                }
+            }
+            exigir(vistos > 5000) { "só olhei $vistos momentos" }
+            "$vistos momentos conferidos"
+        }
+        // procurar o rosto: acha de verdade, e no segundo pedido responde na hora
+        item("16_procurar_rosto", 400) {
+            withContext(Dispatchers.IO) {
+                listOf("deitado" to Provas.deitado(ctx), "fala" to Provas.fala(ctx), "celular" to Provas.celular(ctx)).joinToString("; ") { (nome, v) ->
+                    File(ctx.cacheDir, "rostos").deleteRecursively()
+                    val m = MediaMetadataRetriever().apply { setDataSource(ctx, Uri.parse(v)) }
+                    val ms = m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong(); m.release()
+                    fun medir(f: () -> Int): Pair<Int, Long> { val i = System.nanoTime(); val n = f(); return n to (System.nanoTime() - i) / 1_000_000 }
+                    val antes = medir { RostoAntigo.amostrar(ctx, Uri.parse(v), ms, {}, { false })?.tempos?.size ?: 0 }
+                    var ultimo = 0f
+                    val agora = medir { Rosto.amostrar(ctx, Uri.parse(v), ms, { ultimo = it }, { false })?.tempos?.size ?: 0 }
+                    val deNovo = medir { Rosto.amostrar(ctx, Uri.parse(v), ms, {}, { false })?.tempos?.size ?: 0 }
+                    if (antes.first > 0) {
+                        exigir(agora.first > ms / 1000.0 * 10 * 0.5) { "$nome: achou o rosto em só ${agora.first} quadros" }
+                        exigir(deNovo.first == agora.first && deNovo.second < 300) { "$nome: na segunda vez levou ${deNovo.second} ms" }
+                        exigir(ultimo > 0.8f) { "$nome: a porcentagem parou em $ultimo" }
+                    }
+                    "$nome antes ${antes.second} ms (${antes.first} rostos), agora ${agora.second} ms (${agora.first}), de novo ${deNovo.second} ms"
+                }
+            }
+        }
+        // o rosto achado de verdade no vídeo deitado, do jeito que a pessoa usa
+        item("16_rosto_de_verdade", 300) {
+            val (pr, video) = Provas.projeto(ctx, prefs, 5)
+            exportar("16_rosto_de_verdade", pr, video, emPe = true, semTarja = true).second
+        }
+        // a imagem levada com o dedo: fica onde a pessoa deixou, torta e maior que a tela
+        item("17_imagem_com_o_dedo", 300) {
+            val im = Provas.noticia(ctx)
+            val a = 9f / 16
+            exigir(ImagensPorCima.lugar(ImagensPorCima.levar(im, "tela", a), 1080, 1920).let { it.left <= 0 && it.top <= 0.5f && it.right >= 1080 && it.bottom >= 1919.5f }) { "a tela toda não cobre a tela" }
+            for (onde in listOf("cima", "meio", "baixo")) exigir(ImagensPorCima.lugar(ImagensPorCima.levar(ImagensPorCima.levar(im, "tela", a), onde, a), 1080, 1920).let { it.left >= 0 && it.top >= 0 && it.right <= 1080 && it.bottom <= 1920 }) { "$onde: a imagem passou da borda" }
+            val torta = ImagensPorCima.mover(im, 540f, 960f, 600f, 90f, 1080f, 1920f)
+            // deitada de lado, ela é alta e estreita: pega em cima do meio e não pega onde era o lado
+            exigir(ImagensPorCima.pega(torta, 1080, 1920, 540f, 960f + 280f) && !ImagensPorCima.pega(torta, 1080, 1920, 540f + 280f, 960f)) { "o toque não acompanha a inclinação" }
+            val volta = ImagemPorCima.lista(org.json.JSONArray().put(torta.paraJson())).first()
+            exigir(volta == torta) { "não guardou o lugar: $volta" }
+            val (pr, video) = projeto()
+            pr.imagens = listOf(
+                ImagensPorCima.mover(im, 300f, 500f, 420f, -12f, 1080f, 1920f).copy(de = 0.3, ate = 2.4),
+                ImagensPorCima.levar(im, "tela", a).copy(id = 2, de = 2.8, ate = 4.8, moldura = "limpa"),
+            )
+            exportar("17_imagem_com_o_dedo", pr, video).second
         }
 
         // 11. todos os efeitos sonoros abrem, têm volume bom e a batida cai dentro do som

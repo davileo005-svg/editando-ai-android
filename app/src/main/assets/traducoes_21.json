@@ -1,0 +1,67 @@
+{
+ "Toque na imagem do vídeo e arraste para mudar de lugar. Puxe um canto para aumentar. Com dois dedos, dá para girar também.": {
+  "en": "Tap the image on the video and drag to move it. Pull a corner to make it bigger. With two fingers, you can rotate it too.",
+  "es": "Toca la imagen del video y arrástrala para cambiarla de lugar. Tira de una esquina para agrandarla. Con dos dedos también puedes girarla.",
+  "fr": "Touchez l'image sur la vidéo et faites-la glisser pour la déplacer. Tirez un coin pour l'agrandir. Avec deux doigts, vous pouvez aussi la faire pivoter."
+ },
+ "Tela toda": {
+  "en": "Full screen",
+  "es": "Pantalla completa",
+  "fr": "Plein écran"
+ },
+ "Bora!": {
+  "en": "Let's go!",
+  "es": "¡Vamos!",
+  "fr": "Allez !"
+ },
+ "Imagem em cima do vídeo": {
+  "en": "Image on top of the video",
+  "es": "Imagen encima del video",
+  "fr": "Image sur la vidéo"
+ },
+ "Carregando o rosto": {
+  "en": "Loading the face",
+  "es": "Cargando el rostro",
+  "fr": "Chargement du visage"
+ },
+ "Espere um momento": {
+  "en": "Just a moment",
+  "es": "Espera un momento",
+  "fr": "Un instant"
+ },
+ "Carregando o rosto. Espere um momento.": {
+  "en": "Loading the face. Just a moment.",
+  "es": "Cargando el rostro. Espera un momento.",
+  "fr": "Chargement du visage. Un instant."
+ },
+ "Não achei um rosto neste vídeo": {
+  "en": "I couldn't find a face in this video",
+  "es": "No encontré un rostro en este video",
+  "fr": "Je n'ai pas trouvé de visage dans cette vidéo"
+ },
+ "A câmera vai ficar parada.": {
+  "en": "The camera will stay still.",
+  "es": "La cámara se quedará quieta.",
+  "fr": "La caméra restera fixe."
+ },
+ "Veja se o começo do seu vídeo prende": {
+  "en": "See if the start of your video holds attention",
+  "es": "Mira si el comienzo de tu video engancha",
+  "fr": "Voyez si le début de votre vidéo accroche"
+ },
+ "Tire a música e fique só com a voz": {
+  "en": "Remove the music and keep just the voice",
+  "es": "Quita la música y quédate solo con la voz",
+  "fr": "Retirez la musique et gardez seulement la voix"
+ },
+ "Vídeo vira MP3, GIF ou arquivo leve": {
+  "en": "Turn video into MP3, GIF or a smaller file",
+  "es": "Convierte video en MP3, GIF o un archivo liviano",
+  "fr": "Vidéo en MP3, GIF ou fichier léger"
+ },
+ "Foto e vídeo viram figurinha do WhatsApp": {
+  "en": "Turn photos and videos into WhatsApp stickers",
+  "es": "Fotos y videos se vuelven stickers de WhatsApp",
+  "fr": "Photos et vidéos en stickers WhatsApp"
+ }
+}

@@ -90,6 +90,8 @@ class Desenhista(
     private val efeitoDaParte = if (plano == null) null else Partes.efeitoEm(plano, pr.partes)
     /** Cada imagem por cima, com as horas em que aparece no vídeo final. */
     private val imagens = if (plano == null) emptyList() else pr.imagens.flatMap { im -> Partes.naSaida(plano, im.de, im.ate).filter { it.second - it.first > 0.15 }.map { im to it } }
+    /** A imagem que está na ponta do dedo: a prévia desenha ela por cima, então aqui ela some. */
+    var escondida: Int? = null
     private val fotos = HashMap<String, Bitmap?>()
     private fun fotoDe(im: ImagemPorCima) = fotos.getOrPut(im.arquivo) { ImagensPorCima.abrir(im.arquivo, (w * im.tamanho).toInt().coerceAtLeast(200)) }
     /** Os títulos que são só de um vídeo: começo, fim e texto. */
@@ -208,7 +210,7 @@ class Desenhista(
         val qi = porCima.joinToString(",") { (im, q) ->
             val d = t - q.first
             val rapido = d < ImagensPorCima.ENTRA + 0.05 || q.second - t < ImagensPorCima.SAI + 0.05
-            "${im.id}:${if (rapido) "r" else "l"}${(d * (if (rapido) 30 else if (leve) 6 else 12)).toInt()}"
+            "${im.id}${if (im.id == escondida) "h" else ""}:${if (rapido) "r" else "l"}${(d * (if (rapido) 30 else if (leve) 6 else 12)).toInt()}"
         }
         val ass = assinatura(cenaAgora?.midia?.estilo ?: pr.combinacao.ifEmpty { pr.estilo })
         val passoAss = ass?.passo(t) ?: ""
@@ -246,16 +248,19 @@ class Desenhista(
         }
         if (passoAss.isNotEmpty() && !cheia) ass?.desenhar(c, t, barra, tit, cha)
         // a imagem vai por baixo da legenda: a fala continua legível
-        for ((im, q) in porCima) fotoDe(im)?.let { ImagensPorCima.desenhar(c, im, it, w, h, t - q.first, q.second - q.first) }
+        for ((im, q) in porCima) if (im.id != escondida) fotoDe(im)?.let { ImagensPorCima.desenhar(c, im, it, w, h, t - q.first, q.second - q.first) }
         sobeLegenda = if (!cha || leg.posicaoLegenda != "meio_baixo" || cc.posicao !in setOf("meio_baixo", "baixo")) 0f
         else Assinaturas.sai(((t - iniCha) / 0.3).toFloat()) * (1f - Assinaturas.sai(((t - iniCha - cc.duracao + 0.2) / 0.2).toFloat()))
         // uma imagem em cima do vídeo no lugar da legenda: a legenda passa para baixo dela (ou para cima, se não couber)
         if (sobeLegenda == 0f) porCima.maxByOrNull { it.first.tamanho }?.let { (im, q) ->
-            val meia = im.tamanho * w / im.proporcao.coerceAtLeast(0.2f) / h / 2
+            // onde ela está de verdade na tela, já dentro das bordas
+            val r = ImagensPorCima.lugar(im, w, h)
+            val meio = r.centerY() / h
+            val meia = r.height() / h / 2
             val aqui = centroLegenda() / h
             val folga = 0.075f
-            if (aqui > im.y - meia - folga && aqui < im.y + meia + folga) {
-                val alvo = if (im.y + meia + folga <= 0.83f) im.y + meia + folga else im.y - meia - folga
+            if (aqui > meio - meia - folga && aqui < meio + meia + folga) {
+                val alvo = if (meio + meia + folga <= 0.83f) meio + meia + folga else meio - meia - folga
                 val k = Assinaturas.sai(((t - q.first) / 0.25).toFloat()) * (1f - Assinaturas.sai(((t - q.second + 0.2) / 0.2).toFloat()))
                 if (alvo > 0.08f) sobeLegenda = (aqui - alvo) / 0.125f * k
             }

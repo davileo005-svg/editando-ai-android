@@ -10,6 +10,12 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -413,7 +419,11 @@ private fun PainelZoom(pr: Projeto) {
             ),
         ) { pr.nivelRosto = it }
         if (pr.rostoPronto >= 0 && pr.cacheRosto == null) {
-            Text(tr("Procurando o seu rosto no vídeo… a prévia lá em cima já vai mostrar."), color = LocalPaleta.current.textoSuave, fontSize = 13.sp)
+            Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(color = LocalPaleta.current.roxo, strokeWidth = 3.dp, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(tr("Carregando o rosto. Espere um momento."), color = LocalPaleta.current.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
         } else if (pr.rostoPronto >= 0 && pr.cacheRosto?.second == null) {
             Text(tr("Não achei um rosto nesse vídeo. A câmera fica parada."), color = LocalPaleta.current.textoSuave, fontSize = 13.sp)
         }

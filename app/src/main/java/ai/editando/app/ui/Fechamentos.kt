@@ -125,16 +125,22 @@ object Fechamentos {
     }
 
     /** A câmera chega perto enquanto o vídeo fecha, somando com o zoom que já existe. */
-    fun camera(pr: Projeto, plano: Plano, aspecto: Float, base: CameraVideo?): CameraVideo? {
+    fun camera(pr: Projeto, plano: Plano, aspecto: Float, base: CameraVideo?, quadro: (Double) -> QuadroVideo): CameraVideo? {
         if (!pr.cameraFechamento) return base
         val tempo = tempo(pr, plano.duracaoSaida) ?: return base
-        return CameraVideo(aspecto) { t ->
-            val v = base?.em?.invoke(t) ?: floatArrayOf(1f, 0f, 0f, 0f)
+        fun chegar(v: FloatArray, t: Double, a: Float): FloatArray {
             val k = tempo.parte(t)
-            if (k <= 0f) v else {
-                val z = 1f + 0.18f * k * k * (3f - 2f * k)
-                floatArrayOf(v[0] * z, v[1] * z, v[2] * z - (if (aspecto < 1.2f) (z - 1f) * 0.30f else 0f), v[3])
-            }
+            if (k <= 0f) return v
+            val z = 1f + 0.18f * k * k * (3f - 2f * k)
+            return floatArrayOf(v[0] * z, v[1] * z, v[2] * z - (if (a < 1.2f) (z - 1f) * 0.30f else 0f), v[3])
+        }
+        // com sobras em volta, só o vídeo do meio chega perto
+        return CameraVideo(aspecto, dentro = { t ->
+            val v = base?.dentro?.invoke(t) ?: CAMERA_PARADA
+            quadro(t).let { if (it.naJanela) chegar(v, t, it.aspecto) else v }
+        }) { t ->
+            val v = base?.em?.invoke(t) ?: CAMERA_PARADA
+            if (quadro(t).naJanela) v else chegar(v, t, aspecto)
         }
     }
 

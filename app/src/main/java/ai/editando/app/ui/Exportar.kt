@@ -550,10 +550,7 @@ class Exportacao(private val ctx: Context) {
             val varias = p.plano.cenas.isNotEmpty()
             // com várias mídias, quanto de cada uma aparece na tela depois do corte
             fun parte(a: Float) = minOf(1f, aSaida / a) to minOf(1f, a / aSaida)
-            val zoom = criarZoom(
-                pr, p.plano, p.frases, p.destaques, aSaida, if (pr.seguirRosto) p.rosto else null, fx, fy,
-                visivel = if (!varias) null else { t -> p.plano.cenaEm(t)?.midia?.let { if (Encaixe.encher(pr, it, it.proporcao, aSaida)) parte(it.proporcao) else null } ?: (1f to 1f) },
-            )
+            val zoom = criarZoom(pr, p.plano, p.frases, p.destaques, aSaida, if (pr.seguirRosto) p.rosto else null, quadrosDoVideo(pr, p.plano, aOrigem, aSaida, seguro))
             val saindo = if (!varias) null else UltimosQuadros(ctx, pr, p.plano, ow, oh, p.uri.toString(), zoom, p.rosto, final = true, balancos = p.balancos)
             val desenhista = Desenhista(
                 pr, ow, oh, p.plano.duracaoSaida, p.frases, p.destaques, p.titulo, cenas, leve = seguro,
@@ -561,6 +558,32 @@ class Exportacao(private val ctx: Context) {
                 aOrigem = p.largura.toFloat() / p.altura,
                 plano = p.plano, saindo = saindo?.let { q -> { c -> q.quadro(c) } },
             )
+
+            /**
+             * O vídeo inteiro numa janela parada no meio da tela. A câmera mexe só no conteúdo dela: o fundo, a borda e a
+             * legenda não saem do lugar. [a] é a proporção da imagem e [j] a da janela; [mexer] move a janela (só em foto).
+             */
+            fun naJanela(e: MutableList<Effect>, a: Float, j: Float, relogio: RelogioTrecho, mexer: ((Long) -> FloatArray)?) {
+                if (j != a) e += Crop(-j / a, j / a, -1f, 1f)
+                val camera = zoom?.daJanela(j)
+                if (seguro || !FundosFormato.borrado(pr.fundoFormato)) {
+                    // antes do encaixe, o que a câmera joga para fora da imagem é cortado na borda da janela
+                    if (camera != null) e += comRelogio(camera, relogio)
+                    e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT)
+                    if (mexer != null) e += androidx.media3.effect.MatrixTransformation { ts ->
+                        val v = mexer(ts)
+                        android.graphics.Matrix().apply { postScale(v[0], v[0]); postTranslate(v[1], v[2]) }
+                    }
+                    return
+                }
+                val lw = if (j > aSaida) ow.toFloat() else oh * j
+                val lh = lw / j
+                // com a câmera aproximando, guarda a imagem maior que a janela: o rosto de perto continua nítido
+                val sobra = if (camera == null) 1f else 1.5f
+                fun par(v: Float) = (v * sobra / 2).toInt().coerceAtLeast(8) * 2
+                e += Presentation.createForWidthAndHeight(par(lw), par(lh), Presentation.LAYOUT_STRETCH_TO_FIT)
+                e += DesfoqueLeve(ow, oh, lw / ow, lh / oh, mexer, camera?.let { c -> { ts -> c.em(relogio.us(ts) / 1_000_000.0) } })
+            }
 
             /** Os efeitos de um pedaço que veio da mídia [m]. */
             fun videoDe(inicioSaida: Double, m: Midia): List<Effect> {
@@ -578,19 +601,7 @@ class Exportacao(private val ctx: Context) {
                     val (px, py) = parte(a)
                     if (p.rosto != null && pr.fundoFormato == "rosto" && !seguro && p.rosto.existe(inicioSaida + 0.01) && abs(a - aSaida) >= 0.02f) e += comRelogio(Rosto.enquadramento(p.rosto, px, py), relogio)
                     e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
-                } else if (seguro || !FundosFormato.borrado(pr.fundoFormato)) {
-                    e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT)
-                    if (m.foto) e += androidx.media3.effect.MatrixTransformation { ts ->
-                        val v = naFoto(ts)
-                        android.graphics.Matrix().apply { postScale(v[0], v[0]); postTranslate(v[1], v[2]) }
-                    }
-                } else {
-                    val j = FundosFormato.janelaDe(pr, m, aSaida)
-                    if (j != a) e += Crop(-j / a, j / a, -1f, 1f)
-                    e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_STRETCH_TO_FIT)
-                    val mexer = if (m.foto) ::naFoto else null
-                    e += if (j > aSaida) DesfoqueLeve(1f, aSaida / j, mexer) else DesfoqueLeve(j / aSaida, 1f, mexer)
-                }
+                } else naJanela(e, a, FundosFormato.janelaDe(pr, m, aSaida), relogio, if (m.foto) ::naFoto else null)
                 if (zoom != null) e += comRelogio(zoom, relogio)
                 e += efeitosDeCor(pr, p.balancos[m.id], m)
                 e += OverlayEffect(ImmutableList.of<TextureOverlay>(CamadaVideo(desenhista, relogio)))
@@ -612,16 +623,8 @@ class Exportacao(private val ctx: Context) {
                     // sem rosto para seguir (ou no modo compatível), corta pelo centro: nunca aparece faixa que a pessoa não pediu
                     pr.fundoFormato == "cortar" || pr.fundoFormato == "rosto" ->
                         e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
-                    pr.fundoFormato == "preto" || FundosFormato.pintado(pr.fundoFormato) || seguro ->
-                        e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT)
-                    else -> {
-                        // Fundo desfocado: o vídeo esticado e borrado atrás, o original inteiro na frente.
-                        val j = FundosFormato.janela(pr, aOrigem, aSaida)
-                        if (j != aOrigem) e += Crop(-j / aOrigem, j / aOrigem, -1f, 1f)
-                        e += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_STRETCH_TO_FIT)
-                        e += if (j > aSaida) DesfoqueLeve(1f, aSaida / j)
-                        else DesfoqueLeve(j / aSaida, 1f)
-                    }
+                    // o vídeo inteiro no meio, com o fundo escolhido nas sobras
+                    else -> naJanela(e, aOrigem, FundosFormato.janela(pr, aOrigem, aSaida), relogio, null)
                 }
                 if (zoom != null) e += comRelogio(zoom, relogio)
                 e += efeitosDeCor(pr, p.balanco)

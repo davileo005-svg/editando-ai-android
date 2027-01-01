@@ -21,11 +21,50 @@ object TiposZoom {
     )
 }
 
+/** Como uma mídia ocupa a tela: diz onde a câmera pode mexer. */
+class QuadroVideo(
+    /** Que parte da imagem original aparece (1 = não corta nada naquele lado). */
+    val vx: Float,
+    val vy: Float,
+    /** O corte das laterais anda junto com o rosto. */
+    val arrasta: Boolean,
+    /** Sobram faixas em volta: o vídeo fica numa janela parada e a câmera mexe só no que está dentro dela. */
+    val naJanela: Boolean,
+    /** Largura dividida pela altura do pedaço da tela em que a câmera mexe. */
+    val aspecto: Float,
+)
+
+/** O lugar de cada mídia na tela, igual na prévia e na exportação. [seguro] = o modo mais simples da exportação. */
+fun quadroDe(pr: Projeto, m: Midia?, aOrigem: Float, aSaida: Float, seguro: Boolean = false): QuadroVideo {
+    val a = m?.proporcao ?: aOrigem
+    if (!Encaixe.encher(pr, m, a, aSaida)) {
+        val j = if (m != null) FundosFormato.janelaDe(pr, m, aSaida) else FundosFormato.janela(pr, a, aSaida)
+        return QuadroVideo(minOf(1f, j / a), 1f, arrasta = false, naJanela = true, aspecto = j)
+    }
+    val arrasta = pr.fundoFormato == "rosto" && !seguro && kotlin.math.abs(a - aSaida) >= 0.02f
+    return QuadroVideo(minOf(1f, aSaida / a), minOf(1f, a / aSaida), arrasta, naJanela = false, aspecto = aSaida)
+}
+
+/** O mesmo, para cada momento do vídeo final (com várias mídias, muda de uma para a outra). */
+fun quadrosDoVideo(pr: Projeto, plano: Plano, aOrigem: Float, aSaida: Float, seguro: Boolean = false): (Double) -> QuadroVideo {
+    val unico = quadroDe(pr, null, aOrigem, aSaida, seguro)
+    if (plano.cenas.isEmpty()) return { unico }
+    val deCada = plano.cenas.associate { it.midia.id to quadroDe(pr, it.midia, it.midia.proporcao, aSaida, seguro) }
+    return { t -> plano.cenaEm(t)?.let { deCada[it.midia.id] } ?: unico }
+}
+
 /**
- * Câmera do vídeo: junta o zoom, o rosto e as transições dos cortes. [em] devolve zoom, x, y (metade da
- * tela = 1, y para cima) e giro em graus. A prévia usa [em]; a exportação usa a matriz.
+ * Câmera do vídeo: junta o zoom, o rosto e as transições dos cortes. Cada conta devolve zoom, x, y (metade = 1,
+ * y para cima) e giro em graus.
+ *
+ * [em] mexe na tela inteira. [dentro] mexe só no conteúdo da janela, quando o vídeo aparece com sobras em volta: a
+ * janela, o fundo borrado e a legenda ficam parados. Num mesmo momento, o zoom e o rosto estão em uma das duas, nunca
+ * nas duas. A prévia usa as contas; a exportação usa a matriz.
  */
-class CameraVideo(private val aspecto: Float, val em: (Double) -> FloatArray) : MatrixTransformation {
+class CameraVideo(private val aspecto: Float, val dentro: ((Double) -> FloatArray)? = null, val em: (Double) -> FloatArray) : MatrixTransformation {
+    /** A câmera que mexe só no conteúdo de uma janela com a proporção [a]. */
+    fun daJanela(a: Float): CameraVideo? = dentro?.let { CameraVideo(a, null, it) }
+
     override fun getMatrix(presentationTimeUs: Long): Matrix {
         val v = em(presentationTimeUs / 1_000_000.0)
         val m = Matrix()
@@ -47,11 +86,30 @@ fun comRelogio(m: MatrixTransformation, r: RelogioTrecho): MatrixTransformation 
 
 private fun suave(e: Double): Float = e.coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }.toFloat()
 
-/** A câmera do vídeo, com a aproximação do final quando a pessoa liga. */
+/** Câmera parada. Ninguém escreve nela. */
+val CAMERA_PARADA = floatArrayOf(1f, 0f, 0f, 0f)
+
+/** Um movimento depois do outro. */
+private fun somar(a: FloatArray, b: FloatArray) = floatArrayOf(a[0] * b[0], a[1] * b[0] + b[1], a[2] * b[0] + b[2], a[3] + b[3])
+
+/** Garante que a imagem cobre a janela inteira: aproxima o que faltar e segura o deslocamento na sobra. */
+internal fun cobrirJanela(v: FloatArray, aspecto: Float): FloatArray {
+    val r = Math.toRadians(kotlin.math.abs(v[3]).toDouble())
+    val c = cos(r).toFloat()
+    val s = sin(r).toFloat()
+    val larg = c + s / aspecto
+    val alt = c + s * aspecto
+    val z = maxOf(v[0], larg, alt)
+    return floatArrayOf(z, v[1].coerceIn(-(z - larg), z - larg), v[2].coerceIn(-(z - alt), z - alt), v[3])
+}
+
+/** Entre cenas, estas trocas só dão vida à imagem nova: com sobras em volta, mexem dentro da janela. As outras levam a tela inteira embora. */
+private val TROCAS_DE_DENTRO = setOf("soco", "desfocar", "dissolver", "luz", "flash")
+
+/** A câmera do vídeo, com a aproximação do final quando a pessoa liga. [quadro] diz como cada momento ocupa a tela. */
 fun criarZoom(
-    pr: Projeto, plano: Plano, frases: List<Frase>, destaques: List<Destaque>, aspecto: Float, rosto: TrilhaRosto? = null, fx: Float = 1f, fy: Float = 1f,
-    visivel: ((Double) -> Pair<Float, Float>)? = null,
-): CameraVideo? = Fechamentos.camera(pr, plano, aspecto, cameraDoVideo(pr, plano, frases, destaques, aspecto, rosto, fx, fy, visivel))
+    pr: Projeto, plano: Plano, frases: List<Frase>, destaques: List<Destaque>, aspecto: Float, rosto: TrilhaRosto? = null, quadro: (Double) -> QuadroVideo,
+): CameraVideo? = Fechamentos.camera(pr, plano, aspecto, cameraDoVideo(pr, plano, frases, destaques, aspecto, rosto, quadro), quadro)
 
 private fun cameraDoVideo(
     pr: Projeto,
@@ -59,11 +117,8 @@ private fun cameraDoVideo(
     frases: List<Frase>,
     destaques: List<Destaque>,
     aspecto: Float,
-    rosto: TrilhaRosto? = null,
-    fx: Float = 1f,
-    fy: Float = 1f,
-    /** Com várias mídias, a parte visível de cada uma muda com o tempo. */
-    visivel: ((Double) -> Pair<Float, Float>)? = null,
+    rosto: TrilhaRosto?,
+    quadro: (Double) -> QuadroVideo,
 ): CameraVideo? {
     val trocas = Transicoes.doProjeto(pr, plano)
     // cada vídeo pode ter o seu zoom
@@ -178,7 +233,9 @@ private fun cameraDoVideo(
     // onde a pessoa pediu sem zoom, a imagem volta macia para o tamanho normal
     val semZoom = Partes.naSaida(plano, pr.partes, Parte.SEM_ZOOM)
 
-    return CameraVideo(aspecto) { t ->
+    /** As duas partes da câmera: [0] a da tela inteira e [1] a de dentro da janela. */
+    fun conta(t: Double): Array<FloatArray> {
+        val q = quadro(t)
         val cena = plano.cenaEm(t)
         val foto = cena?.midia?.foto == true
         val par = cena?.let { doVideo[it.midia.id] } ?: geral
@@ -190,16 +247,14 @@ private fun cameraDoVideo(
         var z = passeio?.get(0) ?: movimentos[par]?.invoke(t)?.let { 1f + (it - 1f) * livre } ?: 1f
         var x = 0f
         var y = 0f
-        var giro = 0f
         var tremor = -1.0
         if (!foto && ajuste.tremida) for (d in tremer) if (t >= d && t < d + 0.3) tremor = d
         if (livre < 0.5f) tremor = -1.0
         if (tremor >= 0) z = maxOf(z, 1.05f)
         val r = if (foto || rosto?.existe(t) != true) null else rosto.em(t)
-        val (vx, vy) = visivel?.invoke(t) ?: (fx to fy)
         var zb = if (r == null) 1f else base
         // Forte: o rosto fica sempre do mesmo tamanho (aproxima quando a pessoa se afasta e vice-versa)
-        if (seguir && r != null && pr.nivelRosto == "forte") zb = (0.34f / (r[2] / vy).coerceAtLeast(0.05f)).coerceIn(1.3f, 1.9f)
+        if (seguir && r != null && pr.nivelRosto == "forte") zb = (0.34f / (r[2] / q.vy).coerceAtLeast(0.05f)).coerceIn(1.3f, 1.9f)
         z *= zb
         // Câmera que segue o rosto: arrasta a imagem para o rosto ficar no ponto certo da tela,
         // até o limite do zoom (nunca mostra borda preta).
@@ -207,11 +262,11 @@ private fun cameraDoVideo(
             x = passeio[1]
             y = passeio[2]
         } else if (r != null) {
-            val p = Rosto.pontoSaida(r, vx, vy)
+            val p = if (q.arrasta) Rosto.pontoSaida(r, q.vx, q.vy) else Rosto.pontoFixo(r, q.vx, q.vy)
             val lim = z - 1f
             x = (-z * p[0]).coerceIn(-lim, lim)
             y = (alvoY - z * p[1]).coerceIn(-lim, lim)
-        } else if (z > 1f && aspecto < 1.2f) {
+        } else if (z > 1f && q.aspecto < 1.2f) {
             // sem seguir o rosto, aproxima para a parte de cima do meio, onde o rosto costuma estar (e não para o peito)
             y = -(z - 1f) * 0.30f
         }
@@ -227,12 +282,16 @@ private fun cameraDoVideo(
             x += (sin(dt * 90) * amp).toFloat()
             y += (cos(dt * 70) * amp).toFloat()
         }
-        Transicoes.atual(trocas, t)?.let { Transicoes.mover(it, t) }?.let {
-            z *= it[0]
-            x = x * it[0] + it[1]
-            y = y * it[0] + it[2]
-            giro = it[3]
-        }
-        floatArrayOf(z, x, y, giro)
+        val imagem = floatArrayOf(z, x, y, 0f)
+        val troca = Transicoes.atual(trocas, t)
+        val puxa = troca?.let { Transicoes.mover(it, t) }
+        if (!q.naJanela) return arrayOf(if (puxa == null) imagem else somar(imagem, puxa), CAMERA_PARADA)
+        // só a passagem de uma cena para outra leva a tela inteira; o corte no meio do vídeo mexe dentro da janela
+        val leva = puxa != null && troca != null && troca.cena >= 0 && troca.tipo !in TROCAS_DE_DENTRO
+        return arrayOf(
+            if (puxa != null && leva) puxa else CAMERA_PARADA,
+            cobrirJanela(if (puxa != null && !leva) somar(imagem, puxa) else imagem, q.aspecto),
+        )
     }
+    return CameraVideo(aspecto, dentro = { t -> conta(t)[1] }) { t -> conta(t)[0] }
 }

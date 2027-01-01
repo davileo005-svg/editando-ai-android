@@ -646,6 +646,7 @@ fun TelaEditar(
     BackHandler { voltarUmPasso() }
     // a prévia sabe em que aba a pessoa está, e o botão "Mudar aqui" dela abre a aba certa
     LaunchedEffect(ferramenta) { EstadoPrevia.aba = ferramenta }
+    LaunchedEffect(EstadoPrevia.abrirImagem) { if (EstadoPrevia.abrirImagem) { EstadoPrevia.abrirImagem = false; ferramenta = Ferramenta.Imagem } }
     LaunchedEffect(EstadoPrevia.mudarParte) { if (EstadoPrevia.mudarParte) { EstadoPrevia.mudarParte = false; ferramenta = Ferramenta.Partes } }
     OuvirFala(projeto, prefs, video)
     val historico = remember { PassosDaEdicao(projeto) }
@@ -1153,6 +1154,8 @@ internal fun MoldeEditor(
             val parte = when {
                 escrevendo -> 0.24f
                 tela.screenWidthDp >= 600 -> 0.52f
+                // arrumando uma imagem com o dedo, o vídeo precisa de mais espaço que as opções
+                ferramenta == Ferramenta.Imagem -> if (tela.screenHeightDp < 700) 0.42f else 0.47f
                 tela.screenHeightDp < 700 -> if (ferramenta == Ferramenta.Estilos || ferramenta == Ferramenta.Legendas) 0.30f else 0.36f
                 ferramenta == Ferramenta.Tudo -> 0.43f
                 ferramenta == Ferramenta.Legendas -> 0.33f

@@ -40,9 +40,13 @@ data class ImagemPorCima(
     val saida: String = "encolher",
     val moldura: String = "cartao",
     val som: Boolean = true,
+    /** A pessoa pôs no lugar com o dedo: vale exatamente onde e do tamanho que ela deixou, até maior que a tela. */
+    val livre: Boolean = false,
+    /** Inclinação, em graus. */
+    val giro: Float = 0f,
 ) {
     fun paraJson(): JSONObject = JSONObject().put("id", id).put("arquivo", arquivo).put("proporcao", proporcao.toDouble()).put("de", de).put("ate", ate)
-        .put("x", x.toDouble()).put("y", y.toDouble()).put("tamanho", tamanho.toDouble()).put("entrada", entrada).put("saida", saida).put("moldura", moldura).put("som", som)
+        .put("x", x.toDouble()).put("y", y.toDouble()).put("tamanho", tamanho.toDouble()).put("entrada", entrada).put("saida", saida).put("moldura", moldura).put("som", som).put("livre", livre).put("giro", giro.toDouble())
 
     companion object {
         fun lista(a: JSONArray?): List<ImagemPorCima> = if (a == null) emptyList() else (0 until a.length()).map { i ->
@@ -51,6 +55,7 @@ data class ImagemPorCima(
                 o.getInt("id"), o.getString("arquivo"), o.optDouble("proporcao", 1.0).toFloat(), o.getDouble("de"), o.getDouble("ate"),
                 o.optDouble("x", 0.5).toFloat(), o.optDouble("y", 0.27).toFloat(), o.optDouble("tamanho", 0.72).toFloat(),
                 o.optString("entrada", "pulo"), o.optString("saida", "encolher"), o.optString("moldura", "cartao"), o.optBoolean("som", true),
+                o.optBoolean("livre"), o.optDouble("giro", 0.0).toFloat(),
             )
         }
     }
@@ -138,9 +143,47 @@ object ImagensPorCima {
         return PoseImagem(escala = vive, giro = torta)
     }
 
-    /** O retângulo da imagem na tela (sem animação), que nunca passa das bordas. */
+    private fun formato(im: ImagemPorCima) = if (im.moldura == "redonda") 1f else im.proporcao.coerceIn(0.2f, 5f)
+
+    /** Até que largura a imagem pode crescer (1 = a largura da tela): um pouco mais do que o bastante para cobrir tudo. */
+    fun maiorTamanho(im: ImagemPorCima, aTela: Float): Float = maxOf(1f, formato(im) / aTela) * 1.3f
+
+    /** A imagem levada com o dedo: o meio em [cx], [cy] e a largura [larg], na mesma medida de [w] e [h]. */
+    fun mover(im: ImagemPorCima, cx: Float, cy: Float, larg: Float, giro: Float, w: Float, h: Float): ImagemPorCima = im.copy(
+        livre = true, x = (cx / w).coerceIn(0f, 1f), y = (cy / h).coerceIn(0f, 1f),
+        tamanho = (larg / w).coerceIn(0.14f, maiorTamanho(im, w / h)), giro = giro,
+    )
+
+    /** Os lugares prontos: "cima", "meio", "baixo" ou "tela" (cobre tudo). */
+    fun levar(im: ImagemPorCima, onde: String, aTela: Float): ImagemPorCima {
+        val h = 1000f
+        val w = h * aTela
+        if (onde == "tela") return mover(im, w / 2, h / 2, maxOf(w, h * formato(im)), 0f, w, h)
+        val r = lugar(im.copy(giro = 0f), w.toInt(), h.toInt())
+        // de tela cheia para um canto: volta para um tamanho que caiba
+        val larg = minOf(r.width(), w * 0.9f, h * 0.6f * formato(im))
+        val meia = larg / formato(im) / 2
+        return mover(im, w / 2, when (onde) { "cima" -> h * 0.05f + meia; "baixo" -> h * 0.95f - meia; else -> h / 2 }, larg, 0f, w, h)
+    }
+
+    /** O ponto ([x], [y]) está em cima da imagem? [folga] = quanto pode errar para fora. */
+    fun pega(im: ImagemPorCima, w: Int, h: Int, x: Float, y: Float, folga: Float = 0f): Boolean {
+        val r = lugar(im, w, h)
+        val g = Math.toRadians(-im.giro.toDouble())
+        val dx = x - r.centerX()
+        val dy = y - r.centerY()
+        val px = dx * cos(g) - dy * sin(g)
+        val py = dx * sin(g) + dy * cos(g)
+        return kotlin.math.abs(px) <= r.width() / 2 + folga && kotlin.math.abs(py) <= r.height() / 2 + folga
+    }
+
+    /** O retângulo da imagem na tela (sem animação e sem giro). Enquanto a pessoa não mexe com o dedo, nunca passa das bordas. */
     fun lugar(im: ImagemPorCima, w: Int, h: Int): RectF {
-        val a = if (im.moldura == "redonda") 1f else im.proporcao.coerceIn(0.2f, 5f)
+        val a = formato(im)
+        if (im.livre) {
+            val lw = w * im.tamanho
+            return RectF(w * im.x - lw / 2, h * im.y - lw / a / 2, w * im.x + lw / 2, h * im.y + lw / a / 2)
+        }
         var lw = w * im.tamanho.coerceIn(0.15f, 1f)
         var lh = lw / a
         // imagem comprida (print de celular) não pode tomar a tela inteira
@@ -159,7 +202,7 @@ object ImagensPorCima {
         val u = min(w.toFloat(), h * 0.62f)
         val camada = if (p.alfa < 0.995f) c.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), (p.alfa * 255).toInt()) else c.save()
         c.translate(r.centerX() + p.dx * w, r.centerY() + p.dy * h)
-        c.rotate(p.giro)
+        c.rotate(p.giro + im.giro)
         c.scale(p.escala, p.escala)
         val q = RectF(-r.width() / 2, -r.height() / 2, r.width() / 2, r.height() / 2)
         if (p.abre < 0.999f) c.clipRect(q.left - u * 0.1f, q.top - u * 0.1f, q.right + u * 0.1f, q.top + (q.height() + u * 0.1f) * p.abre)

@@ -5,6 +5,7 @@ import ai.editando.app.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.RectF
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -43,11 +45,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,6 +66,10 @@ import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import java.io.File
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -229,7 +242,7 @@ fun PainelImagem(pr: Projeto, video: String?) {
         if (pondo) CircularProgressIndicator(color = p.roxo, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
         else BotaoEdicao(tr("+ Imagem"), Color.Transparent, p.texto, p.bordaCampo, Modifier.heightIn(min = 48.dp), encher = false) { abrir() }
     }
-    Text(tr("Arraste a imagem no vídeo para mudar de lugar. Com dois dedos, muda o tamanho."), color = p.textoSuave, fontSize = 15.sp, lineHeight = 20.sp)
+    Text(tr("Toque na imagem do vídeo e arraste para mudar de lugar. Puxe um canto para aumentar. Com dois dedos, dá para girar também."), color = p.textoSuave, fontSize = 15.sp, lineHeight = 20.sp)
     fun mudar(como: (ImagemPorCima) -> ImagemPorCima) = pr.mudarImagem(sel.id, como)
 
     val tam = ImagensPorCima.TAMANHOS.minByOrNull { kotlin.math.abs(it.second - sel.tamanho) }
@@ -237,6 +250,13 @@ fun PainelImagem(pr: Projeto, video: String?) {
     LinhaSegmentosSo(listOf("p" to tr("Pequena"), "m" to tr("Média"), "g" to tr("Grande"), "gg" to tr("Enorme")), if (tam != null && kotlin.math.abs(tam.second - sel.tamanho) < 0.03f) tam.first else "") { id ->
         mudar { it.copy(tamanho = ImagensPorCima.TAMANHOS.first { x -> x.first == id }.second) }
     }
+    val aTela = proporcao(pr.formato)
+    fun perto(a: ImagemPorCima, b: ImagemPorCima) = abs(a.x - b.x) < 0.02f && abs(a.y - b.y) < 0.02f && abs(a.tamanho - b.tamanho) < 0.02f && a.giro == b.giro
+    RotuloPainel(tr("Lugar"))
+    LinhaSegmentosSo(
+        listOf("cima" to tr("Em cima"), "meio" to tr("No meio"), "baixo" to tr("Embaixo"), "tela" to tr("Tela toda")),
+        if (!sel.livre) "" else listOf("tela", "cima", "meio", "baixo").firstOrNull { perto(sel, ImagensPorCima.levar(sel, it, aTela)) } ?: "",
+    ) { onde -> mudar { ImagensPorCima.levar(it, onde, aTela) } }
     val g = lembrarGavetas()
     Gaveta(g, tr("Quando aparece"), plano?.let { relogioCurto(it.paraSaida(sel.de)) } ?: "") {
         EscolherPedaco(pr, plano?.paraSaida((sel.de + sel.ate) / 2) ?: 0.0, tr("Usar este pedaço"), aoAplicar = { l -> l.firstOrNull()?.let { (a, b) -> mudar { it.copy(de = a, ate = b) } }; g.value = "" }, noTodo = null, comeco = plano?.let { Partes.naSaida(it, sel.de, sel.ate).firstOrNull() })
@@ -274,50 +294,123 @@ private fun LinhaSegmentosSo(opcoes: List<Pair<String, String>>, escolhida: Stri
 }
 
 /**
- * Em cima da prévia: pegar a imagem com o dedo, levar para outro lugar e, com dois dedos, aumentar ou diminuir.
- * Enquanto o dedo está na tela só a cópia se mexe; o vídeo é refeito quando a pessoa solta.
+ * Em cima da prévia parada, com uma imagem escolhida: arrastar muda o lugar, puxar um canto muda o tamanho e dois dedos,
+ * em qualquer ponto da tela, mudam o tamanho e a inclinação. No meio da tela e com a imagem reta ela encaixa sozinha.
+ * Enquanto o dedo está na tela só esta cópia se mexe (desenhada igual à do vídeo final); o vídeo é refeito quando solta.
  */
 @Composable
-fun MexerImagem(pr: Projeto, im: ImagemPorCima) {
+fun MexerImagem(pr: Projeto, im: ImagemPorCima, aoTocarFora: () -> Unit) {
     val p = LocalPaleta.current
     val foto by produceState<Bitmap?>(null, im.arquivo) { value = withContext(Dispatchers.IO) { ImagensPorCima.abrir(im.arquivo, 400) } }
     var solta by remember(im) { mutableStateOf(im) }
-    var pegou by remember(im) { mutableStateOf(false) }
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-        val w = constraints.maxWidth
-        val h = constraints.maxHeight
-        if (w <= 0 || h <= 0) return@BoxWithConstraints
-        val r = ImagensPorCima.lugar(solta, w, h)
-        val dens = androidx.compose.ui.platform.LocalDensity.current
-        Box(
-            with(dens) {
-                Modifier.padding(start = r.left.coerceAtLeast(0f).toDp(), top = r.top.coerceAtLeast(0f).toDp()).size(r.width().toDp(), r.height().toDp())
+    var noMeioX by remember { mutableStateOf(false) }
+    var noMeioY by remember { mutableStateOf(false) }
+    val naMao = EstadoPrevia.mexendo == im.id
+    val descricao = tr("Imagem em cima do vídeo")
+    val toque = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val escopo = rememberCoroutineScope()
+    val fora by androidx.compose.runtime.rememberUpdatedState(aoTocarFora)
+    // em que gesto está: um gesto novo não é encerrado pelo fim do anterior
+    val vez = remember { intArrayOf(0) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { EstadoPrevia.mexendo = null } }
+
+    androidx.compose.foundation.Canvas(
+        Modifier.fillMaxSize().semantics { contentDescription = descricao }.pointerInput(im) {
+            val w = size.width.toFloat()
+            val h = size.height.toFloat()
+            if (w <= 0f || h <= 0f) return@pointerInput
+            val encaixe = 7.dp.toPx()
+            awaitEachGesture {
+                val dedo = awaitFirstDown(requireUnconsumed = false)
+                dedo.consume()
+                val antes = solta
+                val r = ImagensPorCima.lugar(antes, size.width, size.height)
+                var cx = r.centerX()
+                var cy = r.centerY()
+                var larg = r.width()
+                var giro = antes.giro
+                // imagem pequena: o canto pega menos espaço, para sobrar meio para arrastar
+                val raio = (minOf(r.width(), r.height()) * 0.3f).coerceIn(12.dp.toPx(), 22.dp.toPx())
+                val canto = cantosDe(r, giro).any { (it - dedo.position).getDistance() <= raio }
+                val emCima = ImagensPorCima.pega(antes, size.width, size.height, dedo.position.x, dedo.position.y, 6.dp.toPx())
+                val longe = hypot(dedo.position.x - cx, dedo.position.y - cy).coerceAtLeast(1f)
+                val largAntes = larg
+                var andou = 0f
+                var mexeu = false
+                var pincou = false
+                do {
+                    val e = awaitPointerEvent()
+                    val dedos = e.changes.count { it.pressed }
+                    val anda = e.calculatePan()
+                    if (dedos >= 2) {
+                        pincou = true
+                        mexeu = true
+                        larg *= e.calculateZoom()
+                        giro += e.calculateRotation()
+                        cx += anda.x; cy += anda.y
+                    } else if (dedos == 1 && !pincou && (canto || emCima)) {
+                        andou += anda.getDistance()
+                        if (andou > 3.dp.toPx()) mexeu = true
+                        if (canto) {
+                            val q = e.changes.first { it.pressed }.position
+                            larg = largAntes * hypot(q.x - cx, q.y - cy) / longe
+                        } else {
+                            cx += anda.x; cy += anda.y
+                        }
+                    }
+                    larg = larg.coerceIn(w * 0.14f, w * ImagensPorCima.maiorTamanho(antes, w / h))
+                    cx = cx.coerceIn(0f, w); cy = cy.coerceIn(0f, h)
+                    if (mexeu) {
+                        if (EstadoPrevia.mexendo != antes.id) { vez[0]++; EstadoPrevia.mexendo = antes.id }
+                        val meioX = !canto && abs(cx - w / 2) < encaixe
+                        val meioY = !canto && abs(cy - h / 2) < encaixe
+                        if ((meioX && !noMeioX) || (meioY && !noMeioY)) toque.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        noMeioX = meioX
+                        noMeioY = meioY
+                        // perto de reta (0, 90, 180...) fica reta
+                        val reto = Math.round(giro / 90f) * 90f
+                        solta = ImagensPorCima.mover(antes, if (meioX) w / 2 else cx, if (meioY) h / 2 else cy, larg, if (abs(giro - reto) < 4f) reto % 360f else giro % 360f, w, h)
+                    }
+                    e.changes.forEach { it.consume() }
+                } while (e.changes.any { it.pressed })
+                noMeioX = false
+                noMeioY = false
+                if (mexeu) {
+                    val nova = solta
+                    val esta = ++vez[0]
+                    pr.mudarImagem(antes.id) { nova }
+                    // segura a cópia até o vídeo refeito aparecer, para a imagem não piscar
+                    escopo.launch { kotlinx.coroutines.delay(260); if (vez[0] == esta) EstadoPrevia.mexendo = null }
+                } else if (!canto && !emCima) fora()
             }
-                .border(2.dp, p.roxo, RoundedCornerShape(8.dp))
-                .pegar(im, aoMexer = { dx, dy, z ->
-                    pegou = true
-                    solta = solta.copy(x = (solta.x + dx / w).coerceIn(0f, 1f), y = (solta.y + dy / h).coerceIn(0f, 1f), tamanho = (solta.tamanho * z).coerceIn(0.2f, 1f))
-                }) {
-                    // guarda o lugar em que ela está de verdade (dentro das bordas), não o do dedo
-                    val f = ImagensPorCima.lugar(solta, w, h)
-                    if (pegou) pr.imagens = pr.imagens.map { if (it.id == im.id) it.copy(x = f.centerX() / w, y = f.centerY() / h, tamanho = solta.tamanho) else it }
-                    pegou = false
-                },
-        ) { if (pegou) foto?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, alpha = 0.85f, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp))) } }
+        },
+    ) {
+        val w = size.width
+        val h = size.height
+        if (naMao) foto?.let { f -> drawIntoCanvas { ImagensPorCima.desenhar(it.nativeCanvas, solta, f, w.toInt(), h.toInt(), 1.0, 2.0) } }
+        val traco = 1.5.dp.toPx()
+        val risca = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
+        if (noMeioX) drawLine(p.roxo, Offset(w / 2, 0f), Offset(w / 2, h), traco, pathEffect = risca)
+        if (noMeioY) drawLine(p.roxo, Offset(0f, h / 2), Offset(w, h / 2), traco, pathEffect = risca)
+        val r = ImagensPorCima.lugar(solta, w.toInt(), h.toInt())
+        val c = cantosDe(r, solta.giro)
+        for (i in c.indices) drawLine(p.roxo, c[i], c[(i + 1) % c.size], 2.dp.toPx())
+        for (q in c) {
+            drawCircle(Color.Black.copy(alpha = 0.35f), 7.5.dp.toPx(), q)
+            drawCircle(Color.White, 6.dp.toPx(), q)
+            drawCircle(p.roxo, 6.dp.toPx(), q, style = Stroke(2.dp.toPx()))
+        }
     }
 }
 
-/** Arrastar e pinçar, avisando quando o último dedo sai da tela. */
-private fun Modifier.pegar(chave: Any, aoMexer: (Float, Float, Float) -> Unit, aoSoltar: () -> Unit): Modifier = pointerInput(chave) {
-    awaitEachGesture {
-        awaitFirstDown(requireUnconsumed = false).consume()
-        do {
-            val e = awaitPointerEvent()
-            val anda = e.calculatePan()
-            val z = e.calculateZoom()
-            if (anda.x != 0f || anda.y != 0f || z != 1f) aoMexer(anda.x, anda.y, z)
-            e.changes.forEach { it.consume() }
-        } while (e.changes.any { it.pressed })
-        aoSoltar()
+/** Os quatro cantos da imagem na tela, já com a inclinação. */
+private fun cantosDe(r: RectF, giro: Float): List<Offset> {
+    val g = Math.toRadians(giro.toDouble())
+    val c = cos(g).toFloat()
+    val s = sin(g).toFloat()
+    return listOf(r.left to r.top, r.right to r.top, r.right to r.bottom, r.left to r.bottom).map { (x, y) ->
+        val dx = x - r.centerX()
+        val dy = y - r.centerY()
+        Offset(r.centerX() + dx * c - dy * s, r.centerY() + dx * s + dy * c)
     }
 }

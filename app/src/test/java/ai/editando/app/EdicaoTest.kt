@@ -3,6 +3,7 @@ package ai.editando.app
 import ai.editando.app.ui.Analise
 import ai.editando.app.ui.AnaliseViral
 import ai.editando.app.ui.Fechamentos
+import ai.editando.app.ui.cobrirJanela
 import ai.editando.app.ui.palavraNoPonto
 import ai.editando.app.ui.Assinaturas
 import ai.editando.app.ui.MedidasDoVideo
@@ -30,6 +31,22 @@ class EdicaoTest {
         assertEquals(listOf(1, 2), Assinaturas.passos(saida("Passo 1 lave bem o pano. Passo 2 deixe secar na sombra.")).map { it.second })
         assertTrue(Assinaturas.passos(saida("Espera um segundo que eu já volto na segunda feira.")).isEmpty())
         assertTrue(Assinaturas.passos(saida("O primeiro dia foi muito bom mesmo.")).isEmpty())
+    }
+
+    @Test fun aCameraNuncaMostraABordaDaImagem() {
+        val sorte = java.util.Random(7)
+        repeat(4000) {
+            val a = 0.4f + sorte.nextFloat() * 2.2f
+            val v = cobrirJanela(floatArrayOf(1f + sorte.nextFloat(), sorte.nextFloat() * 3 - 1.5f, sorte.nextFloat() * 3 - 1.5f, sorte.nextFloat() * 40 - 20f), a)
+            val g = Math.toRadians(-v[3].toDouble())
+            for (cx in listOf(-1f, 1f)) for (cy in listOf(-1f, 1f)) {
+                val x = (cx - v[1]) * a; val y = cy - v[2]
+                assertTrue(Math.abs((x * Math.cos(g) - y * Math.sin(g)) / a / v[0]) <= 1.001)
+                assertTrue(Math.abs((x * Math.sin(g) + y * Math.cos(g)) / v[0]) <= 1.001)
+            }
+        }
+        // o que já cabe não muda
+        assertEquals(listOf(1.4f, 0.3f, -0.2f, 0f), cobrirJanela(floatArrayOf(1.4f, 0.3f, -0.2f, 0f), 1.78f).toList())
     }
 
     @Test fun etiquetaDoPreco() {

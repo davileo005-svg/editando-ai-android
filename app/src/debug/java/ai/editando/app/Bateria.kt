@@ -20,7 +20,6 @@ import ai.editando.app.ui.FundosFormato
 import ai.editando.app.ui.ImagemPorCima
 import ai.editando.app.ui.ImagensPorCima
 import ai.editando.app.ui.Rosto
-import ai.editando.app.ui.RostoAntigo
 import ai.editando.app.ui.TiposZoom
 import ai.editando.app.ui.criarZoom
 import ai.editando.app.ui.quadrosDoVideo
@@ -421,32 +420,20 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
         // procurar o rosto: acha de verdade, e no segundo pedido responde na hora
         item("16_procurar_rosto", 400) {
             withContext(Dispatchers.IO) {
-                val grande = Uri.fromFile(Provas.arquivo(ctx, R.raw.prova_1080, "prova_1080.mp4")).toString()
-                val jeitos = listOf("direto" to Rosto.Jeito(true, 1, 540, true), "540" to Rosto.Jeito(true, 1, 540), "360" to Rosto.Jeito(true, 1, 360), "2semrastro" to Rosto.Jeito(false, 2, 540))
-                val tempos = listOf("fala" to Provas.fala(ctx), "1080" to grande).joinToString(" | ") { (n, v) ->
-                    val i0 = System.nanoTime(); val a0 = RostoAntigo.amostrar(ctx, Uri.parse(v), 8800, {}, { false }); val t0 = (System.nanoTime() - i0) / 1_000_000
-                    "$n antigo ${t0}ms/${a0?.tempos?.size} " + jeitos.joinToString(" ") { (j, k) ->
-                        Rosto.JEITO = k
-                        File(ctx.cacheDir, "rostos").deleteRecursively()
-                        val i = System.nanoTime(); val a = Rosto.amostrar(ctx, Uri.parse(v), 8800, {}, { false }); "$j ${(System.nanoTime() - i) / 1_000_000}ms/${a?.tempos?.size}"
-                    }
-                }
-                Rosto.JEITO = Rosto.Jeito(true, 1, 540)
-                tempos + " || " + listOf("deitado" to Provas.deitado(ctx), "fala" to Provas.fala(ctx), "celular" to Provas.celular(ctx)).joinToString("; ") { (nome, v) ->
+                listOf("deitado" to Provas.deitado(ctx), "fala" to Provas.fala(ctx), "celular" to Provas.celular(ctx)).joinToString("; ") { (nome, v) ->
                     File(ctx.cacheDir, "rostos").deleteRecursively()
                     val m = MediaMetadataRetriever().apply { setDataSource(ctx, Uri.parse(v)) }
                     val ms = m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong(); m.release()
                     fun medir(f: () -> Int): Pair<Int, Long> { val i = System.nanoTime(); val n = f(); return n to (System.nanoTime() - i) / 1_000_000 }
-                    val antes = medir { RostoAntigo.amostrar(ctx, Uri.parse(v), ms, {}, { false })?.tempos?.size ?: 0 }
                     var ultimo = 0f
                     val agora = medir { Rosto.amostrar(ctx, Uri.parse(v), ms, { ultimo = it }, { false })?.tempos?.size ?: 0 }
                     val deNovo = medir { Rosto.amostrar(ctx, Uri.parse(v), ms, {}, { false })?.tempos?.size ?: 0 }
-                    if (antes.first > 0) {
-                        exigir(agora.first > ms / 1000.0 * 10 * 0.5) { "$nome: achou o rosto em só ${agora.first} quadros" }
-                        exigir(deNovo.first == agora.first && deNovo.second < 300) { "$nome: na segunda vez levou ${deNovo.second} ms" }
-                        exigir(ultimo > 0.8f) { "$nome: a porcentagem parou em $ultimo" }
-                    }
-                    "$nome antes ${antes.second} ms (${antes.first} rostos), agora ${agora.second} ms (${agora.first}), de novo ${deNovo.second} ms"
+                    // no vídeo do celular não tem ninguém
+                    if (nome == "celular") exigir(agora.first == 0) { "achou rosto onde não tem" }
+                    else exigir(agora.first > ms / 1000.0 * 8 * 0.6) { "$nome: achou o rosto em só ${agora.first} quadros" }
+                    exigir(deNovo.first == agora.first && deNovo.second < 300) { "$nome: na segunda vez levou ${deNovo.second} ms" }
+                    exigir(ultimo > 0.8f) { "$nome: a porcentagem parou em $ultimo" }
+                    "$nome ${agora.second} ms (${agora.first} rostos), de novo ${deNovo.second} ms"
                 }
             }
         }

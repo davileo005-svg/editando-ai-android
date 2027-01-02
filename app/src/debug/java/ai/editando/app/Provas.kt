@@ -47,7 +47,7 @@ object Provas {
     fun projeto(ctx: Context, prefs: Preferencias, qual: Int): Pair<Projeto, String> {
         val pr = Projeto(prefs, "viral")
         val jogo = qual == 3 || qual == 100 + Combinacoes.TODAS.indexOfFirst { it.id == "jogo" }
-        val video = if (jogo) jogo(ctx) else if (qual == 5) deitado(ctx) else fala(ctx)
+        val video = if (jogo) jogo(ctx) else if (qual == 5) deitado(ctx) else if (qual == 6) celular(ctx) else fala(ctx)
         pr.palavras = FALA
         pr.videoTranscrito = video
         when {
@@ -57,6 +57,8 @@ object Provas {
             qual == 1 -> pr.imagens = listOf(noticia(ctx))
             qual == 2 -> pr.partes = listOf(Parte(1, Parte.TIRAR, 2.6, 5.3), Parte(2, Parte.SEM_LEGENDA, 6.0, 8.6), Parte(3, Parte.EFEITO, 0.0, 2.4, "brilhos", 80f))
             qual == 3 -> pr.palavras = emptyList()
+            // a câmera no rosto num vídeo em que não tem ninguém
+            qual == 6 -> { pr.seguirRosto = true }
             // vídeo deitado em pé, com o fundo borrado e a câmera no rosto
             qual == 5 -> { pr.fundoFormato = "desfocado"; pr.seguirRosto = true; pr.nivelRosto = "forte"; pr.zoom = true }
             // começa pelo trecho forte, com a chamada do botão de seguir no final

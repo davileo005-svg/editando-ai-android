@@ -234,6 +234,7 @@ private val TELAS = listOf(
     TelaVitrine("EditorReal", escura = true) { pedido, prefs, voltar -> EditorDeProva(prefs, pedido.passo, voltar = voltar) },
     // vídeo deitado com fundo borrado e a câmera no rosto, tocando; e uma imagem em cima do vídeo com outra aba aberta
     TelaVitrine("EditorDeitado", escura = true) { pedido, prefs, voltar -> EditorDeProva(prefs, pedido.passo, 5, tocando = true, voltar = voltar) },
+    TelaVitrine("EditorSemRosto", escura = true) { pedido, prefs, voltar -> EditorDeProva(prefs, pedido.passo, 6, tocando = true, voltar = voltar) },
     TelaVitrine("EditorImagem", escura = true) { pedido, prefs, voltar -> EditorDeProva(prefs, pedido.passo, 1, voltar = voltar) },
     // exporta um vídeo de exemplo (passo = qual prova, ver Provas.kt)
     TelaVitrine("Prova", escura = true) { pedido, prefs, _ -> ProvaDeExportar(prefs, pedido.passo) },

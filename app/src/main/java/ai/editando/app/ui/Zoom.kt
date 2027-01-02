@@ -261,9 +261,14 @@ private fun cameraDoVideo(
         if (livre < 0.5f) tremor = -1.0
         if (tremor >= 0) z = maxOf(z, 1.05f)
         val r = if (foto || rosto?.existe(t) != true) null else rosto.em(t)
-        var zb = if (r == null) 1f else base
+        // na janela o vídeo aparece pequeno e sobra menos espaço para andar: chega mais perto
+        var zb = if (r == null) 1f else if (seguir && q.naJanela) 1f + (base - 1f) * 1.4f else base
         // Forte: o rosto fica sempre do mesmo tamanho (aproxima quando a pessoa se afasta e vice-versa)
-        if (seguir && r != null && pr.nivelRosto == "forte") zb = (0.34f / (r[2] / q.vy).coerceAtLeast(0.05f)).coerceIn(1.3f, 1.9f)
+        if (seguir && r != null && pr.nivelRosto == "forte") {
+            val alto = (r[2] / q.vy).coerceAtLeast(0.05f)
+            // perto, mas sem cortar a cabeça de quem já está grande no vídeo
+            zb = if (q.naJanela) (0.42f / alto).coerceIn(1.5f, 2.1f).coerceAtMost(maxOf(1.3f, 0.64f / alto)) else (0.34f / alto).coerceIn(1.3f, 1.9f)
+        }
         z *= zb
         // Câmera que segue o rosto: arrasta a imagem para o rosto ficar no ponto certo da tela,
         // até o limite do zoom (nunca mostra borda preta).

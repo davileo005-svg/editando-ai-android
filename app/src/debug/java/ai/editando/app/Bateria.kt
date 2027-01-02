@@ -307,7 +307,8 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
                         // cor pura: o fundo borrado tem a mesma cor, só que lavada
                         val forte = { x: Int, a: Int, d: Int -> (x shr a and 255) > 205 && (x shr d and 255) < 55 && (x shr 8 and 255) < 55 }
                         val vermelho = linha.count { forte(it, 16, 0) }; val azul = linha.count { forte(it, 0, 16) }
-                        lugares += linha.indexOfFirst { forte(it, 16, 0) }
+                        // o fundo borrado também fica vermelho na beirada: o que vale é onde a borda da foto termina
+                        lugares += linha.take(q.width / 2).indexOfLast { forte(it, 16, 0) }
                         // cada borda ocupa 3% da foto, que tem pelo menos 88% da tela
                         exigir(vermelho >= q.width * 0.018) { "${tipos[i]}: a borda esquerda da foto foi cortada" }
                         exigir(azul >= q.width * 0.018) { "${tipos[i]}: a borda direita da foto foi cortada" }
@@ -420,7 +421,18 @@ class Bateria(private val ctx: Context, private val prefs: Preferencias, private
         // procurar o rosto: acha de verdade, e no segundo pedido responde na hora
         item("16_procurar_rosto", 400) {
             withContext(Dispatchers.IO) {
-                listOf("deitado" to Provas.deitado(ctx), "fala" to Provas.fala(ctx), "celular" to Provas.celular(ctx)).joinToString("; ") { (nome, v) ->
+                val grande = Uri.fromFile(Provas.arquivo(ctx, R.raw.prova_1080, "prova_1080.mp4")).toString()
+                val jeitos = listOf("direto" to Rosto.Jeito(true, 1, 540, true), "540" to Rosto.Jeito(true, 1, 540), "360" to Rosto.Jeito(true, 1, 360), "2semrastro" to Rosto.Jeito(false, 2, 540))
+                val tempos = listOf("fala" to Provas.fala(ctx), "1080" to grande).joinToString(" | ") { (n, v) ->
+                    val i0 = System.nanoTime(); val a0 = RostoAntigo.amostrar(ctx, Uri.parse(v), 8800, {}, { false }); val t0 = (System.nanoTime() - i0) / 1_000_000
+                    "$n antigo ${t0}ms/${a0?.tempos?.size} " + jeitos.joinToString(" ") { (j, k) ->
+                        Rosto.JEITO = k
+                        File(ctx.cacheDir, "rostos").deleteRecursively()
+                        val i = System.nanoTime(); val a = Rosto.amostrar(ctx, Uri.parse(v), 8800, {}, { false }); "$j ${(System.nanoTime() - i) / 1_000_000}ms/${a?.tempos?.size}"
+                    }
+                }
+                Rosto.JEITO = Rosto.Jeito(true, 1, 540)
+                tempos + " || " + listOf("deitado" to Provas.deitado(ctx), "fala" to Provas.fala(ctx), "celular" to Provas.celular(ctx)).joinToString("; ") { (nome, v) ->
                     File(ctx.cacheDir, "rostos").deleteRecursively()
                     val m = MediaMetadataRetriever().apply { setDataSource(ctx, Uri.parse(v)) }
                     val ms = m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong(); m.release()

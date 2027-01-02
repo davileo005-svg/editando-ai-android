@@ -1,9 +1,4 @@
 {
- "Toque na imagem do vídeo e arraste para mudar de lugar. Puxe um canto para aumentar. Com dois dedos, dá para girar também.": {
-  "en": "Tap the image on the video and drag to move it. Pull a corner to make it bigger. With two fingers, you can rotate it too.",
-  "es": "Toca la imagen del video y arrástrala para cambiarla de lugar. Tira de una esquina para agrandarla. Con dos dedos también puedes girarla.",
-  "fr": "Touchez l'image sur la vidéo et faites-la glisser pour la déplacer. Tirez un coin pour l'agrandir. Avec deux doigts, vous pouvez aussi la faire pivoter."
- },
  "Tela toda": {
   "en": "Full screen",
   "es": "Pantalla completa",
@@ -63,5 +58,15 @@
   "en": "Turn photos and videos into WhatsApp stickers",
   "es": "Fotos y videos se vuelven stickers de WhatsApp",
   "fr": "Photos et vidéos en stickers WhatsApp"
+ },
+ "Arraste a imagem no vídeo. Puxe um canto para aumentar ou use dois dedos para girar.": {
+  "en": "Drag the image on the video. Pull a corner to make it bigger or use two fingers to rotate.",
+  "es": "Arrastra la imagen en el video. Tira de una esquina para agrandarla o usa dos dedos para girarla.",
+  "fr": "Faites glisser l'image sur la vidéo. Tirez un coin pour l'agrandir ou utilisez deux doigts pour la faire pivoter."
+ },
+ "Prévia do vídeo": {
+  "en": "Video preview",
+  "es": "Vista previa del video",
+  "fr": "Aperçu de la vidéo"
  }
 }

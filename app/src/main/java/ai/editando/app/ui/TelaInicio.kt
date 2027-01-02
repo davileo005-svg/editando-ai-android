@@ -418,7 +418,7 @@ internal fun CartaoRascunho(r: RascunhoNoInicio, acoes: AcoesInicio, escalaDaCap
             .padding(14.dp),
     ) {
         Row(Modifier.fillMaxWidth()) {
-            Box(Modifier.size(width = 96.dp, height = 170.dp).clip(RoundedCornerShape(12.dp)).background(p.superficie2), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(width = 80.dp, height = 142.dp).clip(RoundedCornerShape(12.dp)).background(p.superficie2), contentAlignment = Alignment.Center) {
                 // no Início corta nas bordas para encher o lugar; nunca estica
                 if (r.capa != null) Image(r.capa, contentDescription = null, contentScale = escalaDaCapa, modifier = Modifier.fillMaxSize())
                 else Icon(Icons.Outlined.Movie, contentDescription = null, tint = p.textoSuave, modifier = Modifier.size(28.dp))
@@ -583,8 +583,8 @@ private fun Atalhos(antes: Dp, aoAbrir: (Kit) -> Unit) {
     val escala = LocalDensity.current.fontScale
     Text(
         tr("Ferramentas"),
-        style = letra(p.texto, 22, 750, FonteSecao),
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = antes, bottom = 12.dp).semantics { heading() },
+        style = letra(p.texto, 20, 750, FonteSecao),
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = antes, bottom = 10.dp).semantics { heading() },
     )
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         val colunas = if (maxWidth / escala < 270.dp) 1 else 2
@@ -594,13 +594,13 @@ private fun Atalhos(antes: Dp, aoAbrir: (Kit) -> Unit) {
                     fileira.forEach { f ->
                         Column(
                             Modifier.weight(1f).fillMaxHeight().toque { aoAbrir(f.kit) }.clip(RoundedCornerShape(18.dp)).background(f.cor)
-                                .padding(14.dp).semantics(mergeDescendants = true) { role = Role.Button },
+                                .padding(horizontal = 13.dp, vertical = 12.dp).semantics(mergeDescendants = true) { role = Role.Button },
                         ) {
-                            Box(Modifier.fillMaxWidth().height(58.dp).clearAndSetSemantics { }, contentAlignment = Alignment.CenterStart) { f.desenho() }
-                            Spacer(Modifier.height(14.dp))
-                            Text(f.nome, style = letra(Tinta, 19, 750, FonteSecao, 22f))
-                            Spacer(Modifier.height(3.dp))
-                            Text(f.faz, style = letra(Tinta, 14, 500, linha = 18f))
+                            Box(Modifier.fillMaxWidth().height(38.dp).clearAndSetSemantics { }, contentAlignment = Alignment.CenterStart) { f.desenho() }
+                            Spacer(Modifier.height(10.dp))
+                            Text(f.nome, style = letra(Tinta, 18, 750, FonteSecao, 21f))
+                            Spacer(Modifier.height(2.dp))
+                            Text(f.faz, style = letra(Tinta, 13, 500, linha = 16f))
                         }
                     }
                 }
@@ -633,7 +633,7 @@ private fun DesenhoVoz() {
         alturas.forEachIndexed { i, a ->
             val alt = size.height * a * 0.92f
             val x = passo * (i + 0.5f) + if (i < 6) -3.dp.toPx() else 3.dp.toPx()
-            drawLine(if (i < 6) Tinta else Color.White, Offset(x, (size.height - alt) / 2), Offset(x, (size.height + alt) / 2), 5.dp.toPx(), StrokeCap.Round)
+            drawLine(if (i < 6) Tinta else Color.White, Offset(x, (size.height - alt) / 2), Offset(x, (size.height + alt) / 2), 4.5.dp.toPx(), StrokeCap.Round)
         }
         drawLine(Tinta, Offset(corte, 0f), Offset(corte, size.height), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))
     }
@@ -644,7 +644,7 @@ private fun DesenhoVoz() {
 private fun DesenhoConversor() {
     @Composable
     fun arquivo(nome: String, fundo: Color, cor: Color) = Box(
-        Modifier.size(width = 50.dp, height = 56.dp).clip(CutCornerShape(topEnd = 13.dp)).clip(RoundedCornerShape(7.dp)).background(fundo).padding(bottom = 9.dp),
+        Modifier.size(width = 46.dp, height = 38.dp).clip(CutCornerShape(topEnd = 10.dp)).clip(RoundedCornerShape(6.dp)).background(fundo).padding(bottom = 6.dp),
         contentAlignment = Alignment.BottomCenter,
     ) { Text(nome, style = letra(cor, 14, 800).copy(fontSize = with(LocalDensity.current) { 14.dp.toSp() }), maxLines = 1, softWrap = false) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -657,19 +657,19 @@ private fun DesenhoConversor() {
 /** Figurinhas: uma foto de verdade recortada em adesivo, meio torta, com a frase embaixo. */
 @Composable
 private fun DesenhoFigurinha() {
-    Box(Modifier.size(width = 104.dp, height = 58.dp)) {
+    Box(Modifier.size(width = 92.dp, height = 38.dp)) {
         Box(
-            Modifier.requiredSize(66.dp).align(Alignment.CenterStart).offset(x = (-2).dp).graphicsLayer { rotationZ = -7f }
-                .clip(RoundedCornerShape(20.dp)).background(Color.White).padding(4.dp),
+            Modifier.align(Alignment.CenterStart).requiredSize(50.dp).graphicsLayer { rotationZ = -7f }
+                .clip(RoundedCornerShape(15.dp)).background(Color.White).padding(3.dp),
         ) {
             Image(
                 painterResource(R.drawable.figurinha_exemplo), contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)),
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)),
             )
         }
         Box(
-            Modifier.align(Alignment.BottomEnd).graphicsLayer { rotationZ = 5f }.clip(RoundedCornerShape(9.dp)).background(Tinta).padding(horizontal = 9.dp, vertical = 5.dp),
-        ) { Text(tr("Bora!"), style = letra(Color.White, 15, 800).copy(fontSize = with(LocalDensity.current) { 15.dp.toSp() }), maxLines = 1, softWrap = false) }
+            Modifier.align(Alignment.BottomEnd).graphicsLayer { rotationZ = 5f }.clip(RoundedCornerShape(9.dp)).background(Tinta).padding(horizontal = 8.dp, vertical = 4.dp),
+        ) { Text(tr("Bora!"), style = letra(Color.White, 14, 800).copy(fontSize = with(LocalDensity.current) { 14.dp.toSp() }), maxLines = 1, softWrap = false) }
     }
 }
 

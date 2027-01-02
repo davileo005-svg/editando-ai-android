@@ -115,6 +115,9 @@ object Rosto {
 
     // ------------------------------------------------------------------ detecção
 
+    class Jeito(val rastrear: Boolean, val detectores: Int, val lado: Int, val direto: Boolean = false)
+    var JEITO = Jeito(true, 1, 540)
+
     /** Quantas vezes por segundo procurar o rosto (vídeos longos olham um pouco menos). O caminho da câmera liga um ponto no outro. */
     private fun frequencia(dur: Double) = (1500.0 / dur).coerceIn(5.0, 10.0)
 
@@ -124,6 +127,7 @@ object Rosto {
             // olhos (âncora firme) e boca (para saber quem está falando)
             .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
             .setMinFaceSize(0.06f)
+            .apply { if (JEITO.rastrear) enableTracking() }
             .build(),
     )
 
@@ -242,7 +246,7 @@ object Rosto {
      */
     private fun reduzir(img: Image): Quadrinho {
         val corte = img.cropRect
-        val passo = max(1, min(corte.width(), corte.height()) / 540)
+        val passo = max(1, min(corte.width(), corte.height()) / JEITO.lado)
         val w = corte.width() / passo / 2 * 2
         val h = corte.height() / passo / 2 * 2
         val saida = ByteArray(w * h * 3 / 2)
@@ -288,7 +292,7 @@ object Rosto {
         var codec: MediaCodec? = null
         var leitor: ImageReader? = null
         val linha = HandlerThread("rosto").apply { start() }
-        val detectores = List(if (Runtime.getRuntime().availableProcessors() >= 6) 2 else 1) { novoDetector() }
+        val detectores = List(JEITO.detectores) { novoDetector() }
         val tempos = ArrayList<Double>()
         val rostos = ArrayList<List<FloatArray>>()
         var olhadas = 0
@@ -384,6 +388,14 @@ object Rosto {
                 if (!usar) continue
                 while (proximo <= t) proximo += passo
                 val img = fila.poll(800, TimeUnit.MILLISECONDS) ?: continue
+                if (JEITO.direto) {
+                    val (a, b) = if (rot == 90 || rot == 270) img.height to img.width else img.width to img.height
+                    val x = detectores[0].process(InputImage.fromMediaImage(img, rot))
+                    try { Tasks.await(x) } catch (_: Exception) {}
+                    img.close()
+                    olhando += Olhada(t, a.toFloat(), b.toFloat(), x); colher()
+                    continue
+                }
                 val q = try { reduzir(img) } catch (_: Exception) { null } finally { img.close() }
                 if (q != null) {
                     // o detector devolve as posições na imagem "em pé" (já girada)

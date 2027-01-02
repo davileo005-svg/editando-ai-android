@@ -41,18 +41,18 @@ import androidx.compose.ui.unit.sp
 @Composable
 private fun RecadoNaPrevia(titulo: String, texto: String, emCima: (@Composable () -> Unit)? = null) {
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).padding(8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).padding(6.dp).semantics { liveRegion = LiveRegionMode.Polite },
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.widthIn(max = 230.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xF21F2123)).padding(horizontal = 14.dp, vertical = 14.dp),
+            Modifier.widthIn(max = 230.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xF21F2123)).padding(horizontal = 9.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (emCima != null) {
                 emCima()
                 Spacer(Modifier.height(10.dp))
             }
-            Text(titulo, color = Color.White, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(titulo, color = Color.White, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Spacer(Modifier.height(3.dp))
             Text(texto, color = Color(0xFFD5D8DD), fontSize = 13.sp, lineHeight = 17.sp, textAlign = TextAlign.Center)
         }

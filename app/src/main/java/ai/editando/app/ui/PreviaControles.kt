@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -93,6 +94,7 @@ fun ToquePrevia(
     aoTocarEm: (Float, Float) -> Boolean = { _, _ -> false },
 ) {
     val onde by rememberUpdatedState(aoTocarEm)
+    val descricao = tr("Prévia do vídeo")
     val pos by rememberUpdatedState(posicao)
     val dur by rememberUpdatedState(duracao)
     val tocar by rememberUpdatedState(aoTocar)
@@ -101,6 +103,7 @@ fun ToquePrevia(
     Box(
         Modifier
             .fillMaxSize()
+            .semantics { contentDescription = descricao }
             .pointerInput(Unit) { detectTapGestures(onTap = { if (!onde(it.x / size.width, it.y / size.height)) tocar() }) }
             .pointerInput(Unit) {
                 var alvo = 0.0

@@ -242,7 +242,7 @@ fun PainelImagem(pr: Projeto, video: String?) {
         if (pondo) CircularProgressIndicator(color = p.roxo, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
         else BotaoEdicao(tr("+ Imagem"), Color.Transparent, p.texto, p.bordaCampo, Modifier.heightIn(min = 48.dp), encher = false) { abrir() }
     }
-    Text(tr("Toque na imagem do vídeo e arraste para mudar de lugar. Puxe um canto para aumentar. Com dois dedos, dá para girar também."), color = p.textoSuave, fontSize = 15.sp, lineHeight = 20.sp)
+    Text(tr("Arraste a imagem no vídeo. Puxe um canto para aumentar ou use dois dedos para girar."), color = p.textoSuave, fontSize = 15.sp, lineHeight = 20.sp)
     fun mudar(como: (ImagemPorCima) -> ImagemPorCima) = pr.mudarImagem(sel.id, como)
 
     val tam = ImagensPorCima.TAMANHOS.minByOrNull { kotlin.math.abs(it.second - sel.tamanho) }

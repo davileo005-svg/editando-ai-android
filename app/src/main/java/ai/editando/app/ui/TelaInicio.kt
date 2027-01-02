@@ -322,9 +322,10 @@ fun ConteudoInicio(dados: DadosInicio, acoes: AcoesInicio, modifier: Modifier = 
                     )
                 }
 
-                if (dados.semana.isNotEmpty()) PrimeiraSemana(dados.semana, dados.rascunho == null, acoes)
+                // antes das ideias da semana: embaixo delas ninguém via as ferramentas
+                Atalhos(24.dp, acoes.abrirKit)
 
-                Atalhos(28.dp, acoes.abrirKit)
+                if (dados.semana.isNotEmpty()) PrimeiraSemana(dados.semana, dados.rascunho == null, acoes)
 
                 EmAlta(dados.trend, 24.dp) { acoes.abrirKit(Kit.Radar) }
 

@@ -62,7 +62,7 @@ tocar_em() { mexer "$1" "$2" "$3" "$2" "$3" 60; }
 # o rosto carregando num vídeo deitado, e depois a câmera mexendo só no meio
 adb shell am force-stop $PKG
 foto rosto_0 EditorDeitado 12 2; for i in 1 2 3; do tirar rosto_$i 0.4; done; sleep 20; tocar_em "Prévia do vídeo" 0.5 0.5; for i in 4 5 6 7 8 9; do tirar rosto_$i 0.5; done
-foto semrosto_0 EditorSemRosto 8 4; for i in 1 2 3 4 5 6 7 8; do tirar semrosto_$i 1; done
+foto semrosto_0 EditorSemRosto 8 4; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do tirar semrosto_$i 1; done
 # o Início no tema claro
 adb shell am start -W -n $PKG/.VitrineActivity --es idioma pt --es tela InicioNovo --ei passo 0 --es tema claro >/dev/null; tirar inicio_claro 6
 # a imagem em cima do vídeo: levar com o dedo, puxar o canto e escolher pelo toque em outra aba
